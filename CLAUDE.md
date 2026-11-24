@@ -127,6 +127,11 @@ The schema is **database-first**:
 - Forms are described as data: an `IWindowDescription` (e.g. `LoginWindowDescription.ts`) rendered by `EditWindowBase`, with inputs from `components/input/InputDefinitions/`.
 - Pages: `Login`, `Home`, `DirectoryTest` (the file browser at `/files/*`, still a test page that uploads to `testFolder`) and `Security` (admin).
 
+## Line endings and encoding
+
+- **Line endings are CRLF** in the working copy (`.gitattributes` `* text=auto eol=crlf`, `.editorconfig` `end_of_line = crlf`), whatever a git client's own `core.autocrlf` says; the repository stores LF. A change of line endings only shows as a modified file with an empty diff.
+- Claude's Write tool and Git Bash `sed -i`, `awk` and redirects write LF. Use Edit for existing files and `sed -b` in Bash, and run `unix2dos -q <file>` on anything written another way. Check with `git ls-files --eol | grep -v 'w/crlf\|w/-text'`, which lists every tracked text file that isn't CRLF (no output means all are).
+
 ## Gotchas
 
 - **Git tracks `Frontend/src/Services/` and `Frontend/src/services/` as two folders** (on disk it is one, `services`, because Windows and `core.ignorecase` are case-insensitive). Imports use `./services/`. Moving `AccountService.ts` and `BaseService.ts` with `git mv` to the lowercase path fixes it.

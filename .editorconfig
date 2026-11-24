@@ -3,6 +3,11 @@
 # must not set root = true, or this file stops applying below it.
 root = true
 
+# CRLF everywhere, matching .gitattributes (eol=crlf) and what Visual Studio, EF scaffolding and SSDT write.
+# See CLAUDE.md, "Line endings and encoding".
+[*]
+end_of_line = crlf
+
 #### Generated code: nullable-oblivious and skipped by the analyzers ####
 
 # The scaffolded DbContext. Its hand-written parts are in KecskeDatabaseContext_Extended.cs, which is not generated.
