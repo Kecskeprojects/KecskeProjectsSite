@@ -1,4 +1,4 @@
-namespace DatabaseORM.Communication.Exceptions;
+﻿namespace DatabaseORM.Communication.Exceptions;
 
 /// <summary>
 /// A secret the user supplied, e.g. the password reset key, doesn't match the stored hash (400).

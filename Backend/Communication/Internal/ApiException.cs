@@ -1,4 +1,4 @@
-namespace Backend.Communication.Internal;
+﻿namespace Backend.Communication.Internal;
 
 /// <summary>
 /// An exception whose message is safe to show to the client.

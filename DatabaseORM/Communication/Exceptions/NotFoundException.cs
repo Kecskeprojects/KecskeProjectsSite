@@ -1,4 +1,4 @@
-namespace DatabaseORM.Communication.Exceptions;
+﻿namespace DatabaseORM.Communication.Exceptions;
 
 /// <summary>
 /// The entity the operation needs doesn't exist (404).

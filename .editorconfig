@@ -4,15 +4,24 @@
 root = true
 
 # CRLF everywhere, matching .gitattributes (eol=crlf) and what Visual Studio, EF scaffolding and SSDT write.
-# See CLAUDE.md, "Line endings and encoding".
+# The UTF-8 BOM follows the tool that creates each kind of file. No BOM by default (the frontend, Markdown, JSON, txt and
+# the git and editor config files), as VS Code, Vite and git tooling write them. See CLAUDE.md, "Line endings and encoding".
 [*]
 end_of_line = crlf
+charset = utf-8
+
+# A BOM for what Visual Studio and SSDT create. The EF-scaffolded context and models go back to no BOM in their own
+# sections below.
+[*.{cs,csproj,sln,sqlproj,sql,props,pubxml,refactorlog}]
+charset = utf-8-bom
 
 #### Generated code: nullable-oblivious and skipped by the analyzers ####
 
 # The scaffolded DbContext. Its hand-written parts are in KecskeDatabaseContext_Extended.cs, which is not generated.
 [DatabaseORM/Context/KecskeDatabaseContext.cs]
 generated_code = true
+# EF Core 11 scaffolds without a BOM, so a re-scaffold matches without an extra step
+charset = utf-8
 
 [DatabaseORM/_Compiler_Generated_Files_/**]
 generated_code = true
@@ -24,3 +33,9 @@ generated_code = true
 [DatabaseORM/Model/**.cs]
 dotnet_diagnostic.IDE0005.severity = none
 dotnet_diagnostic.IDE0028.severity = none
+# EF Core 11 scaffolds without a BOM, so a re-scaffold matches without an extra step
+charset = utf-8
+
+# The hand-written partials next to the scaffolded models: created in Visual Studio, so they keep their BOM
+[DatabaseORM/Model/*_Extended.cs]
+charset = utf-8-bom

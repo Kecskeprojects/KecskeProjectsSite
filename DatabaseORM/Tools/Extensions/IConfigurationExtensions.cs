@@ -1,4 +1,4 @@
-using DatabaseORM.Constants;
+﻿using DatabaseORM.Constants;
 using Microsoft.Extensions.Configuration;
 
 namespace DatabaseORM.Tools.Extensions;

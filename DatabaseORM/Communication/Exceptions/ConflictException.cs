@@ -1,4 +1,4 @@
-namespace DatabaseORM.Communication.Exceptions;
+﻿namespace DatabaseORM.Communication.Exceptions;
 
 /// <summary>
 /// The operation would duplicate an existing entity, e.g. a taken username (409).

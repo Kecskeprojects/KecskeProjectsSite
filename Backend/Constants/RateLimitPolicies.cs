@@ -1,4 +1,4 @@
-namespace Backend.Constants;
+﻿namespace Backend.Constants;
 
 public static class RateLimitPolicies
 {

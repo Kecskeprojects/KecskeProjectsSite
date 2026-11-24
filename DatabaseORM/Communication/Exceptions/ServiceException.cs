@@ -1,4 +1,4 @@
-namespace DatabaseORM.Communication.Exceptions;
+﻿namespace DatabaseORM.Communication.Exceptions;
 
 /// <summary>
 /// An expected outcome of a service call that the user should read, so its message must be safe to show to the client.
