@@ -18,6 +18,7 @@ Kecske Projects (`kecske-projects.hu`) is a personal site for sharing media and 
 - `Frontend/`: React 19 + TypeScript + Vite. `Frontend/UI-Test/` is a static HTML/JS design mock-up, not part of the app.
 - `Docs/`: `SECURITY_RECOMMENDATIONS.md` (security review with status per item) and `improvement-notes.md` (findings, ideas and open work; the code has no `TODO` comments).
 - `Build/`: **a separate private git repository**, ignored by this one. It holds the deployment scripts and the real config files (see Configuration). Never copy its contents into this repository.
+- `.editorconfig` (repo root, the only one): path-specific settings such as which files are generated code. Put new sections there; a nested `.editorconfig` must not set `root = true`, or the root file stops applying below it.
 
 There is no test project. `.github/workflows/` exists but is empty, so there is no CI.
 
@@ -112,7 +113,7 @@ Frontend `.env` keys: `VITE_BACKEND_URL` (the backend base URL **including `/api
 The schema is **database-first**:
 1. Edit `Database/Tables/*.sql` (the `Triggers/` keep `ModifiedOnUtc` up to date; add one for each new table that has that column).
 2. Publish with SSDT (profiles `Local_Debug` / `Local_Release`, copied from `Build`). Keep deployed patch scripts in `Database/Patches/Deployed/`. The Debug post-deployment script inserts test data from `Database/TestInserts/` (git-ignored).
-3. Re-scaffold with the `Scaffold-DbContext` command in `update-scaffold.txt` (Package Manager Console). It overwrites `Model/` and `Context/KecskeDatabaseContext.cs` (`-f`), so put customizations in `*_Extended.cs` partials, never in the generated files.
+3. Re-scaffold with the `Scaffold-DbContext` command in `update-scaffold.txt` (Package Manager Console). It overwrites `Model/` and `Context/KecskeDatabaseContext.cs` (`-f`), so put customizations in `*_Extended.cs` partials, never in the generated files. The root `.editorconfig` marks the context as generated code but **not the models**: with nullable on, the scaffold writes `?` for nullable columns and optional navigations instead of `.IsRequired()`, so EF and the compiler need the models nullable-checked (only IDE0005 and IDE0028 are off there). In an `Include` path through an optional navigation, write `!` (EF only reads the path).
 4. Update the matching resource, Mapster mapping and service.
 
 ## Frontend architecture
@@ -129,6 +130,5 @@ The schema is **database-first**:
 ## Gotchas
 
 - **Git tracks `Frontend/src/Services/` and `Frontend/src/services/` as two folders** (on disk it is one, `services`, because Windows and `core.ignorecase` are case-insensitive). Imports use `./services/`. Moving `AccountService.ts` and `BaseService.ts` with `git mv` to the lowercase path fixes it.
-- `DatabaseORM/.editorconfig` has `root = true` and marks `/KecskeDatabaseContext.cs` as generated, but the file is at `Context/KecskeDatabaseContext.cs`, so that section doesn't match.
 - The local `dotnet-ef` tool (`Backend/.config/dotnet-tools.json`) is pinned to 10.0.0 while EF Core is 11.0.0. Scaffolding is done with the PMC command anyway.
 - The backend's IP handling is IPv4-only (`StringTools.ValidateIPv4`, `varchar(15)` column).

@@ -39,9 +39,9 @@ The second option keeps type safety. After that, `.github/workflows/` (currently
 
 The Discord bot's linting findings apply here too:
 - There is no root `.editorconfig` and no `Directory.Build.props`. Both C# projects build with 0 warnings at the default analysis level; a trial with `-p:AnalysisLevel=latest-recommended -p:EnforceCodeStyleInBuild=true` hasn't been run yet.
-- Recommended setup: `Directory.Build.props` with `<AnalysisLevel>latest-recommended</AnalysisLevel>` and `<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>`, a root `.editorconfig` that silences the unwanted rules (most culture rules), `dotnet format`, and `TreatWarningsAsErrors` only once at zero warnings. Nullable is already enabled in both projects.
-- **Gotcha:** `DatabaseORM/.editorconfig` has `root = true`, so a future repo-root `.editorconfig` would not apply inside `DatabaseORM/`. Move `root = true` to the root file. Its `[/KecskeDatabaseContext.cs]` section also misses the file, which is at `Context/KecskeDatabaseContext.cs`.
-- `DatabaseORM/GlobalSuppressions.cs` targets `~T:DatabaseORM.KecskeDatabaseContext` for IDE0290, but the class is `DatabaseORM.Context.KecskeDatabaseContext`, so the suppression doesn't apply.
+- Recommended setup: `Directory.Build.props` with `<AnalysisLevel>latest-recommended</AnalysisLevel>` and `<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>`, a root `.editorconfig` that silences the unwanted rules (most culture rules), `dotnet format`, and `TreatWarningsAsErrors` only once at zero warnings. Nullable is already enabled in both projects. The bot's final setup, and which culture rules it kept on, are in section 6 ("Linting", 2026-11-24).
+- **Done 2026-11-25:** `DatabaseORM/.editorconfig` had `root = true`, so a repo-root `.editorconfig` would not have applied inside `DatabaseORM/`, and its `[/KecskeDatabaseContext.cs]` section missed the file, which is at `Context/KecskeDatabaseContext.cs`. Its sections moved to a new root `.editorconfig` with the corrected path, and the nested file is gone. The models are no longer marked as generated code (section 6, "Issues present now").
+- `DatabaseORM/GlobalSuppressions.cs` targets `~T:DatabaseORM.KecskeDatabaseContext` for IDE0290, but the class is `DatabaseORM.Context.KecskeDatabaseContext`, so the suppression doesn't apply. Since 2026-11-25 the context is marked as generated code, which the IDE analyzers skip, so the suppression can simply be removed.
 
 ### Frontend lint (`npm run lint`: 51 errors, 1 warning)
 
@@ -65,7 +65,7 @@ There are no tests. Pieces that can be tested now without changes, in order of v
 - DB services with a mocked or real repository. As in the bot: don't use EF InMemory or SQLite, because queries rely on the case-insensitive collation; use SQL Server LocalDB if repository tests are wanted.
 - Frontend: Vitest (fits Vite) for `BackendServiceTools`, `FileTools.getBlobChunksByLimit` and `UserData.hasRoles`.
 
-Blockers for the rest: `DateTime.UtcNow` in `PermittedIpAddressService` and `AccountService` (inject `TimeProvider`), and the static COM calls in `FirewallTools` (put them behind an interface, which also helps section 2).
+Blockers for the rest: `DateTime.UtcNow` in `PermittedIpAddressService`, and the static COM calls in `FirewallTools` (put them behind an interface, which also helps section 2). Following the bot's clock rule (section 6, "Clock and culture"), the service takes the time from its caller, which injects `TimeProvider`, and `AccountService`'s `LastLoginOnUtc` keeps `DateTime.UtcNow` because it only records the time. The bot's test project setup, layout and DB test helpers are in section 6, "Tests".
 
 ## 4. Backend structure (partly done)
 
@@ -83,6 +83,110 @@ The backend has endpoints without a frontend yet:
 - Category list (`FileDirectory/GetCategories`) for navigation.
 - `DirectoryTest` is the file browser in test form: uploads go to a hard-coded `testFolder` (also in `Home`). `Frontend/UI-Test/multimedia-repo-ui/` is a design mock-up for the real page (dark theme, drag-and-drop upload, media player).
 - `index.html` references `/img/logo192.png`, which doesn't exist in `public/img` (only `favicon.ico`); see "Former code TODOs" below.
+
+## 6. Findings from the Discord bot's changes (investigated 2026-11-24, partly done)
+
+Discord-Bot-3.0 had 113 commits from 2026-11-13 to 2026-11-24: analyzers with warnings as errors, nullable checking everywhere, line ending and BOM rules, the clock and outside services made replaceable, a test project, and a split of its docs. Its `DatabaseORM` is modeled on this repository's. What follows applies here and was checked against this repository on 2026-11-24. Bot commit hashes are in brackets; the details are in the bot's `CLAUDE.md` and in its `docs/` (`improvement-notes.md`, `known-issues.md`, `decisions.md`).
+
+### Issues present now
+
+- **The scaffolded models got no nullable checking (done 2026-11-25).** Fixed as the bot did: the root `.editorconfig` doesn't mark `DatabaseORM/Model/` as generated code and turns off only IDE0005 and IDE0028 there, and CLAUDE.md ("Database changes") has the rule. Checked on a scratch copy: in a model, a `string?` no longer warns and an uninitialized `string` gets CS8618; in the context, now marked as generated code, a `string?` gets CS8669. Both projects still rebuild with 0 warnings. The backend wasn't started, and EF now reads the models' `string` properties as required, which matches the `NOT NULL` columns. What was found: `DatabaseORM/.editorconfig` marked `[/Model/**]` as `generated_code`, which also turns the nullable context off for those files. Checked with a build of a scratch copy: a `string?` property gave warning CS8669, and an uninitialized `string` property gave no CS8618.
+  - The next nullable `varchar` column that is scaffolded adds a CS8669 warning for each such property.
+  - EF treats every `string` property as optional. With nullable on, the scaffold writes no `.IsRequired()` (`KecskeDatabaseContext.cs` has none) and relies on the annotations instead. A database created with `EnsureCreated`, as tests would do, gets nullable columns.
+  - The bot's fix [95c565a]: don't mark `Model/` as generated code, and turn off only IDE0005 and IDE0028 there (what a re-scaffold would undo). In an `Include` path through an optional navigation, write `!` (EF only reads the path). Do it together with the root `.editorconfig` in section 2.
+- **Line endings.** `git ls-files --eol`: 12 tracked text files are LF in the working copy and 3 are mixed; the other 148 are CRLF.
+  - LF: `.gitattributes`, `.gitignore`, `Backend/Constants/RateLimitPolicies.cs`, `Backend/Middleware/SecurityHeadersMiddleware.cs`, `Backend/Program.cs`, `CLAUDE.md`, `DatabaseORM/Repository/GenericRepository.cs`, `DatabaseORM/Tools/Extensions/IConfigurationExtensions.cs`, both files in `Docs/`, `Frontend/src/components/input/InputBase.tsx` and `Frontend/src/components/window/EditWindowBase.tsx`.
+  - Mixed: `Backend/HostedServices/FirewallRuleExpirationWatcher.cs`, `Backend/Tools/FirewallTools.cs` and `LICENSE`.
+  - The cause, found in the bot: Claude's Write tool and Git Bash `sed -i`, `awk` and redirects write LF, while Visual Studio, EF scaffolding and SSDT write CRLF. `.gitattributes` here is `* text=auto` without `eol`, so each git client's own settings decide the checkout.
+  - The bot's fix [6176c49]: `* text=auto eol=crlf` in `.gitattributes` (the repository keeps storing LF) and `end_of_line = crlf` in the root `.editorconfig`, so `dotnet format` fixes every LF line and Prettier and Visual Studio write CRLF. Then run `unix2dos -q` on the files above. Its CLAUDE.md tells Claude to use Edit for existing files and `sed -b` in Git Bash, and to check with `git ls-files --eol`. A change of line endings only shows as modified with an empty diff.
+- **BOMs.** 9 hand-written C# files have no UTF-8 BOM, while the other 69 C#, project, solution and SQL files have one: `Backend/Program.cs`, `Backend/Constants/RateLimitPolicies.cs`, `Backend/Middleware/SecurityHeadersMiddleware.cs`, `Backend/Communication/Internal/ApiException.cs`, the four files in `DatabaseORM/Communication/Exceptions/` and `DatabaseORM/Tools/Extensions/IConfigurationExtensions.cs`.
+  - Same cause: Write creates a file without a BOM unless its content starts with U+FEFF.
+  - The scaffolded `Model/*.cs` and `KecskeDatabaseContext.cs` have none because EF Core 11 writes none. They should stay that way, so a re-scaffold doesn't change them.
+  - The frontend, Markdown and config files have none either. The one exception is `Backend/Properties/PublishProfiles/FolderProfile.pubxml`, which Visual Studio created with a BOM.
+  - The bot's rule [483c1fa]: the BOM follows the tool that creates each kind of file. `charset = utf-8-bom` for C#, project, solution, SQL and `.props` files (here also `.pubxml`), and `utf-8` for the scaffolded files and everything else. `dotnet format` enforces it for C#. The bot's CLAUDE.md has a one-line Git Bash check of every tracked file against the rule; its patterns would need this repository's paths.
+- **Dates read from the database aren't marked as UTC.** SQL Server returns them with `DateTimeKind.Unspecified`. In the bot this showed reminders one or two hours early on a machine not set to UTC [7546d1a].
+  - Here `AccountResource.LastLoginOnUtc`, `CreatedOnUtc` and `ModifiedOnUtc` would be serialized without a `Z`, and the browser's `new Date(...)` reads such a value as local time.
+  - Nothing shows them yet; the admin user list in section 5 would.
+  - Fix it at the source: a value converter in `KecskeDatabaseContext_Extended.cs` (`OnModelCreatingPartial`) that gives every `DateTime` read from the database `DateTimeKind.Utc`.
+  - `FileData` and `DirectoryData` are fine: `FileStorageService` fills them with `ToUniversalTime()`.
+- **The `Account` entity, with its password hash, leaves DatabaseORM.** `AccountService.FindByUserNameAsync` returns the EF `Account`, and `AuthorizationCookieManager` checks the password against it in the backend.
+  - The bot's rule [d3a5442]: DB services take plain data and return resources only. Its repositories, models and concrete services are `internal`, so callers can only go through the services.
+  - Here a service method that checks the login (for example `ValidateLoginAsync(username, password)` returning `LoggedInAccount?`) would keep the entity and the hash inside DatabaseORM, where `PasswordHasherTools` already is. The models and `GenericRepository` could then become `internal`; check what else the backend uses first.
+
+### Linting (adds to section 2, "Analyzers")
+
+The bot reached zero warnings and turned on `TreatWarningsAsErrors` on 2026-11-16. Its files are a template for the plan in section 2:
+- **`Directory.Build.props`** (repo root):
+  - `AnalysisLevel` `latest-recommended` and `EnforceCodeStyleInBuild`.
+  - `GenerateDocumentationFile` with `NoWarn` CS1591: the build reports IDE0005 (unnecessary usings) only with the documentation file on.
+  - `TreatWarningsAsErrors`, with `WarningsNotAsErrors` NU1901–NU1904, so a newly published package vulnerability doesn't block unrelated work.
+  - `Microsoft.CodeAnalysis.BannedApiAnalyzers` reading a root `BannedSymbols.txt` (warning RS0030).
+- **Root `.editorconfig`:** the formatting options that differ from the .NET defaults, every IDE style (`category-Style`) and `category-CodeQuality` rule as a warning, IDE0010/IDE0072 (populate switch) as suggestions, and IDE0045/IDE0046 off: an `if`/`else` that only assigns or returns may stay one, and ternaries are for simple value choices. Every silenced rule has its reason as a comment.
+- **Silenced rules whose reasons hold here too** (this replaces section 2's "silences ... most culture rules"):
+  - CA1304/CA1311: lowercasing differs from the invariant culture only under Turkish, Azerbaijani and Lithuanian. This covers `EncryptionTools`' `ToLower()`.
+  - CA1305 with only integer `ToString`/`Parse` excluded. It stays on for `double`, `DateTime` and `string.Format`, where hu-HU differs.
+  - CA1716.
+- **Rules the bot tried and decided against,** with the reasons in its `docs/decisions.md`: CA2007 (`ConfigureAwait`), CA1031 (catching `Exception`), CA1062 (nullable covers it), CA1307, CA1820, and `Microsoft.VisualStudio.Threading.Analyzers`.
+- **Rules it added on top of `latest-recommended`,** worth it here too: CA2000 and CA1063 (disposal), CA1508, CA1052, CA1851 and CA2234. CA2000 would look at the upload streams in `FileStorageService`, and CA1063 would report `FirewallRuleExpirationWatcher`'s public `Dispose(bool)` in an unsealed class. The bot also seals internal classes that nothing derives from (CA1852).
+- **Naming needs a decision** before IDE1006 is a warning. Here `_loggers`, `_next` and `_onChangeToken` have a `_` prefix and the other private fields don't, and static readonly fields are PascalCase (`LogMessages`, `DefaultJsonSerializeOption`). The bot's rule: camelCase without a prefix for every private field, static and readonly ones included, and PascalCase for private constants.
+- **EF and `StringComparison`:** `DatabaseORM/GlobalSuppressions.cs` here suppresses only CA1862, for all of DatabaseORM. The bot exempts CA1309, CA1310 and CA1862 for its Repository and Service namespaces, because EF translates those lambdas to SQL and can't translate `StringComparison` overloads. Expect CA1309/CA1310 here too.
+- **`BannedSymbols.txt` candidate:** `T:System.Console`. `Program.cs` clears the logging providers, so console output goes nowhere; log through `ILogger`.
+- **`dotnet format <project> --verify-no-changes`** for each project. It also reports IDE0001 and IDE0002, which the build doesn't. Not tried here; whether it can load `Backend.csproj` despite the COMReference is untested.
+- **CLAUDE.md notes about Claude's tools,** as in the bot's: Write writes LF and no BOM, and Windows PowerShell 5.1 `Set-Content` / `Out-File` without `-Encoding` writes ANSI (windows-1250 here), which corrupts non-ASCII text.
+
+### Clock and culture
+
+- **The clock** (replaces the `TimeProvider` blocker in section 3). The bot's rule [0cb837f]: if a test would need to know the time to know the right answer (comparisons, expiry, scheduling), the code doesn't read the system clock.
+  - Classes created by DI inject `TimeProvider` (`TimeProvider.System`, registered at startup) and read it once per operation.
+  - DB services and static helpers take the time from their caller as a parameter, so DatabaseORM has no `TimeProvider` and reads no clock for its logic.
+  - A wait that is part of the logic goes through the `TimeProvider`: `Task.Delay(delay, timeProvider)`, or here `new PeriodicTimer(interval, timeProvider)`, which fits the `BackgroundService` rewrite of `FirewallRuleExpirationWatcher` in section 4.
+  - Where a time is only recorded (`LastLoginOnUtc`, log entries, log file names), `DateTime.UtcNow` stays.
+  - Here: `PermittedIpAddressService.AddAsync` and `GetExpiredIPAddressesAsync` take the current time from `FirewallApiService`, which injects `TimeProvider`. `AccountService.UpdateLastLoginAsync` keeps `DateTime.UtcNow`.
+- **Culture.** The bot sorted two lists with the default comparer, so their order followed the machine's culture: hu-HU sorts "cs" after "c" [d1f630e]. Nothing here sorts strings in C# today (the queries sort in SQL Server with the collation), so this is a rule for new code: an in-memory sort of names passes its comparer explicitly, and numbers and dates sent to clients don't depend on the server's culture. CA1305 catches most such formatting, but not values in interpolated strings.
+
+### Tests (adds to section 3)
+
+The bot's test project [bdebf0b and later]; its CLAUDE.md "Tests" section has the details.
+- **Packages:** `xunit.v3` with `xunit.runner.visualstudio` (an xUnit v3 test project is an `Exe`), NSubstitute, `Microsoft.Extensions.TimeProvider.Testing` (`FakeTimeProvider`) and `Microsoft.NET.Test.Sdk`, with global usings for `Xunit` and `NSubstitute` in the project file.
+  - A root `global.json` with `"test": { "runner": "Microsoft.Testing.Platform" }`, which xUnit v3 needs for `dotnet test` on the .NET 10+ SDK.
+  - For the API, `Microsoft.AspNetCore.Mvc.Testing` (`WebApplicationFactory<Program>`) would do what the bot's `TestHost` does. This is a suggestion, not from the bot.
+- **Blocker:** a test project that references `Backend.csproj` fails in `dotnet test` with MSB4803, like `dotnet build` (section 2). Until the COMReference goes, it builds only with Visual Studio's MSBuild. A test project for DatabaseORM alone has no such problem.
+- **Layout:**
+  - `Unit/<Project>/` mirrors each project's folders: a test of `Backend/Tools/FileTools.cs` is `Unit/Backend/Tools/FileToolsTests.cs`.
+  - `Integration/<theme>/` runs real services together, and `Mocks/` holds the fakes, grouped by what they replace.
+  - `Common/Constants/` holds the shared IDs and values, `Common/Builders/` the entities built from them, and `Common/Tools/` the helpers.
+  - Test names are `Method_Situation_Outcome`. Namespaces follow the folders, so don't name a theme folder after a type the tests use: the folder's namespace hides the type.
+- **DB services, two ways:**
+  - Unit tests over substitute repositories. In the bot, `HasRows(...)` (`Mocks/Database/RepositoryFakes.cs`) makes a repository answer from a list of rows by running the service's own predicate on them, and `Fails()` makes every call throw. They can't catch a missing `Include`, and their string comparisons are case-sensitive. Here this needs an `IGenericRepository<T>`, because `GenericRepository<T>` is a concrete class without virtual methods. If the repository becomes internal, the tests need `InternalsVisibleTo` for the test project and for `DynamicProxyGenAssembly2` (NSubstitute's proxies).
+  - Integration tests on LocalDB. In the bot, a `LocalDatabase` class fixture gives each test class a database of its own on `(localdb)\MSSQLLocalDB`. The fixture creates it with `EnsureCreated`, seeds the lookup rows from the SSDT post-deployment script, empties every table with `ResetAsync` before each test and drops the database at the end. Here `EnsureCreated` creates no triggers, and gets the columns' nullability wrong until the models' nullable issue above is fixed.
+  - The bot's LocalDB tips: a killed run leaves its databases behind, so list them with `sqlcmd` and drop them. If `MSSQLLocalDB` doesn't start after a LocalDB upgrade, run `sqllocaldb delete MSSQLLocalDB`, then `sqllocaldb create MSSQLLocalDB`.
+- **Cheap tests worth copying:**
+  - Every registration can be resolved: build the container with `ValidateOnBuild = true` (`Integration/Container/ServiceRegistrationTests.cs` in the bot).
+  - Mapster: compile each resource mapping with `RequireDestinationMemberSource = true`, so a resource member that is neither mapped nor ignored fails the test. Mapster leaves such a member empty without an error. Here `MappingConfiguration.RegisterMappings` configures the global `TypeAdapterConfig`, so the test needs a config of its own or `TypeAdapterConfig.GlobalSettings`.
+  - `CultureScope` (`Common/Tools/` in the bot): runs part of a test under hu-HU, to check that the output doesn't depend on the machine.
+- **Interfaces only where a test or a second class needs one** [bb5b065]. This applies when `FirewallTools`' COM calls go behind an interface.
+- **What not to test:** the bot decided against testing its CLI processes, the real Discord connection, live external APIs and its window (its `docs/decisions.md`). The counterparts here are the real Windows Firewall and IIS.
+
+### Docs and workflow
+
+- **Docs layout, a decision for the owner.** The bot split its notes on 2026-11-24 [ca3bd10]:
+  - `improvement-notes.md` holds open work only, and an item is deleted once applied; the git history keeps it.
+  - `known-issues.md` lists what is left as it is on purpose.
+  - `decisions.md` lists ideas decided against and code facts.
+  - Each file starts with "Last brought up to date" and a date.
+  - This differs from the personal rule to mark items done, and section 1 here is a record of done work. Choose one way for both repositories, and update the personal rule if the split wins.
+- **A README.** This repository has none. The bot's, rewritten on 2026-11-24, covers what the project is, the requirements, the external files, the build, run and test commands, and pointers to CLAUDE.md and the docs. Here it would name what the server needs (IIS with the ASP.NET Core Hosting Bundle, SQL Server, and the rights the backend needs to edit firewall rules), and say that `Build/` is a separate private repository, without its contents.
+- **CI/CD** (bot notes section 6, not started there either). The plan there: GitHub Actions on a Windows runner that builds the projects and runs `dotnet format --verify-no-changes`, the BOM check and the tests. Whether the runner image has LocalDB is open. GitHub advises against self-hosted runners for public repositories, because a pull request from a fork could run code on the machine. Here the frontend's `npm run build` and `npm run lint` could run on Linux once the `Services/` / `services/` casing is fixed (section 2), and the backend needs the COMReference gone first.
+- **`Database/` as an SDK-style SQL project** (bot notes section 5, investigated 2026-11-19). `Database/Database.sqlproj` is in the same original SSDT format as the bot's `MainDB`, so the investigation applies as it is:
+  - The `Microsoft.Build.Sql` SDK lets `dotnet build` make the dacpac, for CI and for test databases with the real schema, triggers included.
+  - Visual Studio 2026 can't open SDK-style SQL projects. SSMS 22.4 and later can, through the Database DevOps workload (preview, no table designer), and so can VS Code's SQL Database Projects extension.
+  - Revisit when Visual Studio supports them. The conversion steps and the tool details are in the bot's notes.
+
+### What doesn't carry over
+
+- The bot's DB services catch exceptions and return `null` or an enum. The `ServiceException` approach here (section 4) is newer and stays.
+- The bot decided against a generic service base with query methods, as was done here (section 4).
+- The packages DatabaseORM shares with the bot have the same versions (EF Core 11.0.0, Mapster 10.0.14).
 
 ## Former code TODOs
 

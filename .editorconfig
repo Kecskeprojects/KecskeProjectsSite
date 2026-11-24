@@ -1,0 +1,21 @@
+# Root EditorConfig for the whole repository. Visual Studio, dotnet build / dotnet format and editors with EditorConfig
+# support read it. Sections with a "/" are relative to this file. Keep path-specific sections here: a nested .editorconfig
+# must not set root = true, or this file stops applying below it.
+root = true
+
+#### Generated code: nullable-oblivious and skipped by the analyzers ####
+
+# The scaffolded DbContext. Its hand-written parts are in KecskeDatabaseContext_Extended.cs, which is not generated.
+[DatabaseORM/Context/KecskeDatabaseContext.cs]
+generated_code = true
+
+[DatabaseORM/_Compiler_Generated_Files_/**]
+generated_code = true
+
+# The scaffolded EF models are not marked as generated code: with nullable on, the scaffold writes `?` for nullable columns
+# and optional navigations instead of .IsRequired(), so EF and the compiler need those annotations to count (in generated
+# code nullable is off, every string counts as optional to EF, and a `?` is warning CS8669). The *_Extended.cs partials
+# in the same folder are hand-written. Only the style rules a re-scaffold would undo are turned off.
+[DatabaseORM/Model/**.cs]
+dotnet_diagnostic.IDE0005.severity = none
+dotnet_diagnostic.IDE0028.severity = none
