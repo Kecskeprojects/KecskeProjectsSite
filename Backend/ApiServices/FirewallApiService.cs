@@ -1,4 +1,5 @@
-﻿using Backend.Tools;
+﻿using Backend.Communication.Internal;
+using Backend.Tools;
 using DatabaseORM.Constants;
 using DatabaseORM.Service;
 using System.Runtime.Versioning;
@@ -9,19 +10,22 @@ namespace Backend.ApiServices;
 public class FirewallApiService(
     PermittedIpAddressService permittedIpAddressService,
     ILogger<FirewallApiService> logger,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    TimeProvider timeProvider)
 {
+    /// <exception cref="ApiException">400 if the address isn't an IPv4 address in the form Windows Firewall accepts</exception>
     public async Task<bool> AddRDPRule(int accountId, string ipAddress)
     {
-        //ip format check
         if (!StringTools.ValidateIPv4(ipAddress))
         {
-            logger.LogError($"Invalid IP address format: {ipAddress}");
-            return false;
+            throw new ApiException(StatusCodes.Status400BadRequest, $"'{ipAddress}' is not an IPv4 address. Only IPv4 addresses can be whitelisted.");
         }
 
+        // The database entry comes first: one without a firewall entry does no harm and expires, but a firewall entry
+        // without a database entry would never be removed
         int expirationMinutes = configuration.GetValue<int>(ConfigurationKeys.RDPAccessExpirationMinutesKey);
-        await permittedIpAddressService.AddAsync(expirationMinutes, accountId, ipAddress);
+        DateTime expiresOnUtc = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(expirationMinutes);
+        await permittedIpAddressService.AddAsync(accountId, ipAddress, expiresOnUtc);
 
         return FirewallTools.ProcessFirewallRuleChange(
             logger,
@@ -31,10 +35,11 @@ public class FirewallApiService(
 
     public async Task<bool> RemoveExpiredRDPRules()
     {
-        List<string> expiredIPs = await permittedIpAddressService.GetExpiredIPAddressesAsync();
+        List<string> expiredIPs = await permittedIpAddressService.GetExpiredIPAddressesAsync(timeProvider.GetUtcNow().UtcDateTime);
 
-        IEnumerable<string> currentlyConnected = FirewallTools.GetConnectedRdpAddresses();
-        expiredIPs = expiredIPs.Where(ip => !currentlyConnected.Contains(ip)).ToList();
+        // An expired address with an open RDP connection stays whitelisted until the connection ends
+        HashSet<string> currentlyConnected = FirewallTools.GetConnectedRdpAddresses();
+        expiredIPs = [.. expiredIPs.Where(ip => !currentlyConnected.Contains(ip))];
 
         if (CollectionTools.IsNullOrEmpty(expiredIPs))
         {

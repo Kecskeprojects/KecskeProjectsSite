@@ -92,6 +92,9 @@ public class Program
         //Rate limiting, applied with [EnableRateLimiting(RateLimitPolicies.X)] on controllers or actions
         _ = services.AddRateLimiter(ConfigureRateLimiter);
 
+        //The clock, injected instead of reading DateTime.UtcNow, so that time-dependent logic can be tested with a fake one
+        _ = services.AddSingleton(TimeProvider.System);
+
         //Services
         _ = services.AddScoped<FileStorageService>();
         _ = services.AddScoped<FirewallApiService>();

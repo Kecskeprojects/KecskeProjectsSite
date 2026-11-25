@@ -118,13 +118,14 @@ public static class FirewallTools
         return firewallRuleInstance;
     }
 
-    public static IEnumerable<string> GetConnectedRdpAddresses()
+    // A set, so that checking several addresses reads the connection table only once
+    public static HashSet<string> GetConnectedRdpAddresses()
     {
-        return IPGlobalProperties.GetIPGlobalProperties()
-        .GetActiveTcpConnections()
-        .Where(c => c.State == TcpState.Established && c.LocalEndPoint.Port.ToString() == FirewallConstants.RDPPort)
-        .Select(c => c.RemoteEndPoint.Address)
-        .Select(a => a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a)
-        .Select(a => a.ToString());
+        return [.. IPGlobalProperties.GetIPGlobalProperties()
+            .GetActiveTcpConnections()
+            .Where(c => c.State == TcpState.Established && c.LocalEndPoint.Port.ToString() == FirewallConstants.RDPPort)
+            .Select(c => c.RemoteEndPoint.Address)
+            .Select(a => a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a)
+            .Select(a => a.ToString())];
     }
 }

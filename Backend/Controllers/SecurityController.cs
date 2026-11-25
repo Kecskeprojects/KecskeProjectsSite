@@ -3,6 +3,7 @@ using Backend.Controllers.Base;
 using Backend.CustomAttributes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Net;
 using System.Runtime.Versioning;
 
 namespace Backend.Controllers;
@@ -20,7 +21,14 @@ public class SecurityController(
     [HttpPost]
     public async Task<IActionResult> AddAddressToRule([FromQuery] string? address)
     {
-        address ??= HttpContext.Connection.RemoteIpAddress?.ToString();
+        // Behind a dual-stack listener an IPv4 client shows up as an IPv4-mapped IPv6 address (::ffff:1.2.3.4)
+        IPAddress? remoteAddress = HttpContext.Connection.RemoteIpAddress;
+        if (remoteAddress is { IsIPv4MappedToIPv6: true })
+        {
+            remoteAddress = remoteAddress.MapToIPv4();
+        }
+
+        address = address?.Trim() ?? remoteAddress?.ToString();
 
         if (string.IsNullOrWhiteSpace(address))
         {
