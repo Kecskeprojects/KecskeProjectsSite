@@ -24,13 +24,13 @@ There is no test project. `.github/workflows/` exists but is empty, so there is 
 
 ## Commands
 
-The backend has a `COMReference` to `NetFwTypeLib` (Windows Firewall), which the .NET SDK's MSBuild can't resolve. **`dotnet build` / `dotnet run` fail on `Backend.csproj` with MSB4803**; build it with Visual Studio's MSBuild:
+Build the backend (it also builds `DatabaseORM`) with the .NET CLI. Build the project, not `KecskeProjectsSite.sln`: the solution holds the SSDT `Database.sqlproj`, which fails in `dotnet build` with MSB4278.
 
 ```bash
-"/c/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe" Backend/Backend.csproj -restore -nologo -v:m
+dotnet build Backend/Backend.csproj
 ```
 
-`DatabaseORM` alone builds with `dotnet build DatabaseORM/DatabaseORM.csproj`. Run the backend from Visual Studio (`https` profile: `https://localhost:7129`). Both projects build with 0 warnings; keep it that way.
+Visual Studio's MSBuild builds it too, and the deploy script uses it. Run the backend from Visual Studio (`https` profile: `https://localhost:7129`). Both projects build with 0 warnings; keep it that way.
 
 Frontend (run inside `Frontend/`):
 
@@ -94,7 +94,7 @@ Frontend `.env` keys: `VITE_BACKEND_URL` (the backend base URL **including `/api
 - Hidden and system files and folders are skipped, in listings and downloads.
 - Uploads are streamed with `MultipartReader` (`[DisableFormValueModelBinding]`). The frontend slices files into chunks of `VITE_MAX_FILE_UPLOAD_SIZE_IN_GB`. The first chunk is sent with `isNewFile=true` (fails if the file exists), and later chunks are **appended** to the file. The `fileName` form field must come before the file part.
 
-**Firewall (`FirewallApiService`, `FirewallTools`, `FirewallRuleExpirationWatcher`):** whitelisted IPs are stored in `PermittedIpAddress` with an expiry and added to the inbound rules "RDP Whitelist TCP" / "RDP Whitelist UDP" (port 3389) through the `HNetCfg` COM API; the rules are created if missing. The watcher removes expired IPs; an empty rule falls back to `127.0.0.1`. **Running the backend locally edits this PC's real firewall** (with `[DEBUG] ` rule names) and needs admin rights.
+**Firewall (`FirewallApiService`, `FirewallTools`, `FirewallRuleExpirationWatcher`):** whitelisted IPs are stored in `PermittedIpAddress` with an expiry and added to the inbound rules "RDP Whitelist TCP" / "RDP Whitelist UDP" (port 3389) through the `HNetCfg` COM API; the rules are created if missing. The COM types come from `Backend/Libraries/Interop.NetFwTypeLib.dll`, which is checked in because a `COMReference` builds only with Visual Studio's MSBuild (MSB4803 in `dotnet build`). It holds the whole type library, so any firewall interface or member can be used without a new file; `Backend/Libraries/README.md` says how to regenerate it. The watcher removes expired IPs; an empty rule falls back to `127.0.0.1`. **Running the backend locally edits this PC's real firewall** (with `[DEBUG] ` rule names) and needs admin rights.
 
 **Logging:** `FileLogger` puts entries into a static `BlockingCollection` (`FileLoggerLogStorage`), and `FileLoggerBackgroundService` appends them to `Backend-Log-yyyy-MM-dd.txt` (UTC). The project suppresses CA2254 / CA1873, so interpolated log messages are accepted.
 

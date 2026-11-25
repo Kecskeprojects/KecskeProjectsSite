@@ -26,14 +26,20 @@ Found while writing `CLAUDE.md`. **All done** (not committed at the time of writ
 
 ## 2. Build, tooling and linting (investigated 2026-11-15)
 
-### Backend can't be built with the .NET CLI
+### Backend can't be built with the .NET CLI (done 2026-11-25)
 
-`Backend.csproj` uses a `COMReference` to `NetFwTypeLib`, and `ResolveComReference` only runs on Visual Studio's .NET Framework MSBuild (`dotnet build` fails with MSB4803). This blocks CI and `dotnet run`. Options:
-- Use late binding: the code already creates the objects with `Type.GetTypeFromProgID`, so the rule could be handled through `dynamic` without the interop types.
-- Define the few needed COM interfaces (`INetFwPolicy2`, `INetFwRules`, `INetFwRule`) by hand with `[ComImport]`, the usual way of avoiding a `COMReference`.
-- Call `netsh advfirewall firewall` or PowerShell's `Set-NetFirewallRule` as a process instead.
+`Backend.csproj` used a `COMReference` to `NetFwTypeLib`, and `ResolveComReference` only runs on Visual Studio's .NET Framework MSBuild (`dotnet build` failed with MSB4803). This blocked CI, `dotnet run` and `dotnet test`. The options were late binding through `dynamic`, hand-written `[ComImport]` interfaces, Microsoft's CsWin32 source generator, or calling `netsh` / `Set-NetFirewallRule` as a process.
 
-The second option keeps type safety. After that, `.github/workflows/` (currently empty) could get a build for the backend and `npm run build` + `npm run lint` for the frontend.
+**Done:** a further option, with no code change. The interop assembly that Visual Studio generated from the `COMReference` (`obj/Debug/net11.0/Interop.NetFwTypeLib.dll`, 22 KB) is checked in as `Backend/Libraries/Interop.NetFwTypeLib.dll`, and `Backend.csproj` references it with `EmbedInteropTypes`, as the `COMReference` did. It holds the whole type library (19 interfaces, 9 enums), so it only needs regenerating if Windows adds an interface the backend should use; `Backend/Libraries/README.md` next to it says how.
+- `dotnet build Backend/Backend.csproj` and Visual Studio's MSBuild both build with 0 warnings, and `dotnet format` now loads the project.
+- `Backend.dll` embeds the same three interfaces as before and references no interop assembly. Neither the build output nor a `dotnet publish` contains the DLL, so the server needs nothing new.
+- The runtime is unchanged, checked without running the backend (a local run edits this PC's firewall). The previous commit and this change were built with Visual Studio's MSBuild in the same scratch folder. The two `Backend.dll` files have the same size and differ only in the PE timestamp, the module ID (MVID) and the PDB ID and checksum, 72 bytes in all, so the code and metadata are the same. The old `COMReference` build changed those IDs on every rebuild anyway, because it generated the interop DLL again each time; the new build gives the same bytes every time.
+- Tried the same day and dropped:
+  - Hand-written `[ComImport]` dispatch interfaces (`InterfaceIsIDispatch`, so calls go by `DispId` and member order doesn't matter). A scratch probe matched the generated types on all 649 rules of the dev PC, but every new member would need its `DispId` looked up by hand, which isn't maintainable.
+  - Moving the `COMReference` into a separate class library: `dotnet build` still fails with MSB4803, now in the library, because it builds referenced projects with the same MSBuild.
+  - CsWin32 wasn't tried.
+- The whole solution still fails in `dotnet build`, because of the SSDT `Database.sqlproj` (MSB4278; see "`Database/` as an SDK-style SQL project" in section 6).
+- Open: `.github/workflows/` (still empty) could now get a backend build, plus `npm run build` and `npm run lint` for the frontend (section 6, "CI/CD"). The deploy script in `Build/` could switch to `dotnet publish`, but it works as it is.
 
 ### Analyzers
 
@@ -130,7 +136,7 @@ The bot reached zero warnings and turned on `TreatWarningsAsErrors` on 2026-11-1
 - **Naming needs a decision** before IDE1006 is a warning. Here `_loggers`, `_next` and `_onChangeToken` have a `_` prefix and the other private fields don't, and static readonly fields are PascalCase (`LogMessages`, `DefaultJsonSerializeOption`). The bot's rule: camelCase without a prefix for every private field, static and readonly ones included, and PascalCase for private constants.
 - **EF and `StringComparison`:** `DatabaseORM/GlobalSuppressions.cs` here suppresses only CA1862, for all of DatabaseORM. The bot exempts CA1309, CA1310 and CA1862 for its Repository and Service namespaces, because EF translates those lambdas to SQL and can't translate `StringComparison` overloads. Expect CA1309/CA1310 here too.
 - **`BannedSymbols.txt` candidate:** `T:System.Console`. `Program.cs` clears the logging providers, so console output goes nowhere; log through `ILogger`.
-- **`dotnet format <project> --verify-no-changes`** for each project. It also reports IDE0001 and IDE0002, which the build doesn't. Whether it can load `Backend.csproj` despite the COMReference is untested. `dotnet format whitespace . --folder` doesn't load projects, so it works for both (used 2026-11-25 for the BOM check; it found 12 WHITESPACE problems in `Backend/` and `DatabaseORM/`, not looked at yet).
+- **`dotnet format <project> --verify-no-changes`** for each project. It also reports IDE0001 and IDE0002, which the build doesn't. It loads `Backend.csproj` since the `COMReference` is gone (section 2, 2026-11-25). `dotnet format whitespace . --folder` doesn't load projects, so it works for both (used 2026-11-25 for the BOM check; it found 12 WHITESPACE problems in `Backend/` and `DatabaseORM/`, not looked at yet).
 - **CLAUDE.md notes about Claude's tools (done 2026-11-25),** in "Line endings and encoding": Write writes LF and no BOM, `unix2dos -q -m` adds both to a new file, and Windows PowerShell 5.1's `Set-Content` and `Add-Content` without `-Encoding` write ANSI (windows-1250 on the dev PC, checked), which corrupts non-ASCII text. The bot's note also names `Out-File`, which in Windows PowerShell 5.1 writes UTF-16 by default, not ANSI.
 
 ### Clock and culture
@@ -149,7 +155,7 @@ The bot's test project [bdebf0b and later]; its CLAUDE.md "Tests" section has th
 - **Packages:** `xunit.v3` with `xunit.runner.visualstudio` (an xUnit v3 test project is an `Exe`), NSubstitute, `Microsoft.Extensions.TimeProvider.Testing` (`FakeTimeProvider`) and `Microsoft.NET.Test.Sdk`, with global usings for `Xunit` and `NSubstitute` in the project file.
   - A root `global.json` with `"test": { "runner": "Microsoft.Testing.Platform" }`, which xUnit v3 needs for `dotnet test` on the .NET 10+ SDK.
   - For the API, `Microsoft.AspNetCore.Mvc.Testing` (`WebApplicationFactory<Program>`) would do what the bot's `TestHost` does. This is a suggestion, not from the bot.
-- **Blocker:** a test project that references `Backend.csproj` fails in `dotnet test` with MSB4803, like `dotnet build` (section 2). Until the COMReference goes, it builds only with Visual Studio's MSBuild. A test project for DatabaseORM alone has no such problem.
+- **Former blocker (gone 2026-11-25):** a test project that referenced `Backend.csproj` would have failed in `dotnet test` with MSB4803, like `dotnet build`. The `COMReference` is now a checked-in interop DLL (section 2), so a test project can reference both projects and run in `dotnet test`.
 - **Layout:**
   - `Unit/<Project>/` mirrors each project's folders: a test of `Backend/Tools/FileTools.cs` is `Unit/Backend/Tools/FileToolsTests.cs`.
   - `Integration/<theme>/` runs real services together, and `Mocks/` holds the fakes, grouped by what they replace.
@@ -175,7 +181,7 @@ The bot's test project [bdebf0b and later]; its CLAUDE.md "Tests" section has th
   - Each file starts with "Last brought up to date" and a date.
   - This differs from the personal rule to mark items done, and section 1 here is a record of done work. Choose one way for both repositories, and update the personal rule if the split wins.
 - **A README.** This repository has none. The bot's, rewritten on 2026-11-24, covers what the project is, the requirements, the external files, the build, run and test commands, and pointers to CLAUDE.md and the docs. Here it would name what the server needs (IIS with the ASP.NET Core Hosting Bundle, SQL Server, and the rights the backend needs to edit firewall rules), and say that `Build/` is a separate private repository, without its contents.
-- **CI/CD** (bot notes section 6, not started there either). The plan there: GitHub Actions on a Windows runner that builds the projects and runs `dotnet format --verify-no-changes`, the BOM check and the tests. Whether the runner image has LocalDB is open. GitHub advises against self-hosted runners for public repositories, because a pull request from a fork could run code on the machine. Here the frontend's `npm run build` and `npm run lint` could run on Linux once the `Services/` / `services/` casing is fixed (section 2), and the backend needs the COMReference gone first.
+- **CI/CD** (bot notes section 6, not started there either). The plan there: GitHub Actions on a Windows runner that builds the projects and runs `dotnet format --verify-no-changes`, the BOM check and the tests. Whether the runner image has LocalDB is open. GitHub advises against self-hosted runners for public repositories, because a pull request from a fork could run code on the machine. Here the frontend's `npm run build` and `npm run lint` could run on Linux once the `Services/` / `services/` casing is fixed (section 2). The backend builds with `dotnet build` since 2026-11-25 (section 2); whether it also builds on a Linux runner is untested.
 - **`Database/` as an SDK-style SQL project** (bot notes section 5, investigated 2026-11-19). `Database/Database.sqlproj` is in the same original SSDT format as the bot's `MainDB`, so the investigation applies as it is:
   - The `Microsoft.Build.Sql` SDK lets `dotnet build` make the dacpac, for CI and for test databases with the real schema, triggers included.
   - Visual Studio 2026 can't open SDK-style SQL projects. SSMS 22.4 and later can, through the Database DevOps workload (preview, no table designer), and so can VS Code's SQL Database Projects extension.

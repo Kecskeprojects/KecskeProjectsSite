@@ -13,15 +13,15 @@
 	</ItemGroup>
 	
 	<ItemGroup>
-	  <COMReference Include="NetFwTypeLib">
-	    <VersionMinor>0</VersionMinor>
-	    <VersionMajor>1</VersionMajor>
-	    <Guid>58fbcf7c-e7a9-467c-80b3-fc65e8fcca08</Guid>
-	    <Lcid>0</Lcid>
-	    <WrapperTool>tlbimp</WrapperTool>
-	    <Isolated>false</Isolated>
+	  <!-- Windows Firewall COM types (NetFwTypeLib 1.0, type library 58fbcf7c-e7a9-467c-80b3-fc65e8fcca08).
+	       A COMReference resolves only on Visual Studio's MSBuild (dotnet build fails with MSB4803),
+	       so the interop assembly that Visual Studio generated from it is checked in. Its types are
+	       embedded into Backend.dll, so the DLL itself isn't deployed. Libraries\README.md says
+	       how to regenerate it. -->
+	  <Reference Include="Interop.NetFwTypeLib">
+	    <HintPath>Libraries\Interop.NetFwTypeLib.dll</HintPath>
 	    <EmbedInteropTypes>true</EmbedInteropTypes>
-	  </COMReference>
+	  </Reference>
 	</ItemGroup>
 	
 	<ItemGroup>
