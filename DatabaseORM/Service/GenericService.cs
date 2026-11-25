@@ -15,4 +15,9 @@ public abstract class GenericService<TEntity>(GenericRepository<TEntity> reposit
     {
         return new MapperUtilities().Map<TData, TResource>(data);
     }
+
+    protected static TResource Map<TData, TResource>(TData data) where TData : notnull
+    {
+        return new MapperUtilities().Map<TData, TResource>(data)!;
+    }
 }

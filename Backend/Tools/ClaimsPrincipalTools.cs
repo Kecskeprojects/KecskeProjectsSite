@@ -1,5 +1,4 @@
 ﻿using DatabaseORM.Communication.Resource;
-using DatabaseORM.Model;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 
@@ -7,7 +6,7 @@ namespace Backend.Tools;
 
 public class ClaimsPrincipalTools
 {
-    public static ClaimsPrincipal CreateAccountClaimsPricipal(Account account)
+    public static ClaimsPrincipal CreateAccountClaimsPricipal(LoggedInAccount account)
     {
         List<Claim> claims =
         [
@@ -15,9 +14,9 @@ public class ClaimsPrincipalTools
             new Claim(ClaimTypes.Name, account.UserName, ClaimValueTypes.String),
         ];
 
-        foreach (Role role in account.Roles)
+        foreach (string role in account.Roles)
         {
-            claims.Add(new Claim(ClaimTypes.Role, role.Name, ClaimValueTypes.String));
+            claims.Add(new Claim(ClaimTypes.Role, role, ClaimValueTypes.String));
         }
 
         ClaimsIdentity identity = new(claims, CookieAuthenticationDefaults.AuthenticationScheme);

@@ -1,8 +1,6 @@
 ﻿using Backend.Tools;
 using DatabaseORM.Communication.Resource;
-using DatabaseORM.Model;
 using DatabaseORM.Service;
-using DatabaseORM.Tools;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
@@ -15,11 +13,9 @@ public class AuthorizationCookieManager(AccountService accountService)
 
     public async Task<LoggedInAccount?> SignIn(HttpContext httpContext, string username, string password)
     {
-        Account? account = await accountService.FindByUserNameAsync(username);
+        LoggedInAccount? account = await accountService.ValidateLoginAsync(username, password);
 
-        if (account is null
-            || !account.IsRegistrationApproved
-            || !PasswordHasherTools.VerifyPassword(account, password, account.Password))
+        if (account is null)
         {
             return null;
         }

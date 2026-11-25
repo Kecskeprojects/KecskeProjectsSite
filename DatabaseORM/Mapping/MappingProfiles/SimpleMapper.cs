@@ -12,5 +12,8 @@ public static class MappingConfiguration
         TypeAdapterConfig<Account, AccountResource>.NewConfig()
             .Map(dest => dest.Roles, src => src.Roles.Select(role => role.Name).ToList())
             .Compile();
+        TypeAdapterConfig<Account, LoggedInAccount>.NewConfig()
+            .Map(dest => dest.Roles, src => src.Roles.Select(role => role.Name).ToList())
+            .Compile();
     }
 }

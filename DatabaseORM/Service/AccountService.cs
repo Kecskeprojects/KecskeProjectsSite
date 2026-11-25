@@ -9,12 +9,22 @@ namespace DatabaseORM.Service;
 public class AccountService(GenericRepository<Account> repository) : GenericService<Account>(repository)
 {
     /// <summary>
-    /// Returns the account with its roles, or null if no account has that name.
+    /// Returns the account with its role names if the name and password match and the registration is approved,
+    /// otherwise null. The check happens here, so the account and its password hash stay in the database layer.
     /// </summary>
-    public Task<Account?> FindByUserNameAsync(string username)
+    public async Task<LoggedInAccount?> ValidateLoginAsync(string username, string password)
     {
         username = username.Trim();
-        return repository.FirstOrDefaultAsync(a => a.UserName.Equals(username), a => a.Roles);
+        Account? account = await repository.FirstOrDefaultAsync(a => a.UserName.Equals(username), a => a.Roles);
+
+        if (account is null
+            || !account.IsRegistrationApproved
+            || !PasswordHasherTools.VerifyPassword(account, password, account.Password))
+        {
+            return null;
+        }
+
+        return Map<Account, LoggedInAccount>(account);
     }
 
     /// <summary>

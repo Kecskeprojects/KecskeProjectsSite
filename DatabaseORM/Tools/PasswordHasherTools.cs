@@ -4,7 +4,8 @@ using System.Text;
 
 namespace DatabaseORM.Tools;
 
-public static class PasswordHasherTools
+// Internal: passwords and secret keys are hashed and checked only inside the database layer (AccountService)
+internal static class PasswordHasherTools
 {
     public static byte[] GetHashBytes(Account account, string password)
     {
