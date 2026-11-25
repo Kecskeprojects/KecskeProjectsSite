@@ -39,7 +39,7 @@ public class FirewallApiService(
 
         // An expired address with an open RDP connection stays whitelisted until the connection ends
         HashSet<string> currentlyConnected = FirewallTools.GetConnectedRdpAddresses();
-        expiredIPs = [.. expiredIPs.Where(ip => !currentlyConnected.Contains(ip))];
+        _ = expiredIPs.RemoveAll(currentlyConnected.Contains);
 
         if (CollectionTools.IsNullOrEmpty(expiredIPs))
         {

@@ -37,7 +37,7 @@ public class ClaimsPrincipalTools
         {
             AccountId = accountId,
             UserName = identity.FindFirst(ClaimTypes.Name)?.Value ?? "Voldemort",
-            Roles = [.. identity.FindAll(ClaimTypes.Role).Select(x => x.Value)]
+            Roles = identity.FindAll(ClaimTypes.Role).Select(x => x.Value).ToList()
         };
     }
 }

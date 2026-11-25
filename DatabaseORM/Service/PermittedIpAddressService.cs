@@ -31,7 +31,7 @@ public class PermittedIpAddressService(GenericRepository<PermittedIpAddress> rep
     public async Task<List<string>> GetExpiredIPAddressesAsync(DateTime nowUtc)
     {
         List<PermittedIpAddress> expiredEntries = await repository.GetListAsync(entry => entry.ExpiresOnUtc <= nowUtc);
-        return [.. expiredEntries.Select(entry => entry.IpAddress)];
+        return expiredEntries.Select(entry => entry.IpAddress).ToList();
     }
 
     public async Task RemoveIPAddressesAsync(List<string> expiredIPs)

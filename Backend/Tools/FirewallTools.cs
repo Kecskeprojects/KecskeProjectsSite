@@ -11,7 +11,8 @@ public static class FirewallTools
 {
     public static bool RemoveExpiredIpAddresses(ILogger logger, INetFwRule firewallRule, List<string> expiredIps)
     {
-        List<string> remainingEntries = [.. GetRemoteAddressEntries(firewallRule).Where(entry => !expiredIps.Contains(GetAddressPart(entry)))];
+        List<string> remainingEntries = GetRemoteAddressEntries(firewallRule);
+        _ = remainingEntries.RemoveAll(entry => expiredIps.Contains(GetAddressPart(entry)));
 
         firewallRule.RemoteAddresses = remainingEntries.Count > 0 ? string.Join(',', remainingEntries) : FirewallConstants.DefaultRemoteAddress;
 
@@ -28,7 +29,8 @@ public static class FirewallTools
         }
 
         // "*" (any address) would make the whitelist pointless, so it is dropped when an address is added
-        entries = [.. entries.Where(entry => entry != "*"), ipAddress];
+        _ = entries.RemoveAll(entry => entry == "*");
+        entries.Add(ipAddress);
         firewallRule.RemoteAddresses = string.Join(',', entries);
 
         logger.LogInformation($"Added the following IP address to the whitelist: {ipAddress}");
@@ -37,7 +39,7 @@ public static class FirewallTools
 
     private static List<string> GetRemoteAddressEntries(INetFwRule firewallRule)
     {
-        return [.. firewallRule.RemoteAddresses.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+        return firewallRule.RemoteAddresses.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
     }
 
     // Windows reports single addresses with their mask (e.g. "1.2.3.4/255.255.255.255"), so only the part before "/" is compared
@@ -121,11 +123,12 @@ public static class FirewallTools
     // A set, so that checking several addresses reads the connection table only once
     public static HashSet<string> GetConnectedRdpAddresses()
     {
-        return [.. IPGlobalProperties.GetIPGlobalProperties()
+        return IPGlobalProperties.GetIPGlobalProperties()
             .GetActiveTcpConnections()
             .Where(c => c.State == TcpState.Established && c.LocalEndPoint.Port.ToString() == FirewallConstants.RDPPort)
             .Select(c => c.RemoteEndPoint.Address)
             .Select(a => a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a)
-            .Select(a => a.ToString())];
+            .Select(a => a.ToString())
+            .ToHashSet();
     }
 }

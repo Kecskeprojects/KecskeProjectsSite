@@ -15,6 +15,14 @@ charset = utf-8
 [*.{cs,csproj,sln,sqlproj,sql,props,pubxml,refactorlog}]
 charset = utf-8-bom
 
+#### Code style ####
+
+[*.cs]
+# A LINQ chain ends in .ToList() / .ToArray() / .ToHashSet(): a spread around the whole chain ([.. items.Where(...)]) reads
+# worse. IDE0305 ("use collection expression for fluent") suggests exactly that rewrite by default, as an info suggestion
+# that Visual Studio's Code Cleanup applies, so it is off. A spread is still fine for a plain conversion ([.. someArray]).
+dotnet_diagnostic.IDE0305.severity = none
+
 #### Generated code: nullable-oblivious and skipped by the analyzers ####
 
 # The scaffolded DbContext. Its hand-written parts are in KecskeDatabaseContext_Extended.cs, which is not generated.
