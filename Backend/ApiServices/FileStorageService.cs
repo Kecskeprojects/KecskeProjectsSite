@@ -156,17 +156,8 @@ public class FileStorageService(
         using StreamReader streamReader = new(section.Body);
         string value = await streamReader.ReadToEndAsync(cancellationToken);
         logger.LogInformation($"Received metadata: {key}-{value}");
-        switch (key)
-        {
-            case "fileName":
-            {
-                fileName = value;
-                break;
-            }
-            default:
-                break;
-        }
 
-        return fileName;
+        // Only the file name is used; any other field is logged and ignored
+        return key == "fileName" ? value : fileName;
     }
 }

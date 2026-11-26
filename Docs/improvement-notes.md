@@ -78,7 +78,11 @@ Blocker for the rest: the static COM calls in `FirewallTools` (put them behind a
 ## 4. Backend structure (partly done)
 
 - **`DatabaseActionResult` replaced (done 2026-11-15).** Services return plain values and throw `ServiceException` subclasses, which `ErrorLoggingFilter` maps to status codes. The `switch` in each action and `GenericService`'s pass-through query methods are gone. Behaviour changes: an unknown account in `ResetPassword` / `GenerateNewSecretKey` gives 404 (was 428), a wrong reset key gives 400 (was 401, which would make the frontend redirect to the login page), and "0 rows affected" is no longer reported as a failure. Built with 0 warnings, not yet tried against a running backend.
-- **`FileStorageService` cleanup** (a former code TODO): the repeated listing loop is gone (2026-11-25). `GetFilesInDirectory`, `GetDirectoriesInDirectory` and `GetFileRoute` enumerate with `DirectoryInfo` and share `FileTools.IsVisible`. Still open: split the class into path resolution, listing and upload.
+- **`FileStorageService` cleanup (a former code TODO, done 2026-11-26).** The TODO asked for more methods, more logging and error handling:
+  - The repeated listing loop is gone (2026-11-25): `GetFilesInDirectory`, `GetDirectoriesInDirectory` and `GetFileRoute` enumerate with `DirectoryInfo` and share `FileTools.IsVisible`.
+  - The upload was rewritten (section 4, "Chunked uploads"): one file per request, clear 400s and 409s, a log line per chunk and per finished file. The file writing moved to `FileUploadTools` (2026-11-26), split into steps.
+  - `HandleMetadataAsync`'s one-case `switch` is a single comparison (2026-11-26), which also clears the file's whitespace finding.
+  - Not done: a split into several classes (path resolution, listing, upload). The class is about 160 lines, and `FileController` derives from `ApiControllerBase<FileStorageService>`, which takes one service, so a split would also split or work around the controller's base class.
 - **Chunked uploads (found and done 2026-11-25):**
   - Only the first chunk of the first file was ever saved. The controller returned "Success!" through `ContentResult`, so it arrived in `content` (since the generic response object came in, 13a86ad, 2025-11-24), and `FileService.Upload` treated any `message` other than "Success!" as an error. It stopped after the first request, and its callers ignore its result, so a larger file was silently cut off. It now checks `error`.
   - `isNewFile` was set to `false` after the first chunk and never back for the next file, so a later file whose name existed would have been appended to. That never happened only because of the bug above.
@@ -92,10 +96,16 @@ Blocker for the rest: the static COM calls in `FirewallTools` (put them behind a
   - Connection resiliency (done 2026-11-26): `DatabaseStartup` calls `EnableRetryOnFailure(maxRetryCount: 3)`. Three retries wait about 4 seconds in all; the default 6, with delays up to 30 seconds, would keep a request waiting about a minute. Under a retrying strategy, a transaction the code starts itself must run inside `Database.CreateExecutionStrategy().ExecuteAsync(...)`. There are none yet.
   - Memory caching: not for now. The tables hold a handful of rows, and clearing the cache when roles or approvals change would take more code than the queries it saves. Reconsider when the database grows.
   - Pagination for `GetListAsync`: wanted, not implemented yet.
-  - Concurrency handling: worth doing, not started. The tool is a `rowversion` column (scaffolded as a concurrency token), with `DbUpdateConcurrencyException` mapped to `ConflictException` (409). Where it matters today:
-    - The firewall watcher reads the expired addresses, removes them from the firewall rules, then deletes their rows by address only (`PermittedIpAddressService.RemoveIPAddressesAsync`). An address whitelisted again in between loses its renewal: the new expiry is deleted and the firewall entry removed. Deleting only rows that are still expired fixes the database half. The firewall half needs the order rethought, because the rule is changed first on purpose: a failed firewall change must leave the rows for the next run.
-    - `PermittedIpAddressService.AddAsync` looks the address up, then updates or inserts. Two requests for a new address at once insert two rows, because `IpAddress` has no unique index.
-    - Account updates (login time, secret key, password reset) change different columns, and EF writes only the changed ones, so they don't overwrite each other. Two secret-key requests at once leave only the last key valid.
+  - Concurrency handling: worth doing, partly done. Where it matters:
+    - **Whitelisting and the firewall watcher (found and done 2026-11-26).** Both change the database and then the firewall rules, and a rule change rewrites the whole address list. Interleaved, they could:
+      - Lose a renewal: the watcher reads an address as expired and removes it from the rules, the address is whitelisted again, then the watcher deletes its row, which it looked up by address only.
+      - Leave a firewall entry without a database entry, which never expires: the same, but with the whitelisting's rule change after the watcher's.
+      - Overwrite each other's address list, so an expired address comes back, again without a row.
+      - Insert two rows for one new address, when two whitelistings run at once (`AddAsync` looks up, then inserts).
+      - A `rowversion` can't fix these, because half of each change is in the firewall. Now a static `SemaphoreSlim` in `FirewallApiService` runs whitelistings and expiry runs one at a time, and the watcher deletes only entries that are still expired (`RemoveExpiredIPAddressesAsync`). Built with 0 warnings; not run, because a run edits the firewall.
+      - Still open: the lock covers one process. During an IIS overlapped recycle the old and the new worker process run side by side for a moment, so a whitelisting in one could meet an expiry run in the other. "Disable Overlapped Recycle" on the app pool would close it, at the cost of a short pause in requests during a recycle.
+      - `UQ_PermittedIpAddress_IpAddress` (added to `Database/Tables/PermittedIpAddress.sql` 2026-11-26) stops duplicate rows across processes too: the second insert fails instead. It still has to be published and the context re-scaffolded; the publish fails if the live table already holds an address twice.
+    - Account updates (login time, secret key, password reset) change different columns, and EF writes only the changed ones, so they don't overwrite each other. Two secret-key requests at once leave only the last key valid. The tool here is a `rowversion` column (scaffolded as a concurrency token), with `DbUpdateConcurrencyException` mapped to `ConflictException` (409). Not started.
 - **`FirewallRuleExpirationWatcher` (done 2026-11-25).** It used a `Timer` callback with sync-over-async (`GetAwaiter().GetResult()`) and a plain `bool` guard. Now a `BackgroundService` on `new PeriodicTimer(interval, timeProvider)`: one run at startup, then one per tick, never overlapping, with a `try`/`catch` per run, because an exception leaving `ExecuteAsync` stops the host. The custom `Dispose(bool)` is gone.
 - **Firewall IP handling (found and done 2026-11-25):**
   - An invalid address made `AddRDPRule` return `false`, which the controller turned into a 500 "Failed to update firewall rule". It now throws an `ApiException` 400.
@@ -221,7 +231,7 @@ The bot's test project [bdebf0b and later]; its CLAUDE.md "Tests" section has th
 
 The `TODO` comments were removed from the code on 2026-11-15; this list is now where they are tracked. Don't add new `TODO` comments to the code, add the item here instead.
 
-- **`FileStorageService` cleanup** (`Backend/ApiServices/FileStorageService.cs`): better readability and maintainability, split into more methods, more logging and error handling. See section 4.
+- **`FileStorageService` cleanup** (`Backend/ApiServices/FileStorageService.cs`): better readability and maintainability, split into more methods, more logging and error handling. Done 2026-11-26, see section 4.
 - **`GenericRepository`** (`DatabaseORM/Repository/GenericRepository.cs`), decided 2026-11-26, see section 4:
   - memory caching (https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory): not for now,
   - pagination for `GetListAsync`: open,

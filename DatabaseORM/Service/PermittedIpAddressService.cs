@@ -34,9 +34,14 @@ public class PermittedIpAddressService(GenericRepository<PermittedIpAddress> rep
         return expiredEntries.Select(entry => entry.IpAddress).ToList();
     }
 
-    public async Task RemoveIPAddressesAsync(List<string> expiredIPs)
+    /// <summary>
+    /// Deletes the entries of the given addresses that are still expired at the given time. An address whitelisted again
+    /// since it was read as expired keeps its new entry.
+    /// </summary>
+    public async Task RemoveExpiredIPAddressesAsync(List<string> ipAddresses, DateTime nowUtc)
     {
-        List<PermittedIpAddress> entriesToRemove = await repository.GetListAsync(entry => expiredIPs.Contains(entry.IpAddress));
+        List<PermittedIpAddress> entriesToRemove =
+            await repository.GetListAsync(entry => ipAddresses.Contains(entry.IpAddress) && entry.ExpiresOnUtc <= nowUtc);
         _ = await repository.RemoveAsync(entriesToRemove);
     }
 }
