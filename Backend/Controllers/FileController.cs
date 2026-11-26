@@ -52,9 +52,14 @@ public class FileController(
     [Authorize]
     [HttpPost("{*targetPath}")]
     [DisableFormValueModelBinding]
-    public async Task<IActionResult> Upload([FromRoute] string? targetPath, [FromQuery] bool isNewFile)
+    public async Task<IActionResult> Upload([FromRoute] string? targetPath, [FromQuery] long offset, [FromQuery] long? totalSize)
     {
         FileStorageTargetPathDetails targetPathDetails = new(targetPath);
+        if (totalSize is null)
+        {
+            return ErrorResult(StatusCodes.Status400BadRequest, "The size of the uploaded file is missing.");
+        }
+
         if (!Request.ContentType?.StartsWith("multipart/form-data") ?? true)
         {
             return ErrorResult(StatusCodes.Status400BadRequest, "The request does not contain valid multipart form data.");
@@ -67,7 +72,7 @@ public class FileController(
         }
 
         CancellationToken cancellationToken = HttpContext.RequestAborted;
-        string response = await service.SaveViaMultipartReaderAsync(LoggedInAccount!, targetPathDetails, isNewFile, boundary, Request.Body, cancellationToken);
-        return ContentResult(response);
+        bool isComplete = await service.SaveViaMultipartReaderAsync(LoggedInAccount!, targetPathDetails, offset, totalSize.Value, boundary, Request.Body, cancellationToken);
+        return MessageResult(isComplete ? "File uploaded." : "Part of the file received.");
     }
 }

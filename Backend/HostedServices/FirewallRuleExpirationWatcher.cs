@@ -41,7 +41,8 @@ public class FirewallRuleExpirationWatcher(
 
         try
         {
-            using IServiceScope scope = scopeFactory.CreateScope();
+            // The scope disposes the DbContext it created, which has an async Dispose
+            await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
             FirewallApiService firewallService = scope.ServiceProvider.GetRequiredService<FirewallApiService>();
             _ = await firewallService.RemoveExpiredRDPRules();
         }

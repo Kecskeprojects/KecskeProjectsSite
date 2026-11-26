@@ -17,25 +17,12 @@ public class FileStorageService(
     public async Task<List<FileData>> GetFilesInDirectory(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
     {
         string fullTargetDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
-
-        string[] fileRoutes = Directory.GetFiles(fullTargetDirectoryPath);
-
-        List<FileData> fileDataList = [];
-
         string? baseDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
-        foreach (string fileRoute in fileRoutes)
-        {
-            FileInfo fileInfo = new(fileRoute);
-            if (!fileInfo.Exists
-                || fileInfo.Attributes.HasFlag(FileAttributes.System)
-                || fileInfo.Attributes.HasFlag(FileAttributes.Hidden))
-            {
-                continue;
-            }
 
-            string fullSubPath = FileTools.GetClientSubPath(baseDirectory, targetPathDetails.RootDirectory, fileInfo.DirectoryName);
-
-            fileDataList.Add(new FileData
+        return new DirectoryInfo(fullTargetDirectoryPath)
+            .EnumerateFiles()
+            .Where(FileTools.IsVisible)
+            .Select(fileInfo => new FileData
             {
                 Extension = fileInfo.Extension,
                 Name = fileInfo.Name,
@@ -43,74 +30,50 @@ public class FileStorageService(
                 SizeInGb = Math.Round(fileInfo.Length / (1024.0m * 1024.0m * 1024.0m), 3),
                 CreatedAtUtc = fileInfo.CreationTime.ToUniversalTime(),
                 Identifier = EncryptionTools.GetMD5HashHexString(fileInfo.FullName),
-                SubPath = fullSubPath
-            });
-        }
-
-        return fileDataList;
+                SubPath = FileTools.GetClientSubPath(baseDirectory, targetPathDetails.RootDirectory, fileInfo.DirectoryName)
+            })
+            .ToList();
     }
 
     public async Task<List<DirectoryData>> GetDirectoriesInDirectory(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
     {
         string fullTargetDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
-
-        string[] directoryRoutes = Directory.GetDirectories(fullTargetDirectoryPath);
-
-        List<DirectoryData> directoryDataList = [];
-
         string? baseDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
-        foreach (string directoryRoute in directoryRoutes)
-        {
-            DirectoryInfo directoryInfo = new(directoryRoute);
-            if (!directoryInfo.Exists
-                || directoryInfo.Attributes.HasFlag(FileAttributes.System)
-                || directoryInfo.Attributes.HasFlag(FileAttributes.Hidden))
-            {
-                continue;
-            }
 
-            string fullSubPath = FileTools.GetClientSubPath(baseDirectory, targetPathDetails.RootDirectory, directoryInfo.FullName);
-
-            directoryDataList.Add(new DirectoryData
+        return new DirectoryInfo(fullTargetDirectoryPath)
+            .EnumerateDirectories()
+            .Where(FileTools.IsVisible)
+            .Select(directoryInfo => new DirectoryData
             {
                 Name = directoryInfo.Name,
                 CreatedAtUtc = directoryInfo.CreationTime.ToUniversalTime(),
-                SubPath = fullSubPath
-            });
-        }
-
-        return directoryDataList;
+                SubPath = FileTools.GetClientSubPath(baseDirectory, targetPathDetails.RootDirectory, directoryInfo.FullName)
+            })
+            .ToList();
     }
 
     public async Task<string?> GetFileRoute(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
     {
         string fullTargetDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
 
-        string[] fileRoutes = Directory.GetFiles(fullTargetDirectoryPath);
-
-        foreach (string fileRoute in fileRoutes)
-        {
-            // Files hidden from the listing must not be downloadable either
-            FileAttributes attributes = File.GetAttributes(fileRoute);
-            if (attributes.HasFlag(FileAttributes.System) || attributes.HasFlag(FileAttributes.Hidden))
-            {
-                continue;
-            }
-
-            string fileHash = EncryptionTools.GetMD5HashHexString(fileRoute);
-            if (targetPathDetails.FileClientHash?.Equals(fileHash, StringComparison.OrdinalIgnoreCase) == true)
-            {
-                return fileRoute;
-            }
-        }
-
-        return null;
+        // Files hidden from the listing (and unfinished uploads) must not be downloadable either
+        return new DirectoryInfo(fullTargetDirectoryPath)
+            .EnumerateFiles()
+            .Where(FileTools.IsVisible)
+            .Select(fileInfo => fileInfo.FullName)
+            .FirstOrDefault(fileRoute => targetPathDetails.FileClientHash?.Equals(EncryptionTools.GetMD5HashHexString(fileRoute), StringComparison.OrdinalIgnoreCase) == true);
     }
 
-    public async Task<string> SaveViaMultipartReaderAsync(
+    /// <summary>
+    /// Saves one chunk of an uploaded file (see FileTools.WriteUploadChunkAsync). The request holds one file part, after
+    /// the "fileName" form field.
+    /// </summary>
+    /// <returns>True when the chunk completed the file</returns>
+    public async Task<bool> SaveViaMultipartReaderAsync(
         LoggedInAccount loggedInAccount,
         FileStorageTargetPathDetails targetPathDetails,
-        bool isNewFile,
+        long offset,
+        long totalSize,
         string boundary,
         Stream contentStream,
         CancellationToken cancellationToken)
@@ -119,27 +82,32 @@ public class FileStorageService(
 
         MultipartReader reader = new(boundary, contentStream);
         MultipartSection? section;
-        long totalBytesRead = 0;
 
         // Process each section in the multipart body
         string? fileName = null;
+        bool? isComplete = null;
         while ((section = await reader.ReadNextSectionAsync(cancellationToken)) != null)
         {
             // Check if the section is a file
             ContentDispositionHeaderValue? contentDisposition = section.GetContentDispositionHeader();
             if (contentDisposition != null && contentDisposition.IsFileDisposition())
             {
-                totalBytesRead = await HandleFileReadAsync(fullTargetDirectoryPath, isNewFile, section, totalBytesRead, fileName, contentDisposition!, cancellationToken);
+                // The offset belongs to one chunk of one file
+                if (isComplete is not null)
+                {
+                    throw new ApiException(StatusCodes.Status400BadRequest, "Send one file per request.");
+                }
+
+                isComplete = await HandleFileReadAsync(fullTargetDirectoryPath, offset, totalSize, section, fileName, cancellationToken);
             }
             else if (contentDisposition != null && contentDisposition.IsFormDisposition())
             {
                 // Handle metadata (form fields)
-                fileName = await HandleMetadataAsync(section, fileName, contentDisposition!, cancellationToken);
+                fileName = await HandleMetadataAsync(section, fileName, contentDisposition, cancellationToken);
             }
         }
 
-        logger.LogInformation($"File upload completed (via multipart). Total bytes read: {totalBytesRead} bytes.");
-        return "Success!";
+        return isComplete ?? throw new ApiException(StatusCodes.Status400BadRequest, "The request contains no file.");
     }
 
     private async Task<string> GetFullPath(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
@@ -152,13 +120,12 @@ public class FileStorageService(
         return fullPath;
     }
 
-    private async Task<long> HandleFileReadAsync(
+    private async Task<bool> HandleFileReadAsync(
         string fullPath,
-        bool newFile,
+        long offset,
+        long totalSize,
         MultipartSection section,
-        long totalBytesRead,
         string? fileName,
-        ContentDispositionHeaderValue contentDisposition,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(fileName))
@@ -169,25 +136,14 @@ public class FileStorageService(
         // The file name comes from the client, so it must not be able to point outside the target directory
         string filePath = FileTools.GetFilePathInDirectory(fullPath, fileName);
 
-        if (newFile && File.Exists(filePath))
+        logger.LogInformation($"Receiving '{fileName}' from byte {offset} of {totalSize}.");
+        bool isComplete = await FileTools.WriteUploadChunkAsync(filePath, offset, totalSize, section.Body, cancellationToken);
+        if (isComplete)
         {
-            throw new ApiException(StatusCodes.Status409Conflict, $"File '{fileName}' already exists in this directory.");
+            logger.LogInformation($"Upload of '{fileName}' completed, {totalSize} bytes.");
         }
 
-        using FileStream outputFileStream = new(
-            path: filePath,
-            mode: FileMode.Append,
-            access: FileAccess.Write,
-            share: FileShare.None,
-            bufferSize: 16 * 1024 * 1024, // 16 MB buffer size
-            useAsync: true);
-
-        logger.LogInformation($"Processing file: {contentDisposition.FileName.Value}");
-
-        // Write the file content to the target file
-        await section.Body.CopyToAsync(outputFileStream, cancellationToken);
-        totalBytesRead += section.Body.Length;
-        return totalBytesRead;
+        return isComplete;
     }
 
     private async Task<string?> HandleMetadataAsync(

@@ -8,7 +8,8 @@ export default class FileTools {
     const blobs = new Array<Blob>();
     const chunkCount = Math.ceil(file.size / byteLimit);
 
-    if (chunkCount == 1) {
+    // An empty file has no chunks, but is still sent once
+    if (chunkCount <= 1) {
       return [file];
     }
 
@@ -42,7 +43,6 @@ export default class FileTools {
   static getFileUploadData(formData: FormData, file: File): FormData {
     const newFormData = new FormData();
     newFormData.append("fileName", file.name);
-    newFormData.append("totalSize", file.size.toString());
 
     for (const data of formData) {
       if (data[1] instanceof File) {

@@ -35,8 +35,9 @@ export default class BackendServiceTools {
         return;
       }
 
+      // 0 and false are values too; only a missing or empty value is left out
       const value = this.SanitizeQueryParameter(originalValue);
-      if (value) {
+      if (value !== undefined && value !== "") {
         query += query === "?" ? "" : "&";
         query += `${key}=${value}`;
       }

@@ -52,10 +52,6 @@ export default class FileService {
     targetPath?: string,
     onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
   ): Promise<string | undefined> {
-    const queryItems = {
-      isNewFile: true,
-    };
-
     const files = FileTools.getFileData(fileData);
     if (!files || files.length === 0) {
       return;
@@ -67,24 +63,26 @@ export default class FileService {
     );
 
     for (const file of files) {
-      const blobs = FileTools.getBlobChunksByLimit(file);
+      // Each chunk says where it starts, so the backend only appends it right after the previous one
+      let offset = 0;
 
-      for (const blob of blobs) {
+      for (const blob of FileTools.getBlobChunksByLimit(file)) {
         const partialFormData = FileTools.getFileUploadData(fileData, file);
         partialFormData.append("file", blob);
 
         const response = await BaseService.Post(
           route,
-          queryItems,
+          { offset: offset, totalSize: file.size },
           partialFormData,
           onUploadProgress,
         );
 
-        if (response.message != "Success!") {
-          return "Error during file upload!";
+        // BaseService has already shown the backend's error message
+        if (!response || response.error) {
+          return `Error during the upload of ${file.name}!`;
         }
 
-        queryItems.isNewFile = false;
+        offset += blob.size;
       }
     }
 
