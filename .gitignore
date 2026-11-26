@@ -1,6 +1,7 @@
 .vs/
 obj/
 bin/
+TestResults/
 TestInserts/
 update-scaffold.txt
 

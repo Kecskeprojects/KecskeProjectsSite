@@ -16,11 +16,12 @@ Kecske Projects (`kecske-projects.hu`) is a personal site for sharing media and 
 - `DatabaseORM/`: class library with the EF Core context, scaffolded models, a generic repository/service layer and Mapster mappings. The backend references it.
 - `Database/`: SSDT `.sqlproj`, the **source of truth for the schema**. It builds and publishes only from Visual Studio.
 - `Frontend/`: React 19 + TypeScript + Vite. `Frontend/UI-Test/` is a static HTML/JS design mock-up, not part of the app.
+- `Tests/`: xUnit v3 tests for the backend and DatabaseORM (see Tests).
 - `Docs/`: `SECURITY_RECOMMENDATIONS.md` (security review with status per item) and `improvement-notes.md` (findings, ideas and open work; the code has no `TODO` comments).
 - `Build/`: **a separate private git repository**, ignored by this one. It holds the deployment scripts and the real config files (see Configuration). Never copy its contents into this repository.
 - `.editorconfig` (repo root, the only one): path-specific settings such as which files are generated code, and the code-style choices, such as IDE0305 off: a LINQ chain ends in `.ToList()` / `.ToArray()` / `.ToHashSet()`, not inside a spread (`[.. items.Where(...)]`), which is only for a plain conversion (`[.. someArray]`). Put new sections there; a nested `.editorconfig` must not set `root = true`, or the root file stops applying below it.
 
-There is no test project. `.github/workflows/` exists but is empty, so there is no CI.
+`.github/workflows/` exists but is empty, so there is no CI.
 
 ## Commands
 
@@ -31,6 +32,12 @@ dotnet build Backend/Backend.csproj
 ```
 
 Visual Studio's MSBuild builds it too, and the deploy script uses it. Run the backend from Visual Studio (`https` profile: `https://localhost:7129`). Both projects build with 0 warnings; keep it that way.
+
+Run the tests (this builds the backend too):
+
+```bash
+dotnet test --project Tests/Tests.csproj
+```
 
 Frontend (run inside `Frontend/`):
 
@@ -119,6 +126,14 @@ The schema is **database-first**:
 2. Publish with SSDT (profiles `Local_Debug` / `Local_Release`, copied from `Build`). Keep deployed patch scripts in `Database/Patches/Deployed/`. The Debug post-deployment script inserts test data from `Database/TestInserts/` (git-ignored).
 3. Re-scaffold with the `Scaffold-DbContext` command in `update-scaffold.txt` (Package Manager Console). It overwrites `Model/` and `Context/KecskeDatabaseContext.cs` (`-f`), so put customizations in `*_Extended.cs` partials, never in the generated files. The root `.editorconfig` marks the context as generated code but **not the models**: with nullable on, the scaffold writes `?` for nullable columns and optional navigations instead of `.IsRequired()`, so EF and the compiler need the models nullable-checked (only IDE0005 and IDE0028 are off there). In an `Include` path through an optional navigation, write `!` (EF only reads the path).
 4. Update the matching resource, Mapster mapping and service.
+
+## Tests
+
+- `Tests/Tests.csproj` (xUnit v3, `net11.0`) references the backend, and through it DatabaseORM. The root `global.json` opts `dotnet test` into Microsoft.Testing.Platform, which xUnit v3 needs on the .NET 10+ SDK. Add a test package only when a test needs it; NSubstitute and `Microsoft.Extensions.TimeProvider.Testing` are the planned next ones, at the Discord bot's versions.
+- `Unit/<Project>/` mirrors the project's folders: a test of `Backend/Tools/FileTools.cs` is `Unit/Backend/Tools/FileToolsTests.cs`. `Common/Tools/` holds the helpers, such as `TemporaryDirectory` (an empty temp folder per test, deleted on `Dispose`).
+- Test names are `Method_Situation_Outcome`. Namespaces follow the folders, so inside `Tests.Unit.Backend.*` a qualified `Backend.X` means the test folder; use `using` directives.
+- Nothing touches the real firewall, IIS or a database. Tests that need files use a `TemporaryDirectory`.
+- The project was added to the `.sln` by hand: `dotnet sln add` also gives every project x64 and x86 platforms.
 
 ## Frontend architecture
 

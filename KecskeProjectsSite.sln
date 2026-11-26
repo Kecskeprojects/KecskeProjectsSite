@@ -9,6 +9,8 @@ Project("{00D1A9C2-B5F0-4AF3-8072-F6C62B433612}") = "Database", "Database\Databa
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DatabaseORM", "DatabaseORM\DatabaseORM.csproj", "{481B1DFB-5826-4E46-A17D-F9C4DE7B1A49}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests", "Tests\Tests.csproj", "{5719AAA3-CC6D-46D0-89F4-E5C9B0CE52F3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -29,6 +31,10 @@ Global
 		{481B1DFB-5826-4E46-A17D-F9C4DE7B1A49}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{481B1DFB-5826-4E46-A17D-F9C4DE7B1A49}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{481B1DFB-5826-4E46-A17D-F9C4DE7B1A49}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5719AAA3-CC6D-46D0-89F4-E5C9B0CE52F3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5719AAA3-CC6D-46D0-89F4-E5C9B0CE52F3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5719AAA3-CC6D-46D0-89F4-E5C9B0CE52F3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5719AAA3-CC6D-46D0-89F4-E5C9B0CE52F3}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

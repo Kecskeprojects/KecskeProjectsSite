@@ -63,14 +63,17 @@ The Discord bot's linting findings apply here too:
 - `Frontend/.vscode/launch.json` and `tasks.json` still start Create React App (`npm start`, port 3000). Update them for Vite (`npm run dev`, port 5173) or delete them.
 - `Backend/.config/dotnet-tools.json` pins `dotnet-ef` 10.0.0 while EF Core is 11.0.0. Update it, or remove it if scaffolding stays in the Package Manager Console.
 
-## 3. Test project (not started)
+## 3. Test project (started 2026-11-26)
 
-There are no tests. Pieces that can be tested now without changes, in order of value:
-- **Path handling** (`FileStorageTargetPathDetails`, `FileTools.GetFullPathIfValid`, `GetPathRelativeToCategoryDirectory`): security-relevant, pure, and easy to test with a temp folder. Include the traversal cases from section 1.
-- `StringTools.ValidateIPv4`, `EncryptionTools`, `ClaimsPrincipalTools` (claims round trip), the Mapster mappings.
-- `FirewallTools.AddIpAddress` / `RemoveExpiredIpAddresses` against a fake `INetFwRule` (it's an interface), which would have caught the substring bug.
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). Its first 94 tests, all passing:
+- **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
+- **`StringTools.ValidateIPv4` (done):** the forms the firewall rejects (leading zeros, signs, spaces) and non-addresses.
+- **`FileUploadTools.WriteUploadChunkAsync` (done):** the 16 cases of the 2026-11-25 scratch check (section 4, "Chunked uploads").
+
+Next, in order of value:
+- `EncryptionTools`, `ClaimsPrincipalTools` (claims round trip), the Mapster mappings (section 6, "Cheap tests worth copying"), and a container check with `ValidateOnBuild`.
+- `FirewallTools.AddIpAddress` / `RemoveExpiredIpAddresses` against a fake `INetFwRule` (it's an interface), which would have caught the substring bug. The interop types are embedded in `Backend.dll`, so the test project needs the interop reference too; whether NSubstitute can proxy the COM interface, or a small hand-written fake is needed, is untested.
 - DB services with a mocked or real repository. As in the bot: don't use EF InMemory or SQLite, because queries rely on the case-insensitive collation; use SQL Server LocalDB if repository tests are wanted.
-- `FileUploadTools.WriteUploadChunkAsync` with a temp folder: the 16 cases of the 2026-11-25 scratch check (section 4, "Chunked uploads") make a ready-made test list.
 - Frontend: Vitest (fits Vite) for `BackendServiceTools` (including `0` and `false` in `BuildQuery`), `FileTools.getBlobChunksByLimit` (including an empty file) and `UserData.hasRoles`.
 
 Blocker for the rest: the static COM calls in `FirewallTools` (put them behind an interface). The other blocker, `DateTime.UtcNow` in `PermittedIpAddressService`, is gone since 2026-11-25: the service takes the time from `FirewallApiService`, which injects `TimeProvider` (section 6, "Clock and culture"), so expiry can be tested with `FakeTimeProvider`. The bot's test project setup, layout and DB test helpers are in section 6, "Tests".

@@ -1,0 +1,49 @@
+﻿using Backend.Tools;
+
+namespace Tests.Unit.Backend.Tools;
+
+public class StringToolsTests
+{
+    [Theory]
+    [InlineData("1.2.3.4")]
+    [InlineData("0.0.0.0")]
+    [InlineData("255.255.255.255")]
+    [InlineData("192.168.10.100")]
+    public void ValidateIPv4_PlainAddress_ReturnsTrue(string address)
+    {
+        Assert.True(StringTools.ValidateIPv4(address));
+    }
+
+    // Windows Firewall rejects leading zeros, signs and spaces, which byte.TryParse's defaults let through
+    [Theory]
+    [InlineData("01.2.3.4")]
+    [InlineData("1.2.3.04")]
+    [InlineData("00.0.0.0")]
+    [InlineData("+1.2.3.4")]
+    [InlineData("-1.2.3.4")]
+    [InlineData(" 1.2.3.4")]
+    [InlineData("1.2.3.4 ")]
+    [InlineData("1.2. 3.4")]
+    public void ValidateIPv4_FormTheFirewallRejects_ReturnsFalse(string address)
+    {
+        Assert.False(StringTools.ValidateIPv4(address));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("256.1.1.1")]
+    [InlineData("1.2.3")]
+    [InlineData("1.2.3.4.5")]
+    [InlineData("1..3.4")]
+    [InlineData("1.2.3.")]
+    [InlineData("a.b.c.d")]
+    [InlineData("1,2.3.4")]
+    [InlineData("1.2.3.4/32")]
+    [InlineData("::1")]
+    [InlineData("::ffff:1.2.3.4")]
+    public void ValidateIPv4_NotAnIPv4Address_ReturnsFalse(string address)
+    {
+        Assert.False(StringTools.ValidateIPv4(address));
+    }
+}
