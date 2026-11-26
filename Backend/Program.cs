@@ -26,14 +26,6 @@ public class Program
         // Add services to the container
         ConfigureServices(builder.Configuration, builder.Services);
 
-        //Removing built-in logging providers and setting custom file logging configuration
-        _ = builder.Logging.ClearProviders();
-        _ = builder.Logging.AddFileLogger();
-
-        _ = builder.Services.AddControllers();
-
-        _ = builder.Services.AddOpenApi();
-
         WebApplication app = builder.Build();
 
         if (builder.Configuration.IsProduction())
@@ -72,9 +64,17 @@ public class Program
         app.Run();
     }
 
-    private static void ConfigureServices(ConfigurationManager configuration, IServiceCollection services)
+    // Every service the app registers. Internal for the test that builds the container (ServiceRegistrationTests)
+    internal static void ConfigureServices(ConfigurationManager configuration, IServiceCollection services)
     {
         bool isProduction = configuration.IsProduction();
+
+        //Removing built-in logging providers and setting custom file logging configuration
+        _ = services.AddLogging(logging => logging.ClearProviders().AddFileLogger());
+
+        _ = services.AddControllers();
+
+        _ = services.AddOpenApi();
 
         //Background service responsible for transferring ILogger entries into permanent file logs
         _ = services.AddHostedService<FileLoggerBackgroundService>();

@@ -20,7 +20,7 @@ public class AuthorizationCookieManager(AccountService accountService)
             return null;
         }
 
-        ClaimsPrincipal principal = ClaimsPrincipalTools.CreateAccountClaimsPricipal(account);
+        ClaimsPrincipal principal = ClaimsPrincipalTools.CreateAccountClaimsPrincipal(account);
 
         await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
 

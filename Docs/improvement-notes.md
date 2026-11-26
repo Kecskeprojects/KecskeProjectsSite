@@ -65,13 +65,21 @@ The Discord bot's linting findings apply here too:
 
 ## 3. Test project (started 2026-11-26)
 
-`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). Its first 94 tests, all passing:
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 111 tests, all passing.
+
+First batch (2026-11-26):
 - **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
 - **`StringTools.ValidateIPv4` (done):** the forms the firewall rejects (leading zeros, signs, spaces) and non-addresses.
 - **`FileUploadTools.WriteUploadChunkAsync` (done):** the 16 cases of the 2026-11-25 scratch check (section 4, "Chunked uploads").
 
+Second batch (2026-11-26):
+- **`EncryptionTools` (done):** the known MD5 of "abc", and the same hash for a path in another case, accented letters included.
+- **`ClaimsPrincipalTools` (done):** the claims round trip, the roles counting for `IsInRole`, and no account for an anonymous or unauthenticated identity. `CreateAccountClaimsPricipal` is now `CreateAccountClaimsPrincipal`, and the class is `static`.
+- **Mapster (done):** `MappingConfiguration.RegisterMappings` takes the config to register into (`DatabaseStartup` passes the global one), so the tests use their own. One registers every mapping with `RequireDestinationMemberSource`, and one proves that setting throws for a member without a source. The others check the values, role names included.
+- **The container (done):** `Program.ConfigureServices` is internal and now also holds the logging, controller and OpenAPI registrations that were in `Main`. A test builds the app with `ValidateOnBuild` and `ValidateScopes` without starting it, and a second proves a missing dependency fails the build.
+- **Found, not changed:** `EncryptionTools.GetMD5HashHexString` lower-cases with the current culture (`ToLower()`). Under a Turkish or Azeri culture "I" becomes "ı", so every identifier would change if the server's culture did. `ToLowerInvariant()` would remove that; for Hungarian and English cultures it gives the same hashes, and the hashes aren't stored anywhere.
+
 Next, in order of value:
-- `EncryptionTools`, `ClaimsPrincipalTools` (claims round trip), the Mapster mappings (section 6, "Cheap tests worth copying"), and a container check with `ValidateOnBuild`.
 - `FirewallTools.AddIpAddress` / `RemoveExpiredIpAddresses` against a fake `INetFwRule` (it's an interface), which would have caught the substring bug. The interop types are embedded in `Backend.dll`, so the test project needs the interop reference too; whether NSubstitute can proxy the COM interface, or a small hand-written fake is needed, is untested.
 - DB services with a mocked or real repository. As in the bot: don't use EF InMemory or SQLite, because queries rely on the case-insensitive collation; use SQL Server LocalDB if repository tests are wanted.
 - Frontend: Vitest (fits Vite) for `BackendServiceTools` (including `0` and `false` in `BuildQuery`), `FileTools.getBlobChunksByLimit` (including an empty file) and `UserData.hasRoles`.

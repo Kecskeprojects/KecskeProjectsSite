@@ -4,9 +4,9 @@ using System.Security.Claims;
 
 namespace Backend.Tools;
 
-public class ClaimsPrincipalTools
+public static class ClaimsPrincipalTools
 {
-    public static ClaimsPrincipal CreateAccountClaimsPricipal(LoggedInAccount account)
+    public static ClaimsPrincipal CreateAccountClaimsPrincipal(LoggedInAccount account)
     {
         List<Claim> claims =
         [

@@ -6,13 +6,17 @@ namespace DatabaseORM.Mapping.MappingProfiles;
 
 public static class MappingConfiguration
 {
-    public static void RegisterMappings()
+    /// <summary>
+    /// Registers and compiles every mapping. DatabaseStartup passes TypeAdapterConfig.GlobalSettings, which Adapt uses;
+    /// tests pass a config of their own.
+    /// </summary>
+    public static void RegisterMappings(TypeAdapterConfig config)
     {
-        TypeAdapterConfig<FileDirectory, FileDirectoryResource>.NewConfig().Compile();
-        TypeAdapterConfig<Account, AccountResource>.NewConfig()
+        config.NewConfig<FileDirectory, FileDirectoryResource>().Compile();
+        config.NewConfig<Account, AccountResource>()
             .Map(dest => dest.Roles, src => src.Roles.Select(role => role.Name).ToList())
             .Compile();
-        TypeAdapterConfig<Account, LoggedInAccount>.NewConfig()
+        config.NewConfig<Account, LoggedInAccount>()
             .Map(dest => dest.Roles, src => src.Roles.Select(role => role.Name).ToList())
             .Compile();
     }

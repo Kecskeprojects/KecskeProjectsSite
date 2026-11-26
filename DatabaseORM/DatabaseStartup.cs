@@ -4,6 +4,7 @@ using DatabaseORM.Mapping.MappingProfiles;
 using DatabaseORM.Repository;
 using DatabaseORM.Service;
 using DatabaseORM.Tools.Extensions;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +24,7 @@ public class DatabaseStartup
         }
 
         // Register Mapster mappings
-        MappingConfiguration.RegisterMappings();
+        MappingConfiguration.RegisterMappings(TypeAdapterConfig.GlobalSettings);
 
         _ = services.AddDbContext<KecskeDatabaseContext>(options => ConfigureDbContext(options, databaseConnectionString, isProduction));
 

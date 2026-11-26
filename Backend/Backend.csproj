@@ -28,4 +28,9 @@
 	  <ProjectReference Include="..\DatabaseORM\DatabaseORM.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <!-- The container test calls Program.ConfigureServices -->
+	  <InternalsVisibleTo Include="Tests" />
+	</ItemGroup>
+
 </Project>
