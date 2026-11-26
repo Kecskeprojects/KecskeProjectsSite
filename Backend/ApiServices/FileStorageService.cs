@@ -65,8 +65,8 @@ public class FileStorageService(
     }
 
     /// <summary>
-    /// Saves one chunk of an uploaded file (see FileTools.WriteUploadChunkAsync). The request holds one file part, after
-    /// the "fileName" form field.
+    /// Saves one chunk of an uploaded file (see <see cref="FileUploadTools.WriteUploadChunkAsync"/>). The request holds one
+    /// file part, after the "fileName" form field.
     /// </summary>
     /// <returns>True when the chunk completed the file</returns>
     public async Task<bool> SaveViaMultipartReaderAsync(
@@ -137,7 +137,7 @@ public class FileStorageService(
         string filePath = FileTools.GetFilePathInDirectory(fullPath, fileName);
 
         logger.LogInformation($"Receiving '{fileName}' from byte {offset} of {totalSize}.");
-        bool isComplete = await FileTools.WriteUploadChunkAsync(filePath, offset, totalSize, section.Body, cancellationToken);
+        bool isComplete = await FileUploadTools.WriteUploadChunkAsync(filePath, offset, totalSize, section.Body, cancellationToken);
         if (isComplete)
         {
             logger.LogInformation($"Upload of '{fileName}' completed, {totalSize} bytes.");
