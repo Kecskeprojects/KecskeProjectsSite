@@ -1,5 +1,5 @@
 ﻿using DatabaseORM.Mapping;
-using DatabaseORM.Repository;
+using DatabaseORM.Interface.Repository;
 
 namespace DatabaseORM.Service;
 
@@ -7,9 +7,9 @@ namespace DatabaseORM.Service;
 /// Base class of the services. Services return plain values (null or an empty list when nothing matches)
 /// and throw a <see cref="Communication.Exceptions.ServiceException"/> subclass for outcomes the user should read.
 /// </summary>
-public abstract class GenericService<TEntity>(GenericRepository<TEntity> repository) where TEntity : class
+public abstract class GenericService<TEntity>(IGenericRepository<TEntity> repository) where TEntity : class
 {
-    protected readonly GenericRepository<TEntity> repository = repository;
+    protected readonly IGenericRepository<TEntity> repository = repository;
 
     protected static List<TResource> MapList<TData, TResource>(List<TData> data)
     {

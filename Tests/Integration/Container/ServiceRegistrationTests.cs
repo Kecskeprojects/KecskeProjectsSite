@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Runtime.Versioning;
+using Tests.Common.Tools;
 
 namespace Tests.Integration.Container;
 
@@ -12,6 +13,7 @@ namespace Tests.Integration.Container;
 // scoped service (ValidateScopes). Nothing runs: the hosted services, such as the firewall watcher, only start with the
 // app, and the database is only reached by a query
 [SupportedOSPlatform("windows")]
+[Collection(MapsterGlobalSettingsCollection.Name)]
 public class ServiceRegistrationTests
 {
     [Fact]

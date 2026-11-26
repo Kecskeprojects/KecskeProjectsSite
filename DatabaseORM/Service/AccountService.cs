@@ -1,12 +1,12 @@
 ﻿using DatabaseORM.Communication.Exceptions;
 using DatabaseORM.Communication.Resource;
+using DatabaseORM.Interface.Repository;
 using DatabaseORM.Model;
-using DatabaseORM.Repository;
 using DatabaseORM.Tools;
 
 namespace DatabaseORM.Service;
 
-public class AccountService(GenericRepository<Account> repository) : GenericService<Account>(repository)
+public class AccountService(IGenericRepository<Account> repository) : GenericService<Account>(repository)
 {
     /// <summary>
     /// Returns the account with its role names if the name and password match and the registration is approved,

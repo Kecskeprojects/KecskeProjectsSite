@@ -1,5 +1,6 @@
 ﻿using DatabaseORM.Constants;
 using DatabaseORM.Context;
+using DatabaseORM.Interface.Repository;
 using DatabaseORM.Mapping.MappingProfiles;
 using DatabaseORM.Repository;
 using DatabaseORM.Service;
@@ -28,7 +29,7 @@ public class DatabaseStartup
 
         _ = services.AddDbContext<KecskeDatabaseContext>(options => ConfigureDbContext(options, databaseConnectionString, isProduction));
 
-        _ = services.AddScoped(typeof(GenericRepository<>));
+        _ = services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
         _ = services.AddScoped<AccountService>();
         _ = services.AddScoped<FileDirectoryService>();

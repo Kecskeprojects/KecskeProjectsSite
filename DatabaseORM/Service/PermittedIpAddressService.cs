@@ -1,9 +1,9 @@
-﻿using DatabaseORM.Model;
-using DatabaseORM.Repository;
+﻿using DatabaseORM.Interface.Repository;
+using DatabaseORM.Model;
 
 namespace DatabaseORM.Service;
 
-public class PermittedIpAddressService(GenericRepository<PermittedIpAddress> repository) : GenericService<PermittedIpAddress>(repository)
+public class PermittedIpAddressService(IGenericRepository<PermittedIpAddress> repository) : GenericService<PermittedIpAddress>(repository)
 {
     /// <summary>
     /// Permits the IP address until the given time, or moves its expiry to that time if it is already permitted.

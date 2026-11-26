@@ -65,7 +65,7 @@ The Discord bot's linting findings apply here too:
 
 ## 3. Test project (started 2026-11-26)
 
-`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 122 tests, all passing.
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 150 tests, all passing.
 
 First batch (2026-11-26):
 - **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
@@ -82,8 +82,14 @@ Second batch (2026-11-26):
 Third batch (2026-11-26):
 - **`FirewallTools.AddIpAddress` / `RemoveExpiredIpAddresses` (done)** against a substitute `INetFwRule`: exact matching (the substring bug: expiring `1.2.3.4` keeps `11.2.3.45` and `21.2.3.4`), entries with and without the mask or with spaces, the `127.0.0.1` placeholder for an emptied rule, no rewrite when the address is already there, and `*` replaced on add. The test project references the interop DLL itself (embedded, so it is the same type as in `Backend.dll`), and NSubstitute proxies the COM interface without a hand-written fake.
 
+Fourth batch (2026-11-26):
+- **The DB services (done)** over a substitute repository. `GenericRepository<T>` is now behind `IGenericRepository<T>` (`DatabaseORM/Interface/Repository/`, as in the bot; public here, because the services that take it are), and `RepositoryFakes.HasRows` (adapted from the bot) answers from rows.
+  - `AccountService`: registration (trimmed name, unapproved, hashed secrets, taken name 409), login (roles, trimming, wrong password, unapproved, unknown name), password reset (right and wrong key, unknown name), a new secret key replacing the old one, the last login time, and the user list by name. The hashes are real, so the password and the key are checked for real.
+  - `FileDirectoryService`: access by role, the open (role-less) folders, an account without roles, and the accessible folder list.
+  - `PermittedIpAddressService`: a new address, a renewed one (no second row), expiry at or before the given time, and the removal keeping an address whitelisted again since it was read (the race fixed earlier today).
+  - Not covered by these fakes: the case-insensitive collation and a missing `Include`. Integration tests on LocalDB would cover them, but they create and drop databases there, so they need the owner's go-ahead first.
+
 Next, in order of value:
-- DB services with a mocked or real repository. As in the bot: don't use EF InMemory or SQLite, because queries rely on the case-insensitive collation; use SQL Server LocalDB if repository tests are wanted.
 - Frontend: Vitest (fits Vite) for `BackendServiceTools` (including `0` and `false` in `BuildQuery`), `FileTools.getBlobChunksByLimit` (including an empty file) and `UserData.hasRoles`.
 
 Blocker for the rest: the static COM calls in `FirewallTools` (put them behind an interface). The other blocker, `DateTime.UtcNow` in `PermittedIpAddressService`, is gone since 2026-11-25: the service takes the time from `FirewallApiService`, which injects `TimeProvider` (section 6, "Clock and culture"), so expiry can be tested with `FakeTimeProvider`. The bot's test project setup, layout and DB test helpers are in section 6, "Tests".

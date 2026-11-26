@@ -1,4 +1,5 @@
 ﻿using DatabaseORM.Context;
+using DatabaseORM.Interface.Repository;
 using DatabaseORM.Tools.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -6,7 +7,7 @@ using System.Linq.Expressions;
 
 namespace DatabaseORM.Repository;
 
-public class GenericRepository<TEntity>(KecskeDatabaseContext context, IConfiguration configuration) where TEntity : class
+public class GenericRepository<TEntity>(KecskeDatabaseContext context, IConfiguration configuration) : IGenericRepository<TEntity> where TEntity : class
 {
     protected readonly KecskeDatabaseContext context = context;
     private readonly IConfiguration configuration = configuration;
