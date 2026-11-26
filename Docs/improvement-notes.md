@@ -87,7 +87,15 @@ Blocker for the rest: the static COM calls in `FirewallTools` (put them behind a
   - Now each chunk carries `offset` and `totalSize`, and `FileUploadTools.WriteUploadChunkAsync` (split into steps and moved out of `FileTools` 2026-11-26) writes into a hidden `<name>.partial` file, appends only where it ends, renames it once complete, and lets an upload at offset 0 replace a left-behind partial file. A visible file that happens to be called `<name>.partial` is never touched (409). An empty file is now sent too (it had no chunk).
   - Checked with a scratch program compiled from `FileTools.cs` against a temp folder: 16 cases (in-order chunks, hidden partial, duplicate and out-of-order chunks, restart, existing file, empty file, oversize, a visible `.partial` in the way, invalid positions); all pass again after the 2026-11-26 split. Backend and frontend build; `npm run lint` still 52. Not run end to end, because the backend can't be started locally without editing the firewall.
   - Open: a partial file whose upload is never restarted stays (hidden) until the same name is uploaded again; a cleanup of old `.partial` files, or a delete endpoint, would remove them. The frontend doesn't retry a failed chunk, and `Home` and `DirectoryTest` don't show `Upload`'s result.
-- **`GenericRepository` (former code TODOs):** memory caching, pagination for `GetListAsync`, concurrency handling (e.g. a `rowversion` column), and EF connection resiliency (`EnableRetryOnFailure`). `CheckQueryString` builds the SQL string in development and throws the result away; log it at debug level or remove it.
+- **`GenericRepository` (former code TODOs, decided 2026-11-26):**
+  - `CheckQueryString` stays. In development it builds each query's SQL so it can be read in the debugger while stepping through, and production skips it. A comment on the method says so.
+  - Connection resiliency (done 2026-11-26): `DatabaseStartup` calls `EnableRetryOnFailure(maxRetryCount: 3)`. Three retries wait about 4 seconds in all; the default 6, with delays up to 30 seconds, would keep a request waiting about a minute. Under a retrying strategy, a transaction the code starts itself must run inside `Database.CreateExecutionStrategy().ExecuteAsync(...)`. There are none yet.
+  - Memory caching: not for now. The tables hold a handful of rows, and clearing the cache when roles or approvals change would take more code than the queries it saves. Reconsider when the database grows.
+  - Pagination for `GetListAsync`: wanted, not implemented yet.
+  - Concurrency handling: worth doing, not started. The tool is a `rowversion` column (scaffolded as a concurrency token), with `DbUpdateConcurrencyException` mapped to `ConflictException` (409). Where it matters today:
+    - The firewall watcher reads the expired addresses, removes them from the firewall rules, then deletes their rows by address only (`PermittedIpAddressService.RemoveIPAddressesAsync`). An address whitelisted again in between loses its renewal: the new expiry is deleted and the firewall entry removed. Deleting only rows that are still expired fixes the database half. The firewall half needs the order rethought, because the rule is changed first on purpose: a failed firewall change must leave the rows for the next run.
+    - `PermittedIpAddressService.AddAsync` looks the address up, then updates or inserts. Two requests for a new address at once insert two rows, because `IpAddress` has no unique index.
+    - Account updates (login time, secret key, password reset) change different columns, and EF writes only the changed ones, so they don't overwrite each other. Two secret-key requests at once leave only the last key valid.
 - **`FirewallRuleExpirationWatcher` (done 2026-11-25).** It used a `Timer` callback with sync-over-async (`GetAwaiter().GetResult()`) and a plain `bool` guard. Now a `BackgroundService` on `new PeriodicTimer(interval, timeProvider)`: one run at startup, then one per tick, never overlapping, with a `try`/`catch` per run, because an exception leaving `ExecuteAsync` stops the host. The custom `Dispose(bool)` is gone.
 - **Firewall IP handling (found and done 2026-11-25):**
   - An invalid address made `AddRDPRule` return `false`, which the controller turned into a 500 "Failed to update firewall rule". It now throws an `ApiException` 400.
@@ -214,11 +222,11 @@ The bot's test project [bdebf0b and later]; its CLAUDE.md "Tests" section has th
 The `TODO` comments were removed from the code on 2026-11-15; this list is now where they are tracked. Don't add new `TODO` comments to the code, add the item here instead.
 
 - **`FileStorageService` cleanup** (`Backend/ApiServices/FileStorageService.cs`): better readability and maintainability, split into more methods, more logging and error handling. See section 4.
-- **`GenericRepository`** (`DatabaseORM/Repository/GenericRepository.cs`), see section 4:
-  - memory caching (https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory),
-  - pagination for `GetListAsync`,
-  - concurrency conflict handling (https://learn.microsoft.com/en-us/ef/core/saving/concurrency),
-  - connection resiliency (https://learn.microsoft.com/en-us/ef/core/miscellaneous/connection-resiliency).
+- **`GenericRepository`** (`DatabaseORM/Repository/GenericRepository.cs`), decided 2026-11-26, see section 4:
+  - memory caching (https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory): not for now,
+  - pagination for `GetListAsync`: open,
+  - concurrency conflict handling (https://learn.microsoft.com/en-us/ef/core/saving/concurrency): open,
+  - connection resiliency (https://learn.microsoft.com/en-us/ef/core/miscellaneous/connection-resiliency): done 2026-11-26.
 - **Replace the images** (`Frontend/index.html`): the Open Graph image and icons; `logo192.png` is missing (section 5).
 - **Frontend input validation** (`Frontend/src/components/input/InputBase.tsx`): email format, password strength, file size before upload (`EnvironmentTools.getFileSizeLimit()`), and length limits (username max 50 characters, file names max 255, a reasonable `maxlength` on every text field). Use HTML5 attributes (`pattern`, `maxlength`, `required`) first, then JavaScript validation that shows errors before submit. Details in `SECURITY_RECOMMENDATIONS.md` sections 3 and 8.
 - **Closing edit windows** (`Frontend/src/components/window/EditWindowBase.tsx`): `hasCloseFunctionality` and the close behavior itself are not implemented.

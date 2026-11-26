@@ -157,6 +157,7 @@ public class GenericRepository<TEntity>(KecskeDatabaseContext context, IConfigur
         return dbSet;
     }
 
+    // Development only: builds the query's SQL so it can be read in the debugger while stepping through. Production skips it
     private string CheckQueryString(IQueryable<TEntity> dbSet)
     {
         if (configuration.IsProduction())

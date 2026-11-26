@@ -37,7 +37,9 @@ public class DatabaseStartup
     #region Configuration Methods
     private static void ConfigureDbContext(DbContextOptionsBuilder options, string connectionString, bool isProduction)
     {
-        _ = options.UseSqlServer(connectionString)
+        // Retries the errors the SQL Server provider counts as transient, such as a dropped connection or a timeout. Three
+        // retries wait about 4 seconds in all; the default 6, with up to 30 seconds each, would keep a request waiting a minute
+        _ = options.UseSqlServer(connectionString, sqlServerOptions => sqlServerOptions.EnableRetryOnFailure(maxRetryCount: 3))
             .EnableSensitiveDataLogging(!isProduction)
             .EnableDetailedErrors(!isProduction);
     }
