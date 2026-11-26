@@ -53,7 +53,11 @@ npm run build
 npm run lint
 ```
 
-`build` runs `tsc -b` then `vite build`. `lint` currently reports 52 problems (see `Docs/improvement-notes.md`); don't add new ones. `Frontend/.vscode/` is a stale Create React App leftover (`npm start`, port 3000).
+```bash
+npm test
+```
+
+`build` runs `tsc -b` then `vite build`. `test` runs the Vitest tests once (`vitest run`), in Node. Every test lives in `Frontend/tests/`, which mirrors `src/` (`tests/tools/FileTools.test.ts` tests `src/tools/FileTools.ts`); never put test files in `src/`. They import `describe` / `it` / `expect` / `vi` from `vitest` (no globals). `tsconfig.test.json` (referenced from `tsconfig.json`) makes `tsc -b` type-check them, and ESLint lints them. A test that needs a `VITE_` setting replaces its `EnvironmentTools` getter with `vi.spyOn`, so the result doesn't depend on the local `.env`. `lint` currently reports 52 problems (see `Docs/improvement-notes.md`); don't add new ones. `Frontend/.vscode/` is a stale Create React App leftover (`npm start`, port 3000).
 
 ## Configuration
 

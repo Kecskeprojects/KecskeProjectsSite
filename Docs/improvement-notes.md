@@ -65,7 +65,7 @@ The Discord bot's linting findings apply here too:
 
 ## 3. Test project (started 2026-11-26)
 
-`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 150 tests, all passing.
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 150 tests, all passing; the frontend's 22 Vitest tests are in `Frontend/tests` (fifth batch).
 
 First batch (2026-11-26):
 - **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
@@ -89,8 +89,18 @@ Fourth batch (2026-11-26):
   - `PermittedIpAddressService`: a new address, a renewed one (no second row), expiry at or before the given time, and the removal keeping an address whitelisted again since it was read (the race fixed earlier today).
   - Not covered by these fakes: the case-insensitive collation and a missing `Include`. Integration tests on LocalDB would cover them, but they create and drop databases there, so they need the owner's go-ahead first.
 
-Next, in order of value:
-- Frontend: Vitest (fits Vite) for `BackendServiceTools` (including `0` and `false` in `BuildQuery`), `FileTools.getBlobChunksByLimit` (including an empty file) and `UserData.hasRoles`.
+Fifth batch, the frontend (2026-11-26):
+- **Vitest (done):** `vitest` 5.1.2 (supports Vite 8 and Node 26) as a dev dependency, and `npm test` (`vitest run`). 22 tests in `Frontend/tests/`, which mirrors `src/`; `tsconfig.test.json` makes `tsc -b` type-check them:
+  - `tools/BackendServiceTools.test.ts`: `BuildQuery` keeps `0` and `false`, leaves out missing and empty values and functions, encodes strings and objects; `BuildWithTargetPath` encodes each folder and drops empty segments.
+  - `tools/FileTools.test.ts`: `getBlobChunksByLimit` (chunks and a remainder that join back into the file, no empty last chunk, a small file as it is, an empty file sent once), `getFileData`, and `getFileUploadData` putting the file name first.
+  - `models/UserData.test.ts`: the constructor, `hasRole` and `hasRoles` (nothing required, any match, none, and an empty list, which allows nobody).
+  - `services/FileService.test.ts`: the download URL (below) and the required identifier.
+- **Download URLs had a double slash (found and fixed 2026-11-26).** `FileService.GetSingleFileEndpoint` passed the action as `/File/GetSingle/`, so the URLs read `/File/GetSingle//Videos/...`, which worked only because the backend trims the leading separator of the target path. The action is now `/File/GetSingle`.
+- **Left as they are (owner's decision, 2026-11-26):** `npm audit` reports 7 moderate advisories, all from `minimatch` under `typescript-eslint` (lint tooling, dev only, not in the build). They were there before Vitest; `npm audit fix` would update `typescript-eslint`.
+
+Next:
+- LocalDB integration tests for the DB services (the collation and the `Include`s), with the owner's go-ahead, because they create and drop databases.
+- `FirewallApiService` and the watcher, once the COM calls are behind an interface (below).
 
 Blocker for the rest: the static COM calls in `FirewallTools` (put them behind an interface). The other blocker, `DateTime.UtcNow` in `PermittedIpAddressService`, is gone since 2026-11-25: the service takes the time from `FirewallApiService`, which injects `TimeProvider` (section 6, "Clock and culture"), so expiry can be tested with `FakeTimeProvider`. The bot's test project setup, layout and DB test helpers are in section 6, "Tests".
 

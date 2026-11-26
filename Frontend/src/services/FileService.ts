@@ -17,7 +17,7 @@ export default class FileService {
     }
 
     const route = BackendServiceTools.BuildWithTargetPath(
-      `/File/GetSingle/`,
+      "/File/GetSingle",
       targetPath,
       identifier,
     );
