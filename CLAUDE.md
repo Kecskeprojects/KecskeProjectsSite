@@ -129,7 +129,7 @@ The schema is **database-first**:
 
 ## Tests
 
-- `Tests/Tests.csproj` (xUnit v3, `net11.0`) references the backend, and through it DatabaseORM. The root `global.json` opts `dotnet test` into Microsoft.Testing.Platform, which xUnit v3 needs on the .NET 10+ SDK. Add a test package only when a test needs it; NSubstitute and `Microsoft.Extensions.TimeProvider.Testing` are the planned next ones, at the Discord bot's versions.
+- `Tests/Tests.csproj` (xUnit v3, `net11.0`) references the backend, and through it DatabaseORM. The root `global.json` opts `dotnet test` into Microsoft.Testing.Platform, which xUnit v3 needs on the .NET 10+ SDK. Packages: xUnit v3 and NSubstitute, at the Discord bot's versions; add another only when a test needs it (`Microsoft.Extensions.TimeProvider.Testing` is the planned next one). The project also references `Backend/Libraries/Interop.NetFwTypeLib.dll` (embedded, like the backend), so a test can pass in a substitute `INetFwRule`, which NSubstitute proxies like any interface.
 - `Unit/<Project>/` mirrors the project's folders: a test of `Backend/Tools/FileTools.cs` is `Unit/Backend/Tools/FileToolsTests.cs`. `Common/Tools/` holds the helpers, such as `TemporaryDirectory` (an empty temp folder per test, deleted on `Dispose`).
 - Test names are `Method_Situation_Outcome`. Namespaces follow the folders, so inside `Tests.Unit.Backend.*` a qualified `Backend.X` means the test folder; use `using` directives.
 - Nothing touches the real firewall, IIS or a database. Tests that need files use a `TemporaryDirectory`.

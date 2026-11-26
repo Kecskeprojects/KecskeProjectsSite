@@ -65,7 +65,7 @@ The Discord bot's linting findings apply here too:
 
 ## 3. Test project (started 2026-11-26)
 
-`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 111 tests, all passing.
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 122 tests, all passing.
 
 First batch (2026-11-26):
 - **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
@@ -79,8 +79,10 @@ Second batch (2026-11-26):
 - **The container (done):** `Program.ConfigureServices` is internal and now also holds the logging, controller and OpenAPI registrations that were in `Main`. A test builds the app with `ValidateOnBuild` and `ValidateScopes` without starting it, and a second proves a missing dependency fails the build.
 - **Found, not changed:** `EncryptionTools.GetMD5HashHexString` lower-cases with the current culture (`ToLower()`). Under a Turkish or Azeri culture "I" becomes "ı", so every identifier would change if the server's culture did. `ToLowerInvariant()` would remove that; for Hungarian and English cultures it gives the same hashes, and the hashes aren't stored anywhere.
 
+Third batch (2026-11-26):
+- **`FirewallTools.AddIpAddress` / `RemoveExpiredIpAddresses` (done)** against a substitute `INetFwRule`: exact matching (the substring bug: expiring `1.2.3.4` keeps `11.2.3.45` and `21.2.3.4`), entries with and without the mask or with spaces, the `127.0.0.1` placeholder for an emptied rule, no rewrite when the address is already there, and `*` replaced on add. The test project references the interop DLL itself (embedded, so it is the same type as in `Backend.dll`), and NSubstitute proxies the COM interface without a hand-written fake.
+
 Next, in order of value:
-- `FirewallTools.AddIpAddress` / `RemoveExpiredIpAddresses` against a fake `INetFwRule` (it's an interface), which would have caught the substring bug. The interop types are embedded in `Backend.dll`, so the test project needs the interop reference too; whether NSubstitute can proxy the COM interface, or a small hand-written fake is needed, is untested.
 - DB services with a mocked or real repository. As in the bot: don't use EF InMemory or SQLite, because queries rely on the case-insensitive collation; use SQL Server LocalDB if repository tests are wanted.
 - Frontend: Vitest (fits Vite) for `BackendServiceTools` (including `0` and `false` in `BuildQuery`), `FileTools.getBlobChunksByLimit` (including an empty file) and `UserData.hasRoles`.
 
