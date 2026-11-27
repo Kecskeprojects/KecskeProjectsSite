@@ -125,10 +125,11 @@ public sealed class TestBackend : IAsyncDisposable
         return new FormUrlEncodedContent([new("UserName", userName), new("Password", password)]);
     }
 
-    // Registers the account through AccountService, as the app does, then approves it and gives it its roles
-    public async Task AddAccountAsync(string userName, string password, params string[] roleNames)
+    // Registers the account through AccountService, as the app does, then approves it and gives it its roles. The accounts
+    // get the IDs 1, 2, ... in the order they are added. Returns the secret key, the only way to reset the password
+    public async Task<string> AddAccountAsync(string userName, string password, params string[] roleNames)
     {
-        _ = await new AccountService(accountRepository).RegisterAsync(userName, password);
+        string secretKey = await new AccountService(accountRepository).RegisterAsync(userName, password);
 
         Account account = Accounts.Single(account => account.UserName == userName);
         account.AccountId = Accounts.Count;
@@ -137,6 +138,22 @@ public sealed class TestBackend : IAsyncDisposable
         {
             account.Roles.Add(new Role { Name = roleName });
         }
+
+        return secretKey;
+    }
+
+    // A category folder in the base folder, and its FileDirectory row with the given roles (none: open to every account)
+    public void AddCategory(string relativePath, params string[] roleNames)
+    {
+        _ = Files.CreateFolder(relativePath);
+
+        FileDirectory category = new() { FileDirectoryId = FileDirectories.Count + 1, RelativePath = relativePath, DisplayName = $"{relativePath} display name" };
+        foreach (string roleName in roleNames)
+        {
+            category.Roles.Add(new Role { Name = roleName });
+        }
+
+        FileDirectories.Add(category);
     }
 
     public async ValueTask DisposeAsync()

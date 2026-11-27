@@ -1,36 +1,13 @@
-import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Constants from "../../src/enum/Constants";
 import BaseService from "../../src/services/BaseService";
 import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import LogTools from "../../src/tools/LogTools";
+import { answer, answerEveryRequestWith as answerWith, requests, restoreAxios } from "../mocks/AxiosMock";
 
-// The real axios, with an adapter in place of the network: it records each request and answers with the given status
-const originalAdapter = axios.defaults.adapter;
-let requests: Array<InternalAxiosRequestConfig>;
 const replaceLocation = vi.fn();
 
-function answerWith(status: number, data: unknown) {
-  axios.defaults.adapter = (config) => {
-    requests.push(config);
-    const response: AxiosResponse = { data, status, statusText: "", headers: {}, config };
-
-    // As axios's own adapters do: validateStatus decides between a response and an AxiosError
-    return config.validateStatus?.(status)
-      ? Promise.resolve(response)
-      : Promise.reject(new AxiosError("Request failed", AxiosError.ERR_BAD_RESPONSE, config, {}, response));
-  };
-}
-
-function answerNothing() {
-  axios.defaults.adapter = (config) => {
-    requests.push(config);
-    return Promise.reject(new AxiosError("Network Error", AxiosError.ERR_NETWORK, config, {}));
-  };
-}
-
 beforeEach(() => {
-  requests = [];
   vi.spyOn(EnvironmentTools, "getBackendRoute").mockReturnValue("https://example.com/api");
   vi.spyOn(LogTools, "DebugLog").mockImplementation(() => {});
   vi.spyOn(LogTools, "setErrorNotification").mockImplementation(() => {});
@@ -38,7 +15,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  axios.defaults.adapter = originalAdapter;
+  restoreAxios();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   replaceLocation.mockReset();
@@ -112,7 +89,7 @@ describe("error responses", () => {
 describe("failures without a response", () => {
   // The user learns why the page stays empty, and callers that read the result's message or content don't throw
   it("tell the user and return the error when the backend doesn't answer", async () => {
-    answerNothing();
+    answer(() => "no response");
 
     const body = await BaseService.Get("/FileDirectory/GetCategories");
 

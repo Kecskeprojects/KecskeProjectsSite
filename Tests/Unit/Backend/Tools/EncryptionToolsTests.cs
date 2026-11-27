@@ -1,4 +1,5 @@
 ﻿using Backend.Tools;
+using System.Globalization;
 
 namespace Tests.Unit.Backend.Tools;
 
@@ -26,5 +27,33 @@ public class EncryptionToolsTests
         Assert.NotEqual(
             EncryptionTools.GetMD5HashHexString(@"C:\Files\Videos\a.mp4"),
             EncryptionTools.GetMD5HashHexString(@"C:\Files\Videos\b.mp4"));
+    }
+
+    // Under a Turkish culture a culture-aware ToLower turns "I" into "ı", which would change every identifier with an "I"
+    [Theory]
+    [InlineData("tr-TR")]
+    [InlineData("hu-HU")]
+    [InlineData("en-US")]
+    public void GetMD5HashHexString_AnyCulture_GivesTheSameHash(string cultureName)
+    {
+        const string path = @"C:\FILES\VIDEOS\MOVIE IN INDIA.MP4";
+        string invariantHash = HashUnder(CultureInfo.InvariantCulture, path);
+
+        Assert.Equal(invariantHash, HashUnder(CultureInfo.GetCultureInfo(cultureName), path));
+        Assert.Equal(invariantHash, HashUnder(CultureInfo.InvariantCulture, path.ToLowerInvariant()));
+    }
+
+    private static string HashUnder(CultureInfo culture, string path)
+    {
+        CultureInfo original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+            return EncryptionTools.GetMD5HashHexString(path);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 }

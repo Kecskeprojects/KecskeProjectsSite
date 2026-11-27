@@ -30,7 +30,7 @@ public class AuthenticationTests
     public async Task Login_RightPassword_ReturnsTheAccountAndAnHttpOnlySecureStrictCookie()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        await backend.AddAccountAsync("kecske", Password, "Admin");
+        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
         using HttpClient client = backend.CreateClient();
 
         using HttpResponseMessage response = await client.PostAsync(
@@ -54,7 +54,7 @@ public class AuthenticationTests
     public async Task Login_InDevelopment_SetsACrossSiteCookie()
     {
         await using TestBackend backend = await TestBackend.StartAsync(EnvironmentConstants.Development);
-        await backend.AddAccountAsync("kecske", Password);
+        _ = await backend.AddAccountAsync("kecske", Password);
         using HttpClient client = backend.CreateClient();
 
         using HttpResponseMessage response = await client.PostAsync(
@@ -69,7 +69,7 @@ public class AuthenticationTests
     public async Task Login_WrongPassword_Answers401WithoutACookie()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        await backend.AddAccountAsync("kecske", Password);
+        _ = await backend.AddAccountAsync("kecske", Password);
         using HttpClient client = backend.CreateClient();
 
         using HttpResponseMessage response = await client.PostAsync(
@@ -86,7 +86,7 @@ public class AuthenticationTests
     public async Task Request_LoggedInWithoutTheRole_Answers403AndKeepsTheLogin()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        await backend.AddAccountAsync("anna", Password);
+        _ = await backend.AddAccountAsync("anna", Password);
         using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
 
         using HttpResponseMessage forbidden = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
@@ -101,7 +101,7 @@ public class AuthenticationTests
     public async Task Request_LoggedInWithTheRole_IsServed()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        await backend.AddAccountAsync("kecske", Password, "Admin");
+        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
         using HttpResponseMessage response = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);

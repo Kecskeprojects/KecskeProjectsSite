@@ -62,7 +62,7 @@ public class ResponseTests
     public async Task Register_TakenName_Answers409WithTheServicesMessage()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        await backend.AddAccountAsync("kecske", "correct horse");
+        _ = await backend.AddAccountAsync("kecske", "correct horse");
         using HttpClient client = backend.CreateClient();
 
         using HttpResponseMessage response = await client.PostAsync(
