@@ -1,6 +1,7 @@
 ﻿using Backend;
-using Backend.ApiServices;
+using Backend.Constants;
 using Backend.HostedServices;
+using Backend.Interface.SystemServices;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Model;
@@ -12,9 +13,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using NetFwTypeLib;
 using NSubstitute;
+using System.Net;
 using System.Runtime.Versioning;
 using Tests.Mocks.Database;
+using Tests.Mocks.Firewall;
 
 namespace Tests.Common.Tools;
 
@@ -23,8 +27,8 @@ namespace Tests.Common.Tools;
 /// test configuration from the start. Nothing reaches outside the test:
 /// - the repositories answer from the lists below (RepositoryFakes), so no query reaches a database;
 /// - the hosted services are removed, so the firewall watcher never runs and no log file is written;
-/// - FirewallApiService is removed too, so even an admin's request to SecurityController fails instead of editing this
-///   PC's firewall.
+/// - the firewall and the open RDP connections are substitutes (FirewallRules, RdpConnections), so an admin's
+///   whitelisting changes the two rules below instead of this PC's firewall.
 /// The services map through Mapster's global settings, so a test class using this joins MapsterGlobalSettingsCollection.
 /// </summary>
 [SupportedOSPlatform("windows")]
@@ -40,13 +44,19 @@ public sealed class TestBackend : IAsyncDisposable
         TemporaryDirectory files,
         IGenericRepository<Account> accountRepository,
         List<Account> accounts,
-        List<FileDirectory> fileDirectories)
+        List<FileDirectory> fileDirectories,
+        List<PermittedIpAddress> permittedIpAddresses,
+        IFirewallRuleService firewallRules,
+        IRdpConnectionService rdpConnections)
     {
         this.app = app;
         this.accountRepository = accountRepository;
         Files = files;
         Accounts = accounts;
         FileDirectories = fileDirectories;
+        PermittedIpAddresses = permittedIpAddresses;
+        FirewallRules = firewallRules;
+        RdpConnections = rdpConnections;
     }
 
     // The base folder of the shared files
@@ -56,11 +66,25 @@ public sealed class TestBackend : IAsyncDisposable
 
     public List<FileDirectory> FileDirectories { get; }
 
-    // settings adds configuration values to the test ones, or replaces them; timeProvider replaces the app's clock
+    public List<PermittedIpAddress> PermittedIpAddresses { get; }
+
+    // Runs each change on TcpRule and UdpRule; a test can make it fail with Returns(false)
+    public IFirewallRuleService FirewallRules { get; }
+
+    public INetFwRule TcpRule { get; } = FirewallFakes.RuleWith(FirewallConstants.DefaultRemoteAddress);
+
+    public INetFwRule UdpRule { get; } = FirewallFakes.RuleWith(FirewallConstants.DefaultRemoteAddress);
+
+    // No open RDP connections, unless a test says otherwise
+    public IRdpConnectionService RdpConnections { get; }
+
+    // settings adds configuration values to the test ones, or replaces them; timeProvider replaces the app's clock;
+    // remoteIpAddress is the caller's address, which TestServer otherwise leaves empty
     public static async Task<TestBackend> StartAsync(
         string environment = EnvironmentConstants.Production,
         IReadOnlyDictionary<string, string?>? settings = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IPAddress? remoteIpAddress = null)
     {
         TemporaryDirectory files = new();
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -87,7 +111,7 @@ public sealed class TestBackend : IAsyncDisposable
         _ = builder.WebHost.UseTestServer();
 
         Program.ConfigureServices(builder.Configuration, builder.Services);
-        RemoveWhatReachesOutside(builder.Services);
+        RemoveHostedServices(builder.Services);
 
         IGenericRepository<Account> accountRepository = Substitute.For<IGenericRepository<Account>>();
         List<Account> accounts = accountRepository.HasRows();
@@ -95,12 +119,20 @@ public sealed class TestBackend : IAsyncDisposable
         IGenericRepository<FileDirectory> directoryRepository = Substitute.For<IGenericRepository<FileDirectory>>();
         List<FileDirectory> fileDirectories = directoryRepository.HasRows();
         IGenericRepository<PermittedIpAddress> ipAddressRepository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
-        _ = ipAddressRepository.HasRows();
+        List<PermittedIpAddress> permittedIpAddresses = ipAddressRepository.HasRows();
 
         builder.Services.RemoveAll(typeof(IGenericRepository<>));
         _ = builder.Services.AddSingleton(accountRepository);
         _ = builder.Services.AddSingleton(directoryRepository);
         _ = builder.Services.AddSingleton(ipAddressRepository);
+
+        IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
+        IRdpConnectionService rdpConnections = Substitute.For<IRdpConnectionService>();
+        _ = rdpConnections.GetConnectedAddresses().Returns(_ => []);
+        builder.Services.RemoveAll<IFirewallRuleService>();
+        builder.Services.RemoveAll<IRdpConnectionService>();
+        _ = builder.Services.AddSingleton(firewallRules);
+        _ = builder.Services.AddSingleton(rdpConnections);
 
         if (timeProvider is not null)
         {
@@ -109,10 +141,22 @@ public sealed class TestBackend : IAsyncDisposable
         }
 
         WebApplication app = builder.Build();
+        if (remoteIpAddress is not null)
+        {
+            // A real server fills it in before any middleware runs
+            _ = app.Use((context, next) =>
+            {
+                context.Connection.RemoteIpAddress = remoteIpAddress;
+                return next(context);
+            });
+        }
+
         Program.ConfigurePipeline(app);
         await app.StartAsync(TestContext.Current.CancellationToken);
 
-        return new TestBackend(app, files, accountRepository, accounts, fileDirectories);
+        TestBackend backend = new(app, files, accountRepository, accounts, fileDirectories, permittedIpAddresses, firewallRules, rdpConnections);
+        firewallRules.ChangesRules(backend.TcpRule, backend.UdpRule);
+        return backend;
     }
 
     // Requests go to https://localhost, so HTTPS redirection leaves them alone
@@ -185,7 +229,7 @@ public sealed class TestBackend : IAsyncDisposable
         Files.Dispose();
     }
 
-    private static void RemoveWhatReachesOutside(IServiceCollection services)
+    private static void RemoveHostedServices(IServiceCollection services)
     {
         for (int index = services.Count - 1; index >= 0; index--)
         {
@@ -195,7 +239,5 @@ public sealed class TestBackend : IAsyncDisposable
                 services.RemoveAt(index);
             }
         }
-
-        services.RemoveAll<FirewallApiService>();
     }
 }

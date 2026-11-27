@@ -1,17 +1,41 @@
-﻿using System.Net;
+﻿using DatabaseORM.Model;
+using System.Net;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// The account actions after the login: the logged-in account, logout, and the secret key that resets a password
+// The account actions besides the login: registration, the logged-in account, logout, and the secret key that resets a
+// password
 [SupportedOSPlatform("windows")]
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class AccountTests
 {
     private const string Password = "correct horse";
     private const string NewPassword = "new password";
+
+    // A new account can't log in until it is approved, and the secret key it gets back is the only way to reset its password
+    [Fact]
+    public async Task Register_NewName_ReturnsTheSecretKeyAndWaitsForApproval()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        using HttpClient client = backend.CreateClient();
+
+        using HttpResponseMessage response = await client.PostAsync("/api/Account/Register", TestBackend.LoginForm("kecske", Password), TestContext.Current.CancellationToken);
+        using HttpResponseMessage login = await client.PostAsync("/api/Account/Login", TestBackend.LoginForm("kecske", Password), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        string? secretKey = (await JsonResponses.ContentOf(response)).GetString();
+        Assert.True(Guid.TryParse(secretKey, out _));
+        Account account = Assert.Single(backend.Accounts);
+        Assert.Equal("kecske", account.UserName);
+        Assert.False(account.IsRegistrationApproved);
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+
+        using HttpResponseMessage reset = await client.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", secretKey!, NewPassword), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+    }
 
     [Fact]
     public async Task GetLoggedInAccount_LoggedIn_ReturnsTheAccountFromTheCookie()

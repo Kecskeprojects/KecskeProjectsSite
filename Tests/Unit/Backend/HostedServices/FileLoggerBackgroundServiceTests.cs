@@ -84,6 +84,42 @@ public sealed class FileLoggerBackgroundServiceTests : IAsyncDisposable
         Assert.False(storage.TryRead(out _));
     }
 
+    // Under IIS the current folder is IIS's own (inetsrv), so a relative LogPath, and the default "log", go under the
+    // app's folder instead
+    [Theory]
+    [InlineData("relative-test-logs")]
+    [InlineData(null)]
+    public async Task LogPath_RelativeOrMissing_IsUnderTheAppFolder(string? logPath)
+    {
+        string expectedFolder = Path.Combine(AppContext.BaseDirectory, logPath ?? "log");
+        string expectedFile = Path.Combine(expectedFolder, "Backend-Log-2026-11-27.txt");
+        bool folderExisted = Directory.Exists(expectedFolder);
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.LogPathKey] = logPath })
+            .Build();
+        using FileLoggerBackgroundService serviceWithThatPath = new(configuration, storage, clock);
+
+        try
+        {
+            await serviceWithThatPath.StartAsync(TestContext.Current.CancellationToken);
+            storage.AddLog(Entry("Entry in the app folder"));
+
+            _ = await WaitForTextAsync(expectedFile, "Entry in the app folder");
+        }
+        finally
+        {
+            await serviceWithThatPath.StopAsync(CancellationToken.None);
+            if (folderExisted)
+            {
+                File.Delete(expectedFile);
+            }
+            else if (Directory.Exists(expectedFolder))
+            {
+                Directory.Delete(expectedFolder, recursive: true);
+            }
+        }
+    }
+
     private static Log Entry(string message)
     {
         return new Log(LogLevel.Warning, message, null, null);

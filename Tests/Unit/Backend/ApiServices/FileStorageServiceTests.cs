@@ -195,6 +195,21 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.Equal(bytes, await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
     }
 
+    // A part without a Content-Disposition header is neither a field nor a file, and a field other than fileName is ignored
+    [Fact]
+    public async Task SaveViaMultipartReaderAsync_OtherParts_AreSkipped()
+    {
+        byte[] bytes = [1, 2, 3];
+        const string PartWithoutDisposition = "Content-Type: text/plain\r\n\r\nstray text";
+        const string OtherField = "Content-Disposition: form-data; name=\"comment\"\r\n\r\nb.bin";
+
+        bool isComplete = await UploadAsync(Admin, "Videos", 0, bytes.Length, PartWithoutDisposition, FileNameField("a.bin"), OtherField, FilePart(bytes));
+
+        Assert.True(isComplete);
+        Assert.Equal(["a.bin"], Directory.EnumerateFileSystemEntries(directory.PathOf("Videos")).Select(Path.GetFileName));
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task SaveViaMultipartReaderAsync_FileBeforeItsName_Throws400()
     {

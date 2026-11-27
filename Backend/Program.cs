@@ -3,7 +3,9 @@ using Backend.Authentication;
 using Backend.Communication.Outgoing;
 using Backend.Constants;
 using Backend.HostedServices;
+using Backend.Interface.SystemServices;
 using Backend.Middleware;
+using Backend.SystemServices;
 using Backend.Tools.Extensions;
 using DatabaseORM;
 using DatabaseORM.Constants;
@@ -53,8 +55,8 @@ public class Program
             });
         }
 
-        IConfiguration section = app.Configuration.GetSection(ConfigurationKeys.FrontendDomains) ?? throw new InvalidOperationException("FrontendDomain configuration value is missing");
-        string[] frontendDomains = section.Get<string[]>() ?? throw new InvalidOperationException("FrontendDomain configuration value is missing");
+        string[] frontendDomains = app.Configuration.GetSection(ConfigurationKeys.FrontendDomains).Get<string[]>()
+            ?? throw new InvalidOperationException("FrontendDomain configuration value is missing");
 
         // Security headers - runs before other middleware so every response gets them
         _ = app.UseMiddleware<SecurityHeadersMiddleware>();
@@ -109,6 +111,10 @@ public class Program
         _ = services.AddScoped<FileStorageService>();
         _ = services.AddScoped<FirewallApiService>();
 
+        //Windows itself: the firewall rules and the open RDP connections, behind interfaces so the tests can replace them
+        _ = services.AddSingleton<IFirewallRuleService, FirewallRuleService>();
+        _ = services.AddSingleton<IRdpConnectionService, RdpConnectionService>();
+
         //Authentication
         _ = services
             .AddAuthentication(options => options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme)
@@ -120,8 +126,8 @@ public class Program
     #region Configuration Methods
     // [ApiController] answers a request that fails its validation attributes (such as CredentialsData's [Length]) with a 400
     // before the action runs. Its default body is a ProblemDetails, but the frontend shows the "error" of a
-    // GenericResponse, so the messages go into one; otherwise the user sees no reason at all
-    private static BadRequestObjectResult InvalidModelStateResponse(ActionContext context)
+    // GenericResponse, so the messages go into one; otherwise the user sees no reason at all. Internal for its test
+    internal static BadRequestObjectResult InvalidModelStateResponse(ActionContext context)
     {
         List<string> messages = context.ModelState.Values
             .SelectMany(entry => entry.Errors)

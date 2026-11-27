@@ -61,4 +61,19 @@ public class ClaimsPrincipalToolsTests
 
         Assert.Null(ClaimsPrincipalTools.GetLoggedInAccount(new ClaimsPrincipal(identity)));
     }
+
+    // Reading the account never throws; account ID 0 matches no row
+    [Fact]
+    public void GetLoggedInAccount_NameIdentifierNotANumber_GivesAccountIdZero()
+    {
+        ClaimsIdentity identity = new(
+            [new Claim(ClaimTypes.NameIdentifier, "kecske"), new Claim(ClaimTypes.Name, "kecske")],
+            CookieAuthenticationDefaults.AuthenticationScheme);
+
+        LoggedInAccount? account = ClaimsPrincipalTools.GetLoggedInAccount(new ClaimsPrincipal(identity));
+
+        Assert.NotNull(account);
+        Assert.Equal(0, account.AccountId);
+        Assert.Equal("kecske", account.UserName);
+    }
 }

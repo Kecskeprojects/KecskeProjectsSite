@@ -1,5 +1,4 @@
 ﻿using Backend.Constants;
-using DatabaseORM.Tools.Extensions;
 using NetFwTypeLib;
 using System.Net.NetworkInformation;
 using System.Runtime.Versioning;
@@ -48,83 +47,33 @@ public static class FirewallTools
         return remoteAddressEntry.Split('/')[0];
     }
 
-    public static bool ProcessFirewallRuleChange(ILogger logger, IConfiguration configuration, Func<INetFwRule, bool> changeLogic)
+    // Outside production the backend edits the developer's own firewall, so its rules are marked as such
+    public static string WhitelistRuleName(string ruleName, bool isProduction)
     {
-        Type? fwPolicy = Type.GetTypeFromProgID(FirewallConstants.FWPolicyProgID);
-        if (fwPolicy is null)
-        {
-            logger.LogError("Failed to get type for firewall list.");
-            return false;
-        }
-
-        INetFwPolicy2? firewallPolicy = (INetFwPolicy2?) Activator.CreateInstance(fwPolicy);
-
-        if (firewallPolicy is null)
-        {
-            logger.LogError("Failed to create firewall policy instance.");
-            return false;
-        }
-
-        INetFwRule? firewallRuleTCP = GetOrCreateFirewallRule(logger, configuration, firewallPolicy, FirewallConstants.ruleNameTCP, NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP);
-        INetFwRule? firewallRuleUDP = GetOrCreateFirewallRule(logger, configuration, firewallPolicy, FirewallConstants.ruleNameUDP, NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP);
-
-        return firewallRuleTCP is not null && changeLogic(firewallRuleTCP)
-            && firewallRuleUDP is not null && changeLogic(firewallRuleUDP);
+        return isProduction ? ruleName : $"[DEBUG] {ruleName}";
     }
 
-    private static INetFwRule? GetOrCreateFirewallRule(ILogger logger, IConfiguration configuration, INetFwPolicy2 firewallPolicy, string ruleName, NET_FW_IP_PROTOCOL_ protocol)
+    // A new rule lets inbound RDP in from the localhost placeholder only, until an address is added. The protocol is set
+    // before the port, because Windows rejects a port on a rule for any protocol
+    public static void ConfigureWhitelistRule(INetFwRule firewallRule, string ruleName, NET_FW_IP_PROTOCOL_ protocol)
     {
-        ruleName =
-            configuration.IsProduction()
-                ? ruleName
-                : $"[DEBUG] {ruleName}";
-
-        INetFwRule? firewallRuleInstance = firewallPolicy.Rules.OfType<INetFwRule>().FirstOrDefault(x => x.Name == ruleName);
-        if (firewallRuleInstance == null)
-        {
-            Type? fwRuleType = Type.GetTypeFromProgID(FirewallConstants.FWRuleProgID);
-            if (fwRuleType is null)
-            {
-                logger.LogError("Failed to get type for firewall rule creation.");
-                return null;
-            }
-            firewallRuleInstance = CreateFirewallRule(logger, fwRuleType, ruleName, protocol);
-            if (firewallRuleInstance == null)
-            {
-                return null;
-            }
-
-            firewallPolicy.Rules.Add(firewallRuleInstance);
-        }
-
-        return firewallRuleInstance;
+        firewallRule.Name = ruleName;
+        firewallRule.Enabled = true;
+        firewallRule.Action = NET_FW_ACTION_.NET_FW_ACTION_ALLOW;
+        firewallRule.Direction = NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN;
+        firewallRule.RemoteAddresses = FirewallConstants.DefaultRemoteAddress;
+        firewallRule.Protocol = (int) protocol;
+        firewallRule.LocalPorts = FirewallConstants.RDPPort;
+        firewallRule.ApplicationName = FirewallConstants.ApplicationName;
+        firewallRule.Description = FirewallConstants.RuleDescription;
     }
 
-    private static INetFwRule? CreateFirewallRule(ILogger logger, Type fwRuleType, string ruleName, NET_FW_IP_PROTOCOL_ protocol)
+    // The remote addresses of the established connections to the RDP port. Behind a dual-stack listener an IPv4 client
+    // shows up as an IPv4-mapped IPv6 address, so those are compared as IPv4. A set, so that checking several addresses
+    // goes through the connections once
+    public static HashSet<string> GetConnectedRdpAddresses(IEnumerable<TcpConnectionInformation> connections)
     {
-        INetFwRule? firewallRuleInstance = (INetFwRule?) Activator.CreateInstance(fwRuleType);
-        if (firewallRuleInstance is null)
-        {
-            logger.LogError("Failed to create firewall rule instance.");
-            return null;
-        }
-        firewallRuleInstance.Name = ruleName;
-        firewallRuleInstance.Enabled = true;
-        firewallRuleInstance.Action = NET_FW_ACTION_.NET_FW_ACTION_ALLOW;
-        firewallRuleInstance.Direction = NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN;
-        firewallRuleInstance.RemoteAddresses = FirewallConstants.DefaultRemoteAddress;
-        firewallRuleInstance.Protocol = (int) protocol;
-        firewallRuleInstance.LocalPorts = FirewallConstants.RDPPort;
-        firewallRuleInstance.ApplicationName = FirewallConstants.ApplicationName;
-        firewallRuleInstance.Description = FirewallConstants.RuleDescription;
-        return firewallRuleInstance;
-    }
-
-    // A set, so that checking several addresses reads the connection table only once
-    public static HashSet<string> GetConnectedRdpAddresses()
-    {
-        return IPGlobalProperties.GetIPGlobalProperties()
-            .GetActiveTcpConnections()
+        return connections
             .Where(c => c.State == TcpState.Established && c.LocalEndPoint.Port.ToString() == FirewallConstants.RDPPort)
             .Select(c => c.RemoteEndPoint.Address)
             .Select(a => a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a)

@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Interface.SystemServices;
 using Backend.Tools;
 using DatabaseORM.Constants;
 using DatabaseORM.Service;
@@ -9,6 +10,8 @@ namespace Backend.ApiServices;
 [SupportedOSPlatform("windows")]
 public class FirewallApiService(
     PermittedIpAddressService permittedIpAddressService,
+    IFirewallRuleService firewallRuleService,
+    IRdpConnectionService rdpConnectionService,
     ILogger<FirewallApiService> logger,
     IConfiguration configuration,
     TimeProvider timeProvider)
@@ -37,10 +40,7 @@ public class FirewallApiService(
             DateTime expiresOnUtc = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(expirationMinutes);
             await permittedIpAddressService.AddAsync(accountId, ipAddress, expiresOnUtc);
 
-            return FirewallTools.ProcessFirewallRuleChange(
-                logger,
-                configuration,
-                (firewallRule) => FirewallTools.AddIpAddress(logger, firewallRule, ipAddress));
+            return firewallRuleService.ChangeWhitelistRules(firewallRule => FirewallTools.AddIpAddress(logger, firewallRule, ipAddress));
         }
         finally
         {
@@ -57,7 +57,7 @@ public class FirewallApiService(
             List<string> expiredIPs = await permittedIpAddressService.GetExpiredIPAddressesAsync(nowUtc);
 
             // An expired address with an open RDP connection stays whitelisted until the connection ends
-            HashSet<string> currentlyConnected = FirewallTools.GetConnectedRdpAddresses();
+            HashSet<string> currentlyConnected = rdpConnectionService.GetConnectedAddresses();
             _ = expiredIPs.RemoveAll(currentlyConnected.Contains);
 
             if (CollectionTools.IsNullOrEmpty(expiredIPs))
@@ -67,10 +67,7 @@ public class FirewallApiService(
 
             // The rules change first, so a failed change leaves the database entries for the next run
             bool modificationResult =
-                FirewallTools.ProcessFirewallRuleChange(
-                    logger,
-                    configuration,
-                    (firewallRule) => FirewallTools.RemoveExpiredIpAddresses(logger, firewallRule, expiredIPs));
+                firewallRuleService.ChangeWhitelistRules(firewallRule => FirewallTools.RemoveExpiredIpAddresses(logger, firewallRule, expiredIPs));
 
             if (!modificationResult)
             {

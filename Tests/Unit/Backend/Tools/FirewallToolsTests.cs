@@ -3,7 +3,10 @@ using Backend.Tools;
 using Microsoft.Extensions.Logging.Abstractions;
 using NetFwTypeLib;
 using NSubstitute;
+using System.Net;
+using System.Net.NetworkInformation;
 using System.Runtime.Versioning;
+using static Tests.Mocks.Firewall.FirewallFakes;
 
 namespace Tests.Unit.Backend.Tools;
 
@@ -124,10 +127,82 @@ public class FirewallToolsTests
     }
     #endregion
 
-    private static INetFwRule RuleWith(string remoteAddresses)
+    #region New rules
+    [Theory]
+    [InlineData(true, "RDP Whitelist TCP")]
+    [InlineData(false, "[DEBUG] RDP Whitelist TCP")]
+    public void WhitelistRuleName_ProductionOrNot_MarksOnlyTheDevelopmentRules(bool isProduction, string expected)
+    {
+        Assert.Equal(expected, FirewallTools.WhitelistRuleName(FirewallConstants.ruleNameTCP, isProduction));
+    }
+
+    // A rule that let traffic out instead of in, blocked it, or opened another port would break the whitelist silently
+    [Fact]
+    public void ConfigureWhitelistRule_NewRule_AllowsInboundRdpFromTheLocalhostPlaceholderOnly()
     {
         INetFwRule rule = Substitute.For<INetFwRule>();
-        rule.RemoteAddresses = remoteAddresses;
-        return rule;
+
+        FirewallTools.ConfigureWhitelistRule(rule, "RDP Whitelist UDP", NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP);
+
+        Assert.Equal("RDP Whitelist UDP", rule.Name);
+        Assert.True(rule.Enabled);
+        Assert.Equal(NET_FW_ACTION_.NET_FW_ACTION_ALLOW, rule.Action);
+        Assert.Equal(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, rule.Direction);
+        Assert.Equal("127.0.0.1", rule.RemoteAddresses);
+        Assert.Equal((int)NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP, rule.Protocol);
+        Assert.Equal("3389", rule.LocalPorts);
+        // These two also make the compiler embed the members in this assembly's copy of the interop types: it embeds only
+        // the members an assembly uses, and the substitute is made from this copy, so without them the backend's setters
+        // would be missing on it (MissingMethodException)
+        Assert.Equal(@"%SystemRoot%\system32\svchost.exe", rule.ApplicationName);
+        Assert.Equal(FirewallConstants.RuleDescription, rule.Description);
     }
+
+    // Windows rejects a port on a rule for any protocol, which is what a new rule starts with
+    [Fact]
+    public void ConfigureWhitelistRule_NewRule_SetsTheProtocolBeforeThePort()
+    {
+        INetFwRule rule = Substitute.For<INetFwRule>();
+
+        FirewallTools.ConfigureWhitelistRule(rule, "RDP Whitelist TCP", NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP);
+
+        Received.InOrder(() =>
+        {
+            rule.Protocol = (int)NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP;
+            rule.LocalPorts = "3389";
+        });
+    }
+    #endregion
+
+    #region GetConnectedRdpAddresses
+    [Fact]
+    public void GetConnectedRdpAddresses_Connections_KeepsTheEstablishedOnesToTheRdpPort()
+    {
+        TcpConnectionInformation[] connections =
+        [
+            Connection(TcpState.Established, 3389, "1.2.3.4"),
+            Connection(TcpState.Established, 443, "5.6.7.8"),
+            Connection(TcpState.TimeWait, 3389, "9.9.9.9"),
+            Connection(TcpState.Established, 3389, "1.2.3.4"),
+        ];
+
+        Assert.Equal(["1.2.3.4"], FirewallTools.GetConnectedRdpAddresses(connections));
+    }
+
+    // Behind a dual-stack listener an IPv4 client shows up as ::ffff:1.2.3.4, while the whitelist holds 1.2.3.4
+    [Fact]
+    public void GetConnectedRdpAddresses_IPv4MappedAddress_IsGivenAsIPv4()
+    {
+        Assert.Equal(["1.2.3.4"], FirewallTools.GetConnectedRdpAddresses([Connection(TcpState.Established, 3389, "::ffff:1.2.3.4")]));
+    }
+
+    private static TcpConnectionInformation Connection(TcpState state, int localPort, string remoteAddress)
+    {
+        TcpConnectionInformation connection = Substitute.For<TcpConnectionInformation>();
+        _ = connection.State.Returns(state);
+        _ = connection.LocalEndPoint.Returns(new IPEndPoint(IPAddress.Parse("10.0.0.2"), localPort));
+        _ = connection.RemoteEndPoint.Returns(new IPEndPoint(IPAddress.Parse(remoteAddress), 50000));
+        return connection;
+    }
+    #endregion
 }
