@@ -65,7 +65,7 @@ The Discord bot's linting findings apply here too:
 
 ## 3. Test project (started 2026-11-26)
 
-`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 150 tests, all passing; the frontend's 22 Vitest tests are in `Frontend/tests` (fifth batch).
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 197 tests, all passing; the frontend's 43 Vitest tests are in `Frontend/tests` (fifth and sixth batch).
 
 First batch (2026-11-26):
 - **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
@@ -98,8 +98,23 @@ Fifth batch, the frontend (2026-11-26):
 - **Download URLs had a double slash (found and fixed 2026-11-26).** `FileService.GetSingleFileEndpoint` passed the action as `/File/GetSingle/`, so the URLs read `/File/GetSingle//Videos/...`, which worked only because the backend trims the leading separator of the target path. The action is now `/File/GetSingle`.
 - **Left as they are (owner's decision, 2026-11-26):** `npm audit` reports 7 moderate advisories, all from `minimatch` under `typescript-eslint` (lint tooling, dev only, not in the build). They were there before Vitest; `npm audit fix` would update `typescript-eslint`.
 
+Sixth batch, what needed no code change (2026-11-27):
+- **`ErrorLoggingFilterAttribute` (done):** an `ApiException` keeps its status and message, each `ServiceException` subclass maps to 404, 409 or 400 (an unmapped one to 400), and any other exception becomes a 500 with the generic message, also when its own message holds SQL or a path. Always JSON.
+- **`IConfiguration.IsProduction` (done):** a missing, empty or blank `Environment` counts as Production; `Development` doesn't.
+- **`CustomCookieAuthenticationEvents` (done):** 401 and 403 with a camelCase `GenericResponse` (text in `error`) and no `Location` header.
+- **`SecurityHeadersMiddleware` (done):** each header and its value, no CSP (that belongs to `frontend-web.config`), and the rest of the pipeline called once.
+- **The DbContext model (done), built without a database:** every `DateTime` and `DateTime?` property is read as UTC and written unchanged, the four hand-written many-to-many navigations go through `AccountRole` / `FileDirectoryRole`, and the collation is `SQL_Latin1_General_CP1_CI_AS` (only the design-time model keeps it: `GetService<IDesignTimeModel>()`). A re-scaffold that loses `KecskeDatabaseContext_Extended.cs` fails these.
+- **`FileStorageService` (done)** on a temp folder, with a real `FileDirectoryService` over fake rows: the file and folder listings (visible entries only, the identifier, the `SubPath`, UTC times, MB and GB sizes), 403 without a role and a role-less category open to everyone, downloads by hash (in any case; a hidden file's hash gives nothing), and the multipart upload as a browser sends it (quoted part names): a whole file, two chunks, the file before its name, two files, no file, a name with a path, and no role (both write nothing).
+- **Frontend (done):** `EnvironmentTools` (the chunk size, rejecting empty, `0` and non-numbers; the backend URL; the production mode, with `vi.stubEnv`), `ConvertTools.ConvertListToType` (an empty list for a missing or non-list content), and the `FileData` / `DirectoryData` constructors with the file types by extension.
+- **Found, not changed:**
+  - `IsProduction` compares `Environment` case-sensitively with `Production`, so a typo such as `production` or `Prod` counts as Development: Swagger on, `SameSite=None` cookies, sensitive-data logging. That is fail-open, against the rule that a misconfiguration fails safe. Treating only `Development` (case-insensitive) as development, and everything else as Production, would close it.
+  - `FileData.ts` picks the type by a case-sensitive `switch` on the extension, so `.MP4` or `.JPG` (common from cameras and phones) is Unknown instead of Video or Image. `data.extension?.toLowerCase()` would fix it.
+  - `FileData` and `DirectoryData` type `CreatedAtUtc` as `Date`, but it holds the JSON string. Code calling a `Date` method on it would fail at run time; `new Date(data.createdAtUtc)` would make the type true.
+
 Next:
 - LocalDB integration tests for the DB services (the collation and the `Include`s), with the owner's go-ahead, because they create and drop databases.
+- The pipeline in memory with `Microsoft.AspNetCore.Mvc.Testing` (a new package): the order in `Program.cs` (a 429 with its CORS headers and `Retry-After`), 401 and 403, headers and error bodies end to end, with the hosted services removed so the firewall watcher never starts.
+- Frontend `BaseService` (401 redirects, 403 keeps the login), with axios mocked; the route guards and the notification queue need React Testing Library and jsdom too.
 - `FirewallApiService` and the watcher, once the COM calls are behind an interface (below).
 
 Blocker for the rest: the static COM calls in `FirewallTools` (put them behind an interface). The other blocker, `DateTime.UtcNow` in `PermittedIpAddressService`, is gone since 2026-11-25: the service takes the time from `FirewallApiService`, which injects `TimeProvider` (section 6, "Clock and culture"), so expiry can be tested with `FakeTimeProvider`. The bot's test project setup, layout and DB test helpers are in section 6, "Tests".
