@@ -183,7 +183,7 @@ public class Program
             ? SameSiteMode.Strict
             : SameSiteMode.None; //Chrome checks the Same Site mode of the cookie, otherwise the site cannot be tested in chrome
         options.EventsType = typeof(CustomCookieAuthenticationEvents);
-        options.ExpireTimeSpan = TimeSpan.FromDays(5);
+        options.ExpireTimeSpan = AuthenticationConstants.LoginLifetime;
         options.SlidingExpiration = true;
     }
     #endregion

@@ -1,4 +1,5 @@
-﻿using DatabaseORM.Constants;
+﻿using Backend.Constants;
+using DatabaseORM.Constants;
 using System.Net;
 using System.Runtime.Versioning;
 using System.Text.Json;
@@ -129,41 +130,57 @@ public class AuthenticationTests
         Assert.DoesNotContain("max-age=", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
-    // The login lasts a day and slides: a request in the second half of the day gets a new cookie for another day. Requests
-    // in the first half don't renew it, so an idle login ends 12 to 24 hours after the last request
+    // The login lasts AuthenticationConstants.LoginLifetime and slides: a request in the second half of it gets a new cookie
+    // for the whole lifetime again. Requests in the first half don't renew it, so an idle login ends between half of the
+    // lifetime and all of it after the last request
     [Fact]
-    public async Task Cookie_UsedAfterHalfADay_IsRenewedForAnotherDay()
+    public async Task Cookie_UsedInTheSecondHalfOfItsLifetime_IsRenewedForTheWholeLifetime()
     {
+        TimeSpan halfLifetime = AuthenticationConstants.LoginLifetime / 2;
         AdjustableTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
         await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
         _ = await backend.AddAccountAsync("kecske", Password);
         string loginCookie = await LoginCookieAsync(backend);
 
-        clock.Advance(TimeSpan.FromHours(11));
+        clock.Advance(halfLifetime - TimeSpan.FromHours(1));
         using HttpResponseMessage firstHalf = await GetLoggedInAccountAsync(backend, loginCookie);
         clock.Advance(TimeSpan.FromHours(2));
         using HttpResponseMessage secondHalf = await GetLoggedInAccountAsync(backend, loginCookie);
         string renewedCookie = Assert.Single(secondHalf.Headers.GetValues("Set-Cookie")).Split(';')[0];
-        clock.Advance(TimeSpan.FromHours(12));
-        using HttpResponseMessage originalNextDay = await GetLoggedInAccountAsync(backend, loginCookie);
-        using HttpResponseMessage renewedNextDay = await GetLoggedInAccountAsync(backend, renewedCookie);
+        clock.Advance(halfLifetime);
+        using HttpResponseMessage originalAfterItsLifetime = await GetLoggedInAccountAsync(backend, loginCookie);
+        using HttpResponseMessage renewedAtTheSameTime = await GetLoggedInAccountAsync(backend, renewedCookie);
 
         Assert.Equal(HttpStatusCode.OK, firstHalf.StatusCode);
         Assert.False(firstHalf.Headers.Contains("Set-Cookie"));
         Assert.Equal(HttpStatusCode.OK, secondHalf.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, originalNextDay.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, renewedNextDay.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, originalAfterItsLifetime.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, renewedAtTheSameTime.StatusCode);
     }
 
     [Fact]
-    public async Task Cookie_NotUsedForADay_NoLongerLogsIn()
+    public async Task Cookie_UnusedForAlmostItsWholeLifetime_StillLogsIn()
     {
         AdjustableTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
         await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
         _ = await backend.AddAccountAsync("kecske", Password);
         string loginCookie = await LoginCookieAsync(backend);
 
-        clock.Advance(TimeSpan.FromDays(1) + TimeSpan.FromMinutes(1));
+        clock.Advance(AuthenticationConstants.LoginLifetime - TimeSpan.FromMinutes(1));
+        using HttpResponseMessage response = await GetLoggedInAccountAsync(backend, loginCookie);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Cookie_UnusedForItsWholeLifetime_NoLongerLogsIn()
+    {
+        AdjustableTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
+        await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
+        _ = await backend.AddAccountAsync("kecske", Password);
+        string loginCookie = await LoginCookieAsync(backend);
+
+        clock.Advance(AuthenticationConstants.LoginLifetime + TimeSpan.FromMinutes(1));
         using HttpResponseMessage response = await GetLoggedInAccountAsync(backend, loginCookie);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
