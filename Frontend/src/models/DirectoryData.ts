@@ -5,7 +5,8 @@ export default class DirectoryData {
 
   constructor(data: any) {
     this.Name = data.name;
-    this.CreatedAtUtc = data.createdAtUtc;
+    // The backend sends an ISO string in UTC (ending in "Z")
+    this.CreatedAtUtc = new Date(data.createdAtUtc);
     this.SubPath = data.subPath;
   }
 }

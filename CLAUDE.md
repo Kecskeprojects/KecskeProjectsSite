@@ -68,7 +68,7 @@ Backend keys (constants in `DatabaseORM/Constants/ConfigurationKeys.cs`):
 | Key | Use |
 |---|---|
 | `ConnectionStrings:DatabaseConnection` | SQL Server; the app throws at startup if missing |
-| `Environment` | `Development` or `Production`. **This, not `ASPNETCORE_ENVIRONMENT`, decides** via `IConfiguration.IsProduction()`. A missing value counts as Production (fail safe) |
+| `Environment` | **This, not `ASPNETCORE_ENVIRONMENT`, decides** via `IConfiguration.IsProduction()`. Only `Development`, `Dev` or `Test` (any case, `EnvironmentConstants`) turn the production settings off; `Production`, any other value, a typo or no value counts as Production (fail safe) |
 | `FrontendDomains` | String array, the CORS origins |
 | `BaseFileDirectory` | Root folder of the shared files |
 | `RDPAccessExpirationMinutes` | How long a whitelisted IP stays in the firewall rule |

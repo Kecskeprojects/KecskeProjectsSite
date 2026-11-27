@@ -23,16 +23,32 @@ public class IConfigurationExtensionsTests
         Assert.True(new ConfigurationBuilder().Build().IsProduction());
     }
 
-    [Fact]
-    public void IsProduction_Production_ReturnsTrue()
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("development")]
+    [InlineData("DEVELOPMENT")]
+    [InlineData("Dev")]
+    [InlineData("dev")]
+    [InlineData("Test")]
+    [InlineData("TEST")]
+    [InlineData(" Development ")]
+    public void IsProduction_DevelopmentDevOrTestInAnyCase_ReturnsFalse(string environment)
     {
-        Assert.True(ConfigurationWith(EnvironmentConstants.Production).IsProduction());
+        Assert.False(ConfigurationWith(environment).IsProduction());
     }
 
-    [Fact]
-    public void IsProduction_Development_ReturnsFalse()
+    // Only the development names turn the production settings off, so a typo fails safe
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("production")]
+    [InlineData("Prod")]
+    [InlineData("Staging")]
+    [InlineData("Developement")]
+    [InlineData("Testing")]
+    [InlineData("Dev Test")]
+    public void IsProduction_AnyOtherValue_ReturnsTrue(string environment)
     {
-        Assert.False(ConfigurationWith(EnvironmentConstants.Development).IsProduction());
+        Assert.True(ConfigurationWith(environment).IsProduction());
     }
 
     private static IConfiguration ConfigurationWith(string? environment)

@@ -22,9 +22,15 @@ describe("constructor", () => {
     expect(file.Extension).toBe(".mp4");
     expect(file.SizeInMb).toBe(1.5);
     expect(file.SizeInGb).toBe(0.001);
-    expect(file.CreatedAtUtc).toBe("2026-11-27T12:00:00Z");
     expect(file.Identifier).toBe("abc123");
     expect(file.SubPath).toBe("Videos/2024");
+  });
+
+  it("turns the creation time into a Date in UTC", () => {
+    const file = new FileData({ name: "a.mp4", extension: ".mp4", createdAtUtc: "2026-11-27T12:00:00Z" });
+
+    expect(file.CreatedAtUtc).toBeInstanceOf(Date);
+    expect(file.CreatedAtUtc.getTime()).toBe(Date.UTC(2026, 10, 27, 12, 0, 0));
   });
 
   // The type decides how the file browser shows the file
@@ -38,5 +44,23 @@ describe("constructor", () => {
     ["", FileTypeEnum.Unknown],
   ])("gives a %j file the type %s", (extension, expectedType) => {
     expect(fileWithExtension(extension).Type).toBe(expectedType);
+  });
+
+  // Phones and cameras often name files in upper case
+  it.each([
+    [".MP4", FileTypeEnum.Video],
+    [".Mkv", FileTypeEnum.Video],
+    [".JPG", FileTypeEnum.Image],
+    [".PNG", FileTypeEnum.Image],
+    [".TXT", FileTypeEnum.Other],
+  ])("matches %j in any case", (extension, expectedType) => {
+    const file = fileWithExtension(extension);
+
+    expect(file.Type).toBe(expectedType);
+    expect(file.Extension).toBe(extension);
+  });
+
+  it("gives a file without an extension the type Unknown", () => {
+    expect(new FileData({ name: "README" }).Type).toBe(FileTypeEnum.Unknown);
   });
 });

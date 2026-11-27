@@ -14,12 +14,14 @@ export default class FileData {
     this.Name = data.name;
     this.SizeInMb = data.sizeInMb;
     this.SizeInGb = data.sizeInGb;
-    this.CreatedAtUtc = data.createdAtUtc;
+    // The backend sends an ISO string in UTC (ending in "Z")
+    this.CreatedAtUtc = new Date(data.createdAtUtc);
     this.Identifier = data.identifier;
     this.Extension = data.extension;
     this.SubPath = data.subPath;
 
-    switch (data.extension) {
+    // Phones and cameras often name files in upper case (".MP4", ".JPG")
+    switch (data.extension?.toLowerCase()) {
       case ".mp4":
       case ".mkv":
         this.Type = FileTypeEnum.Video;
