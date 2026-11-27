@@ -45,6 +45,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
         type={type.typeText}
         disabled={type.disabled}
         multiple={type.multiple}
+        value={type.value}
       />
     );
   }

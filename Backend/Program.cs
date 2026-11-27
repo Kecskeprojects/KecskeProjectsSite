@@ -118,7 +118,7 @@ public class Program
     }
 
     #region Configuration Methods
-    // [ApiController] answers a request that fails its validation attributes (such as LoginData's [Length]) with a 400
+    // [ApiController] answers a request that fails its validation attributes (such as CredentialsData's [Length]) with a 400
     // before the action runs. Its default body is a ProblemDetails, but the frontend shows the "error" of a
     // GenericResponse, so the messages go into one; otherwise the user sees no reason at all
     private static BadRequestObjectResult InvalidModelStateResponse(ActionContext context)

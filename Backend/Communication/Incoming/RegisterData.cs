@@ -1,5 +1,5 @@
 ﻿namespace Backend.Communication.Incoming;
 
-public class RegisterData : LoginData
+public class RegisterData : CredentialsData
 {
 }

@@ -135,9 +135,16 @@ public sealed class TestBackend : IAsyncDisposable
         return client;
     }
 
-    public static FormUrlEncodedContent LoginForm(string userName, string password)
+    // As the login form sends it; a checked "Remember me" adds rememberMe=true, an unchecked one sends nothing
+    public static FormUrlEncodedContent LoginForm(string userName, string password, bool rememberMe = false)
     {
-        return new FormUrlEncodedContent([new("UserName", userName), new("Password", password)]);
+        List<KeyValuePair<string, string>> fields = [new("UserName", userName), new("Password", password)];
+        if (rememberMe)
+        {
+            fields.Add(new("rememberMe", "true"));
+        }
+
+        return new FormUrlEncodedContent(fields);
     }
 
     // Registers the account through AccountService, as the app does, then approves it and gives it its roles. The accounts

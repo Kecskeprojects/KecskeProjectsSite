@@ -1,5 +1,6 @@
 ﻿using Backend.Constants;
 using DatabaseORM.Constants;
+using System.Globalization;
 using System.Net;
 using System.Runtime.Versioning;
 using System.Text.Json;
@@ -112,9 +113,10 @@ public class AuthenticationTests
         Assert.Equal("kecske", user.GetProperty("userName").GetString());
     }
 
-    // No expires attribute: the browser deletes the cookie when it closes. The login inside it expires on the server
+    // Without "Remember me" there is no expires attribute: the browser deletes the cookie when it closes. The login inside
+    // it expires on the server
     [Fact]
-    public async Task Login_RightPassword_SetsACookieThatEndsWithTheBrowserSession()
+    public async Task Login_WithoutRememberMe_SetsACookieThatEndsWithTheBrowserSession()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         _ = await backend.AddAccountAsync("kecske", Password);
@@ -128,6 +130,44 @@ public class AuthenticationTests
         string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
         Assert.DoesNotContain("expires=", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("max-age=", cookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // "Remember me" gives the cookie an expiry date at the end of the login's lifetime, so it survives closing the browser
+    [Fact]
+    public async Task Login_WithRememberMe_SetsACookieThatExpiresWithTheLogin()
+    {
+        AdjustableTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
+        await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
+        _ = await backend.AddAccountAsync("kecske", Password);
+        using HttpClient client = backend.CreateClient();
+
+        using HttpResponseMessage response = await client.PostAsync(
+            "/api/Account/Login",
+            TestBackend.LoginForm("kecske", Password, rememberMe: true),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(clock.Now + AuthenticationConstants.LoginLifetime, ExpiryOf(Assert.Single(response.Headers.GetValues("Set-Cookie"))));
+    }
+
+    // A renewal keeps the choice: the remembered cookie's expiry date moves forward with it
+    [Fact]
+    public async Task Cookie_RememberedAndRenewed_GetsAnExpiryDateFromTheRenewal()
+    {
+        AdjustableTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
+        await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
+        _ = await backend.AddAccountAsync("kecske", Password);
+        using HttpClient client = backend.CreateClient();
+        using HttpResponseMessage login = await client.PostAsync(
+            "/api/Account/Login",
+            TestBackend.LoginForm("kecske", Password, rememberMe: true),
+            TestContext.Current.CancellationToken);
+        string loginCookie = Assert.Single(login.Headers.GetValues("Set-Cookie")).Split(';')[0];
+
+        clock.Advance((AuthenticationConstants.LoginLifetime / 2) + TimeSpan.FromHours(1));
+        using HttpResponseMessage renewal = await GetLoggedInAccountAsync(backend, loginCookie);
+
+        Assert.Equal(clock.Now + AuthenticationConstants.LoginLifetime, ExpiryOf(Assert.Single(renewal.Headers.GetValues("Set-Cookie"))));
     }
 
     // The login lasts AuthenticationConstants.LoginLifetime and slides: a request in the second half of it gets a new cookie
@@ -201,5 +241,14 @@ public class AuthenticationTests
         using HttpClient client = backend.CreateClient();
         client.DefaultRequestHeaders.Add("Cookie", cookie);
         return await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
+    }
+
+    // The "expires=..." attribute of a Set-Cookie header ("expires=Wed, 02 Dec 2026 08:00:00 GMT")
+    private static DateTimeOffset ExpiryOf(string setCookie)
+    {
+        string expires = setCookie.Split(';')
+            .Select(attribute => attribute.Trim())
+            .Single(attribute => attribute.StartsWith("expires=", StringComparison.OrdinalIgnoreCase))["expires=".Length..];
+        return DateTimeOffset.Parse(expires, CultureInfo.InvariantCulture);
     }
 }

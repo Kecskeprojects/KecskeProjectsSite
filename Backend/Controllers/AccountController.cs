@@ -50,7 +50,7 @@ public class AccountController(
     [HttpPost]
     public async Task<IActionResult> Login([FromForm] LoginData form)
     {
-        LoggedInAccount? account = await AccountManager.SignIn(HttpContext, form.UserName, form.Password);
+        LoggedInAccount? account = await AccountManager.SignIn(HttpContext, form.UserName, form.Password, form.RememberMe);
         if (account != null)
         {
             await service.UpdateLastLoginAsync(account.AccountId);

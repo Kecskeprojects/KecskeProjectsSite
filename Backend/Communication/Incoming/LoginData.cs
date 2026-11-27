@@ -1,14 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿namespace Backend.Communication.Incoming;
 
-namespace Backend.Communication.Incoming;
-
-public class LoginData
+public class LoginData : CredentialsData
 {
-    [Required]
-    [Length(1, 200, ErrorMessage = "Username cannot be empty or over 200 characters!")]
-    public string UserName { get; set; } = null!;
-
-    [Required]
-    [Length(6, 100, ErrorMessage = "Password has to be between 6-100 characters!")]
-    public string Password { get; set; } = null!;
+    // Checked: the login cookie gets an expiry date, so it survives closing the browser. Unchecked (or missing from the
+    // form): a browser-session cookie, gone when the browser closes. Either way the login slides and ends after
+    // AuthenticationConstants.LoginLifetime without use
+    public bool RememberMe { get; set; }
 }

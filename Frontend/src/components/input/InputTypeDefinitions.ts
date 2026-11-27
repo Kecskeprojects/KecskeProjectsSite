@@ -1,4 +1,5 @@
 import type IInputTypeDefinition from "../../interface/IInputTypeDefinition";
+import CheckboxInput from "./InputDefinitions/CheckboxInput";
 import DisabledInput from "./InputDefinitions/DisabledInput";
 import FileInput from "./InputDefinitions/FileInput";
 import MultiFileInput from "./InputDefinitions/MultiFileInput";
@@ -15,6 +16,7 @@ export default class InputTypeDefinitions {
     new PasswordInput(),
     new FileInput(),
     new MultiFileInput(),
-    new DisabledInput()
+    new DisabledInput(),
+    new CheckboxInput()
   );
 }

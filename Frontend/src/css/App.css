@@ -17,6 +17,12 @@
   margin-bottom: 5px;
 }
 
+/* A checkbox stays on its label's line, so it needs a gap after the label */
+.editwindow-base input[type="checkbox"] {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
 .editwindow-base button {
   width: min-content;
   margin-left: auto;

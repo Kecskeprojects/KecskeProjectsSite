@@ -29,6 +29,12 @@ export default class LoginWindowDescription implements IWindowDescription {
         name: "password",
         inputType: InputTypesEnum.Password,
       },
+      {
+        // Keeps the login after the browser closes
+        label: "Remember me",
+        name: "rememberMe",
+        inputType: InputTypesEnum.Checkbox,
+      },
     ];
   }
 }
