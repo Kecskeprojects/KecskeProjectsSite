@@ -65,7 +65,7 @@ The Discord bot's linting findings apply here too:
 
 ## 3. Test project (started 2026-11-26)
 
-`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 210 tests, all passing; the frontend's 50 Vitest tests are in `Frontend/tests` (fifth and sixth batch).
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 232 tests, all passing; the frontend's 58 Vitest tests are in `Frontend/tests` (fifth to seventh batch).
 
 First batch (2026-11-26):
 - **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
@@ -111,10 +111,21 @@ Sixth batch, what needed no code change (2026-11-27):
   - `FileData.ts` picked the type by a case-sensitive `switch`, so `.MP4` or `.JPG` (common from cameras and phones) was Unknown instead of Video or Image. It now switches on the lower-cased extension; `Extension` keeps the original.
   - `FileData` and `DirectoryData` typed `CreatedAtUtc` as `Date` but held the JSON string. They now build a `Date` from it (`new Date(data.createdAtUtc)`, UTC, since the backend's value ends in `Z`). Nothing in the frontend read it yet.
 
+Seventh batch, the HTTP side (2026-11-27):
+- **The backend pipeline in memory (done).** `Program.Main`'s middleware moved into an internal `ConfigurePipeline`, and `Tests/Common/Tools/TestBackend` runs `ConfigureServices` and `ConfigurePipeline` on a `Microsoft.AspNetCore.TestHost` server (setup in CLAUDE.md, "Tests"). `WebApplicationFactory` (`Microsoft.AspNetCore.Mvc.Testing`, the package planned first) was dropped: it applies test configuration only while the app is built, but `ConfigureServices` reads the connection string and `Environment` before that, so the developer's `appsettings.json` would have been read. 22 tests in `Tests/Integration/Pipeline/`:
+  - Authentication: a JSON 401 when not logged in; a login answering with the account and an `HttpOnly`, `Secure`, `SameSite=Strict` cookie (`SameSite=None` in development); a wrong password without a cookie; a JSON 403 for a missing role that keeps the login; an admin's request served.
+  - Rate limiting: the request over the limit answers 429 with `Retry-After` and the CORS header, which proves the limiter runs after CORS; `GetLoggedInAccount` (`[DisableRateLimiting]`) is never limited.
+  - CORS: the frontend's origin gets the headers with credentials, another origin gets none, and the preflight allows the method and is cached for 10 minutes.
+  - Responses: the security headers on a 200, a 404 and a 401; `/` in production; no OpenAPI document in production, one in development; a `ServiceException` (taken name, 409) reaching the client as JSON.
+  - Files: a whole download, a range request answering 206 with `Content-Range`, a hidden file's 404, and a 403 with `FileTools`' message for a missing role.
+- **Frontend `BaseService` (done)**, through the real axios with an in-memory adapter: the URL, query and `withCredentials`; the leading slash; a 401 showing the error and going to `/login?expired=true`; no notification or redirect for a 401 from the login state check; the error but no redirect for a failed login; a 403 showing the error and keeping the page; no answer; an error before the request.
+- **Found, not changed:**
+  - **Validation errors never reach the user.** A form that fails its attributes (for example a password under 6 characters at registration, or a name over 200) is answered by `[ApiController]`'s automatic 400: `ProblemDetails` (`application/problem+json`, with `errors` and `title`), not a `GenericResponse`. `BaseService` shows `response.error`, which is missing, so the user sees nothing. Checked 2026-11-27 with a probe through `TestBackend`. A `ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = ...)` returning a 400 `GenericResponse` with the messages would fix it.
+  - **A backend that doesn't answer shows nothing.** When a request gets no response (the backend is down or unreachable), `BaseService` returns `undefined` without a notification, so the page silently shows no data. A "The server can't be reached." notification in that branch would tell the user.
+
 Next:
+- The route guards (`LoginChecker`, `RoleChecker`, `ComponentRoleChecker`) and the notification queue (`Notification.tsx`), which need React Testing Library and jsdom (new packages).
 - LocalDB integration tests for the DB services (the collation and the `Include`s), with the owner's go-ahead, because they create and drop databases.
-- The pipeline in memory with `Microsoft.AspNetCore.Mvc.Testing` (a new package): the order in `Program.cs` (a 429 with its CORS headers and `Retry-After`), 401 and 403, headers and error bodies end to end, with the hosted services removed so the firewall watcher never starts.
-- Frontend `BaseService` (401 redirects, 403 keeps the login), with axios mocked; the route guards and the notification queue need React Testing Library and jsdom too.
 - `FirewallApiService` and the watcher, once the COM calls are behind an interface (below).
 
 Blocker for the rest: the static COM calls in `FirewallTools` (put them behind an interface). The other blocker, `DateTime.UtcNow` in `PermittedIpAddressService`, is gone since 2026-11-25: the service takes the time from `FirewallApiService`, which injects `TimeProvider` (section 6, "Clock and culture"), so expiry can be tested with `FakeTimeProvider`. The bot's test project setup, layout and DB test helpers are in section 6, "Tests".

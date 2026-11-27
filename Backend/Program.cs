@@ -28,7 +28,17 @@ public class Program
 
         WebApplication app = builder.Build();
 
-        if (builder.Configuration.IsProduction())
+        ConfigurePipeline(app);
+
+        app.Logger.LogInformation("Starting Kecske Backend");
+        app.Run();
+    }
+
+    // The endpoints and the middleware. A request passes the middleware in the order they are added here, so the order
+    // matters, as the comments below say. Internal for the tests that run the pipeline in memory (Integration/Pipeline)
+    internal static void ConfigurePipeline(WebApplication app)
+    {
+        if (app.Configuration.IsProduction())
         {
             _ = app.MapGet("/", () => "The backend is running, now shoo!");
         }
@@ -42,7 +52,7 @@ public class Program
             });
         }
 
-        IConfiguration section = builder.Configuration.GetSection(ConfigurationKeys.FrontendDomains) ?? throw new InvalidOperationException("FrontendDomain configuration value is missing");
+        IConfiguration section = app.Configuration.GetSection(ConfigurationKeys.FrontendDomains) ?? throw new InvalidOperationException("FrontendDomain configuration value is missing");
         string[] frontendDomains = section.Get<string[]>() ?? throw new InvalidOperationException("FrontendDomain configuration value is missing");
 
         // Security headers - runs before other middleware so every response gets them
@@ -55,13 +65,11 @@ public class Program
 
         _ = app.UseHttpsRedirection();
 
+        // Authentication first: authorization checks the roles that authentication reads from the login cookie
         _ = app.UseAuthentication();
         _ = app.UseAuthorization();
 
         _ = app.MapControllers();
-
-        app.Logger.LogInformation("Starting Kecske Backend");
-        app.Run();
     }
 
     // Every service the app registers. Internal for the test that builds the container (ServiceRegistrationTests)

@@ -1,0 +1,59 @@
+﻿using System.Net;
+using System.Runtime.Versioning;
+using Tests.Common.Tools;
+
+namespace Tests.Integration.Pipeline;
+
+// Only the FrontendDomains origins may call the backend from a browser, with the login cookie (credentials)
+[SupportedOSPlatform("windows")]
+[Collection(MapsterGlobalSettingsCollection.Name)]
+public class CorsTests
+{
+    [Fact]
+    public async Task Request_FromTheFrontend_GetsTheCorsHeadersWithCredentials()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        using HttpClient client = backend.CreateClient();
+
+        using HttpResponseMessage response = await client.SendAsync(GetFrom(TestBackend.FrontendOrigin), TestContext.Current.CancellationToken);
+
+        Assert.Equal(TestBackend.FrontendOrigin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+        Assert.Equal("true", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Credentials")));
+    }
+
+    [Fact]
+    public async Task Request_FromAnotherOrigin_GetsNoCorsHeaders()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        using HttpClient client = backend.CreateClient();
+
+        using HttpResponseMessage response = await client.SendAsync(GetFrom("https://elsewhere.test"), TestContext.Current.CancellationToken);
+
+        Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
+    public async Task Preflight_FromTheFrontend_AllowsTheMethodAndIsCachedForTenMinutes()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        using HttpClient client = backend.CreateClient();
+        using HttpRequestMessage preflight = new(HttpMethod.Options, "/api/Account/Login");
+        preflight.Headers.Add("Origin", TestBackend.FrontendOrigin);
+        preflight.Headers.Add("Access-Control-Request-Method", "POST");
+        preflight.Headers.Add("Access-Control-Request-Headers", "content-type");
+
+        using HttpResponseMessage response = await client.SendAsync(preflight, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(TestBackend.FrontendOrigin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+        Assert.Contains("POST", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Methods")));
+        Assert.Equal("600", Assert.Single(response.Headers.GetValues("Access-Control-Max-Age")));
+    }
+
+    private static HttpRequestMessage GetFrom(string origin)
+    {
+        HttpRequestMessage request = new(HttpMethod.Get, "/");
+        request.Headers.Add("Origin", origin);
+        return request;
+    }
+}

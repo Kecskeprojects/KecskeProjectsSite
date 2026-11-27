@@ -5,7 +5,7 @@ root = true
 
 # CRLF everywhere, matching .gitattributes (eol=crlf) and what Visual Studio, EF scaffolding and SSDT write.
 # The UTF-8 BOM follows the tool that creates each kind of file. No BOM by default (the frontend, Markdown, JSON, txt and
-# the git and editor config files), as VS Code, Vite and git tooling write them. See CLAUDE.md, "Line endings and encoding".
+# the git and editor config files), as VS Code, Vite and git tooling write them.
 [*]
 end_of_line = crlf
 charset = utf-8

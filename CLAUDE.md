@@ -57,7 +57,7 @@ npm run lint
 npm test
 ```
 
-`build` runs `tsc -b` then `vite build`. `test` runs the Vitest tests once (`vitest run`), in Node. Every test lives in `Frontend/tests/`, which mirrors `src/` (`tests/tools/FileTools.test.ts` tests `src/tools/FileTools.ts`); never put test files in `src/`. They import `describe` / `it` / `expect` / `vi` from `vitest` (no globals). `tsconfig.test.json` (referenced from `tsconfig.json`) makes `tsc -b` type-check them, and ESLint lints them. A test that needs a `VITE_` setting replaces its `EnvironmentTools` getter with `vi.spyOn`, so the result doesn't depend on the local `.env`. `lint` currently reports 52 problems (see `Docs/improvement-notes.md`); don't add new ones. `Frontend/.vscode/` is a stale Create React App leftover (`npm start`, port 3000).
+`build` runs `tsc -b` then `vite build`. `test` runs the Vitest tests once (`vitest run`), in Node. Every test lives in `Frontend/tests/`, which mirrors `src/` (`tests/tools/FileTools.test.ts` tests `src/tools/FileTools.ts`); never put test files in `src/`. They import `describe` / `it` / `expect` / `vi` from `vitest` (no globals). `tsconfig.test.json` (referenced from `tsconfig.json`) makes `tsc -b` type-check them, and ESLint lints them. A test that needs a `VITE_` setting replaces its `EnvironmentTools` getter with `vi.spyOn`, so the result doesn't depend on the local `.env`. Requests run through the real axios with `axios.defaults.adapter` replaced by one that answers in memory (`tests/services/BaseService.test.ts`), so nothing reaches the network. `lint` currently reports 52 problems (see `Docs/improvement-notes.md`); don't add new ones. `Frontend/.vscode/` is a stale Create React App leftover (`npm start`, port 3000).
 
 ## Configuration
 
@@ -85,7 +85,7 @@ Frontend `.env` keys: `VITE_BACKEND_URL` (the backend base URL **including `/api
 
 ## Backend architecture
 
-**Pipeline order in `Program.cs` matters:** `SecurityHeadersMiddleware` → `UseCors` → `UseRateLimiter` (must come after CORS, or 429 responses lack CORS headers and the browser hides them) → HTTPS redirection → authentication → authorization → controllers. `builder.Logging.ClearProviders()` removes the console logger; all logging goes to the file logger.
+**Pipeline order in `Program.ConfigurePipeline` matters:** `SecurityHeadersMiddleware` → `UseCors` → `UseRateLimiter` (must come after CORS, or 429 responses lack CORS headers and the browser hides them) → HTTPS redirection → authentication → authorization → controllers. The pipeline tests (`Tests/Integration/Pipeline/`) check this order. `Main` only builds, calls `ConfigureServices` and `ConfigurePipeline`, and runs. `ConfigureServices` clears the logging providers, so all logging goes to the file logger.
 
 **Controllers:**
 - Each has `[ApiController]`, `[ErrorLoggingFilter]` and `[Route("api/[controller]/[action]")]`, and derives from `ApiControllerBase<TService>`, which provides `service`, `Logger`, `LoggedInAccount` and the result helpers.
@@ -133,13 +133,14 @@ The schema is **database-first**:
 
 ## Tests
 
-- `Tests/Tests.csproj` (xUnit v3, `net11.0`) references the backend, and through it DatabaseORM. The root `global.json` opts `dotnet test` into Microsoft.Testing.Platform, which xUnit v3 needs on the .NET 10+ SDK. Packages: xUnit v3 and NSubstitute, at the Discord bot's versions; add another only when a test needs it (`Microsoft.Extensions.TimeProvider.Testing` is the planned next one). The project also references `Backend/Libraries/Interop.NetFwTypeLib.dll` (embedded, like the backend), so a test can pass in a substitute `INetFwRule`, which NSubstitute proxies like any interface.
+- `Tests/Tests.csproj` (xUnit v3, `net11.0`) references the backend, and through it DatabaseORM. The root `global.json` opts `dotnet test` into Microsoft.Testing.Platform, which xUnit v3 needs on the .NET 10+ SDK. Packages: xUnit v3 and NSubstitute, at the Discord bot's versions, and `Microsoft.AspNetCore.TestHost` at the framework's version; add another only when a test needs it (`Microsoft.Extensions.TimeProvider.Testing` is the planned next one). The project also references `Backend/Libraries/Interop.NetFwTypeLib.dll` (embedded, like the backend), so a test can pass in a substitute `INetFwRule`, which NSubstitute proxies like any interface.
 - `Unit/<Project>/` mirrors the project's folders: a test of `Backend/Tools/FileTools.cs` is `Unit/Backend/Tools/FileToolsTests.cs`. `Common/Tools/` holds the helpers, such as `TemporaryDirectory` (an empty temp folder per test, deleted on `Dispose`).
 - Test names are `Method_Situation_Outcome`. Namespaces follow the folders, so inside `Tests.Unit.Backend.*` a qualified `Backend.X` means the test folder; use `using` directives.
 - Nothing touches the real firewall, IIS or a database. Tests that need files use a `TemporaryDirectory`.
 - **DB services** are tested over a substitute `IGenericRepository<T>`: `HasRows(...)` (`Mocks/Database/RepositoryFakes`) makes it answer from a list of rows by running the service's own predicate on them, and adds and removes change that list; `FindsRowsBy(...)` adds `FindByIdAsync`. Unlike SQL Server, string comparisons there are case-sensitive and every navigation a row has set counts as loaded.
 - A test class that maps through Mapster's global settings (any service using `Map` / `MapList`, and the container test) joins `[Collection(MapsterGlobalSettingsCollection.Name)]`, so those classes never run at the same time.
 - `Integration/Container/ServiceRegistrationTests` builds the app's container with `ValidateOnBuild` and `ValidateScopes`, without starting anything. It calls `Program.ConfigureServices`, which is internal (the backend's `InternalsVisibleTo` names `Tests`) and holds every registration, logging and controllers included: register new services there, not in `Main`.
+- `Integration/Pipeline/` sends HTTP requests through the real services and middleware on an in-memory server: `Common/Tools/TestBackend` calls `ConfigureServices` and `ConfigurePipeline` (internal too; put new middleware there) on a TestHost server, with its own configuration from the start, fake repositories (`Accounts`, `FileDirectories`), a temp base folder (`Files`), and no hosted services and no `FirewallApiService`, so nothing reaches the firewall or a database. `AddAccountAsync` registers and approves an account, `CreateLoggedInClientAsync` logs in and sends the cookie back. Not `WebApplicationFactory`: it applies test configuration only when the app is built, after `ConfigureServices` has read the connection string and `Environment`.
 - The project was added to the `.sln` by hand: `dotnet sln add` also gives every project x64 and x86 platforms.
 
 ## Frontend architecture
