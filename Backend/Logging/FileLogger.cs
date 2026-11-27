@@ -1,6 +1,5 @@
 ﻿
 using Backend.Communication.Internal;
-using Backend.Tools;
 
 namespace Backend.Logging;
 
@@ -14,8 +13,8 @@ public class FileLogger(string name, Func<FileLoggerConfiguration> getCurrentCon
 
     public bool IsEnabled(LogLevel logLevel)
     {
-        LogLevel minLogLevel = EnumTools.ParseEnum<LogLevel>(getCurrentConfig().MinLogLevel);
-        return ((int) minLogLevel) <= ((int) logLevel);
+        LogLevel minLogLevel = getCurrentConfig().ParsedMinLogLevel ?? FileLoggerConfiguration.DefaultMinLogLevel;
+        return minLogLevel <= logLevel;
     }
 
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)

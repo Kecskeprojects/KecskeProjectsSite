@@ -32,6 +32,20 @@ public class FileLoggerTests
         Assert.True(logger.IsEnabled(LogLevel.Warning));
     }
 
+    // A typo used to make every log call throw, and with it every request that logs
+    [Theory]
+    [InlineData("Verbose")]
+    [InlineData("Warn")]
+    [InlineData("")]
+    [InlineData("42")]
+    public void IsEnabled_UnknownMinimum_FallsBackToWarning(string minLogLevel)
+    {
+        FileLogger logger = new("Category", () => new FileLoggerConfiguration { MinLogLevel = minLogLevel });
+
+        Assert.False(logger.IsEnabled(LogLevel.Information));
+        Assert.True(logger.IsEnabled(LogLevel.Warning));
+    }
+
     // A changed setting applies without a restart, because the logger asks for the current configuration each time
     [Fact]
     public void IsEnabled_ConfigurationChanged_UsesTheNewMinimum()

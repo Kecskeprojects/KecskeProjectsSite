@@ -57,7 +57,7 @@ npm run lint
 npm test
 ```
 
-`build` runs `tsc -b` then `vite build`. `test` runs the Vitest tests once (`vitest run`), in Node. Every test lives in `Frontend/tests/`, which mirrors `src/` (`tests/tools/FileTools.test.ts` tests `src/tools/FileTools.ts`), with shared fakes in `tests/mocks/`; never put test files in `src/`. They import `describe` / `it` / `expect` / `vi` from `vitest` (no globals). `tsconfig.test.json` (referenced from `tsconfig.json`) makes `tsc -b` type-check them, and ESLint lints them. A test that needs a `VITE_` setting replaces its `EnvironmentTools` getter with `vi.spyOn`, so the result doesn't depend on the local `.env`. Requests run through the real axios with `axios.defaults.adapter` replaced by one that answers in memory (`tests/mocks/AxiosMock.ts`: `answer` per request, `answerEveryRequestWith`, the recorded `requests`, `restoreAxios` in `afterEach`), so nothing reaches the network. `lint` currently reports 52 problems (see `Docs/improvement-notes.md`); don't add new ones. `Frontend/.vscode/` is a stale Create React App leftover (`npm start`, port 3000).
+`build` runs `tsc -b` then `vite build`. `test` runs the Vitest tests once (`vitest run`), in Node; `Frontend/tests/vitest-commands.txt` lists the commands and flags (one file or test, watch mode, coverage, debugging), so keep it current when the setup changes. Every test lives in `Frontend/tests/`, which mirrors `src/` (`tests/tools/FileTools.test.ts` tests `src/tools/FileTools.ts`), with shared fakes in `tests/mocks/`; never put test files in `src/`. They import `describe` / `it` / `expect` / `vi` from `vitest` (no globals). `tsconfig.test.json` (referenced from `tsconfig.json`) makes `tsc -b` type-check them, and ESLint lints them. A test that needs a `VITE_` setting replaces its `EnvironmentTools` getter with `vi.spyOn`, so the result doesn't depend on the local `.env`. Requests run through the real axios with `axios.defaults.adapter` replaced by one that answers in memory (`tests/mocks/AxiosMock.ts`: `answer` per request, `answerEveryRequestWith`, the recorded `requests`, `restoreAxios` in `afterEach`), so nothing reaches the network. `lint` currently reports 52 problems (see `Docs/improvement-notes.md`); don't add new ones. `Frontend/.vscode/` is a stale Create React App leftover (`npm start`, port 3000).
 
 ## Configuration
 
@@ -73,7 +73,7 @@ Backend keys (constants in `DatabaseORM/Constants/ConfigurationKeys.cs`):
 | `BaseFileDirectory` | Root folder of the shared files |
 | `RDPAccessExpirationMinutes` | How long a whitelisted IP stays in the firewall rule |
 | `LogPath` | Log folder, relative to the app folder if not absolute (default `log`) |
-| `Logging:FileLogger:MinLogLevel`, `EventId` | File logger settings (`EventId` 0 = all) |
+| `Logging:FileLogger:MinLogLevel`, `EventId` | File logger settings (`EventId` 0 = all). A `MinLogLevel` that is no level's name falls back to `Warning`, and the provider logs that once |
 
 Production vs development: Production gets strict `SameSite` cookies, no Swagger, no EF sensitive-data logging, a 5-minute firewall cleanup interval (1 minute in dev), and firewall rule names without the `[DEBUG] ` prefix. In development Swagger UI is served with the OpenAPI document at `/openapi/v1.json`.
 

@@ -1,0 +1,127 @@
+Vitest commands for the frontend tests (Vitest 5.1.2)
+=====================================================
+
+Run them in the Frontend folder, from PowerShell or any other shell.
+"npm test" is "vitest run" (see package.json). Anything after "--" goes on to Vitest:
+    npm test -- <filters> <flags>
+"npx vitest ..." calls Vitest directly, for the commands npm test doesn't cover (watch mode, related, list).
+
+The tests live in Frontend/tests/, which mirrors src/. They run in Node, not in a browser.
+
+
+Running the tests
+-----------------
+npm test
+    Runs every test once, then exits. The exit code is 1 when a test fails.
+
+npx vitest
+    Watch mode: runs the tests, then reruns the affected ones each time a source or test file is saved.
+    Keys while it waits: a = run all, f = rerun the failed ones, p = filter by file name,
+    t = filter by test name, h = help, q = quit.
+
+npm test -- tests/tools/FileTools.test.ts
+    One file. A filter is matched against the file paths, so part of a name or a folder is enough:
+        npm test -- FileTools          every test file whose path contains "FileTools"
+        npm test -- tests/services     every test file in that folder
+
+npm test -- -t "Upload"
+    Only the tests whose full name (the describe texts and the it text) matches the pattern.
+    The pattern is a regular expression and case-sensitive. The other tests show as skipped.
+        npm test -- FileService -t "Upload"     the Upload tests of FileService.test.ts only
+
+npx vitest related src/tools/FileTools.ts --run
+    The tests that import the given source file, directly or through other files.
+    Handy before committing a change to that file.
+
+npm test -- --changed
+    Only the tests affected by uncommitted changes. "--changed HEAD~1" compares with another commit.
+
+npm test -- --lastFailed
+    Only the tests that failed in the previous run. When none did, it says "No failed tests found" and
+    exits with code 1, without running anything.
+
+npx vitest list
+    Lists every test, by file and name, without running them.
+
+
+Output
+------
+--reporter=verbose
+    Every test on its own line, with its time. The default shows one line per file, plus the failures.
+--reporter=dot
+    One character per test.
+--silent
+    Hides the console output of the code under test. "--silent=passed-only" keeps it for failing tests.
+--reporter=junit --outputFile=test-results.xml
+    A JUnit XML report, for example for a CI server.
+--no-color
+    Plain text, for copying the output somewhere.
+
+
+Code coverage
+-------------
+Coverage needs a provider package, installed once as a dev dependency, at the same version as vitest:
+    npm install --save-dev @vitest/coverage-v8@5.1.2
+Without it, "--coverage" stops and asks to install it.
+
+npm test -- --coverage
+    Runs every test and prints a table per file: the percentage of statements, branches, functions and
+    lines the tests ran, and the line numbers they missed.
+    It also writes the report to Frontend/coverage/ (git-ignored). Open coverage/index.html in a browser
+    to see each file line by line, with covered lines in green and missed ones in red.
+
+npm test -- --coverage --coverage.include="src/**"
+    By default only the files a test loads are counted. With this, the source files no test touches
+    show up too, at 0%, so the table shows what has no tests at all.
+
+npm test -- --coverage --coverage.reporter=text
+    Only the table in the terminal, no report files.
+
+npm test -- --coverage --coverage.skipFull
+    Leaves out the files that are fully covered.
+
+npm test -- FileService --coverage
+    Coverage of one test file's run: what FileService.test.ts alone reaches.
+
+npm test -- --coverage --coverage.thresholds.lines=80
+    Fails the run (exit code 1) when line coverage is under 80%.
+    Also .statements, .branches and .functions; --coverage.thresholds.100 sets them all to 100.
+
+
+Finding problems
+----------------
+--bail=1
+    Stops after the first failing test.
+--retry=2
+    Reruns a failing test up to twice. Good for spotting a flaky test; don't keep it on.
+--repeats=20
+    Runs every test 20 times, whatever the result. Another way to catch a test that only fails sometimes.
+--sequence.shuffle
+    Runs the files and tests in a random order, to catch a test that depends on another one running first.
+    Add --sequence.seed=<number> to get the same order again.
+--no-file-parallelism
+    Runs the test files one after another instead of in parallel workers.
+--testTimeout=20000
+    Allows a test 20 seconds instead of 5. 0 means no limit.
+--inspectBrk --no-file-parallelism
+    Stops before the tests start, so a debugger can attach: chrome://inspect in Chrome, or
+    "Attach to Node Process" in VS Code.
+--clearCache
+    Deletes Vitest's caches (node_modules/.vitest-cache) without running anything, when results look stale.
+
+Type errors in the tests are checked by "npm run build" (tsc -b, through tsconfig.test.json), not by Vitest.
+
+
+Needs another package
+---------------------
+--ui
+    A browser page that lists the tests and their results: needs @vitest/ui.
+--environment=jsdom   or   --dom
+    A browser-like DOM for testing React components: needs jsdom, or happy-dom for --dom.
+
+
+More
+----
+npx vitest --help                 every option
+npx vitest --help --coverage      the details of one option group (also --sequence, --reporter, ...)
+https://vitest.dev/guide/cli      the documentation of the command line

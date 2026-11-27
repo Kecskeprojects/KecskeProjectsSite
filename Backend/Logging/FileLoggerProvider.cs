@@ -15,7 +15,13 @@ public sealed class FileLoggerProvider : ILoggerProvider
     public FileLoggerProvider(IOptionsMonitor<FileLoggerConfiguration> config)
     {
         _currentConfig = config.CurrentValue;
-        _onChangeToken = config.OnChange(updatedConfig => _currentConfig = updatedConfig);
+        ReportUnknownMinLogLevel(_currentConfig);
+
+        _onChangeToken = config.OnChange(updatedConfig =>
+        {
+            _currentConfig = updatedConfig;
+            ReportUnknownMinLogLevel(updatedConfig);
+        });
     }
 
     public ILogger CreateLogger(string categoryName)
@@ -26,6 +32,19 @@ public sealed class FileLoggerProvider : ILoggerProvider
     private FileLoggerConfiguration GetCurrentConfig()
     {
         return _currentConfig;
+    }
+
+    // Checked each time the settings are loaded rather than on every log call, so a typo is reported once, not per entry
+    private static void ReportUnknownMinLogLevel(FileLoggerConfiguration config)
+    {
+        if (config.ParsedMinLogLevel is null)
+        {
+            FileLoggerLogStorage.AddLog(new Log(
+                LogLevel.Warning,
+                $"Logging:FileLogger:MinLogLevel '{config.MinLogLevel}' is not a log level, so {FileLoggerConfiguration.DefaultMinLogLevel} is used.",
+                null,
+                nameof(FileLoggerProvider)));
+        }
     }
 
     public void Dispose()

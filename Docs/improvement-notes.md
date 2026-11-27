@@ -65,7 +65,7 @@ The Discord bot's linting findings apply here too:
 
 ## 3. Test project (started 2026-11-26)
 
-`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 264 tests, all passing; the frontend's 68 Vitest tests are in `Frontend/tests` (fifth to eighth batch).
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 278 tests, all passing; the frontend's 68 Vitest tests are in `Frontend/tests` (fifth to eighth batch).
 
 First batch (2026-11-26):
 - **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
@@ -130,9 +130,12 @@ Eighth batch, what was left without new code or packages (2026-11-27):
   - Account: the logged-in account from the cookie, logout deleting the cookie, a password reset with the right key, a wrong key (400) and a key of the wrong length (400 with the validation message), a new secret key from an admin replacing the old one, and 403 for a non-admin.
   - Listings: the categories an account may open (its roles' and the open ones), a folder's files (identifier, `SubPath`, a UTC time ending in `Z`) and folders, and a missing folder (404).
 - **`FileLogger.IsEnabled` (done):** the minimum level in any case, Warning when unset, and a changed setting applying at once. The `EventId` filter writes to the static `FileLoggerLogStorage`, which other tests running at the same time fill too, so it stays untested.
-- **Found, not changed:**
-  - **A typo in `Logging:FileLogger:MinLogLevel` breaks every request.** `FileLogger.IsEnabled` parses the setting on each call with `EnumTools.ParseEnum`, which throws for an unknown name, so every log call throws, and with it the request that logs. Falling back to `Warning` (and logging that once) would fail safe.
-  - **Logout only deletes the browser's cookie.** The cookie is self-contained, so a copy of it (taken before the logout) stays valid until it expires (1 day, sliding). This is how cookie authentication works without a server-side check; a security stamp checked in `OnValidatePrincipal` would revoke it. Low priority for a personal site.
+- **Found:**
+  - **A typo in `Logging:FileLogger:MinLogLevel` broke every request (fixed 2026-11-27).** `FileLogger.IsEnabled` parsed the setting on each call with `EnumTools.ParseEnum`, which throws for an unknown name, so every log call threw, and with it the request that logged. Now `FileLoggerConfiguration.ParsedMinLogLevel` parses it (any case; null for no level's name), `FileLogger` falls back to `DefaultMinLogLevel` (`Warning`), and `FileLoggerProvider` logs a warning each time the settings load with an unknown name. Tests: the parsing, the fallback, and a login with `MinLogLevel = "Warnig"` answering 401 through `TestBackend` (it failed on the old code). `EnumTools` has no callers left.
+  - **Logout only deletes the browser's cookie (open, waiting for the owner's choice of fix).** The cookie is self-contained, so a copy of it taken before the logout stays valid until it expires (1 day, sliding). This is how cookie authentication works without a server-side check. The ways to revoke it:
+    - An in-memory session store (`CookieAuthenticationOptions.SessionStore`, an `ITicketStore` over `IMemoryCache`): the cookie holds only a session key, and logout removes the session. No schema change, but every app pool recycle and deploy logs everyone out.
+    - A database column on `Account` (for example `SessionsValidFromUtc`), set at logout and checked in `OnValidatePrincipal` against the cookie's issue time: survives restarts, and a logout ends the account's sessions on every device. Needs the column published and re-scaffolded before the code can use it, and a query per request (or a short cache).
+    - An in-memory list of logged-out sessions until their expiry: sessions survive restarts, but a restart forgets the list, so a copied cookie works again after one.
 
 Next:
 - The route guards (`LoginChecker`, `RoleChecker`, `ComponentRoleChecker`) and the notification queue (`Notification.tsx`), which need React Testing Library and jsdom (new packages).

@@ -9,6 +9,22 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class ResponseTests
 {
+    // A wrong login logs an error; with a typo in the minimum level, that log call used to throw and turn the 401 into a 500
+    [Fact]
+    public async Task RequestThatLogs_TypoInTheLogLevelSetting_IsStillAnswered()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync(
+            settings: new Dictionary<string, string?> { ["Logging:FileLogger:MinLogLevel"] = "Warnig" });
+        using HttpClient client = backend.CreateClient();
+
+        using HttpResponseMessage response = await client.PostAsync(
+            "/api/Account/Login",
+            TestBackend.LoginForm("nobody", "wrong password"),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     // The headers come first in the pipeline, so even a rejected or unknown request gets them
     [Theory]
     [InlineData("/")]

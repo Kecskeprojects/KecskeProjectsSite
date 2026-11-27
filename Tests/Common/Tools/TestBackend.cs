@@ -56,7 +56,10 @@ public sealed class TestBackend : IAsyncDisposable
 
     public List<FileDirectory> FileDirectories { get; }
 
-    public static async Task<TestBackend> StartAsync(string environment = EnvironmentConstants.Production)
+    // settings adds configuration values to the test ones, or replaces them
+    public static async Task<TestBackend> StartAsync(
+        string environment = EnvironmentConstants.Production,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         TemporaryDirectory files = new();
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -75,6 +78,11 @@ public sealed class TestBackend : IAsyncDisposable
             [$"{ConfigurationKeys.FrontendDomains}:0"] = FrontendOrigin,
             [ConfigurationKeys.BaseFileDirectoryKey] = files.FullPath,
         });
+        if (settings is not null)
+        {
+            _ = builder.Configuration.AddInMemoryCollection(settings);
+        }
+
         _ = builder.WebHost.UseTestServer();
 
         Program.ConfigureServices(builder.Configuration, builder.Services);
