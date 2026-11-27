@@ -1,6 +1,6 @@
 import axios, { AxiosHeaders, type AxiosProgressEvent } from "axios";
 import Constants from "../enum/Constants";
-import type ResponseObject from "../models/ResponseObject";
+import ResponseObject from "../models/ResponseObject";
 import BackendServiceTools from "../tools/BackendServiceTools";
 import EnvironmentTools from "../tools/EnvironmentTools";
 import LogTools from "../tools/LogTools";
@@ -108,21 +108,19 @@ export default class BaseService {
         },
       );
 
-      responseBody = response?.data as ResponseObject;
+      responseBody = new ResponseObject(response?.data);
     } catch (error) {
       if (axios.isAxiosError(error)) {
         BaseService.ErrorHandling(route, error);
 
         // Without a response there is no body, but the caller still gets an error to check, as it does for an error status
         responseBody = error.response
-          ? (error.response.data as ResponseObject)
-          : ({ error: BaseService.NoResponseError } as ResponseObject);
+          ? new ResponseObject(error.response.data)
+          : new ResponseObject({ error: BaseService.NoResponseError });
       } else {
         LogTools.setErrorNotification("Unexpected error before request!");
 
-        responseBody = {
-          error: "Unexpected error before request!",
-        } as ResponseObject;
+        responseBody = new ResponseObject({ error: "Unexpected error before request!" });
       }
     }
 

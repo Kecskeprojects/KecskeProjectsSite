@@ -2,23 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Constants from "../../src/enum/Constants";
 import UserData from "../../src/models/UserData";
 import AccountService from "../../src/services/AccountService";
-import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import LogTools from "../../src/tools/LogTools";
-import { answerEveryRequestWith, requests, restoreAxios } from "../mocks/AxiosMock";
+import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
+import { catchNotifications } from "../common/Notifications";
+import { answerEveryRequestWith, requests } from "../mocks/AxiosMock";
 
 const replaceLocation = vi.fn();
 const account = { accountId: 7, userName: "kecske", roles: ["Admin"] };
 
+setUpFakeBackend();
+
 beforeEach(() => {
-  vi.spyOn(EnvironmentTools, "getBackendRoute").mockReturnValue("https://example.com/api");
-  vi.spyOn(LogTools, "DebugLog").mockImplementation(() => {});
-  vi.spyOn(LogTools, "setErrorNotification").mockImplementation(() => {});
+  catchNotifications();
   vi.stubGlobal("window", { location: { replace: replaceLocation } });
 });
 
 afterEach(() => {
-  restoreAxios();
-  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   replaceLocation.mockReset();
 });
@@ -37,7 +36,7 @@ describe("GetLoggedInUser", () => {
 
     const user = await AccountService.GetLoggedInUser();
 
-    expect(requests[0].url).toBe(`https://example.com/api${Constants.GetUserStateEndpoint}`);
+    expect(requests[0].url).toBe(`${backendUrl}${Constants.GetUserStateEndpoint}`);
     expect(requests[0].method).toBe("get");
     expect(user).toBeInstanceOf(UserData);
     expect(user.AccountId).toBe(7);
@@ -64,7 +63,7 @@ describe("Login", () => {
 
     const user = await AccountService.Login(form);
 
-    expect(requests[0].url).toBe(`https://example.com/api${Constants.LoginEndpoint}`);
+    expect(requests[0].url).toBe(`${backendUrl}${Constants.LoginEndpoint}`);
     expect(requests[0].method).toBe("post");
     expect(requests[0].data).toBe(form);
     expect(user.UserName).toBe("kecske");
@@ -88,7 +87,7 @@ describe("Register and Logout", () => {
 
     const response = await AccountService.Register(form);
 
-    expect(requests[0].url).toBe("https://example.com/api/Account/Register");
+    expect(requests[0].url).toBe(`${backendUrl}/Account/Register`);
     expect(requests[0].data).toBe(form);
     expect(response.content).toBe("0b1c2d3e-0000-4000-8000-000000000000");
   });
@@ -98,7 +97,7 @@ describe("Register and Logout", () => {
 
     const response = await AccountService.Logout();
 
-    expect(requests[0].url).toBe("https://example.com/api/Account/Logout");
+    expect(requests[0].url).toBe(`${backendUrl}/Account/Logout`);
     expect(requests[0].method).toBe("post");
     expect(response.message).toBe("You have been logged out!");
   });

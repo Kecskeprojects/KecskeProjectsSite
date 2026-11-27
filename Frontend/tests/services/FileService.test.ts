@@ -1,25 +1,21 @@
 import type { InternalAxiosRequestConfig } from "axios";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import FileTypeEnum from "../../src/enum/FileTypeEnum";
 import FileService from "../../src/services/FileService";
 import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import FileTools from "../../src/tools/FileTools";
-import LogTools from "../../src/tools/LogTools";
-import { answer, answerEveryRequestWith, requests, restoreAxios } from "../mocks/AxiosMock";
+import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
+import { catchNotifications } from "../common/Notifications";
+import { answer, answerEveryRequestWith, requests } from "../mocks/AxiosMock";
 
 // The chunk size comes from VITE_MAX_FILE_UPLOAD_SIZE_IN_GB; 10 bytes keeps the files small
 const chunkSizeInBytes = 10;
 
-beforeEach(() => {
-  vi.spyOn(EnvironmentTools, "getBackendRoute").mockReturnValue("https://example.com/api");
-  vi.spyOn(EnvironmentTools, "getFileSizeLimit").mockReturnValue(chunkSizeInBytes / FileTools.getGBInBytes(1));
-  vi.spyOn(LogTools, "DebugLog").mockImplementation(() => {});
-  vi.spyOn(LogTools, "setErrorNotification").mockImplementation(() => {});
-});
+setUpFakeBackend();
 
-afterEach(() => {
-  restoreAxios();
-  vi.restoreAllMocks();
+beforeEach(() => {
+  vi.spyOn(EnvironmentTools, "getFileSizeLimit").mockReturnValue(chunkSizeInBytes / FileTools.getGBInBytes(1));
+  catchNotifications();
 });
 
 function fileOfSize(size: number, name: string): File {
@@ -48,7 +44,7 @@ describe("GetSingleFileEndpoint", () => {
   // The download and video URL: the folders, then the file's identifier, without a double slash after the action
   it("builds the backend URL of the file", () => {
     expect(FileService.GetSingleFileEndpoint("Videos/2024", "abc123")).toBe(
-      "https://example.com/api/File/GetSingle/Videos/2024/abc123",
+      `${backendUrl}/File/GetSingle/Videos/2024/abc123`,
     );
   });
 
@@ -63,7 +59,7 @@ describe("GetFileData and GetDirectoryData", () => {
 
     const files = await FileService.GetFileData("Videos/2024");
 
-    expect(requests[0].url).toBe("https://example.com/api/File/GetFileList/Videos/2024");
+    expect(requests[0].url).toBe(`${backendUrl}/File/GetFileList/Videos/2024`);
     expect(files.map((file) => file.Type)).toEqual([FileTypeEnum.Video]);
   });
 
@@ -72,7 +68,7 @@ describe("GetFileData and GetDirectoryData", () => {
 
     const folders = await FileService.GetDirectoryData("Videos");
 
-    expect(requests[0].url).toBe("https://example.com/api/File/GetDirectoryList/Videos");
+    expect(requests[0].url).toBe(`${backendUrl}/File/GetDirectoryList/Videos`);
     expect(folders.map((folder) => folder.SubPath)).toEqual(["Videos/2024"]);
   });
 
@@ -93,7 +89,7 @@ describe("Upload", () => {
 
     expect(result).toBe("File uploaded successfully!");
     expect(requests.map((request) => request.url)).toEqual([
-      "https://example.com/api/File/Upload/Videos?offset=0&totalSize=5",
+      `${backendUrl}/File/Upload/Videos?offset=0&totalSize=5`,
     ]);
     expect([...(requests[0].data as FormData).keys()]).toEqual(["fileName", "file"]);
     expect(sent(requests[0])).toEqual({ offset: "0", totalSize: "5", fileName: "a.bin", chunkSize: 5 });

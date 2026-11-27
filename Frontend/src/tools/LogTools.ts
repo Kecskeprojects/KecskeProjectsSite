@@ -25,7 +25,7 @@ export default class LogTools {
     LogTools.setNotification({
       message: message,
       notificationType: NotificationTypeEnum.Error,
-      notificationId: new Date().getTime(),
+      notificationId: LogTools.nextNotificationId(),
     });
   }
 
@@ -33,7 +33,7 @@ export default class LogTools {
     LogTools.setNotification({
       message: message,
       notificationType: NotificationTypeEnum.Success,
-      notificationId: new Date().getTime(),
+      notificationId: LogTools.nextNotificationId(),
     });
   }
 
@@ -41,7 +41,17 @@ export default class LogTools {
     LogTools.setNotification({
       message: message,
       notificationType: NotificationTypeEnum.Info,
-      notificationId: new Date().getTime(),
+      notificationId: LogTools.nextNotificationId(),
     });
+  }
+
+  private static lastNotificationId = 0;
+
+  // The id is the React key of the shown message, so each message needs its own. The time it replaced could be the same
+  // for two messages raised in one millisecond: React then reused the first one's element for the second, whose fade-out
+  // animation never started, so it stayed on the screen
+  private static nextNotificationId(): number {
+    LogTools.lastNotificationId += 1;
+    return LogTools.lastNotificationId;
   }
 }

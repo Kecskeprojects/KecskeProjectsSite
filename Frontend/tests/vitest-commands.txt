@@ -6,7 +6,9 @@ Run them in the Frontend folder, from PowerShell or any other shell.
     npm test -- <filters> <flags>
 "npx vitest ..." calls Vitest directly, for the commands npm test doesn't cover (watch mode, related, list).
 
-The tests live in Frontend/tests/, which mirrors src/. They run in Node, not in a browser.
+The tests live in Frontend/tests/, which mirrors src/. They run in Node, not in a browser. The component tests
+(*.test.tsx) start with the line "// @vitest-environment jsdom", which gives them a browser-like page (jsdom) to render
+React components in; a new component test needs that line first.
 
 
 Running the tests
@@ -23,6 +25,7 @@ npm test -- tests/tools/FileTools.test.ts
     One file. A filter is matched against the file paths, so part of a name or a folder is enough:
         npm test -- FileTools          every test file whose path contains "FileTools"
         npm test -- tests/services     every test file in that folder
+        npm test -- .tsx               the component tests only
 
 npm test -- -t "Upload"
     Only the tests whose full name (the describe texts and the it text) matches the pattern.
@@ -115,8 +118,9 @@ Needs another package
 ---------------------
 --ui
     A browser page that lists the tests and their results: needs @vitest/ui.
---environment=jsdom   or   --dom
-    A browser-like DOM for testing React components: needs jsdom, or happy-dom for --dom.
+--dom
+    happy-dom instead of jsdom (faster, less complete): needs happy-dom. jsdom is installed; the component tests choose
+    it with their first line, not with a flag.
 
 
 More

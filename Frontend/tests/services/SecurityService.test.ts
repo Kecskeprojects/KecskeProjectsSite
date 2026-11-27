@@ -1,18 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import SecurityService from "../../src/services/SecurityService";
-import EnvironmentTools from "../../src/tools/EnvironmentTools";
-import LogTools from "../../src/tools/LogTools";
-import { answerEveryRequestWith, requests, restoreAxios } from "../mocks/AxiosMock";
+import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
+import { answerEveryRequestWith, requests } from "../mocks/AxiosMock";
 
-beforeEach(() => {
-  vi.spyOn(EnvironmentTools, "getBackendRoute").mockReturnValue("https://example.com/api");
-  vi.spyOn(LogTools, "DebugLog").mockImplementation(() => {});
-});
-
-afterEach(() => {
-  restoreAxios();
-  vi.restoreAllMocks();
-});
+setUpFakeBackend();
 
 describe("AddAddressToRule", () => {
   it("sends the typed address", async () => {
@@ -20,7 +11,7 @@ describe("AddAddressToRule", () => {
 
     const response = await SecurityService.AddAddressToRule("1.2.3.4");
 
-    expect(requests[0].url).toBe("https://example.com/api/Security/AddAddressToRule?address=1.2.3.4");
+    expect(requests[0].url).toBe(`${backendUrl}/Security/AddAddressToRule?address=1.2.3.4`);
     expect(requests[0].method).toBe("post");
     expect(response.message).toBe("Firewall rule updated successfully.");
   });
@@ -31,6 +22,6 @@ describe("AddAddressToRule", () => {
 
     await SecurityService.AddAddressToRule(address);
 
-    expect(requests[0].url).toBe("https://example.com/api/Security/AddAddressToRule");
+    expect(requests[0].url).toBe(`${backendUrl}/Security/AddAddressToRule`);
   });
 });

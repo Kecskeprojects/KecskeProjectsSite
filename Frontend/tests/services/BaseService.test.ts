@@ -1,22 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Constants from "../../src/enum/Constants";
+import ResponseObject from "../../src/models/ResponseObject";
 import BaseService from "../../src/services/BaseService";
 import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import LogTools from "../../src/tools/LogTools";
-import { answer, answerEveryRequestWith as answerWith, requests, restoreAxios } from "../mocks/AxiosMock";
+import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
+import { catchNotifications } from "../common/Notifications";
+import { answer, answerEveryRequestWith as answerWith, requests } from "../mocks/AxiosMock";
 
 const replaceLocation = vi.fn();
 
+setUpFakeBackend();
+
 beforeEach(() => {
-  vi.spyOn(EnvironmentTools, "getBackendRoute").mockReturnValue("https://example.com/api");
-  vi.spyOn(LogTools, "DebugLog").mockImplementation(() => {});
-  vi.spyOn(LogTools, "setErrorNotification").mockImplementation(() => {});
+  catchNotifications();
   vi.stubGlobal("window", { location: { replace: replaceLocation } });
 });
 
 afterEach(() => {
-  restoreAxios();
-  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   replaceLocation.mockReset();
 });
@@ -27,7 +28,7 @@ describe("requests", () => {
 
     const body = await BaseService.Get("/File/GetFileList", { offset: 0 });
 
-    expect(requests[0].url).toBe("https://example.com/api/File/GetFileList?offset=0");
+    expect(requests[0].url).toBe(`${backendUrl}/File/GetFileList?offset=0`);
     expect(requests[0].method).toBe("get");
     expect(requests[0].withCredentials).toBe(true);
     expect(body).toEqual({ content: ["a"] });
@@ -38,8 +39,28 @@ describe("requests", () => {
 
     await BaseService.Post("File/Upload");
 
-    expect(requests[0].url).toBe("https://example.com/api/File/Upload");
+    expect(requests[0].url).toBe(`${backendUrl}/File/Upload`);
     expect(requests[0].method).toBe("post");
+  });
+
+  // So a component can tell the backend's answer from a model a service built out of one, as EditWindowBase does. The
+  // JSON was only cast to the type before (fixed 2026-11-27)
+  it.each([
+    ["an answer", 200, { message: "Saved." }],
+    ["an error status", 409, { error: "Username already exists." }],
+  ])("return %s as a ResponseObject", async (_, status, data) => {
+    answerWith(status, data);
+
+    const body = await BaseService.Post("/Account/Register");
+
+    expect(body).toBeInstanceOf(ResponseObject);
+    expect(body).toEqual(data);
+  });
+
+  it("return no response as a ResponseObject too", async () => {
+    answer(() => "no response");
+
+    expect(await BaseService.Get("/File/GetFileList")).toBeInstanceOf(ResponseObject);
   });
 });
 

@@ -50,10 +50,10 @@ The Discord bot's linting findings apply here too:
 - **Spreads around LINQ chains (done 2026-11-25).** Seven `[.. ]` collection expressions wrapped LINQ chains or a `Split`, such as `[.. expiredEntries.Select(entry => entry.IpAddress)]`. All seven were rewritten: `.ToList()` / `.ToHashSet()` at the end of the chain or the `Split`, or `RemoveAll` / `Add` where a local list was only filtered. Where they came from: IDE0305 ("use collection expression for fluent") is on by default as an info suggestion, and Visual Studio's Code Cleanup applies it. The history shows it: `ClaimsPrincipalTools`' `.Select(x => x.Value).ToList()` became a spread in the "cleanup" commit 450c521 (2025-07-15), went back to `.ToList()` in 7a98ade and became a spread again in 5a0153e (2026-02-28). Later code, including Claude's, followed the files' style. No repository rule asked for it. IDE0305 is now off in the root `.editorconfig`, and CLAUDE.md has the rule.
 - `DatabaseORM/GlobalSuppressions.cs` targets `~T:DatabaseORM.KecskeDatabaseContext` for IDE0290, but the class is `DatabaseORM.Context.KecskeDatabaseContext`, so the suppression doesn't apply. Since 2026-11-25 the context is marked as generated code, which the IDE analyzers skip, so the suppression can simply be removed.
 
-### Frontend lint (`npm run lint`: 51 errors, 1 warning)
+### Frontend lint (`npm run lint`: 50 errors, 1 warning; 51 errors until 2026-11-27)
 
 - 23 × `no-undef` in `UI-Test/multimedia-repo-ui/js/app.js`. The config only gives `.ts`/`.tsx` files browser globals. Add `UI-Test` to `globalIgnores`.
-- 26 × `@typescript-eslint/no-explicit-any`, mostly in `BackendServiceTools`, `ConvertTools`, `LogTools`, `BaseService` and the models' constructors. Replace with `unknown` plus narrowing, or typed response interfaces.
+- 25 × `@typescript-eslint/no-explicit-any` (26 until `EditWindowBase`'s `editedItem` became typed state, 2026-11-27), mostly in `BackendServiceTools`, `ConvertTools`, `LogTools`, `BaseService`, the form interfaces and the models' constructors. Replace with `unknown` plus narrowing, or typed response interfaces.
 - `react-hooks/immutability` in `Notification.tsx`: overwriting `LogTools.setNotification` during render. A small notification store (or a context with an `addNotification` function, or `useSyncExternalStore`) would replace the monkey patch.
 - `react-hooks/set-state-in-effect` in `DirectoryTest.tsx` and `react-hooks/exhaustive-deps` in `App.tsx`.
 
@@ -69,7 +69,7 @@ The Discord bot's linting findings apply here too:
 
 ## 3. Test project (started 2026-11-26)
 
-`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 353 tests, all passing (20 of them on LocalDB); the frontend's 91 Vitest tests are in `Frontend/tests` (fifth to ninth batch).
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 353 tests, all passing (20 of them on LocalDB); the frontend's 153 Vitest tests are in `Frontend/tests` (fifth to ninth, thirteenth and fourteenth batch).
 
 First batch (2026-11-26):
 - **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
@@ -197,8 +197,36 @@ Twelfth batch, the small gaps and the firewall side (2026-11-27, owner's go-ahea
 - **Measured after it:** backend 93.5% of lines and 89.8% of branches without generated code. Left at 0%: `FirewallRuleService` and `RdpConnectionService`, only calls into Windows. Low because of unused members (above): `GenericResponse<T>`, `FileLoggerExtensions`, `MapperUtilities` and part of `GenericRepository`.
 - `AdjustableTimeProvider` (the hand-moved clock of the cookie tests) could now be replaced by `FakeTimeProvider`, which does the same and moves timers too. Not done.
 
-Next:
-- The route guards (`LoginChecker`, `RoleChecker`, `ComponentRoleChecker`), the notification queue (`Notification.tsx`), `EditWindowBase` (submitting the form, the message or error it shows), `InputBase` (hidden, disabled, validation), the `Login` page (the redirect when logged in, the expired message once) and the `Security` page, which need React Testing Library and jsdom (new packages). The frontend is at 56.5% of lines: the services, tools and models are at 93 to 98%, everything that renders at 0%.
+Thirteenth batch, the React components (2026-11-27, owner's go-ahead; the frontend was at 56.5% of lines, everything that renders at 0%):
+- **Three `InputBase` bugs, found by reading it and fixed (no form used disabled fields yet):**
+  - A "Disabled" input could be typed in: `DisabledInput` declared `disabled` without setting it. It is `true` now.
+  - A disabled field lost its label, its CSS class and its validation message: that case returned the bare `<input>`. It now renders like any other field, with the disabled input.
+  - The labels were linked to nothing: `htmlFor` pointed at an `id` the inputs didn't have, so clicking a label didn't focus its field and screen readers didn't read the label with it. Each input's `id` is its name now (names must be unique on a page).
+  - On the old code, 10 of the new input tests failed.
+- **Packages (dev only):** `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2, `@testing-library/user-event` 14.6.13 and `jsdom` 31.0.1. `npm audit` still reports only the 7 old advisories (section 3, fifth batch). Only the component tests (`*.test.tsx`) run in jsdom, through their first line; the rest stay in Node.
+- **Tests (49 new, 140 in all):**
+  - The route guards: `LoginChecker` sends a visitor to `/login`, `RoleChecker` sends an account without the role (or nobody) to `/` and lets anyone in when no role is required, and `ComponentRoleChecker` hides its content. `Layout` shows the Security link to admins only.
+  - `App` through its real `BrowserRouter`: a visitor gets the login page, an admin the Security page, an account without the role is sent from it to the home page, and so are an unknown address and a logged-in account on `/login`.
+  - `Notification`: a message with its type's class above the page, LogTools' messages once it has rendered, one message after another as each animation ends, several raised before a re-render all kept, and a waiting duplicate left out. jsdom has no `AnimationEvent`, so React listens for `webkitAnimationEnd` there; the test fires both names.
+  - `InputBase`: the label linked to its input, each type, the checkbox's `true`, typing reaching the handler, a hidden field, a disabled one, the validation message, and an unknown type.
+  - `EditWindowBase`: the title, fields and button (`Submit` when none is named), typed values and a ticked checkbox sent as `true`, nothing for an unticked one, the answer passed to the page, and a failed call's error shown.
+  - `Login`: an account already logged in sent home, the expired message once with the flag taken out of the address, a login going home, and a wrong password staying with the backend's reason shown. `Security`: the typed address sent and the success shown, Add My IP sending none, and a refused address showing the reason and no success.
+  - A path filter runs just these: `npm test -- .tsx`.
+- **Measured after it:** 81.8% of lines and 76.2% of branches. Left: `Home` and `DirectoryTest` (test pages that upload to `testFolder`, section 5, so tests now would be thrown away), `main.tsx`, the unused `RoleEnum.ts` and `BaseService.Put` / `Delete`, and `EditWindowBase`'s response branch (below).
+- **Found while reading (investigated 2026-11-27; all three fixed the same day, fourteenth batch):**
+  - **`EditWindowBase` never showed a response's message or error.** It checks `res instanceof ResponseObject`, but `BaseService` returned the JSON cast to that type, never an instance, so the branch never ran. The login window returns a `UserData`, so nothing showed it yet; a register or reset-password window would have shown no success message. Replacing the check with one on the shape needed care: a `UserData` has no `content`, so the "Server error!" fallback would fire on every login. And `BaseService` already shows the error, so showing it here too would show it twice.
+  - **Two notifications in the same millisecond could stick.** `LogTools` used `new Date().getTime()` as the `notificationId`, which is also the React `key` of the shown message. Two messages raised in the same millisecond shared it, so React reused the first one's element for the second: its CSS animation didn't start again, `onAnimationEnd` never fired, and the second message stayed until the page reloaded.
+  - **Validation couldn't follow typing.** `EditWindowBase` kept the typed values in a plain object made again on every render, and typing didn't re-render, so a `validation`, `isHidden` or `isDisabled` callback only saw an empty object. No form used these yet.
+
+Fourteenth batch, the three findings and `tests/common` (2026-11-27, owner's go-ahead):
+- **The answer is a `ResponseObject` (done).** `ResponseObject` got a constructor that copies `message`, `error` and `content` from the JSON, and `BaseService` returns one for every answer, error status and missing response. `EditWindowBase` shows only a success message, or "Server error!" for an answer with no message, error or content, and leaves errors to `BaseService`, so each is shown once. A model a service builds (the login's `UserData`) shows nothing, as before.
+- **Notification ids from a counter (done):** `LogTools.nextNotificationId()`, so every message has its own React key.
+- **The entered values are state (done):** `EditWindowBase` keeps `editedItem` with `useState` and updates it from each field, so every change renders the fields again and their callbacks see the current values. `InputBase` passes a checkbox as `"true"` when ticked and `""` when not (its value is always `"true"`), matching what the form sends.
+- **Tests (13 new, 153 in all):** `BaseService` returning a `ResponseObject` for an answer, an error status and no response; `EditWindowBase` through the real `BaseService` showing a success message, an error only once, "Server error!" for an empty answer and nothing for content or a model, a validation message following typing, and a disabled field following a checkbox; `InputBase` passing a checkbox's tick and untick; `LogTools` giving three messages raised with the clock stopped three ids; and `Notification` showing the second of two such messages in an element of its own. With each old file swapped back for a try, its tests failed.
+- **`tests/common/` (done):** shared helpers, as `Tests/Common/Tools/` in the backend, while `tests/mocks/` keeps the fakes (`AxiosMock`). `FakeBackend.ts` has `backendUrl` and `setUpFakeBackend()`, which every test file that sends requests calls instead of repeating the backend URL spy, the `DebugLog` spy and the axios and spy clean-up (eight files did). `Notifications.ts` has `catchNotifications()` (LogTools' three message methods as silent spies, repeated in six files) and `restoreSetNotification()`. `Rendering.tsx` and `TestComponents.tsx` moved there from `mocks/`. The URL checks use `backendUrl`. A name starting with `use` (`useFakeBackend`) failed the React hooks lint rule, which takes it for a hook.
+- **Measured after it:** 83.7% of lines and 80.2% of branches. Lint is at 51 (the `any` of the old `editedItem` is gone).
+
+Next: nothing left from the test plan. The pages of section 5 will need tests as they are built.
 
 The bot's test project setup, layout and DB test helpers are in section 6, "Tests". The coverage report shows the gaps (commands in CLAUDE.md and `Frontend/tests/vitest-commands.txt`).
 

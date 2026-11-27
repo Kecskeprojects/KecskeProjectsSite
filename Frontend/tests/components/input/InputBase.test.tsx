@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import InputBase from "../../../src/components/input/InputBase";
+import InputTypesEnum from "../../../src/enum/InputTypesEnum";
+import type IInputBaseProps from "../../../src/interface/IInputBaseProps";
+
+afterEach(cleanup);
+
+const updatedHandler = vi.fn();
+
+function renderField(props: Partial<IInputBaseProps> = {}): HTMLElement {
+  const { container } = render(
+    <InputBase label="Name" name="name" inputType={InputTypesEnum.Text} editedItem={{}} updatedHandler={updatedHandler} {...props} />,
+  );
+  return container;
+}
+
+describe("InputBase", () => {
+  // The label pointed at an id the input didn't have, so it was linked to nothing (fixed 2026-11-27)
+  it("links the label to its input", () => {
+    renderField();
+
+    const input = screen.getByLabelText("Name") as HTMLInputElement;
+    expect(input.name).toBe("name");
+  });
+
+  it.each([
+    [InputTypesEnum.Text, "text", false],
+    [InputTypesEnum.Password, "password", false],
+    [InputTypesEnum.File, "file", false],
+    [InputTypesEnum.MultiFile, "file", true],
+    [InputTypesEnum.Checkbox, "checkbox", false],
+  ])("renders the %s type as an input of type %s", (inputType, expectedType, expectedMultiple) => {
+    renderField({ inputType });
+
+    const input = screen.getByLabelText("Name") as HTMLInputElement;
+    expect(input.type).toBe(expectedType);
+    expect(input.multiple).toBe(expectedMultiple);
+    expect(input.disabled).toBe(false);
+  });
+
+  // Checked, the form sends "true", which the backend reads as a bool; the browser's default would be "on"
+  it("gives a checkbox the value true", () => {
+    renderField({ inputType: InputTypesEnum.Checkbox });
+
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("true");
+  });
+
+  it("passes what is typed to the handler under the field's name", async () => {
+    renderField();
+
+    await userEvent.type(screen.getByLabelText("Name"), "kecske");
+
+    expect(updatedHandler).toHaveBeenLastCalledWith("name", "kecske");
+  });
+
+  // A checkbox's value is always "true"; whether it is ticked is what the form's other fields may depend on
+  it("passes a checkbox as true when ticked and empty when unticked", async () => {
+    renderField({ inputType: InputTypesEnum.Checkbox });
+
+    await userEvent.click(screen.getByLabelText("Name"));
+    expect(updatedHandler).toHaveBeenLastCalledWith("name", "true");
+
+    await userEvent.click(screen.getByLabelText("Name"));
+    expect(updatedHandler).toHaveBeenLastCalledWith("name", "");
+  });
+
+  it("renders nothing for a hidden field, and asks with the field's name and the edited item", () => {
+    const editedItem = { name: "kecske" };
+    const isHidden = vi.fn().mockReturnValue(true);
+
+    const container = renderField({ isHidden, editedItem });
+
+    expect(container.innerHTML).toBe("");
+    expect(isHidden).toHaveBeenCalledWith("name", editedItem);
+  });
+
+  // Disabled, it lost its label and could still be typed in (fixed 2026-11-27)
+  it("keeps the label of a disabled field, which can't be typed in", () => {
+    renderField({ isDisabled: () => true, className: "wide" });
+
+    const input = screen.getByLabelText("Name") as HTMLInputElement;
+    expect(input.disabled).toBe(true);
+    expect(input.parentElement?.classList).toContain("wide");
+  });
+
+  it("shows the validation message under the field", () => {
+    renderField({ validation: () => "A name is required." });
+
+    expect(screen.getByText("A name is required.")).toBeDefined();
+  });
+
+  it("shows the label but no input for a type it doesn't know", () => {
+    renderField({ inputType: "date" });
+
+    expect(screen.getByText("Name")).toBeDefined();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+});

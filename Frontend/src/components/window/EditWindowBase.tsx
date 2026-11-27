@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import React from "react";
 import type IEditWindowBaseProps from "../../interface/IEditWIndowBaseProps";
 import type IInputForEdit from "../../interface/IInputForEdit";
@@ -11,7 +11,9 @@ export default function EditWindowBase<
   windowDescriptionType extends IWindowDescription,
 >(props: IEditWindowBaseProps<windowDescriptionType>): JSX.Element {
   const windowDescription = new props.windowDescriptionClass();
-  const editedItem = {} as any;
+  // What has been entered so far, by field name. State, so every change renders the fields again and their validation,
+  // isHidden and isDisabled callbacks see the values as they are now
+  const [editedItem, setEditedItem] = useState<Record<string, string>>({});
 
   function submitHandler(e: React.SubmitEvent<HTMLFormElement>): void {
     e.preventDefault();
@@ -21,12 +23,13 @@ export default function EditWindowBase<
     windowDescription
       .serviceFunction(formData)
       .then((res) => {
+        // Only the backend's answer itself, not a model a service built from it (AccountService.Login gives a
+        // UserData). BaseService has shown an error already, so only a success message is shown here, or that the
+        // answer held nothing at all
         if (res instanceof ResponseObject) {
           if (res.message) {
             LogTools.setSuccessNotification(res.message);
-          } else if (res.error) {
-            LogTools.setErrorNotification(res.error);
-          } else if (!res.content) {
+          } else if (!res.error && (res.content === undefined || res.content === null)) {
             LogTools.setErrorNotification("Server error!");
           }
         }
@@ -39,7 +42,7 @@ export default function EditWindowBase<
   }
 
   function inputUpdatedHandler(key: string, value: string): void {
-    editedItem[key] = value;
+    setEditedItem((current) => ({ ...current, [key]: value }));
   }
 
   function renderInput(input: IInputForEdit, ind: number): JSX.Element {

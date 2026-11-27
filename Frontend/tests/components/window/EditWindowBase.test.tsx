@@ -1,0 +1,222 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import EditWindowBase from "../../../src/components/window/EditWindowBase";
+import InputTypesEnum from "../../../src/enum/InputTypesEnum";
+import type IInputForEdit from "../../../src/interface/IInputForEdit";
+import type IWindowDescription from "../../../src/interface/IWindowDescription";
+import UserData from "../../../src/models/UserData";
+import BaseService from "../../../src/services/BaseService";
+import LogTools from "../../../src/tools/LogTools";
+import { setUpFakeBackend } from "../../common/FakeBackend";
+import { catchNotifications } from "../../common/Notifications";
+import { answerEveryRequestWith } from "../../mocks/AxiosMock";
+
+const serviceFunction = vi.fn<(data: FormData) => Promise<unknown>>();
+const responseHandler = vi.fn();
+
+class TestWindow implements IWindowDescription {
+  title = "Test window";
+  className = "test";
+  buttonText?: string = "Save";
+  serviceFunction = serviceFunction;
+  inputArray: Array<IInputForEdit> = [
+    { label: "Name", name: "name", inputType: InputTypesEnum.Text },
+    { label: "Remember me", name: "rememberMe", inputType: InputTypesEnum.Checkbox },
+  ];
+}
+
+class WindowWithoutButtonText extends TestWindow {
+  buttonText = undefined;
+}
+
+// Fields whose callbacks read what has been entered in the others
+class WindowWithDependentFields extends TestWindow {
+  inputArray: Array<IInputForEdit> = [
+    {
+      label: "Name",
+      name: "name",
+      inputType: InputTypesEnum.Text,
+      validation: (_, editedItem) => (editedItem.name ? "" : "A name is required."),
+    },
+    { label: "Remember me", name: "rememberMe", inputType: InputTypesEnum.Checkbox },
+    {
+      label: "Device name",
+      name: "deviceName",
+      inputType: InputTypesEnum.Text,
+      isDisabled: (_, editedItem) => editedItem.rememberMe !== "true",
+    },
+  ];
+}
+
+setUpFakeBackend();
+beforeEach(catchNotifications);
+
+afterEach(() => {
+  cleanup();
+  serviceFunction.mockReset();
+  responseHandler.mockReset();
+});
+
+function renderWindow(windowDescriptionClass: new () => TestWindow = TestWindow): void {
+  render(<EditWindowBase windowDescriptionClass={windowDescriptionClass} responseHandler={responseHandler} />);
+}
+
+// The button sits outside the form and submits it through its form attribute
+async function submit(): Promise<FormData> {
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(serviceFunction).toHaveBeenCalledOnce());
+  return serviceFunction.mock.calls[0][0];
+}
+
+// The window's service posts through the real BaseService, which builds a ResponseObject from the backend's JSON
+function sendThroughBaseService(): void {
+  serviceFunction.mockImplementation((data) => BaseService.Post("/Test/Save", null, data));
+}
+
+describe("EditWindowBase", () => {
+  it("shows the title, the fields and the button the description names", () => {
+    renderWindow();
+
+    expect(screen.getByRole("heading", { name: "Test window" })).toBeDefined();
+    expect(screen.getByLabelText("Name")).toBeDefined();
+    expect(screen.getByLabelText("Remember me")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDefined();
+  });
+
+  it("calls the button Submit when the description names none", () => {
+    renderWindow(WindowWithoutButtonText);
+
+    expect(screen.getByRole("button", { name: "Submit" })).toBeDefined();
+  });
+
+  it("sends what was typed, and a ticked checkbox as true", async () => {
+    serviceFunction.mockResolvedValue(new UserData(undefined));
+    renderWindow();
+    await userEvent.type(screen.getByLabelText("Name"), "kecske");
+    await userEvent.click(screen.getByLabelText("Remember me"));
+
+    const form = await submit();
+
+    expect(form.get("name")).toBe("kecske");
+    expect(form.get("rememberMe")).toBe("true");
+  });
+
+  // Nothing under the name binds to false on the backend
+  it("sends nothing for an unticked checkbox", async () => {
+    serviceFunction.mockResolvedValue(new UserData(undefined));
+    renderWindow();
+
+    const form = await submit();
+
+    expect(form.has("rememberMe")).toBe(false);
+  });
+
+  it("passes the service's answer to the page", async () => {
+    const user = new UserData({ accountId: 1 });
+    serviceFunction.mockResolvedValue(user);
+    renderWindow();
+
+    await submit();
+
+    await waitFor(() => expect(responseHandler).toHaveBeenCalledWith(user));
+  });
+
+  it("shows the error when the service call fails", async () => {
+    serviceFunction.mockRejectedValue(new Error("Something broke."));
+    renderWindow();
+
+    await submit();
+
+    await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Something broke."));
+    expect(responseHandler).not.toHaveBeenCalled();
+  });
+
+  describe("the backend's answer", () => {
+    // It checked for a ResponseObject, but BaseService only cast the JSON to one, so nothing was ever shown (fixed
+    // 2026-11-27)
+    it("shows a success message", async () => {
+      sendThroughBaseService();
+      answerEveryRequestWith(200, { message: "Saved." });
+      renderWindow();
+
+      await submit();
+
+      await waitFor(() => expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("Saved."));
+    });
+
+    // BaseService shows it; showing it here too would show it twice
+    it("leaves an error to BaseService, so it is shown once", async () => {
+      sendThroughBaseService();
+      answerEveryRequestWith(409, { error: "Username already exists." });
+      renderWindow();
+
+      await submit();
+
+      await waitFor(() => expect(responseHandler).toHaveBeenCalled());
+      expect(LogTools.setErrorNotification).toHaveBeenCalledOnce();
+      expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Username already exists.");
+    });
+
+    it("says Server error! for an answer with nothing in it", async () => {
+      sendThroughBaseService();
+      answerEveryRequestWith(200, {});
+      renderWindow();
+
+      await submit();
+
+      await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Server error!"));
+    });
+
+    it("shows nothing for an answer with content", async () => {
+      sendThroughBaseService();
+      answerEveryRequestWith(200, { content: "0b1c2d3e-0000-4000-8000-000000000000" });
+      renderWindow();
+
+      await submit();
+
+      await waitFor(() => expect(responseHandler).toHaveBeenCalled());
+      expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
+      expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
+    });
+
+    // AccountService.Login builds a UserData; an empty one (a wrong password) isn't an answer with nothing in it
+    it("shows nothing for a model a service built from the answer", async () => {
+      serviceFunction.mockResolvedValue(new UserData(undefined));
+      renderWindow();
+
+      await submit();
+
+      await waitFor(() => expect(responseHandler).toHaveBeenCalled());
+      expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
+    });
+  });
+
+  // The entered values were a plain object, made again on every render that typing never caused, so these callbacks
+  // only ever saw an empty one (fixed 2026-11-27)
+  describe("fields that depend on what was entered", () => {
+    it("checks a field again as it is typed in", async () => {
+      renderWindow(WindowWithDependentFields);
+      expect(screen.getByText("A name is required.")).toBeDefined();
+
+      await userEvent.type(screen.getByLabelText("Name"), "k");
+      expect(screen.queryByText("A name is required.")).toBeNull();
+
+      await userEvent.clear(screen.getByLabelText("Name"));
+      expect(screen.getByText("A name is required.")).toBeDefined();
+    });
+
+    it("follows a checkbox being ticked and unticked", async () => {
+      renderWindow(WindowWithDependentFields);
+      const deviceName = screen.getByLabelText("Device name") as HTMLInputElement;
+      expect(deviceName.disabled).toBe(true);
+
+      await userEvent.click(screen.getByLabelText("Remember me"));
+      expect((screen.getByLabelText("Device name") as HTMLInputElement).disabled).toBe(false);
+
+      await userEvent.click(screen.getByLabelText("Remember me"));
+      expect((screen.getByLabelText("Device name") as HTMLInputElement).disabled).toBe(true);
+    });
+  });
+});

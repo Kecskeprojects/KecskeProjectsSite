@@ -11,12 +11,10 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
     return <></>;
   }
 
+  // A disabled field keeps its label and its place in the form; only the input itself changes
   const isDisabled = props.isDisabled
     ? props.isDisabled(props.name, props.editedItem)
     : false;
-  if (isDisabled) {
-    return renderInput(InputTypesEnum.Disabled);
-  }
 
   const validationMessage = props.validation
     ? props.validation(props.name, props.editedItem)
@@ -25,22 +23,29 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
   function innerUpdatedHandler(e: React.InputEvent<HTMLInputElement>) {
     e.preventDefault();
 
-    const key = e.currentTarget.name;
-    const value = e.currentTarget.value;
+    const input = e.currentTarget;
+    // A checkbox's value never changes ("true"), only whether it is ticked. Unticked it counts as empty, as the form
+    // sends nothing for it
+    const value = input.type === "checkbox" && !input.checked ? "" : input.value;
 
-    props.updatedHandler(key, value);
+    props.updatedHandler(input.name, value);
   }
 
-  function renderInput(overrideType?: string): JSX.Element {
-    const type = InputTypeDefinitions.getType(overrideType ?? props.inputType);
+  function renderInput(): JSX.Element {
+    const type = InputTypeDefinitions.getType(
+      isDisabled ? InputTypesEnum.Disabled : props.inputType,
+    );
 
     if (!type) {
       return <></>;
     }
 
+    // The id is what the label's htmlFor points at, so clicking the label focuses the input, and a screen reader
+    // reads the label with it
     return (
       <input
         onInput={innerUpdatedHandler}
+        id={props.name}
         name={props.name}
         type={type.typeText}
         disabled={type.disabled}

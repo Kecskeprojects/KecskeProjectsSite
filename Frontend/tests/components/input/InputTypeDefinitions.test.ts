@@ -17,6 +17,11 @@ describe("getType", () => {
     }
   });
 
+  // It declared the flag without setting it, so a "disabled" field could be typed in (fixed 2026-11-27)
+  it("makes the disabled input disabled", () => {
+    expect(InputTypeDefinitions.getType(InputTypesEnum.Disabled)?.disabled).toBe(true);
+  });
+
   it("finds nothing for an unknown type", () => {
     expect(InputTypeDefinitions.getType("unknown")).toBeUndefined();
   });
