@@ -38,6 +38,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- The SSDT scripts, copied next to the tests: the LocalDB databases get their triggers from them, and a test compares
+		     the scaffolded model with them. Hidden in Solution Explorer, because they belong to the Database project -->
+		<None Include="..\Database\Tables\*.sql" Link="Database\Tables\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+		<None Include="..\Database\Triggers\*.sql" Link="Database\Triggers\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<!-- Used by every test file -->
 		<Using Include="Xunit" />
 	</ItemGroup>

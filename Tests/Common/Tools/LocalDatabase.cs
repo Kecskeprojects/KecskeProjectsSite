@@ -8,9 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Tests.Common.Tools;
 
 // A database of its own on LocalDB's MSSQLLocalDB instance, for what only SQL Server itself shows: the case-insensitive
-// collation, the Includes, and whether EF can translate a query at all. It is created from the scaffolded model (with its
-// collation, keys and defaults, but without the SSDT triggers) and dropped at the end. A test class gets one as a class
-// fixture and empties it with ResetAsync before each test. The services come from DatabaseStartup, as in the app, so the
+// collation, the Includes, the constraints and triggers, and whether EF can translate a query at all. It is created from
+// the scaffolded model (with its collation, keys, unique indexes and defaults), gets the triggers from the SSDT scripts,
+// and is dropped at the end. A test class gets one as a class fixture and empties it with ResetAsync before each test. The services come from DatabaseStartup, as in the app, so the
 // real repository and the retry strategy run; DatabaseStartup also registers the Mapster mappings into the global
 // settings, so a test class using this joins MapsterGlobalSettingsCollection.
 public sealed class LocalDatabase : IAsyncLifetime
@@ -37,7 +37,14 @@ public sealed class LocalDatabase : IAsyncLifetime
         services = collection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         await using AsyncServiceScope scope = NewScope();
-        _ = await Context(scope).Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        KecskeDatabaseContext context = Context(scope);
+        _ = await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+
+        // The model knows the triggers only by name (HasTrigger), so EnsureCreated doesn't create them
+        foreach (string script in DatabaseProjectScripts.TriggerScripts())
+        {
+            _ = await context.Database.ExecuteSqlRawAsync(script, TestContext.Current.CancellationToken);
+        }
     }
 
     // A scope of its own for each call, as a request has, so every service gets a fresh DbContext

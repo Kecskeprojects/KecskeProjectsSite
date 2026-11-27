@@ -114,6 +114,8 @@ public partial class KecskeDatabaseContext : DbContext
 
             entity.ToTable("PermittedIpAddress", tb => tb.HasTrigger("PermittedIpAddressUpdated"));
 
+            entity.HasIndex(e => e.IpAddress, "UQ_PermittedIpAddress_IpAddress").IsUnique();
+
             entity.Property(e => e.CreatedOnUtc)
                 .HasDefaultValueSql("(getutcdate())", "DF_PermittedIpAddress_CreatedOnUtc")
                 .HasColumnType("datetime");
