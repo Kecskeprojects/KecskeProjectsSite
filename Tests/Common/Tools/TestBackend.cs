@@ -56,10 +56,11 @@ public sealed class TestBackend : IAsyncDisposable
 
     public List<FileDirectory> FileDirectories { get; }
 
-    // settings adds configuration values to the test ones, or replaces them
+    // settings adds configuration values to the test ones, or replaces them; timeProvider replaces the app's clock
     public static async Task<TestBackend> StartAsync(
         string environment = EnvironmentConstants.Production,
-        IReadOnlyDictionary<string, string?>? settings = null)
+        IReadOnlyDictionary<string, string?>? settings = null,
+        TimeProvider? timeProvider = null)
     {
         TemporaryDirectory files = new();
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -100,6 +101,12 @@ public sealed class TestBackend : IAsyncDisposable
         _ = builder.Services.AddSingleton(accountRepository);
         _ = builder.Services.AddSingleton(directoryRepository);
         _ = builder.Services.AddSingleton(ipAddressRepository);
+
+        if (timeProvider is not null)
+        {
+            builder.Services.RemoveAll<TimeProvider>();
+            _ = builder.Services.AddSingleton(timeProvider);
+        }
 
         WebApplication app = builder.Build();
         Program.ConfigurePipeline(app);

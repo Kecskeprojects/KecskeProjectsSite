@@ -110,4 +110,79 @@ public class AuthenticationTests
         JsonElement user = Assert.Single((await JsonResponses.ContentOf(response)).EnumerateArray());
         Assert.Equal("kecske", user.GetProperty("userName").GetString());
     }
+
+    // No expires attribute: the browser deletes the cookie when it closes. The login inside it expires on the server
+    [Fact]
+    public async Task Login_RightPassword_SetsACookieThatEndsWithTheBrowserSession()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        _ = await backend.AddAccountAsync("kecske", Password);
+        using HttpClient client = backend.CreateClient();
+
+        using HttpResponseMessage response = await client.PostAsync(
+            "/api/Account/Login",
+            TestBackend.LoginForm("kecske", Password),
+            TestContext.Current.CancellationToken);
+
+        string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        Assert.DoesNotContain("expires=", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("max-age=", cookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The login lasts a day and slides: a request in the second half of the day gets a new cookie for another day. Requests
+    // in the first half don't renew it, so an idle login ends 12 to 24 hours after the last request
+    [Fact]
+    public async Task Cookie_UsedAfterHalfADay_IsRenewedForAnotherDay()
+    {
+        AdjustableTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
+        await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
+        _ = await backend.AddAccountAsync("kecske", Password);
+        string loginCookie = await LoginCookieAsync(backend);
+
+        clock.Advance(TimeSpan.FromHours(11));
+        using HttpResponseMessage firstHalf = await GetLoggedInAccountAsync(backend, loginCookie);
+        clock.Advance(TimeSpan.FromHours(2));
+        using HttpResponseMessage secondHalf = await GetLoggedInAccountAsync(backend, loginCookie);
+        string renewedCookie = Assert.Single(secondHalf.Headers.GetValues("Set-Cookie")).Split(';')[0];
+        clock.Advance(TimeSpan.FromHours(12));
+        using HttpResponseMessage originalNextDay = await GetLoggedInAccountAsync(backend, loginCookie);
+        using HttpResponseMessage renewedNextDay = await GetLoggedInAccountAsync(backend, renewedCookie);
+
+        Assert.Equal(HttpStatusCode.OK, firstHalf.StatusCode);
+        Assert.False(firstHalf.Headers.Contains("Set-Cookie"));
+        Assert.Equal(HttpStatusCode.OK, secondHalf.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, originalNextDay.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, renewedNextDay.StatusCode);
+    }
+
+    [Fact]
+    public async Task Cookie_NotUsedForADay_NoLongerLogsIn()
+    {
+        AdjustableTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
+        await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
+        _ = await backend.AddAccountAsync("kecske", Password);
+        string loginCookie = await LoginCookieAsync(backend);
+
+        clock.Advance(TimeSpan.FromDays(1) + TimeSpan.FromMinutes(1));
+        using HttpResponseMessage response = await GetLoggedInAccountAsync(backend, loginCookie);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    private static async Task<string> LoginCookieAsync(TestBackend backend)
+    {
+        using HttpClient client = backend.CreateClient();
+        using HttpResponseMessage response = await client.PostAsync(
+            "/api/Account/Login",
+            TestBackend.LoginForm("kecske", Password),
+            TestContext.Current.CancellationToken);
+        return Assert.Single(response.Headers.GetValues("Set-Cookie")).Split(';')[0];
+    }
+
+    private static async Task<HttpResponseMessage> GetLoggedInAccountAsync(TestBackend backend, string cookie)
+    {
+        using HttpClient client = backend.CreateClient();
+        client.DefaultRequestHeaders.Add("Cookie", cookie);
+        return await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
+    }
 }
