@@ -69,7 +69,7 @@ The Discord bot's linting findings apply here too:
 
 ## 3. Test project (started 2026-11-26)
 
-`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 284 tests, all passing; the frontend's 73 Vitest tests are in `Frontend/tests` (fifth to eighth batch).
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 284 tests, all passing; the frontend's 91 Vitest tests are in `Frontend/tests` (fifth to ninth batch).
 
 First batch (2026-11-26):
 - **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
@@ -141,10 +141,18 @@ Eighth batch, what was left without new code or packages (2026-11-27):
     - A database column on `Account` (for example `SessionsValidFromUtc`), set at logout and checked in `OnValidatePrincipal` against the cookie's issue time: survives restarts, and a logout ends the account's sessions on every device. Needs the column published and re-scaffolded before the code can use it, and a query per request (or a short cache).
     - An in-memory list of logged-out sessions until their expiry: sessions survive restarts, but a restart forgets the list, so a copied cookie works again after one.
 
+Ninth batch, the frontend's remaining services and LogTools (2026-11-27):
+- **`AccountService` (done):** the logged-in user built from the account, and an empty one for a 401 without a message or a redirect; the login posting the form and building the user, and a wrong password giving an empty user with the error shown and no redirect; `Register` posting the form and returning the secret key; `Logout`.
+- **`SecurityService` (done):** the typed address as the `address` query value, and none for an empty or missing one, so the backend whitelists the caller's address.
+- **`LogTools` (done):** `DebugLog` writes the header and the message between separators outside production and nothing in production; the three `set...Notification` methods pass the text on with their type; the fallback `setNotification` shows an `alert` and skips a message without text or type.
+
 Next:
-- The route guards (`LoginChecker`, `RoleChecker`, `ComponentRoleChecker`) and the notification queue (`Notification.tsx`), which need React Testing Library and jsdom (new packages).
+- The route guards (`LoginChecker`, `RoleChecker`, `ComponentRoleChecker`), the notification queue (`Notification.tsx`), `EditWindowBase` (submitting the form, the message or error it shows), `InputBase` (hidden, disabled, validation) and the `Login` page (the redirect when logged in, the expired message once), which need React Testing Library and jsdom (new packages).
 - LocalDB integration tests for the DB services (the collation and the `Include`s), with the owner's go-ahead, because they create and drop databases.
-- `FirewallApiService` and the watcher, once the COM calls are behind an interface (below).
+- `FirewallApiService`, the watcher and `SecurityController`, once the COM calls are behind an interface (below). The watcher's `PeriodicTimer` needs `FakeTimeProvider` (`Microsoft.Extensions.TimeProvider.Testing`), since `AdjustableTimeProvider` moves only `GetUtcNow`, not timers.
+- The `EventId` filter and `FileLoggerBackgroundService`, once `FileLoggerLogStorage` is an instance from DI instead of a static class that every test fills at the same time.
+- Coverage reports would replace this list with measured gaps: `@vitest/coverage-v8` for the frontend (commands in `Frontend/tests/vitest-commands.txt`) and `Microsoft.Testing.Extensions.CodeCoverage` for `dotnet test --coverage`.
+- `EnumTools` has no callers since the logger fix: delete it rather than test it.
 
 Blocker for the rest: the static COM calls in `FirewallTools` (put them behind an interface). The other blocker, `DateTime.UtcNow` in `PermittedIpAddressService`, is gone since 2026-11-25: the service takes the time from `FirewallApiService`, which injects `TimeProvider` (section 6, "Clock and culture"), so expiry can be tested with `FakeTimeProvider`. The bot's test project setup, layout and DB test helpers are in section 6, "Tests".
 
