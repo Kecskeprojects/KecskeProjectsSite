@@ -4,48 +4,69 @@ using DatabaseORM.Constants;
 
 namespace Backend.HostedServices;
 
-// Background service that continuously consumes log messages from the FileLoggerLogStorage and writes them to log files in a specified directory, with retry logic to handle potential file access issues
-public class FileLoggerBackgroundService(IConfiguration configuration) : BackgroundService
+// Writes the log entries from FileLoggerLogStorage to a file per UTC day (Backend-Log-yyyy-MM-dd.txt) in the LogPath folder
+public class FileLoggerBackgroundService(
+    IConfiguration configuration,
+    FileLoggerLogStorage storage,
+    TimeProvider timeProvider
+    ) : BackgroundService
 {
-    private readonly IConfiguration configuration = configuration;
+    private const int MaxAttempts = 3;
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(100);
+
+    private int droppedEntries;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await Task.Delay(5000, stoppingToken); // Initial delay to force ExecuteAsync to be async
-
         string logDirectoryPath = configuration.GetValue<string>(ConfigurationKeys.LogPathKey) ?? "log";
-
         if (!Path.IsPathFullyQualified(logDirectoryPath))
         {
             logDirectoryPath = Path.Combine(AppContext.BaseDirectory, logDirectoryPath);
         }
 
-        if (!Directory.Exists(logDirectoryPath))
-        {
-            _ = Directory.CreateDirectory(logDirectoryPath);
-        }
+        _ = Directory.CreateDirectory(logDirectoryPath);
 
-        IEnumerable<Log> logs = FileLoggerLogStorage.GetConsumingEnumerable(stoppingToken);
-        foreach (Log msg in logs)
+        try
         {
-            await TryWritingToFileAsync(logDirectoryPath, msg, stoppingToken);
+            // Waits for entries without holding a thread, so the host's startup isn't blocked either
+            await foreach (Log log in storage.ReadAllAsync(stoppingToken))
+            {
+                await WriteAsync(logDirectoryPath, log, stoppingToken);
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // The app is stopping
         }
     }
 
-    private async Task TryWritingToFileAsync(string logDirectoryPath, Log msg, CancellationToken stoppingToken)
+    // Up to three tries, for a file that another program holds for a moment (a log viewer, a backup). An entry that still
+    // fails is dropped and counted, and the count goes into the file with the next entry that gets through. Queueing the
+    // failure as a log entry instead would fail again on a disk that stays unwritable, and fill the memory
+    private async Task WriteAsync(string logDirectoryPath, Log log, CancellationToken stoppingToken)
     {
-        int maxTries = 3;
-        for (int i = 0; i < maxTries; i++)
+        string filePath = Path.Combine(logDirectoryPath, $"Backend-Log-{timeProvider.GetUtcNow():yyyy-MM-dd}.txt");
+        string text = droppedEntries > 0
+            ? $"Log entries that could not be written before this one: {droppedEntries}\n{log.Content}\n"
+            : $"{log.Content}\n";
+
+        for (int attempt = 1; ; attempt++)
         {
             try
             {
-                File.AppendAllText(Path.Combine(logDirectoryPath, $"Backend-Log-{DateTime.UtcNow:yyyy-MM-dd}.txt"), msg.Content + "\n");
-                break; // Exit the retry loop if successful
+                await File.AppendAllTextAsync(filePath, text, stoppingToken);
+                droppedEntries = 0;
+                return;
             }
-            catch (Exception ex)
+            catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                FileLoggerLogStorage.AddLog(new Log(LogLevel.Critical, "Internal FileLogger Exception!", ex, ToString()));
-                await Task.Delay(100, stoppingToken); // Wait before retrying
+                if (attempt == MaxAttempts)
+                {
+                    droppedEntries++;
+                    return;
+                }
+
+                await Task.Delay(RetryDelay, timeProvider, stoppingToken);
             }
         }
     }

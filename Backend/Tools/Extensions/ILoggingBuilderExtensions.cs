@@ -13,6 +13,8 @@ public static class FileLoggerExtensions
     {
         builder.AddConfiguration();
 
+        // One queue shared by the loggers, which fill it, and FileLoggerBackgroundService, which writes it to the file
+        builder.Services.TryAddSingleton<FileLoggerLogStorage>();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider, FileLoggerProvider>());
 
         LoggerProviderOptions.RegisterProviderOptions<FileLoggerConfiguration, FileLoggerProvider>(builder.Services);

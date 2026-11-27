@@ -60,19 +60,18 @@ Output
 
 Code coverage
 -------------
-Coverage needs a provider package, installed once as a dev dependency, at the same version as vitest:
-    npm install --save-dev @vitest/coverage-v8@5.1.2
-Without it, "--coverage" stops and asks to install it.
+The provider, @vitest/coverage-v8, is a dev dependency at the same version as vitest. Keep the two
+versions together when updating.
 
-npm test -- --coverage
+npm run test:coverage
     Runs every test and prints a table per file: the percentage of statements, branches, functions and
-    lines the tests ran, and the line numbers they missed.
+    lines the tests ran, and the line numbers they missed. It counts every file in src/, so a file no
+    test touches shows up at 0% (the script is "vitest run --coverage --coverage.include=src/**").
     It also writes the report to Frontend/coverage/ (git-ignored). Open coverage/index.html in a browser
     to see each file line by line, with covered lines in green and missed ones in red.
 
-npm test -- --coverage --coverage.include="src/**"
-    By default only the files a test loads are counted. With this, the source files no test touches
-    show up too, at 0%, so the table shows what has no tests at all.
+npm test -- --coverage
+    The same, but only the files a test loads are counted, so an untested file doesn't show up at all.
 
 npm test -- --coverage --coverage.reporter=text
     Only the table in the terminal, no report files.

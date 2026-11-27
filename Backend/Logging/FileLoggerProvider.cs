@@ -9,11 +9,13 @@ namespace Backend.Logging;
 public sealed class FileLoggerProvider : ILoggerProvider
 {
     private readonly IDisposable? _onChangeToken;
+    private readonly FileLoggerLogStorage _storage;
     private FileLoggerConfiguration _currentConfig;
     private readonly ConcurrentDictionary<string, FileLogger> _loggers = new(StringComparer.OrdinalIgnoreCase);
 
-    public FileLoggerProvider(IOptionsMonitor<FileLoggerConfiguration> config)
+    public FileLoggerProvider(IOptionsMonitor<FileLoggerConfiguration> config, FileLoggerLogStorage storage)
     {
+        _storage = storage;
         _currentConfig = config.CurrentValue;
         ReportUnknownMinLogLevel(_currentConfig);
 
@@ -26,7 +28,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
 
     public ILogger CreateLogger(string categoryName)
     {
-        return _loggers.GetOrAdd(categoryName, name => new FileLogger(name, GetCurrentConfig));
+        return _loggers.GetOrAdd(categoryName, name => new FileLogger(name, GetCurrentConfig, _storage));
     }
 
     private FileLoggerConfiguration GetCurrentConfig()
@@ -35,11 +37,11 @@ public sealed class FileLoggerProvider : ILoggerProvider
     }
 
     // Checked each time the settings are loaded rather than on every log call, so a typo is reported once, not per entry
-    private static void ReportUnknownMinLogLevel(FileLoggerConfiguration config)
+    private void ReportUnknownMinLogLevel(FileLoggerConfiguration config)
     {
         if (config.ParsedMinLogLevel is null)
         {
-            FileLoggerLogStorage.AddLog(new Log(
+            _storage.AddLog(new Log(
                 LogLevel.Warning,
                 $"Logging:FileLogger:MinLogLevel '{config.MinLogLevel}' is not a log level, so {FileLoggerConfiguration.DefaultMinLogLevel} is used.",
                 null,

@@ -1,0 +1,124 @@
+﻿using Backend.Communication.Internal;
+using Backend.HostedServices;
+using Backend.Logging;
+using DatabaseORM.Constants;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Tests.Common.Tools;
+
+namespace Tests.Unit.Backend.HostedServices;
+
+// The writer runs as it does in the app, from StartAsync to StopAsync, with a log folder that doesn't exist yet and a clock
+// the test moves (the file's date is the UTC day)
+public sealed class FileLoggerBackgroundServiceTests : IAsyncDisposable
+{
+    private readonly TemporaryDirectory directory = new();
+    private readonly FileLoggerLogStorage storage = new();
+    private readonly AdjustableTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 23, 0, 0, TimeSpan.Zero));
+    private readonly string logFolder;
+    private readonly FileLoggerBackgroundService service;
+
+    public FileLoggerBackgroundServiceTests()
+    {
+        logFolder = directory.PathOf("logs", "backend");
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.LogPathKey] = logFolder })
+            .Build();
+        service = new FileLoggerBackgroundService(configuration, storage, clock);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await service.StopAsync(CancellationToken.None);
+        service.Dispose();
+        directory.Dispose();
+    }
+
+    [Fact]
+    public async Task Entries_AreAppendedToTheDaysFileInOrder()
+    {
+        await service.StartAsync(TestContext.Current.CancellationToken);
+
+        storage.AddLog(Entry("First entry"));
+        storage.AddLog(Entry("Second entry"));
+        string text = await WaitForTextAsync(DayFile("2026-11-27"), "Second entry");
+
+        Assert.True(text.IndexOf("First entry", StringComparison.Ordinal) < text.IndexOf("Second entry", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task EntriesAfterMidnightUtc_GoIntoANewFile()
+    {
+        await service.StartAsync(TestContext.Current.CancellationToken);
+        storage.AddLog(Entry("Before midnight"));
+        _ = await WaitForTextAsync(DayFile("2026-11-27"), "Before midnight");
+
+        clock.Advance(TimeSpan.FromHours(2));
+        storage.AddLog(Entry("After midnight"));
+        _ = await WaitForTextAsync(DayFile("2026-11-28"), "After midnight");
+
+        Assert.DoesNotContain("After midnight", ReadShared(DayFile("2026-11-27")));
+    }
+
+    // An entry that can't be written after three tries is dropped and counted, and the count goes in with the next entry.
+    // Queueing the failure as a log entry, as the writer used to, failed again on a disk that stayed unwritable and grew
+    // the queue without end
+    [Fact]
+    public async Task EntryThatCantBeWritten_IsDroppedAndCountedWithTheNextEntry()
+    {
+        _ = Directory.CreateDirectory(logFolder);
+        string file = DayFile("2026-11-27");
+        await File.WriteAllTextAsync(file, "", TestContext.Current.CancellationToken);
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+        await service.StartAsync(TestContext.Current.CancellationToken);
+
+        storage.AddLog(Entry("Lost entry"));
+        // Three tries 100 ms apart take about 200 ms
+        await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+        File.SetAttributes(file, FileAttributes.Normal);
+        storage.AddLog(Entry("Next entry"));
+        string text = await WaitForTextAsync(file, "Next entry");
+
+        Assert.Contains("Log entries that could not be written before this one: 1", text);
+        Assert.DoesNotContain("Lost entry", text);
+        Assert.False(storage.TryRead(out _));
+    }
+
+    private static Log Entry(string message)
+    {
+        return new Log(LogLevel.Warning, message, null, null);
+    }
+
+    private string DayFile(string day)
+    {
+        return Path.Combine(logFolder, $"Backend-Log-{day}.txt");
+    }
+
+    // The writer appends while the test reads, so the file is shared for writing too
+    private static string ReadShared(string path)
+    {
+        using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using StreamReader reader = new(stream);
+        return reader.ReadToEnd();
+    }
+
+    private static async Task<string> WaitForTextAsync(string path, string expected)
+    {
+        for (int attempt = 0; attempt < 250; attempt++)
+        {
+            if (File.Exists(path))
+            {
+                string text = ReadShared(path);
+                if (text.Contains(expected, StringComparison.Ordinal))
+                {
+                    return text;
+                }
+            }
+
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Fail($"'{expected}' didn't reach {path} within 5 seconds.");
+        return "";
+    }
+}

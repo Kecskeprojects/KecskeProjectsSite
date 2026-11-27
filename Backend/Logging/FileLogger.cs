@@ -3,8 +3,8 @@ using Backend.Communication.Internal;
 
 namespace Backend.Logging;
 
-// Custom ILogger implementation that writes log messages to a thread-safe storage, which is then consumed by the FileLoggerBackgroundService to write them to files asynchronously
-public class FileLogger(string name, Func<FileLoggerConfiguration> getCurrentConfig) : ILogger
+// Custom ILogger implementation that puts log messages into the storage, from which FileLoggerBackgroundService writes them to the log file
+public class FileLogger(string name, Func<FileLoggerConfiguration> getCurrentConfig, FileLoggerLogStorage storage) : ILogger
 {
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
@@ -27,7 +27,7 @@ public class FileLogger(string name, Func<FileLoggerConfiguration> getCurrentCon
         FileLoggerConfiguration config = getCurrentConfig();
         if (config.EventId == 0 || config.EventId == eventId.Id)
         {
-            FileLoggerLogStorage.AddLog(new Log(logLevel, formatter(state, exception), exception, name));
+            storage.AddLog(new Log(logLevel, formatter(state, exception), exception, name));
         }
     }
 }
