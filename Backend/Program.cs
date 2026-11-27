@@ -10,6 +10,7 @@ using DatabaseORM.Constants;
 using DatabaseORM.Tools.Extensions;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Runtime.Versioning;
 using System.Threading.RateLimiting;
@@ -80,7 +81,8 @@ public class Program
         //Removing built-in logging providers and setting custom file logging configuration
         _ = services.AddLogging(logging => logging.ClearProviders().AddFileLogger());
 
-        _ = services.AddControllers();
+        _ = services.AddControllers()
+            .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = InvalidModelStateResponse);
 
         _ = services.AddOpenApi();
 
@@ -116,6 +118,22 @@ public class Program
     }
 
     #region Configuration Methods
+    // [ApiController] answers a request that fails its validation attributes (such as LoginData's [Length]) with a 400
+    // before the action runs. Its default body is a ProblemDetails, but the frontend shows the "error" of a
+    // GenericResponse, so the messages go into one; otherwise the user sees no reason at all
+    private static BadRequestObjectResult InvalidModelStateResponse(ActionContext context)
+    {
+        List<string> messages = context.ModelState.Values
+            .SelectMany(entry => entry.Errors)
+            .Select(error => error.ErrorMessage)
+            .Where(message => !string.IsNullOrWhiteSpace(message))
+            .Distinct()
+            .ToList();
+
+        string error = messages.Count > 0 ? string.Join(" ", messages) : "The request is not valid.";
+        return new BadRequestObjectResult(new GenericResponse(error, isError: true));
+    }
+
     private static void ConfigureCors(CorsPolicyBuilder policy, string[] frontendDomains)
     {
         _ = policy

@@ -110,12 +110,14 @@ describe("error responses", () => {
 });
 
 describe("failures without a response", () => {
-  it("return nothing when the backend doesn't answer", async () => {
+  // The user learns why the page stays empty, and callers that read the result's message or content don't throw
+  it("tell the user and return the error when the backend doesn't answer", async () => {
     answerNothing();
 
     const body = await BaseService.Get("/FileDirectory/GetCategories");
 
-    expect(body).toBeUndefined();
+    expect(LogTools.setErrorNotification).toHaveBeenCalledWith(BaseService.NoResponseError);
+    expect(body).toEqual({ error: BaseService.NoResponseError });
     expect(replaceLocation).not.toHaveBeenCalled();
   });
 

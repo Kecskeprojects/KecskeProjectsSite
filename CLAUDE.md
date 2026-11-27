@@ -89,7 +89,7 @@ Frontend `.env` keys: `VITE_BACKEND_URL` (the backend base URL **including `/api
 
 **Controllers:**
 - Each has `[ApiController]`, `[ErrorLoggingFilter]` and `[Route("api/[controller]/[action]")]`, and derives from `ApiControllerBase<TService>`, which provides `service`, `Logger`, `LoggedInAccount` and the result helpers.
-- Return through `ContentResult(data)`, `MessageResult(text)` or `ErrorResult(status, text)`. Every response body is a `GenericResponse` (`{ error, message, content }`, camelCase), which the frontend reads as `ResponseObject`.
+- Return through `ContentResult(data)`, `MessageResult(text)` or `ErrorResult(status, text)`. Every response body is a `GenericResponse` (`{ error, message, content }`, camelCase), which the frontend reads as `ResponseObject`. That includes `[ApiController]`'s automatic 400 for a form failing its validation attributes: `Program.InvalidModelStateResponse` puts the messages into `error` instead of a `ProblemDetails`.
 - `ErrorLoggingFilter` handles unhandled exceptions. **Only an `ApiException` (`Communication/Internal/`) or a DatabaseORM `ServiceException` reaches the client**, with its message and a status code (the `ApiException`'s own, or the one `GetClientStatusCode` maps the `ServiceException` to). Any other exception is logged and becomes a 500 with a generic message, so internal details don't leak. In the backend, throw `ApiException` for errors the user should read (400/403/404/409). Services throw `ServiceException`s, so actions use service results directly without checking them.
 - Controllers: `Account` (login, logout, register, reset password, users, secret key), `File` (list, download, upload), `FileDirectory` (accessible categories), `Security` (firewall whitelist).
 
@@ -147,7 +147,7 @@ The schema is **database-first**:
 
 - React 19 with the **React Compiler** (babel plugin in `vite.config.ts`), so don't add `useMemo` / `useCallback` by hand. React Router 7, axios, react-icons.
 - **Bootstrap 5.3.8 comes from jsDelivr** in `index.html` with SRI hashes. When changing the version, update both `integrity` hashes from the official release.
-- `services/*Service.ts` are static classes on top of `BaseService`, which sends every request `withCredentials`, builds query strings and path segments through `BackendServiceTools` (URI-encoded), and handles errors: a 401 redirects to `/login?expired=true`, while a 403 only shows the error and keeps the user logged in.
+- `services/*Service.ts` are static classes on top of `BaseService`, which sends every request `withCredentials`, builds query strings and path segments through `BackendServiceTools` (URI-encoded), and handles errors: a 401 redirects to `/login?expired=true`, while a 403 only shows the error and keeps the user logged in. A request without a response shows `BaseService.NoResponseError` and returns it as the `error`, so a caller always gets an object back.
 - `models/` are classes that copy the camelCase JSON into PascalCase properties in their constructor (e.g. `UserData`); `ConvertTools.ConvertListToType` builds them from lists.
 - Auth state is the `UserContext` (`utilities/Contexts.ts`), loaded once in `App.tsx` from `GetLoggedInAccount`. Route guards: `LoginChecker` (logged in), `RoleChecker` (route needs a role), `ComponentRoleChecker` (hides a component).
 - Notifications: the `Notification` route component **overwrites `LogTools.setNotification` on every render**. Call `LogTools.setErrorNotification` / `setSuccessNotification` / `setInfoNotification`; `LogTools.DebugLog` logs only outside production.

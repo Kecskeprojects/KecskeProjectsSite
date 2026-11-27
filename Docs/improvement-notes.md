@@ -65,7 +65,7 @@ The Discord bot's linting findings apply here too:
 
 ## 3. Test project (started 2026-11-26)
 
-`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 232 tests, all passing; the frontend's 58 Vitest tests are in `Frontend/tests` (fifth to seventh batch).
+`Tests/Tests.csproj` exists since 2026-11-26 (setup in CLAUDE.md, "Tests"). It has 234 tests, all passing; the frontend's 58 Vitest tests are in `Frontend/tests` (fifth to seventh batch).
 
 First batch (2026-11-26):
 - **Path handling (done):** `FileStorageTargetPathDetails` (separators, query, missing folder or hash), `FileTools.GetFullPathIfValid` (403, 404, the traversal cases from section 1: `..` out of the category, into a sibling sharing its prefix, out of the base folder), `GetFilePathInDirectory` (separators, `..`, drive letters, invalid characters), `IsSameOrInsideDirectory`, `GetClientSubPath` (dots in folder names) and `IsVisible`.
@@ -119,9 +119,9 @@ Seventh batch, the HTTP side (2026-11-27):
   - Responses: the security headers on a 200, a 404 and a 401; `/` in production; no OpenAPI document in production, one in development; a `ServiceException` (taken name, 409) reaching the client as JSON.
   - Files: a whole download, a range request answering 206 with `Content-Range`, a hidden file's 404, and a 403 with `FileTools`' message for a missing role.
 - **Frontend `BaseService` (done)**, through the real axios with an in-memory adapter: the URL, query and `withCredentials`; the leading slash; a 401 showing the error and going to `/login?expired=true`; no notification or redirect for a 401 from the login state check; the error but no redirect for a failed login; a 403 showing the error and keeping the page; no answer; an error before the request.
-- **Found, not changed:**
-  - **Validation errors never reach the user.** A form that fails its attributes (for example a password under 6 characters at registration, or a name over 200) is answered by `[ApiController]`'s automatic 400: `ProblemDetails` (`application/problem+json`, with `errors` and `title`), not a `GenericResponse`. `BaseService` shows `response.error`, which is missing, so the user sees nothing. Checked 2026-11-27 with a probe through `TestBackend`. A `ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = ...)` returning a 400 `GenericResponse` with the messages would fix it.
-  - **A backend that doesn't answer shows nothing.** When a request gets no response (the backend is down or unreachable), `BaseService` returns `undefined` without a notification, so the page silently shows no data. A "The server can't be reached." notification in that branch would tell the user.
+- **Found by these tests and fixed (2026-11-27):**
+  - **Validation errors never reached the user.** A form that fails its attributes (for example a password under 6 characters at registration, or a name over 200) is answered by `[ApiController]`'s automatic 400, which was a `ProblemDetails` (`application/problem+json`, with `errors` and `title`), not a `GenericResponse`. `BaseService` shows `response.error`, which was missing, so the user saw nothing. Found with a probe through `TestBackend`. Now `ConfigureApiBehaviorOptions` sets `InvalidModelStateResponseFactory` to `Program.InvalidModelStateResponse`, a 400 `GenericResponse` with the distinct messages joined by spaces in `error`. Tests: a short password gives its message as JSON and adds no account; two invalid fields give both messages.
+  - **A backend that didn't answer showed nothing.** When a request got no response (the backend down or unreachable), `BaseService` returned `undefined` without a notification, so the page silently stayed empty, and `Security.tsx`, which reads `result.message` without `?.`, threw. Now it shows `BaseService.NoResponseError` ("The server can't be reached. Please try again later.") and returns it as the `error`. The test checks the notification and the returned error.
 
 Next:
 - The route guards (`LoginChecker`, `RoleChecker`, `ComponentRoleChecker`) and the notification queue (`Notification.tsx`), which need React Testing Library and jsdom (new packages).

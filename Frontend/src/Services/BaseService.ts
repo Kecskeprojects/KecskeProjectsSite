@@ -6,6 +6,9 @@ import EnvironmentTools from "../tools/EnvironmentTools";
 import LogTools from "../tools/LogTools";
 
 export default class BaseService {
+  // Shown, and returned as the error, when a request gets no response: the backend is down or can't be reached
+  static readonly NoResponseError = "The server can't be reached. Please try again later.";
+
   static async Get(
     route: string,
     queryItems?: any,
@@ -110,7 +113,10 @@ export default class BaseService {
       if (axios.isAxiosError(error)) {
         BaseService.ErrorHandling(route, error);
 
-        responseBody = error.response?.data as ResponseObject;
+        // Without a response there is no body, but the caller still gets an error to check, as it does for an error status
+        responseBody = error.response
+          ? (error.response.data as ResponseObject)
+          : ({ error: BaseService.NoResponseError } as ResponseObject);
       } else {
         LogTools.setErrorNotification("Unexpected error before request!");
 
@@ -138,6 +144,7 @@ export default class BaseService {
         "[Error] No Response From Backend:",
         `${errorData.request}`,
       );
+      LogTools.setErrorNotification(BaseService.NoResponseError);
     } else {
       // Something happened in setting up the request that triggered an Error
       LogTools.DebugLog(
