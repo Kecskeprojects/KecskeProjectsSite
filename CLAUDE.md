@@ -21,7 +21,7 @@ Kecske Projects (`kecske-projects.hu`) is a personal site for sharing media and 
 - `Build/`: **a separate private git repository**, ignored by this one. It holds the deployment scripts and the real config files (see Configuration). Never copy its contents into this repository.
 - `.editorconfig` (repo root, the only one): path-specific settings such as which files are generated code, and the code-style choices, such as IDE0305 off: a LINQ chain ends in `.ToList()` / `.ToArray()` / `.ToHashSet()`, not inside a spread (`[.. items.Where(...)]`), which is only for a plain conversion (`[.. someArray]`). Put new sections there; a nested `.editorconfig` must not set `root = true`, or the root file stops applying below it.
 
-`.github/workflows/` exists but is empty, so there is no CI.
+There is no CI: the repository has no `.github/workflows/`.
 
 ## Commands
 

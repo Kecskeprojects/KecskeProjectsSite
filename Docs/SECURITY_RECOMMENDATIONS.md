@@ -352,7 +352,7 @@ export function sanitizeErrorMessage(message: string): string {
 - **LogTools.ts**: `setErrorNotification()` method - ensure safe display
 
 ### Backend Side (Done)
-The backend no longer sends raw exception messages: `ErrorLoggingFilterAttribute` returns only the messages of `ApiException`s, which are written for the user, and a generic message for any other exception (see `Docs/improvement-notes.md` section 1). The frontend part above is still open; the notification already renders the message as JSX text, so it is escaped.
+The backend no longer sends raw exception messages: `ErrorLoggingFilterAttribute` returns only the messages of `ApiException`s, which are written for the user, and a generic message for any other exception. The frontend part above is still open; the notification already renders the message as JSX text, so it is escaped.
 
 ---
 
@@ -619,7 +619,7 @@ _ = app.UseMiddleware<SecurityHeadersMiddleware>();
 - Backend rate limiting on AccountController with built-in ASP.NET Core rate limiter (Section 6)
 - 401 redirects to login with "session expired" message, 403 no longer logs out (Section 9)
 - Backend returns only user-facing error messages (Section 7, backend part)
-- Upload file names can't escape the target folder (path traversal fix, see `improvement-notes.md`)
+- Upload file names can't escape the target folder (path traversal fix, 2026-11-15)
 - Session configuration (HttpOnly, Secure, SameSite)
 - Credentials handling (withCredentials in production)
 - Debug logging (already disabled in prod)
