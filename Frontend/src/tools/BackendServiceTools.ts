@@ -39,7 +39,7 @@ export default class BackendServiceTools {
       const value = this.SanitizeQueryParameter(originalValue);
       if (value !== undefined && value !== "") {
         query += query === "?" ? "" : "&";
-        query += `${key}=${value}`;
+        query += `${key}=${String(value)}`;
       }
     });
 

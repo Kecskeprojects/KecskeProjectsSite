@@ -1,8 +1,7 @@
 export default class Constants {
-  static GetUserStateEndpoint: string = "/Account/GetLoggedInAccount";
-  static LoginEndpoint: string = "/Account/Login";
-  static LoginRoute: string = "/login";
-  static FileBaseRoute: string = "/files";
-  static DebugSeparator: string =
-    "============================================================";
+  static GetUserStateEndpoint = "/Account/GetLoggedInAccount";
+  static LoginEndpoint = "/Account/Login";
+  static LoginRoute = "/login";
+  static FileBaseRoute = "/files";
+  static DebugSeparator = "============================================================";
 }

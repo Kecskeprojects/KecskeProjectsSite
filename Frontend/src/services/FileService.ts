@@ -34,7 +34,7 @@ export default class FileService {
     );
 
     const rawDataList = await BaseService.Get<Array<IFileDataJson>>(route);
-    return ConvertTools.ConvertListToType(FileData, rawDataList?.content);
+    return ConvertTools.ConvertListToType(FileData, rawDataList.content);
   }
 
   static async GetDirectoryData(
@@ -46,7 +46,7 @@ export default class FileService {
     );
 
     const rawDataList = await BaseService.Get<Array<IDirectoryDataJson>>(route);
-    return ConvertTools.ConvertListToType(DirectoryData, rawDataList?.content);
+    return ConvertTools.ConvertListToType(DirectoryData, rawDataList.content);
   }
 
   static async Upload(
@@ -80,7 +80,7 @@ export default class FileService {
         );
 
         // BaseService has already shown the backend's error message
-        if (!response || response.error) {
+        if (response.error) {
           return `Error during the upload of ${file.name}!`;
         }
 

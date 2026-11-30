@@ -209,14 +209,14 @@ describe("EditWindowBase", () => {
 
     it("follows a checkbox being ticked and unticked", async () => {
       renderWindow(WindowWithDependentFields);
-      const deviceName = screen.getByLabelText("Device name") as HTMLInputElement;
+      const deviceName = screen.getByLabelText<HTMLInputElement>("Device name");
       expect(deviceName.disabled).toBe(true);
 
       await userEvent.click(screen.getByLabelText("Remember me"));
-      expect((screen.getByLabelText("Device name") as HTMLInputElement).disabled).toBe(false);
+      expect(screen.getByLabelText<HTMLInputElement>("Device name").disabled).toBe(false);
 
       await userEvent.click(screen.getByLabelText("Remember me"));
-      expect((screen.getByLabelText("Device name") as HTMLInputElement).disabled).toBe(true);
+      expect(screen.getByLabelText<HTMLInputElement>("Device name").disabled).toBe(true);
     });
   });
 });

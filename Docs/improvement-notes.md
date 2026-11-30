@@ -12,7 +12,7 @@ Open in `SECURITY_RECOMMENDATIONS.md` (checked 2026-11-30): the security headers
 
 ## 3. Tests
 
-The setup is in CLAUDE.md ("Tests", and the frontend commands). Coverage measured 2026-11-27: backend 93.5% of lines and 89.8% of branches without the generated OpenAPI code, frontend 84.6% and 80.1% (2026-11-30).
+The setup is in CLAUDE.md ("Tests", and the frontend commands). Coverage measured 2026-11-27: backend 93.5% of lines and 89.8% of branches without the generated OpenAPI code, frontend 83.3% and 67.5% (2026-11-30). The React Compiler runs in the component tests again since 2026-11-30, and the report counts its memo checks as branches: without it the frontend is at 84.2% and 84.5%. To compare with older numbers, or to measure without the compiler (vite.config.ts would leave it out when coverage runs), decide which number the report should show.
 - **Unused members** found by the coverage report (2026-11-27); delete or use them:
   - Frontend: `BaseService.Put` and `Delete`, and `RoleEnum.ts`.
   - Backend: `AddFileLogger(Action<FileLoggerConfiguration>)` and the `GenericResponse<T>(string, bool)` constructor.
@@ -46,7 +46,7 @@ The setup is in CLAUDE.md ("Tests", and the frontend commands). Coverage measure
 
 There is none (no `.github/workflows/`). The plan from the Discord bot (not started there either): GitHub Actions on a Windows runner that builds the projects (warnings are errors since 2026-11-30, so the build alone checks the analyzers) and runs `dotnet format --verify-no-changes`, the BOM check and the tests.
 - Open: whether the runner image has LocalDB, which the `Integration/Database` tests need. GitHub advises against self-hosted runners for public repositories, because a pull request from a fork could run code on the machine.
-- The frontend's `npm run build`, `npm test` and `npm run lint` could run on Linux: git tracks one `services/` folder since 2026-11-30 (it had a `Services/` too, which a case-sensitive file system would have kept apart). The backend builds with `dotnet build`, the solution doesn't (the SSDT project, section 8); whether the backend builds on a Linux runner is untested.
+- The frontend's `npm run build` (type check, lint with zero warnings, bundle; since 2026-11-30) and `npm test` could run on Linux: git tracks one `services/` folder since 2026-11-30 (it had a `Services/` too, which a case-sensitive file system would have kept apart). The backend builds with `dotnet build`, the solution doesn't (the SSDT project, section 8); whether the backend builds on a Linux runner is untested.
 - The deploy script in `Build/` could switch from VS MSBuild to `dotnet publish`, but it works as it is. A publish in CI would have caught the publish profile that targeted `net10.0` for two weeks after the move to `net11.0` (fixed 2026-11-30).
 
 ## 8. `Database/` as an SDK-style SQL project

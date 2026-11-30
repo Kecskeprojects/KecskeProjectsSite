@@ -112,7 +112,7 @@ export default class BaseService {
         },
       );
 
-      responseBody = new ResponseObject<T>(response?.data);
+      responseBody = new ResponseObject<T>(response.data);
     } catch (error) {
       if (axios.isAxiosError<Partial<ResponseObject<T>>>(error)) {
         BaseService.ErrorHandling(route, error);
@@ -150,10 +150,9 @@ export default class BaseService {
       LogTools.DebugLog("[Error] Pre-Request Configuration Issue:", errorData.message);
     }
 
-    const status = errorData?.response?.status
-      ? errorData?.response?.status
-      : errorData?.request?.status;
-    const response = errorData?.response?.data;
+    // Only a response has a status to act on. The request's own status, which this fell back to, is 0 when no response came
+    const status = errorData.response?.status;
+    const response = errorData.response?.data;
     if (response?.error && !route.startsWith(Constants.GetUserStateEndpoint)) {
       LogTools.setErrorNotification(response.error);
     }

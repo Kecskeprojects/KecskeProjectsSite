@@ -11,7 +11,7 @@ export default function Notification(): JSX.Element {
   const classNames =
     "notification-base notification-animation" +
     (currentNotification?.notificationType
-      ? ` ${currentNotification?.notificationType}`
+      ? ` ${currentNotification.notificationType}`
       : "");
 
   return (

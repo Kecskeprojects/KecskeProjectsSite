@@ -45,7 +45,7 @@ describe("setErrorNotification, setSuccessNotification and setInfoNotification",
     expect(setNotification).toHaveBeenCalledWith({
       message: "Something happened.",
       notificationType: expectedType,
-      notificationId: expect.any(Number),
+      notificationId: expect.any(Number) as number,
     });
   });
 

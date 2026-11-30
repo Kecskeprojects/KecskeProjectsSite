@@ -36,7 +36,11 @@ function shownNotification(): HTMLElement | null {
 // listens for the prefixed webkitAnimationEnd there instead of animationend. Both are fired at the shown element: React
 // handles only the one it listens for, which removes that element, so the other changes nothing
 function letTheAnimationEnd(): void {
-  const element = shownNotification()!;
+  const element = shownNotification();
+  if (!element) {
+    throw new Error("No notification is shown, so no animation can end.");
+  }
+
   fireEvent.animationEnd(element);
   fireEvent(element, new Event("webkitAnimationEnd", { bubbles: true }));
 }

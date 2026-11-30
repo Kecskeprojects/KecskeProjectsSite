@@ -7,6 +7,7 @@ import Notification from "./components/Notification";
 import "./css/App.css";
 import Constants from "./enum/Constants";
 import Layout from "./layout/Layout";
+import UserContextModel from "./models/UserContextModel";
 import UserData from "./models/UserData";
 import DirectoryTest from "./pages/DirectoryTest";
 import Home from "./pages/Home";
@@ -60,7 +61,7 @@ export default function App(): JSX.Element {
   }
 
   return (
-    <UserContext.Provider value={{ user, setUser }}>
+    <UserContext.Provider value={new UserContextModel(user, setUser)}>
       <BrowserRouter>
         <Routes>
           <Route element={<Notification />}>

@@ -2,7 +2,9 @@ import type INotificationMessage from "../interface/INotificationMessage";
 
 // The notifications waiting to be shown, oldest first. LogTools adds them, and the Notification component reads them with
 // useSyncExternalStore and shows the first until its fade-out animation ends. The queue lives outside React, so a message
-// raised before the component is on the page (while App is still loading) waits for it instead of getting lost
+// raised before the component is on the page (while App is still loading) waits for it instead of getting lost. The
+// methods React calls back (subscribe, getSnapshot, removeFirst) take this: void, so they can be passed on unbound: they
+// use the class's name, never this, and the compiler holds them to that
 export default class NotificationStore {
   private static queue: ReadonlyArray<INotificationMessage> = [];
   private static readonly listeners = new Set<() => void>();
@@ -17,7 +19,7 @@ export default class NotificationStore {
     NotificationStore.notifyListeners();
   }
 
-  static removeFirst(): void {
+  static removeFirst(this: void): void {
     NotificationStore.queue = NotificationStore.queue.slice(1);
     NotificationStore.notifyListeners();
   }
@@ -29,11 +31,11 @@ export default class NotificationStore {
   }
 
   // For useSyncExternalStore: a new array after every change, the same one otherwise
-  static getSnapshot(): ReadonlyArray<INotificationMessage> {
+  static getSnapshot(this: void): ReadonlyArray<INotificationMessage> {
     return NotificationStore.queue;
   }
 
-  static subscribe(listener: () => void): () => void {
+  static subscribe(this: void, listener: () => void): () => void {
     NotificationStore.listeners.add(listener);
     return () => NotificationStore.listeners.delete(listener);
   }

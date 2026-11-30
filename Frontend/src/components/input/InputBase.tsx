@@ -56,7 +56,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
   }
 
   return (
-    <div className={"" + (props.className ? ` ${props.className}` : "")}>
+    <div className={props.className ? ` ${props.className}` : ""}>
       <label htmlFor={props.name}>{props.label}</label>
       {renderInput()}
       {validationMessage ? <span>{validationMessage}</span> : <></>}

@@ -22,7 +22,7 @@ describe("InputBase", () => {
   it("links the label to its input", () => {
     renderField();
 
-    const input = screen.getByLabelText("Name") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Name");
     expect(input.name).toBe("name");
   });
 
@@ -35,7 +35,7 @@ describe("InputBase", () => {
   ])("renders the %s type as an input of type %s", (inputType, expectedType, expectedMultiple) => {
     renderField({ inputType });
 
-    const input = screen.getByLabelText("Name") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Name");
     expect(input.type).toBe(expectedType);
     expect(input.multiple).toBe(expectedMultiple);
     expect(input.disabled).toBe(false);
@@ -45,7 +45,7 @@ describe("InputBase", () => {
   it("gives a checkbox the value true", () => {
     renderField({ inputType: InputTypesEnum.Checkbox });
 
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("true");
+    expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("true");
   });
 
   it("passes what is typed to the handler under the field's name", async () => {
@@ -81,7 +81,7 @@ describe("InputBase", () => {
   it("keeps the label of a disabled field, which can't be typed in", () => {
     renderField({ isDisabled: () => true, className: "wide" });
 
-    const input = screen.getByLabelText("Name") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Name");
     expect(input.disabled).toBe(true);
     expect(input.parentElement?.classList).toContain("wide");
   });

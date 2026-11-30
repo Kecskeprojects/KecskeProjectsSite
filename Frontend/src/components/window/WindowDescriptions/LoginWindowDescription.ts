@@ -6,7 +6,7 @@ import AccountService from "../../../services/AccountService";
 export default class LoginWindowDescription implements IWindowDescription {
   title: string;
   serviceFunction: (data: FormData) => Promise<unknown>;
-  inputArray: IInputForEdit[];
+  inputArray: Array<IInputForEdit>;
   className?: string | undefined;
   buttonText?: string | undefined;
   hasCloseFunctionality?: boolean | undefined;
