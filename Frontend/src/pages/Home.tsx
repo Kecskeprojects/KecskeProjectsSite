@@ -13,7 +13,7 @@ export default function Home(): JSX.Element {
 
     FileService.Upload(formData, "testFolder")
       .then(() => {})
-      .catch((error) => LogTools.setErrorNotification(error?.message ?? error));
+      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
   }
 
   return (

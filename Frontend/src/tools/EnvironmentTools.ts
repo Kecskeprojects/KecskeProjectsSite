@@ -2,7 +2,7 @@ export default class EnvironmentTools {
   static getFileSizeLimit(): number {
     const value = import.meta.env.VITE_MAX_FILE_UPLOAD_SIZE_IN_GB;
 
-    const gb = parseFloat(value);
+    const gb = parseFloat(value ?? "");
 
     if (isNaN(gb) || !gb) {
       throw Error("Max file upload size parameter is incorrect!");

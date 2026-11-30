@@ -25,7 +25,7 @@ export default function Security(): JSX.Element {
           LogTools.setSuccessNotification(result.message);
         }
       })
-      .catch((error) => LogTools.setErrorNotification(error?.message ?? error));
+      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
   }
 
   return (

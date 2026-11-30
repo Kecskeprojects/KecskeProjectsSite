@@ -40,11 +40,11 @@ export default function DirectoryTest(): JSX.Element {
 
     FileService.GetDirectoryData(targetPath)
       .then((data) => setDirectories(data))
-      .catch((error) => LogTools.setErrorNotification(error?.message ?? error));
+      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
 
     FileService.GetFileData(targetPath)
       .then((data) => setFiles(data))
-      .catch((error) => LogTools.setErrorNotification(error?.message ?? error));
+      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
 
     return () => {
       setDirectories([]);
@@ -75,7 +75,7 @@ export default function DirectoryTest(): JSX.Element {
       .then(() => {
         setRefreshToggle(true);
       })
-      .catch((error) => LogTools.setErrorNotification(error?.message ?? error));
+      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
   }
 
   const backPath = buildBackPath();

@@ -133,26 +133,21 @@ export default class BaseService {
   }
 
   static ErrorHandling<T>(route: string, errorData: AxiosError<Partial<ResponseObject<T>>>): void {
+    // The details go to the console as they are, so the browser shows objects expandable. In a template string the
+    // response's body printed as "[object Object]" (until 2026-11-30)
     if (errorData.response) {
       // The request was made and the server responded with a status code
-      LogTools.DebugLog(
-        "[Error] Response From Backend:",
-        `${errorData.response.data}\n${errorData.response.status}`,
-      );
+      LogTools.DebugLog("[Error] Response From Backend:", {
+        status: errorData.response.status,
+        data: errorData.response.data,
+      });
     } else if (errorData.request) {
-      // The request was made but no response was received
-      // `error.request` is an instance of XMLHttpRequest
-      LogTools.DebugLog(
-        "[Error] No Response From Backend:",
-        `${errorData.request}`,
-      );
+      // The request was made but no response was received; `error.request` is the XMLHttpRequest
+      LogTools.DebugLog("[Error] No Response From Backend:", errorData.request);
       LogTools.setErrorNotification(BaseService.NoResponseError);
     } else {
       // Something happened in setting up the request that triggered an Error
-      LogTools.DebugLog(
-        "[Error] Pre-Request Configuration Issue:",
-        `${errorData.message}`,
-      );
+      LogTools.DebugLog("[Error] Pre-Request Configuration Issue:", errorData.message);
     }
 
     const status = errorData?.response?.status

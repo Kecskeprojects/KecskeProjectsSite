@@ -36,9 +36,7 @@ export default function EditWindowBase<
 
         props.responseHandler(res);
       })
-      .catch((error) => {
-        LogTools.setErrorNotification(error?.message ?? error);
-      });
+      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
   }
 
   function inputUpdatedHandler(key: string, value: string): void {

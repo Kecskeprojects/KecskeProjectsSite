@@ -27,6 +27,24 @@ export default class LogTools {
     });
   }
 
+  // Shown for a caught error that carries no text of its own
+  static readonly UnexpectedError = "Unexpected error!";
+
+  // For a .catch: a promise's error can be any value. An Error shows its message and a thrown text shows as it is;
+  // anything else gets the general message, because an object passed on as the text would break the Notification
+  // component when it renders it
+  static setCaughtErrorNotification(error: unknown): void {
+    LogTools.DebugLog("[Error] Caught:", error);
+
+    if (error instanceof Error && error.message) {
+      LogTools.setErrorNotification(error.message);
+    } else if (typeof error === "string" && error) {
+      LogTools.setErrorNotification(error);
+    } else {
+      LogTools.setErrorNotification(LogTools.UnexpectedError);
+    }
+  }
+
   static setSuccessNotification(message: string): void {
     LogTools.setNotification({
       message: message,

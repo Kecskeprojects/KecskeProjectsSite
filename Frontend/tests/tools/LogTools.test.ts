@@ -64,6 +64,34 @@ describe("setErrorNotification, setSuccessNotification and setInfoNotification",
   });
 });
 
+// A .catch gets whatever the promise was rejected with
+describe("setCaughtErrorNotification", () => {
+  it.each([
+    ["an Error's message", new Error("Upload failed."), "Upload failed."],
+    ["a thrown text as it is", "Upload failed.", "Upload failed."],
+    ["the general message for an Error without one", new Error(""), LogTools.UnexpectedError],
+    ["the general message for an object", { status: 500 }, LogTools.UnexpectedError],
+    ["the general message for nothing", undefined, LogTools.UnexpectedError],
+  ])("shows %s", (_, error, expected) => {
+    vi.spyOn(LogTools, "DebugLog").mockImplementation(() => {});
+    const setErrorNotification = vi.spyOn(LogTools, "setErrorNotification").mockImplementation(() => {});
+
+    LogTools.setCaughtErrorNotification(error);
+
+    expect(setErrorNotification).toHaveBeenCalledWith(expected);
+  });
+
+  it("logs the error itself outside production", () => {
+    const debugLog = vi.spyOn(LogTools, "DebugLog").mockImplementation(() => {});
+    vi.spyOn(LogTools, "setErrorNotification").mockImplementation(() => {});
+    const error = { status: 500 };
+
+    LogTools.setCaughtErrorNotification(error);
+
+    expect(debugLog).toHaveBeenCalledWith("[Error] Caught:", error);
+  });
+});
+
 // The Notification component shows what waits in the store; tests/utilities/NotificationStore.test.ts covers what it keeps
 describe("setNotification", () => {
   it("puts the message in the NotificationStore", () => {

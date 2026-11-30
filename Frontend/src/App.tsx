@@ -27,7 +27,7 @@ export default function App(): JSX.Element {
         setUser(data);
         setLoading(false);
       })
-      .catch((error) => LogTools.setErrorNotification(error?.message ?? error));
+      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
   }, []);
 
   if (loading) {
