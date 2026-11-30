@@ -1,10 +1,11 @@
 import Constants from "../enum/Constants";
 import NotificationTypeEnum from "../enum/NotificationTypeEnum";
 import type INotificationMessage from "../interface/INotificationMessage";
+import NotificationStore from "../utilities/NotificationStore";
 import EnvironmentTools from "./EnvironmentTools";
 
 export default class LogTools {
-  static DebugLog(header: string, message: any) {
+  static DebugLog(header: string, message: unknown) {
     if (!EnvironmentTools.IsProduction()) {
       console.log(Constants.DebugSeparator);
       console.log(header);
@@ -13,12 +14,9 @@ export default class LogTools {
     }
   }
 
-  // Replaced by the Notification component once it renders, this is only the fallback before that
+  // The Notification component shows it, from the NotificationStore
   static setNotification(message: INotificationMessage) {
-    if (!message || !message.message || !message.notificationType) {
-      return;
-    }
-    alert(message.message);
+    NotificationStore.add(message);
   }
 
   static setErrorNotification(message: string): void {

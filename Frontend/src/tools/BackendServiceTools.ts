@@ -13,14 +13,14 @@ export default class BackendServiceTools {
 
     encodedSegments = encodedSegments
       .filter((segment) => segment.length > 0)
-      .map((segment) => BackendServiceTools.SanitizeQueryParameter(segment));
+      .map((segment) => encodeURIComponent(segment));
 
     return encodedSegments.length > 0
       ? `${action}/${encodedSegments.join("/")}`
       : action;
   }
 
-  static BuildQuery(queryItems?: any | undefined): string {
+  static BuildQuery(queryItems?: Record<string, unknown> | null): string {
     const tempItem = { ...queryItems };
 
     const keys = Object.keys(tempItem);
@@ -50,27 +50,26 @@ export default class BackendServiceTools {
     return query;
   }
 
-  static SkipQueryParameter(queryItem: any): boolean {
+  static SkipQueryParameter(queryItem: unknown): boolean {
     const type = typeof queryItem;
 
     return type === "function" || queryItem === undefined || queryItem === null;
   }
 
-  static SanitizeQueryParameter(queryItem: any): any {
+  static SanitizeQueryParameter(queryItem: unknown): string | number | bigint | boolean | undefined {
     if (queryItem === undefined || queryItem === null) {
       return undefined;
     }
 
-    const type = typeof queryItem;
-    if (type === "function") {
+    if (typeof queryItem === "function") {
       return "";
     }
 
-    if (type === "bigint" || type === "boolean" || type === "number") {
+    if (typeof queryItem === "bigint" || typeof queryItem === "boolean" || typeof queryItem === "number") {
       return queryItem;
     }
 
-    if (type === "string") {
+    if (typeof queryItem === "string") {
       return encodeURIComponent(queryItem);
     }
 

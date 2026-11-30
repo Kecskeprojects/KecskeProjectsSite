@@ -1,20 +1,24 @@
-import axios, { AxiosHeaders, type AxiosProgressEvent } from "axios";
+import axios, { AxiosError, AxiosHeaders, type AxiosProgressEvent } from "axios";
 import Constants from "../enum/Constants";
 import ResponseObject from "../models/ResponseObject";
 import BackendServiceTools from "../tools/BackendServiceTools";
 import EnvironmentTools from "../tools/EnvironmentTools";
 import LogTools from "../tools/LogTools";
 
+// The query string's values by name (BackendServiceTools.BuildQuery leaves out the missing ones)
+type QueryItems = Record<string, unknown>;
+
+// Every request takes the JSON shape of the answer's content as T (Get<IAccountJson>(...)); without it, the content is unknown
 export default class BaseService {
   // Shown, and returned as the error, when a request gets no response: the backend is down or can't be reached
   static readonly NoResponseError = "The server can't be reached. Please try again later.";
 
-  static async Get(
+  static async Get<T = unknown>(
     route: string,
-    queryItems?: any,
+    queryItems?: QueryItems | null,
     additionalHeaders?: AxiosHeaders,
-  ): Promise<ResponseObject> {
-    return BaseService.BaseFetch(
+  ): Promise<ResponseObject<T>> {
+    return BaseService.BaseFetch<T>(
       "GET",
       route,
       queryItems,
@@ -25,15 +29,15 @@ export default class BaseService {
     );
   }
 
-  static async Post(
+  static async Post<T = unknown>(
     route: string,
-    queryItems?: any,
+    queryItems?: QueryItems | null,
     body?: FormData,
     onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
     onDownloadProgress?: (progressEvent: AxiosProgressEvent) => void,
     additionalHeaders?: AxiosHeaders,
-  ): Promise<ResponseObject> {
-    return BaseService.BaseFetch(
+  ): Promise<ResponseObject<T>> {
+    return BaseService.BaseFetch<T>(
       "POST",
       route,
       queryItems,
@@ -44,13 +48,13 @@ export default class BaseService {
     );
   }
 
-  static async Put(
+  static async Put<T = unknown>(
     route: string,
-    queryItems?: any,
+    queryItems?: QueryItems | null,
     body?: FormData,
     additionalHeaders?: AxiosHeaders,
-  ): Promise<ResponseObject> {
-    return BaseService.BaseFetch(
+  ): Promise<ResponseObject<T>> {
+    return BaseService.BaseFetch<T>(
       "PUT",
       route,
       queryItems,
@@ -61,13 +65,13 @@ export default class BaseService {
     );
   }
 
-  static async Delete(
+  static async Delete<T = unknown>(
     route: string,
-    queryItems?: any,
+    queryItems?: QueryItems | null,
     body?: FormData,
     additionalHeaders?: AxiosHeaders,
-  ): Promise<ResponseObject> {
-    return BaseService.BaseFetch(
+  ): Promise<ResponseObject<T>> {
+    return BaseService.BaseFetch<T>(
       "DELETE",
       route,
       queryItems,
@@ -78,24 +82,24 @@ export default class BaseService {
     );
   }
 
-  static async BaseFetch(
+  static async BaseFetch<T = unknown>(
     method: string,
     route: string,
-    queryItems?: any,
+    queryItems?: QueryItems | null,
     body?: FormData,
     onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
     onDownloadProgress?: (progressEvent: AxiosProgressEvent) => void,
     additionalHeaders?: AxiosHeaders,
-  ): Promise<ResponseObject> {
+  ): Promise<ResponseObject<T>> {
     if (!route.startsWith("/") && !route.startsWith("\\")) {
       route = "/" + route;
     }
 
     const query = BackendServiceTools.BuildQuery(queryItems);
 
-    let responseBody;
+    let responseBody: ResponseObject<T>;
     try {
-      const response = await axios(
+      const response = await axios<Partial<ResponseObject<T>>>(
         `${EnvironmentTools.getBackendRoute()}${route}${query}`,
         {
           method: method,
@@ -108,19 +112,19 @@ export default class BaseService {
         },
       );
 
-      responseBody = new ResponseObject(response?.data);
+      responseBody = new ResponseObject<T>(response?.data);
     } catch (error) {
-      if (axios.isAxiosError(error)) {
+      if (axios.isAxiosError<Partial<ResponseObject<T>>>(error)) {
         BaseService.ErrorHandling(route, error);
 
         // Without a response there is no body, but the caller still gets an error to check, as it does for an error status
         responseBody = error.response
-          ? new ResponseObject(error.response.data)
-          : new ResponseObject({ error: BaseService.NoResponseError });
+          ? new ResponseObject<T>(error.response.data)
+          : new ResponseObject<T>({ error: BaseService.NoResponseError });
       } else {
         LogTools.setErrorNotification("Unexpected error before request!");
 
-        responseBody = new ResponseObject({ error: "Unexpected error before request!" });
+        responseBody = new ResponseObject<T>({ error: "Unexpected error before request!" });
       }
     }
 
@@ -128,7 +132,7 @@ export default class BaseService {
     return responseBody;
   }
 
-  static ErrorHandling(route: string, errorData: any): void {
+  static ErrorHandling<T>(route: string, errorData: AxiosError<Partial<ResponseObject<T>>>): void {
     if (errorData.response) {
       // The request was made and the server responded with a status code
       LogTools.DebugLog(
@@ -154,7 +158,7 @@ export default class BaseService {
     const status = errorData?.response?.status
       ? errorData?.response?.status
       : errorData?.request?.status;
-    const response = errorData?.response?.data as ResponseObject;
+    const response = errorData?.response?.data;
     if (response?.error && !route.startsWith(Constants.GetUserStateEndpoint)) {
       LogTools.setErrorNotification(response.error);
     }

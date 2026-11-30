@@ -1,4 +1,5 @@
 import FileTypeEnum from "../enum/FileTypeEnum";
+import type IFileDataJson from "../interface/IFileDataJson";
 
 export default class FileData {
   Extension: string;
@@ -10,15 +11,16 @@ export default class FileData {
   SubPath: string;
   Type: string;
 
-  constructor(data: any) {
+  constructor(data: IFileDataJson) {
     this.Name = data.name;
     this.SizeInMb = data.sizeInMb;
     this.SizeInGb = data.sizeInGb;
     // The backend sends an ISO string in UTC (ending in "Z")
     this.CreatedAtUtc = new Date(data.createdAtUtc);
     this.Identifier = data.identifier;
-    this.Extension = data.extension;
-    this.SubPath = data.subPath;
+    // The backend declares these nullable (string?), though it fills both for every file
+    this.Extension = data.extension ?? "";
+    this.SubPath = data.subPath ?? "";
 
     // Phones and cameras often name files in upper case (".MP4", ".JPG")
     switch (data.extension?.toLowerCase()) {

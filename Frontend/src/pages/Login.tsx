@@ -27,7 +27,7 @@ export default function Login(): JSX.Element {
     }
   }, [searchParams, setSearchParams]);
 
-  function handleLoginResponse(content: any): void {
+  function handleLoginResponse(content: unknown): void {
     if (content instanceof UserData && context.setUser) {
       context.setUser(content);
     }

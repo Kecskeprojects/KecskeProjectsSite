@@ -20,11 +20,8 @@ export default function App(): JSX.Element {
   const [user, setUser] = useState<UserData>();
   const [loading, setLoading] = useState<boolean>(true);
 
+  // Once, when the app starts: who is logged in (a login afterwards sets the user through the context)
   useEffect(() => {
-    if (user?.AccountId) {
-      return;
-    }
-
     AccountService.GetLoggedInUser()
       .then((data) => {
         setUser(data);

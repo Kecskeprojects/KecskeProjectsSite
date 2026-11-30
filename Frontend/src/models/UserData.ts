@@ -1,9 +1,12 @@
+import type IAccountJson from "../interface/IAccountJson";
+
 export default class UserData {
   AccountId?: number;
   UserName?: string;
   Roles?: Array<string>;
 
-  constructor(userDataJson: any) {
+  // No JSON (nobody logged in, or a refused login) gives an empty user
+  constructor(userDataJson?: Partial<IAccountJson>) {
     if (userDataJson) {
       this.AccountId = userDataJson.accountId;
       this.UserName = userDataJson.userName;

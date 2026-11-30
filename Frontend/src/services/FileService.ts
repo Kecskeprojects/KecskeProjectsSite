@@ -1,4 +1,6 @@
 import type { AxiosProgressEvent } from "axios";
+import type IDirectoryDataJson from "../interface/IDirectoryDataJson";
+import type IFileDataJson from "../interface/IFileDataJson";
 import DirectoryData from "../models/DirectoryData";
 import FileData from "../models/FileData";
 import BackendServiceTools from "../tools/BackendServiceTools";
@@ -31,7 +33,7 @@ export default class FileService {
       targetPath,
     );
 
-    const rawDataList = await BaseService.Get(route);
+    const rawDataList = await BaseService.Get<Array<IFileDataJson>>(route);
     return ConvertTools.ConvertListToType(FileData, rawDataList?.content);
   }
 
@@ -43,7 +45,7 @@ export default class FileService {
       targetPath,
     );
 
-    const rawDataList = await BaseService.Get(route);
+    const rawDataList = await BaseService.Get<Array<IDirectoryDataJson>>(route);
     return ConvertTools.ConvertListToType(DirectoryData, rawDataList?.content);
   }
 

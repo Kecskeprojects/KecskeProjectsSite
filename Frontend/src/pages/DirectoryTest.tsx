@@ -33,9 +33,8 @@ export default function DirectoryTest(): JSX.Element {
   const [refreshToggle, setRefreshToggle] = useState<boolean>(false);
 
   useEffect(() => {
+    // The lists start empty, and the previous folder's cleanup below empties them again
     if (!targetPath) {
-      setDirectories([]);
-      setFiles([]);
       return;
     }
 

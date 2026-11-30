@@ -6,7 +6,9 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["dist"]),
+  // Generated output (the build, and the coverage report's HTML and scripts), and UI-Test, a static design mock-up in plain
+  // browser JavaScript that isn't part of the app
+  globalIgnores(["dist", "coverage", "UI-Test"]),
   {
     files: ["**/*.{ts,tsx}"],
     languageOptions: {

@@ -1,16 +1,17 @@
 import Constants from "../enum/Constants";
+import type IAccountJson from "../interface/IAccountJson";
 import type ResponseObject from "../models/ResponseObject";
 import UserData from "../models/UserData";
 import BaseService from "./BaseService";
 
 export default class AccountService {
   static async GetLoggedInUser(): Promise<UserData> {
-    const data = await BaseService.Get(Constants.GetUserStateEndpoint);
+    const data = await BaseService.Get<IAccountJson>(Constants.GetUserStateEndpoint);
     return new UserData(data?.content);
   }
 
   static async Login(LoginData: FormData): Promise<UserData> {
-    const data = await BaseService.Post(
+    const data = await BaseService.Post<IAccountJson>(
       Constants.LoginEndpoint,
       null,
       LoginData
@@ -22,7 +23,7 @@ export default class AccountService {
     return BaseService.Post("/Account/Logout");
   }
 
-  static async Register(RegisterData: FormData): Promise<ResponseObject> {
-    return BaseService.Post("/Account/Register", null, RegisterData);
+  static async Register(RegisterData: FormData): Promise<ResponseObject<string>> {
+    return BaseService.Post<string>("/Account/Register", null, RegisterData);
   }
 }

@@ -4,21 +4,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Route } from "react-router-dom";
 import Notification from "../../src/components/Notification";
 import LogTools from "../../src/tools/LogTools";
-import { restoreSetNotification } from "../common/Notifications";
+import { clearNotifications } from "../common/Notifications";
 import { renderAt } from "../common/Rendering";
 
-beforeEach(() => {
+function renderPage(): void {
   renderAt(
     "/",
     <Route element={<Notification />}>
       <Route path="/" element={<p>Page</p>} />
     </Route>,
   );
-});
+}
+
+beforeEach(renderPage);
 
 afterEach(() => {
   cleanup();
-  restoreSetNotification();
+  clearNotifications();
   vi.useRealTimers();
 });
 
@@ -43,6 +45,17 @@ describe("Notification", () => {
   it("shows nothing but the page while there is no message", () => {
     expect(shownNotification()).toBeNull();
     expect(screen.getByText("Page")).toBeDefined();
+  });
+
+  // Raised while App is still loading, before this component is on the page: it waits in the store. It used to fall back
+  // to the browser's alert (until 2026-11-30)
+  it("shows a message raised before it was on the page", () => {
+    cleanup();
+    LogTools.setErrorNotification("The server can't be reached.");
+
+    renderPage();
+
+    expect(shownNotification()?.textContent).toBe("The server can't be reached.");
   });
 
   it("shows a message with its type's look, above the page", () => {

@@ -8,22 +8,11 @@ Open in `SECURITY_RECOMMENDATIONS.md` (checked 2026-11-30): the security headers
 
 ## 2. Build, tooling and linting
 
-### Frontend lint and packages (`npm run lint`: 50 errors, 1 warning, checked 2026-11-27)
-
-- **`npm audit`: 7 moderate advisories** (brought back from the decisions below on 2026-11-30), all from `minimatch` under `typescript-eslint` (lint tooling, dev only, not in the build). `typescript-eslint` 8.74.0, inside the `^8.45.0` range, fixes them, so a plain `npm audit fix` without `--force` does. Decided 2026-11-30: apply it.
-- 23 × `no-undef` in `UI-Test/multimedia-repo-ui/js/app.js`. The config only gives `.ts`/`.tsx` files browser globals. Add `UI-Test` to `globalIgnores`.
-- 25 × `@typescript-eslint/no-explicit-any`, mostly in `BackendServiceTools`, `ConvertTools`, `LogTools`, `BaseService`, the form interfaces and the models' constructors. Replace with `unknown` plus narrowing, or typed response interfaces.
-- `react-hooks/immutability` in `Notification.tsx`: overwriting `LogTools.setNotification` during render. A small notification store (or a context with an `addNotification` function, or `useSyncExternalStore`) would replace the monkey patch, and the tests' `restoreSetNotification()` with it.
-- `react-hooks/set-state-in-effect` in `DirectoryTest.tsx` and `react-hooks/exhaustive-deps` in `App.tsx`.
-
-### Other tooling
-
-- `Frontend/.vscode/launch.json` and `tasks.json` still start Create React App (`npm start`, port 3000). Decided 2026-11-30: update them for Vite (`npm run dev`, port 5173), for debugging the frontend from VS Code.
 - **The deploy publishes the Debug build (found 2026-11-30).** `Build/Deployment/backend-deploy.cmd` runs the MSBuild publish without `/p:Configuration=Release`, so it builds and ships Debug: the published `Backend.dll` is byte-identical to the one in `bin/Debug` (`obj/Release/.../PubTmp` is only a folder name the profile picks). Nothing behaves differently, since there is no Debug-only code and the settings follow `Environment`, but the code runs unoptimized. Fix, in the `Build` repository (the owner's): add `/p:Configuration=Release` to that MSBuild line; checked: the publish then ships the Release build.
 
 ## 3. Tests
 
-The setup is in CLAUDE.md ("Tests", and the frontend commands). Coverage measured 2026-11-27: backend 93.5% of lines and 89.8% of branches without the generated OpenAPI code, frontend 83.7% and 80.2%.
+The setup is in CLAUDE.md ("Tests", and the frontend commands). Coverage measured 2026-11-27: backend 93.5% of lines and 89.8% of branches without the generated OpenAPI code, frontend 84.6% and 80.1% (2026-11-30).
 - **Unused members** found by the coverage report (2026-11-27); delete or use them:
   - Frontend: `BaseService.Put` and `Delete`, and `RoleEnum.ts`.
   - Backend: `AddFileLogger(Action<FileLoggerConfiguration>)` and the `GenericResponse<T>(string, bool)` constructor.

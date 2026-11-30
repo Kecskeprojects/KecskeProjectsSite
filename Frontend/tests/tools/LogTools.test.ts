@@ -3,6 +3,7 @@ import Constants from "../../src/enum/Constants";
 import NotificationTypeEnum from "../../src/enum/NotificationTypeEnum";
 import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import LogTools from "../../src/tools/LogTools";
+import NotificationStore from "../../src/utilities/NotificationStore";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -30,7 +31,7 @@ describe("DebugLog", () => {
   });
 });
 
-// The Notification component replaces setNotification once it renders; these only build the message for it
+// These only build the message for setNotification
 describe("setErrorNotification, setSuccessNotification and setInfoNotification", () => {
   it.each([
     ["setErrorNotification", NotificationTypeEnum.Error],
@@ -63,27 +64,14 @@ describe("setErrorNotification, setSuccessNotification and setInfoNotification",
   });
 });
 
-// Before the Notification component has rendered, a message falls back to the browser's alert
-describe("setNotification before the Notification component", () => {
-  it("shows the message in an alert", () => {
-    const alert = vi.fn();
-    vi.stubGlobal("alert", alert);
+// The Notification component shows what waits in the store; tests/utilities/NotificationStore.test.ts covers what it keeps
+describe("setNotification", () => {
+  it("puts the message in the NotificationStore", () => {
+    const message = { message: "Hello", notificationType: NotificationTypeEnum.Info, notificationId: 1 };
 
-    LogTools.setNotification({ message: "Hello", notificationType: NotificationTypeEnum.Info, notificationId: 1 });
+    LogTools.setNotification(message);
 
-    expect(alert).toHaveBeenCalledWith("Hello");
-  });
-
-  it.each([
-    { message: "", notificationType: NotificationTypeEnum.Info, notificationId: 1 },
-    { message: "Hello", notificationType: NotificationTypeEnum.None, notificationId: 1 },
-    { message: "Hello", notificationId: 1 },
-  ])("shows nothing without a message or a type: %j", (notification) => {
-    const alert = vi.fn();
-    vi.stubGlobal("alert", alert);
-
-    LogTools.setNotification(notification);
-
-    expect(alert).not.toHaveBeenCalled();
+    expect(NotificationStore.getSnapshot()).toEqual([message]);
+    NotificationStore.clear();
   });
 });

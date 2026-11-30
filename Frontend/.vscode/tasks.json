@@ -2,25 +2,24 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Start React App",
+      // Vite's development server (npm run dev). The launch configuration starts it first and waits until Vite prints its
+      // "Local" address line; the patterns are plain words, because Vite colours its output between them
+      "label": "Start Vite dev server",
       "type": "shell",
-      "command": "npm start",
+      "command": "npm run dev",
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "isBackground": true,
       "problemMatcher": {
-        "owner": "custom",
+        "owner": "vite",
         "pattern": {
-          "regexp": ".",
-          "file": 1,
-          "location": 2,
-          "message": 3
+          "regexp": "^never matches$"
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Compiling...",
-          "endsPattern": "Compiled successfully"
+          "beginsPattern": "VITE",
+          "endsPattern": "Local"
         }
       }
     }

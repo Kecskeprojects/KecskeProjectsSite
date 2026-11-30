@@ -1,29 +1,12 @@
-import { useState, type JSX } from "react";
+import { useSyncExternalStore, type JSX } from "react";
 import { Outlet } from "react-router-dom";
 import "../css/Notification.css";
-import type INotificationMessage from "../interface/INotificationMessage";
-import LogTools from "../tools/LogTools";
+import NotificationStore from "../utilities/NotificationStore";
 
+// Shows the waiting notifications one at a time, above the page: each until its fade-out animation ends
 export default function Notification(): JSX.Element {
-  LogTools.setNotification = addToArray;
-  const [notification, setNotification] = useState<Array<INotificationMessage>>(
-    []
-  );
-
-  const currentNotification = notification?.length > 0 ? notification[0] : null;
-
-  // Functional updates, so several notifications raised before a re-render are all kept
-  function addToArray(message: INotificationMessage) {
-    setNotification((current) =>
-      current.some((x) => x.message === message.message)
-        ? current
-        : [...current, message],
-    );
-  }
-
-  function removeFromArray() {
-    setNotification((current) => current.slice(1));
-  }
+  const notifications = useSyncExternalStore(NotificationStore.subscribe, NotificationStore.getSnapshot);
+  const currentNotification = notifications.length > 0 ? notifications[0] : null;
 
   const classNames =
     "notification-base notification-animation" +
@@ -36,7 +19,7 @@ export default function Notification(): JSX.Element {
       {currentNotification !== null ? (
         <div
           key={currentNotification.notificationId}
-          onAnimationEnd={removeFromArray}
+          onAnimationEnd={NotificationStore.removeFirst}
           className={classNames}
         >
           {currentNotification.message}

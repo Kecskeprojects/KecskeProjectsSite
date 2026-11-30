@@ -4,5 +4,5 @@ export default interface IEditWindowBaseProps<
   windowDescriptionType extends IWindowDescription
 > {
   windowDescriptionClass: { new (): windowDescriptionType };
-  responseHandler: (content?: any) => void;
+  responseHandler: (content?: unknown) => void;
 }

@@ -2,15 +2,16 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import App from "../src/App";
-import { setUpFakeBackend } from "./common/FakeBackend";
-import { restoreSetNotification } from "./common/Notifications";
-import { answerEveryRequestWith } from "./mocks/AxiosMock";
+import Constants from "../src/enum/Constants";
+import { backendUrl, setUpFakeBackend } from "./common/FakeBackend";
+import { clearNotifications } from "./common/Notifications";
+import { answerEveryRequestWith, requests } from "./mocks/AxiosMock";
 
 setUpFakeBackend();
 
 afterEach(() => {
   cleanup();
-  restoreSetNotification();
+  clearNotifications();
   window.history.replaceState(null, "", "/");
 });
 
@@ -29,7 +30,31 @@ function openApp(path: string, account?: { accountId: number; userName: string; 
 const admin = { accountId: 1, userName: "kecske", roles: ["Admin"] };
 const familyMember = { accountId: 2, userName: "anna", roles: ["Family"] };
 
+// The startup effect used to run again whenever the user changed: every answer set a new UserData, which ran it again, so
+// the request went out in a loop (for a visitor who isn't logged in even with the old "already logged in" check). It runs
+// once, when App starts. A loop goes on after the page shows, so this waits a moment before counting: outside act, because
+// inside it React would keep working through a loop's updates and the test would only time out, without the count
+async function expectOneUserStateRequest(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  expect(requests.map((request) => request.url)).toEqual([`${backendUrl}${Constants.GetUserStateEndpoint}`]);
+}
+
 describe("App", () => {
+  it("asks the backend once who is logged in, for a visitor who isn't logged in", async () => {
+    openApp("/");
+
+    await screen.findByRole("heading", { name: "Login" });
+    await expectOneUserStateRequest();
+  });
+
+  it("asks the backend once who is logged in, for a logged-in account", async () => {
+    openApp("/", familyMember);
+
+    await screen.findByText("Home Page");
+    await expectOneUserStateRequest();
+  });
+
   it("shows a visitor who isn't logged in the login page", async () => {
     openApp("/");
 

@@ -3,7 +3,7 @@ export default interface IInputForEdit {
   name: string;
   inputType: string;
   className?: string;
-  validation?: (inputName: string, editedItem: any) => string;
-  isHidden?: (inputName: string, editedItem: any) => boolean;
-  isDisabled?: (inputName: string, editedItem: any) => boolean;
+  validation?: (inputName: string, editedItem: Record<string, string>) => string;
+  isHidden?: (inputName: string, editedItem: Record<string, string>) => boolean;
+  isDisabled?: (inputName: string, editedItem: Record<string, string>) => boolean;
 }
