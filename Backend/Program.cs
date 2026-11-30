@@ -14,12 +14,10 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using System.Runtime.Versioning;
 using System.Threading.RateLimiting;
 
 namespace Backend;
 
-[SupportedOSPlatform("windows")]
 public static class Program
 {
     public static void Main(string[] args)

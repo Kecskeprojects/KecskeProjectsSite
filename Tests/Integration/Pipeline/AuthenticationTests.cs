@@ -2,7 +2,6 @@
 using DatabaseORM.Constants;
 using System.Globalization;
 using System.Net;
-using System.Runtime.Versioning;
 using System.Text.Json;
 using Tests.Common.Tools;
 
@@ -10,7 +9,6 @@ namespace Tests.Integration.Pipeline;
 
 // The cookie login end to end: the cookie's security settings, and the JSON 401 / 403 that the frontend reads (a 401
 // sends it to its login page, a 403 only shows the error)
-[SupportedOSPlatform("windows")]
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class AuthenticationTests
 {

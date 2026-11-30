@@ -3,14 +3,12 @@ using Backend.Interface.SystemServices;
 using Backend.Tools;
 using DatabaseORM.Tools.Extensions;
 using NetFwTypeLib;
-using System.Runtime.Versioning;
 
 namespace Backend.SystemServices;
 
 // Windows Firewall through its COM API (HNetCfg). Only the calls into Windows are here; what a change does to a rule, and
 // what a new rule looks like, is in FirewallTools, where the tests run it on substitute rules. This edits the machine's
 // real firewall, so it needs admin rights
-[SupportedOSPlatform("windows")]
 public class FirewallRuleService(ILogger<FirewallRuleService> logger, IConfiguration configuration) : IFirewallRuleService
 {
     public bool ChangeWhitelistRules(WhitelistRuleChange change)

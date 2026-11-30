@@ -5,14 +5,12 @@ using NetFwTypeLib;
 using NSubstitute;
 using System.Net;
 using System.Net.NetworkInformation;
-using System.Runtime.Versioning;
 using static Tests.Mocks.Firewall.FirewallFakes;
 
 namespace Tests.Unit.Backend.Tools;
 
 // A rule's addresses are one comma-separated string, and Windows reports a single address with its mask
 // ("1.2.3.4/255.255.255.255"). A substitute rule keeps the last string set, like the real one
-[SupportedOSPlatform("windows")]
 public class FirewallToolsTests
 {
     private const string Mask = "/255.255.255.255";

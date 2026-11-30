@@ -1,13 +1,11 @@
 ﻿using Backend.Tools;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Runtime.Versioning;
 using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
 // GetSingle/{folders}/{hash} serves a file with range support, so a browser can stream a video and seek in it
-[SupportedOSPlatform("windows")]
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileDownloadTests
 {

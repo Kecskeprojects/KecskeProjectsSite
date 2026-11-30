@@ -33,4 +33,13 @@
 	  <InternalsVisibleTo Include="Tests" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <!-- The backend runs on Windows only (it edits Windows Firewall rules), and the whole assembly says so, so the
+	       platform analyzer (CA1416) needs no [SupportedOSPlatform] on each type that uses a Windows-only API.
+	       net11.0-windows would do the same, but would also change the output folders and the publish profile -->
+	  <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+	    <_Parameter1>windows</_Parameter1>
+	  </AssemblyAttribute>
+	</ItemGroup>
+
 </Project>

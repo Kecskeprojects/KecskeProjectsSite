@@ -47,6 +47,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- Windows-only as a whole, like the backend it tests, so no test class needs [SupportedOSPlatform] to call it -->
+		<AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+			<_Parameter1>windows</_Parameter1>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<ItemGroup>
 		<!-- Used by every test file -->
 		<Using Include="Xunit" />
 	</ItemGroup>

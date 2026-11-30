@@ -4,14 +4,12 @@ using Backend.CustomAttributes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
-using System.Runtime.Versioning;
 
 namespace Backend.Controllers;
 
 [ApiController]
 [ErrorLoggingFilter]
 [Route("api/[controller]/[action]")]
-[SupportedOSPlatform("windows")]
 public class SecurityController(
     ILogger<SecurityController> logger,
     FirewallApiService firewallApiService

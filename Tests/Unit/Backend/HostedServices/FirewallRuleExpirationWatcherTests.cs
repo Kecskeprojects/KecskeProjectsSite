@@ -11,7 +11,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NetFwTypeLib;
 using NSubstitute;
-using System.Runtime.Versioning;
 using Tests.Mocks.Database;
 using Tests.Mocks.Firewall;
 
@@ -20,7 +19,6 @@ namespace Tests.Unit.Backend.HostedServices;
 // The watcher as the app runs it, from StartAsync to StopAsync, with the real FirewallApiService from a scope of its own.
 // The clock is a FakeTimeProvider, whose timers fire when the test moves it. Each run asks once for the open RDP
 // connections, so that call counts the runs
-[SupportedOSPlatform("windows")]
 public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
 {
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));

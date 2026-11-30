@@ -15,7 +15,6 @@ using Microsoft.Extensions.Hosting;
 using NetFwTypeLib;
 using NSubstitute;
 using System.Net;
-using System.Runtime.Versioning;
 using Tests.Mocks.Database;
 using Tests.Mocks.Firewall;
 
@@ -30,7 +29,6 @@ namespace Tests.Common.Tools;
 ///   whitelisting changes the two rules below instead of this PC's firewall.
 /// The services map through Mapster's global settings, so a test class using this joins MapsterGlobalSettingsCollection.
 /// </summary>
-[SupportedOSPlatform("windows")]
 public sealed class TestBackend : IAsyncDisposable
 {
     public const string FrontendOrigin = "https://frontend.test";

@@ -11,7 +11,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NetFwTypeLib;
 using NSubstitute;
-using System.Runtime.Versioning;
 using Tests.Mocks.Database;
 using Tests.Mocks.Firewall;
 
@@ -19,7 +18,6 @@ namespace Tests.Unit.Backend.ApiServices;
 
 // Whitelisting and expiry over a fake table and two substitute rules, the way FirewallRuleService runs a change on the
 // TCP and the UDP rule. Addresses are whitelisted for 60 minutes
-[SupportedOSPlatform("windows")]
 public class FirewallApiServiceTests
 {
     private static readonly DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);

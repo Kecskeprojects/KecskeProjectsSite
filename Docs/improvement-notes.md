@@ -18,13 +18,7 @@ Open in `SECURITY_RECOMMENDATIONS.md` (checked 2026-11-30): the security headers
 
 ### Other tooling
 
-- **Duplicate folder casing:** git tracks both `Frontend/src/Services/` (`AccountService.ts`, `BaseService.ts`) and `Frontend/src/services/` (`FileService.ts`, `SecurityService.ts`). On a case-sensitive file system (Linux CI) the `./services/...` imports of the first two would break. Fix with `git mv` to the lowercase folder.
 - `Frontend/.vscode/launch.json` and `tasks.json` still start Create React App (`npm start`, port 3000). Decided 2026-11-30: update them for Vite (`npm run dev`, port 5173), for debugging the frontend from VS Code.
-- `Backend/.config/dotnet-tools.json` pins `dotnet-ef` 10.0.0 while EF Core is 11.0.0. Update it, or remove it if scaffolding stays in the Package Manager Console.
-- **`[SupportedOSPlatform("windows")]` everywhere (noted 2026-11-27, not investigated).** The backend and the tests target plain `net11.0`, which counts as every OS, so the platform analyzer (CA1416) wants every caller of a Windows-only type marked too. 26 files carry the attribute: `FirewallTools`, `FirewallApiService`, `FirewallRuleExpirationWatcher`, `SecurityController`, `Program`, `SecurityHeadersMiddleware` (which touches nothing Windows-only), `IFirewallRuleService`, `FirewallRuleService`, `RdpConnectionService`, and 17 test files, mostly because they call `Program`. Options to look into:
-  - Target `net11.0-windows` in `Backend.csproj`, and in `Tests.csproj`, which then has to match. The whole assembly counts as Windows-only, so no type needs the attribute. Check that the VS MSBuild publish (`FolderProfile.pubxml`), IIS hosting and the OpenAPI document generation are unaffected.
-  - Or one assembly-level `[assembly: SupportedOSPlatform("windows")]` per project, which keeps the plain TFM.
-  - Either way, remove the type attributes afterwards, and the CLAUDE.md rule that asks for them on new firewall types.
 
 ## 3. Tests
 
@@ -62,7 +56,7 @@ The setup is in CLAUDE.md ("Tests", and the frontend commands). Coverage measure
 
 There is none (no `.github/workflows/`). The plan from the Discord bot (not started there either): GitHub Actions on a Windows runner that builds the projects (warnings are errors since 2026-11-30, so the build alone checks the analyzers) and runs `dotnet format --verify-no-changes`, the BOM check and the tests.
 - Open: whether the runner image has LocalDB, which the `Integration/Database` tests need. GitHub advises against self-hosted runners for public repositories, because a pull request from a fork could run code on the machine.
-- The frontend's `npm run build`, `npm test` and `npm run lint` could run on Linux once the `Services/` / `services/` casing is fixed (section 2). The backend builds with `dotnet build`, the solution doesn't (the SSDT project, section 8); whether the backend builds on a Linux runner is untested.
+- The frontend's `npm run build`, `npm test` and `npm run lint` could run on Linux: git tracks one `services/` folder since 2026-11-30 (it had a `Services/` too, which a case-sensitive file system would have kept apart). The backend builds with `dotnet build`, the solution doesn't (the SSDT project, section 8); whether the backend builds on a Linux runner is untested.
 - The deploy script in `Build/` could switch from VS MSBuild to `dotnet publish`, but it works as it is. A publish in CI would have caught the publish profile that targeted `net10.0` for two weeks after the move to `net11.0` (fixed 2026-11-30).
 
 ## 8. `Database/` as an SDK-style SQL project

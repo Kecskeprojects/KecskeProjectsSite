@@ -1,11 +1,9 @@
 ﻿using Backend.Constants;
 using NetFwTypeLib;
 using System.Net.NetworkInformation;
-using System.Runtime.Versioning;
 
 namespace Backend.Tools;
 
-[SupportedOSPlatform("windows")]
 public static class FirewallTools
 {
     public static bool RemoveExpiredIpAddresses(ILogger logger, INetFwRule firewallRule, List<string> expiredIps)

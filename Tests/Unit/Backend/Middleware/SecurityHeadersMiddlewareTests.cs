@@ -1,10 +1,8 @@
 ﻿using Backend.Middleware;
 using Microsoft.AspNetCore.Http;
-using System.Runtime.Versioning;
 
 namespace Tests.Unit.Backend.Middleware;
 
-[SupportedOSPlatform("windows")]
 public class SecurityHeadersMiddlewareTests
 {
     [Theory]

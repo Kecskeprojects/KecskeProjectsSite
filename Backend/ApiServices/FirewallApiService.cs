@@ -3,11 +3,9 @@ using Backend.Interface.SystemServices;
 using Backend.Tools;
 using DatabaseORM.Constants;
 using DatabaseORM.Service;
-using System.Runtime.Versioning;
 
 namespace Backend.ApiServices;
 
-[SupportedOSPlatform("windows")]
 public class FirewallApiService(
     PermittedIpAddressService permittedIpAddressService,
     IFirewallRuleService firewallRuleService,

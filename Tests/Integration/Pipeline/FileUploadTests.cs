@@ -1,13 +1,11 @@
 ﻿using System.Net;
 using System.Net.Http.Headers;
-using System.Runtime.Versioning;
 using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
 // POST Upload/{folders}?offset=...&totalSize=... with one chunk of one file per request, as FileService.Upload sends it:
 // a multipart body with the "fileName" field before the file part
-[SupportedOSPlatform("windows")]
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileUploadTests
 {

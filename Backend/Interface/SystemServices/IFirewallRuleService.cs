@@ -1,5 +1,4 @@
 ﻿using NetFwTypeLib;
-using System.Runtime.Versioning;
 
 namespace Backend.Interface.SystemServices;
 
@@ -14,7 +13,6 @@ public delegate bool WhitelistRuleChange(INetFwRule firewallRule);
 /// The RDP whitelist rules in Windows Firewall. FirewallRuleService is the one implementation; the interface lets the
 /// tests whitelist and expire addresses on rules of their own, without touching the machine's firewall.
 /// </summary>
-[SupportedOSPlatform("windows")]
 public interface IFirewallRuleService
 {
     /// <summary>

@@ -40,7 +40,7 @@ Run the tests (this builds the backend too):
 dotnet test --project Tests/Tests.csproj
 ```
 
-Backend coverage: the first command writes `TestResults/coverage.cobertura.xml` (git-ignored); the second turns it into `TestResults/coverage-report/index.html` and `Summary.txt`, leaving out the generated OpenAPI code. ReportGenerator is a local tool in the root `dotnet-tools.json` (`dotnet tool restore` once on a new machine).
+Backend coverage: the first command writes `TestResults/coverage.cobertura.xml` (git-ignored); the second turns it into `TestResults/coverage-report/index.html` and `Summary.txt`, leaving out the generated OpenAPI code. ReportGenerator is a local tool in the root `dotnet-tools.json`, with `dotnet-ef` at EF's version (`dotnet tool restore` once on a new machine; scaffolding is done with the Package Manager Console command anyway).
 
 ```bash
 dotnet test --project Tests/Tests.csproj --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
@@ -128,7 +128,7 @@ Frontend `.env` keys: `VITE_BACKEND_URL` (the backend base URL **including `/api
 
 **Culture:** the analyzers (CA1305, CA1309, CA1310) reject formatting and string comparisons that depend on the machine's culture. An in-memory sort of names passes its comparer explicitly (hu-HU, the dev PC's culture, sorts "cs" after "c"); the queries sort in SQL Server with the collation.
 
-**Windows-only code** is marked `[SupportedOSPlatform("windows")]`; add it to new types that touch the firewall.
+**Windows-only code:** the backend and the tests are Windows-only as a whole: each `.csproj` adds `[assembly: SupportedOSPlatform("windows")]`, so no type needs the attribute. DatabaseORM has none, so the platform analyzer (CA1416) still stops it from using a Windows-only API.
 
 ## DatabaseORM
 
@@ -189,6 +189,4 @@ git ls-files --eol | grep -v 'i/-text' | cut -f2 | while IFS= read -r f; do case
 
 ## Gotchas
 
-- **Git tracks `Frontend/src/Services/` and `Frontend/src/services/` as two folders** (on disk it is one, `services`, because Windows and `core.ignorecase` are case-insensitive). Imports use `./services/`. Moving `AccountService.ts` and `BaseService.ts` with `git mv` to the lowercase path fixes it.
-- The local `dotnet-ef` tool (`Backend/.config/dotnet-tools.json`) is pinned to 10.0.0 while EF Core is 11.0.0. Scaffolding is done with the PMC command anyway.
 - The backend's IP handling is IPv4-only (`StringTools.ValidateIPv4`, `varchar(15)` column).

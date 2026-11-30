@@ -1,13 +1,11 @@
 ﻿using Backend.Tools;
 using System.Net;
-using System.Runtime.Versioning;
 using System.Text.Json;
 using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
 // The file browser's requests: the categories an account may open, and the files and folders in one
-[SupportedOSPlatform("windows")]
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileListingTests
 {

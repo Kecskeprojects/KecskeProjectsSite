@@ -1,11 +1,9 @@
 ﻿using System.Net;
-using System.Runtime.Versioning;
 using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
 // Only the FrontendDomains origins may call the backend from a browser, with the login cookie (credentials)
-[SupportedOSPlatform("windows")]
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class CorsTests
 {

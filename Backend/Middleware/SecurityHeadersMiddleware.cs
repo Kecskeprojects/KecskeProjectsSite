@@ -1,13 +1,10 @@
-﻿using System.Runtime.Versioning;
-
-namespace Backend.Middleware;
+﻿namespace Backend.Middleware;
 
 /// <summary>
 /// Middleware that adds security-related HTTP response headers to all responses.
 /// Content-Security-Policy is intentionally not set here: the backend only serves JSON and files,
 /// a CSP for the site belongs on whatever serves the frontend's HTML.
 /// </summary>
-[SupportedOSPlatform("windows")]
 public class SecurityHeadersMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context)

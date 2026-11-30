@@ -8,13 +8,11 @@ using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
-using System.Runtime.Versioning;
 
 namespace Tests.Unit.Backend;
 
 // The parts of Program that the pipeline tests can't reach: a missing setting at startup, and a validation error
 // without a message
-[SupportedOSPlatform("windows")]
 public class ProgramTests
 {
     // Without the frontend's origins CORS would let no frontend in, so the app stops at startup instead

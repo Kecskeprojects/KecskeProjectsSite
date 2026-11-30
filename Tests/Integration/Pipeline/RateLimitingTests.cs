@@ -1,13 +1,11 @@
 ﻿using Backend.Constants;
 using System.Net;
-using System.Runtime.Versioning;
 using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
 // AccountController allows RateLimitPolicies.AuthenticationPermitLimit requests a minute per address. The limiter runs
 // after CORS, so a rejection still carries the CORS headers and the frontend can read it
-[SupportedOSPlatform("windows")]
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class RateLimitingTests
 {

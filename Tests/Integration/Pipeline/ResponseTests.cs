@@ -1,11 +1,9 @@
 ﻿using DatabaseORM.Constants;
 using System.Net;
-using System.Runtime.Versioning;
 using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-[SupportedOSPlatform("windows")]
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class ResponseTests
 {

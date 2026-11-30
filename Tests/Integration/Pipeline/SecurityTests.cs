@@ -2,14 +2,12 @@
 using DatabaseORM.Model;
 using NSubstitute;
 using System.Net;
-using System.Runtime.Versioning;
 using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
 // The RDP whitelist page's request, through the real controller and FirewallApiService; the rules are TestBackend's
 // substitutes, so nothing reaches this PC's firewall
-[SupportedOSPlatform("windows")]
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class SecurityTests
 {

@@ -1,6 +1,5 @@
 ﻿using DatabaseORM.Model;
 using System.Net;
-using System.Runtime.Versioning;
 using System.Text.Json;
 using Tests.Common.Tools;
 
@@ -8,7 +7,6 @@ namespace Tests.Integration.Pipeline;
 
 // The account actions besides the login: registration, the logged-in account, logout, and the secret key that resets a
 // password
-[SupportedOSPlatform("windows")]
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class AccountTests
 {
