@@ -11,6 +11,10 @@
 		<!-- ...and it stays out of the deploy: the server has no use for Backend.xml or DatabaseORM.xml -->
 		<PublishDocumentationFile>false</PublishDocumentationFile>
 		<PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+		<!-- Only the English messages of the packages (built into their main DLLs). Without it, the build and the publish get a
+		     folder per language that a package translates its messages into (cs, de, ... zh-Hant, from Microsoft.Data.SqlClient),
+		     which .NET loads only when the app's UI culture is that language; Hungarian isn't one of them -->
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 		<!-- Every warning fails the build, in every configuration (the build reached zero warnings on 2026-11-30). Except the
 		     NuGet audit warnings (NU1901-NU1904, a vulnerability published for a package in use): they stay warnings, so a new
 		     advisory doesn't block unrelated work, and they still show in every build -->

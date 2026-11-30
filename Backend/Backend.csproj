@@ -5,6 +5,12 @@
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
+		<!-- Built and published for 64-bit Windows only (the server, with a 64-bit app pool), framework-dependent: the SQL
+		     Server driver's Windows files sit next to Backend.dll, with no runtimes folder for the other systems. The output
+		     stays in bin/<configuration>/net11.0 -->
+		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+		<SelfContained>false</SelfContained>
 	</PropertyGroup>
 
 	<ItemGroup>

@@ -19,6 +19,7 @@ Open in `SECURITY_RECOMMENDATIONS.md` (checked 2026-11-30): the security headers
 ### Other tooling
 
 - `Frontend/.vscode/launch.json` and `tasks.json` still start Create React App (`npm start`, port 3000). Decided 2026-11-30: update them for Vite (`npm run dev`, port 5173), for debugging the frontend from VS Code.
+- **The deploy publishes the Debug build (found 2026-11-30).** `Build/Deployment/backend-deploy.cmd` runs the MSBuild publish without `/p:Configuration=Release`, so it builds and ships Debug: the published `Backend.dll` is byte-identical to the one in `bin/Debug` (`obj/Release/.../PubTmp` is only a folder name the profile picks). Nothing behaves differently, since there is no Debug-only code and the settings follow `Environment`, but the code runs unoptimized. Fix, in the `Build` repository (the owner's): add `/p:Configuration=Release` to that MSBuild line; checked: the publish then ships the Release build.
 
 ## 3. Tests
 

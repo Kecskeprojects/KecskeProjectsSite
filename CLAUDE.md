@@ -96,7 +96,7 @@ Frontend `.env` keys: `VITE_BACKEND_URL` (the backend base URL **including `/api
 
 ## Deployment
 
-`Build/Deployment/Deploy-All.cmd` runs three scripts: `copy-db-patches.cmd` (copies `Database/Patches`), `backend-deploy.cmd` (VS MSBuild publish with `FolderProfile.pubxml`, then the production `appsettings.json` and `backend-web.config`), and `frontend-deploy.cmd` (`npm run build` with `.env.production`, then `frontend-web.config`). The output lands in `Build/Backend`, `Build/Frontend` and `Build/Database`. Site-wide HTTP headers for the frontend (e.g. the planned CSP) belong in `frontend-web.config`.
+`Build/Deployment/Deploy-All.cmd` runs three scripts: `copy-db-patches.cmd` (copies `Database/Patches`), `backend-deploy.cmd` (VS MSBuild publish with `FolderProfile.pubxml`, then the production `appsettings.json` and `backend-web.config`), and `frontend-deploy.cmd` (`npm run build` with `.env.production`, then `frontend-web.config`). The output lands in `Build/Backend`, `Build/Frontend` and `Build/Database`. Site-wide HTTP headers for the frontend (e.g. the planned CSP) belong in `frontend-web.config`. The backend and the tests build and publish framework-dependent for `win-x64` (`RuntimeIdentifier` in their `.csproj`, with the output still in `bin/<configuration>/net11.0`), so the server must be 64-bit Windows with a 64-bit app pool: the SQL Server driver's Windows files sit next to `Backend.dll`, with no `runtimes` folder, and `SatelliteResourceLanguages` (`Directory.Build.props`) leaves out the packages' translated messages.
 
 ## Backend architecture
 
