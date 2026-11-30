@@ -4,7 +4,7 @@ Open work, findings and ideas, kept so the work can be picked up later. Last bro
 
 ## 1. Security
 
-Open in `SECURITY_RECOMMENDATIONS.md` (checked 2026-11-27): the CSP in `frontend-web.config` (1F), frontend input validation (3; see section 5), the CSRF decision (4), the CDN dependency (5, partly mitigated), sanitizing error messages in the frontend (7; the backend part is done), the password policy (8), and clearing the user context on a 401 (9).
+Open in `SECURITY_RECOMMENDATIONS.md` (checked 2026-11-30): the security headers and the CSP for the page itself in `frontend-web.config` (1; the CDN's CSP part, 5D, comes with it), frontend input validation (3; see section 5), and the password policy (8), which needs a decision on the rules first.
 
 ## 2. Build, tooling and linting
 
