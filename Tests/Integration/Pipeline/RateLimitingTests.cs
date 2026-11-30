@@ -19,11 +19,13 @@ public class RateLimitingTests
 
         for (int attempt = 0; attempt < RateLimitPolicies.AuthenticationPermitLimit; attempt++)
         {
-            using HttpResponseMessage allowed = await client.SendAsync(LoginFromTheFrontend(), TestContext.Current.CancellationToken);
+            using HttpRequestMessage login = LoginFromTheFrontend();
+            using HttpResponseMessage allowed = await client.SendAsync(login, TestContext.Current.CancellationToken);
             Assert.NotEqual(HttpStatusCode.TooManyRequests, allowed.StatusCode);
         }
 
-        using HttpResponseMessage rejected = await client.SendAsync(LoginFromTheFrontend(), TestContext.Current.CancellationToken);
+        using HttpRequestMessage lastLogin = LoginFromTheFrontend();
+        using HttpResponseMessage rejected = await client.SendAsync(lastLogin, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
         Assert.True(rejected.Headers.RetryAfter?.Delta > TimeSpan.Zero);

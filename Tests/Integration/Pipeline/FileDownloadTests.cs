@@ -13,7 +13,7 @@ public class FileDownloadTests
 {
     private const string Password = "correct horse";
 
-    private static readonly byte[] Video = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    private static readonly byte[] video = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
     [Fact]
     public async Task GetSingle_WholeFile_ServesItsBytes()
@@ -24,7 +24,7 @@ public class FileDownloadTests
         using HttpResponseMessage response = await client.GetAsync(SingleFileUrl(backend, "a.mp4"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(Video, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(video, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class FileDownloadTests
 
         Assert.Equal(HttpStatusCode.PartialContent, response.StatusCode);
         Assert.Equal("bytes 2-5/10", response.Content.Headers.ContentRange?.ToString());
-        Assert.Equal(Video[2..6], await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(video[2..6], await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class FileDownloadTests
     {
         await using TestBackend backend = await StartWithAVideoAsync();
         string hiddenFile = backend.Files.PathOf("Videos", "secret.mp4");
-        await File.WriteAllBytesAsync(hiddenFile, Video, TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(hiddenFile, video, TestContext.Current.CancellationToken);
         File.SetAttributes(hiddenFile, FileAttributes.Hidden);
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
@@ -76,7 +76,7 @@ public class FileDownloadTests
         TestBackend backend = await TestBackend.StartAsync();
 
         backend.AddCategory("Videos", "Admin");
-        await File.WriteAllBytesAsync(backend.Files.PathOf("Videos", "a.mp4"), Video, TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(backend.Files.PathOf("Videos", "a.mp4"), video, TestContext.Current.CancellationToken);
         _ = await backend.AddAccountAsync("kecske", Password, "Admin");
 
         return backend;

@@ -5,7 +5,7 @@ namespace DatabaseORM.Tools.Extensions;
 
 public static class IConfigurationExtensions
 {
-    private static readonly string[] NonProductionEnvironments =
+    private static readonly string[] nonProductionEnvironments =
     [
         EnvironmentConstants.Development,
         EnvironmentConstants.Dev,
@@ -21,6 +21,6 @@ public static class IConfigurationExtensions
     {
         string? environment = configuration[ConfigurationKeys.Environment]?.Trim();
 
-        return !NonProductionEnvironments.Contains(environment, StringComparer.OrdinalIgnoreCase);
+        return !nonProductionEnvironments.Contains(environment, StringComparer.OrdinalIgnoreCase);
     }
 }

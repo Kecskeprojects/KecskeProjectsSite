@@ -60,7 +60,7 @@ public class FileController(
             return ErrorResult(StatusCodes.Status400BadRequest, "The size of the uploaded file is missing.");
         }
 
-        if (!Request.ContentType?.StartsWith("multipart/form-data") ?? true)
+        if (!Request.ContentType?.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) ?? true)
         {
             return ErrorResult(StatusCodes.Status400BadRequest, "The request does not contain valid multipart form data.");
         }

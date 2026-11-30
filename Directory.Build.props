@@ -1,0 +1,25 @@
+﻿<Project>
+	<!-- Shared by every C# project under the repo root. The rules' severities, and the reason for each one that is silenced,
+	     are in the root .editorconfig. Only for .csproj: the SSDT project (Database.sqlproj) imports this file too -->
+	<PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+		<AnalysisLevel>latest-recommended</AnalysisLevel>
+		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+		<!-- The build reports IDE0005 (unnecessary using directives) only with the documentation file on. CS1591 (a public
+		     member without an XML comment) is off: the file is a side effect, not documentation -->
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<NoWarn>$(NoWarn);CS1591</NoWarn>
+		<!-- ...and it stays out of the deploy: the server has no use for Backend.xml or DatabaseORM.xml -->
+		<PublishDocumentationFile>false</PublishDocumentationFile>
+		<PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+		<!-- Every warning fails the build, in every configuration (the build reached zero warnings on 2026-11-30). Except the
+		     NuGet audit warnings (NU1901-NU1904, a vulnerability published for a package in use): they stay warnings, so a new
+		     advisory doesn't block unrelated work, and they still show in every build -->
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+		<WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+	</PropertyGroup>
+	<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+		<!-- Using anything listed in BannedSymbols.txt is warning RS0030 -->
+		<PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+		<AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+	</ItemGroup>
+</Project>

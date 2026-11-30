@@ -15,6 +15,8 @@ namespace Tests.Common.Tools;
 // settings, so a test class using this joins MapsterGlobalSettingsCollection.
 public sealed class LocalDatabase : IAsyncLifetime
 {
+    // The services read it as long as they live, so it is disposed with them
+    private readonly ConfigurationManager configuration = new();
     private ServiceProvider? services;
 
     public string ConnectionString { get; } =
@@ -23,7 +25,6 @@ public sealed class LocalDatabase : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         // Development, so GenericRepository.CheckQueryString builds each query's SQL too
-        ConfigurationManager configuration = new();
         _ = configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] = ConnectionString,
@@ -87,16 +88,16 @@ public sealed class LocalDatabase : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        if (services is null)
+        if (services is not null)
         {
-            return;
+            await using (AsyncServiceScope scope = NewScope())
+            {
+                _ = await Context(scope).Database.EnsureDeletedAsync();
+            }
+
+            await services.DisposeAsync();
         }
 
-        await using (AsyncServiceScope scope = NewScope())
-        {
-            _ = await Context(scope).Database.EnsureDeletedAsync();
-        }
-
-        await services.DisposeAsync();
+        configuration.Dispose();
     }
 }

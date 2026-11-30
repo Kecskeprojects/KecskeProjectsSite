@@ -18,10 +18,84 @@ charset = utf-8-bom
 #### Code style ####
 
 [*.cs]
+indent_style = space
+indent_size = 4
+
+# Formatting: only the options that differ from the .NET defaults, matching the owner's Visual Studio settings
+csharp_space_after_cast = true
+csharp_indent_case_contents_when_block = false
+
+# Code style preferences that differ from the .NET defaults
+csharp_style_namespace_declarations = file_scoped
+csharp_prefer_simple_using_statement = false
+csharp_style_expression_bodied_lambdas = when_on_single_line
+csharp_style_expression_bodied_local_functions = when_on_single_line
+# An if/else that only assigns or returns may stay an if/else (IDE0045 / IDE0046 off): as warnings they would make the
+# build reject it, and Code Cleanup turns complex if/else blocks into ?: chains. Ternaries are for simple value choices.
+dotnet_style_prefer_conditional_expression_over_assignment = false
+dotnet_style_prefer_conditional_expression_over_return = false
+
+# Everything Visual Studio suggests is a build warning: the code style (IDE) rules, and the code quality IDE rules
+# (unused or unread private members, unnecessary suppressions, ...)
+dotnet_analyzer_diagnostic.category-Style.severity = warning
+dotnet_analyzer_diagnostic.category-CodeQuality.severity = warning
+
+# Populate switch: a switch doesn't need a case for every enum value when the default branch covers the rest
+dotnet_diagnostic.IDE0010.severity = suggestion
+dotnet_diagnostic.IDE0072.severity = suggestion
+
 # A LINQ chain ends in .ToList() / .ToArray() / .ToHashSet(): a spread around the whole chain ([.. items.Where(...)]) reads
 # worse. IDE0305 ("use collection expression for fluent") suggests exactly that rewrite by default, as an info suggestion
 # that Visual Studio's Code Cleanup applies, so it is off. A spread is still fine for a plain conversion ([.. someArray]).
 dotnet_diagnostic.IDE0305.severity = none
+
+#### Naming (IDE1006) ####
+# Private fields are camelCase without a prefix, static and readonly ones included
+dotnet_naming_rule.private_fields_camel_case.symbols = private_fields
+dotnet_naming_rule.private_fields_camel_case.style = camel_case
+dotnet_naming_rule.private_fields_camel_case.severity = warning
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.camel_case.capitalization = camel_case
+
+# Private constants stay PascalCase, like the public ones (the more specific rule wins)
+dotnet_naming_rule.private_constants_pascal_case.symbols = private_constants
+dotnet_naming_rule.private_constants_pascal_case.style = pascal_case
+dotnet_naming_rule.private_constants_pascal_case.severity = warning
+dotnet_naming_symbols.private_constants.applicable_kinds = field
+dotnet_naming_symbols.private_constants.applicable_accessibilities = private
+dotnet_naming_symbols.private_constants.required_modifiers = const
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+#### Code quality (CA) rules: AnalysisLevel latest-recommended (Directory.Build.props), with these additions and exceptions ####
+
+# Added on top of latest-recommended: CA2000 (dispose objects before losing scope), CA1063 (implement IDisposable
+# correctly), CA1508 (dead conditional code), CA1052 (classes with only static members are static), CA1851 (an IEnumerable
+# enumerated more than once) and CA2234 (pass Uri, not string)
+dotnet_diagnostic.CA2000.severity = warning
+dotnet_diagnostic.CA1063.severity = warning
+dotnet_diagnostic.CA1508.severity = warning
+dotnet_diagnostic.CA1052.severity = warning
+dotnet_diagnostic.CA1851.severity = warning
+dotnet_diagnostic.CA2234.severity = warning
+
+# CA1304 / CA1311 (ToLower/ToUpper without a culture): lowercasing only differs from the invariant culture under Turkish,
+# Azerbaijani and Lithuanian cultures, which the dev PC (hu-HU) and the server don't use. Code whose result must not depend
+# on the culture uses the invariant one anyway (EncryptionTools' ToLowerInvariant).
+dotnet_diagnostic.CA1304.severity = none
+dotnet_diagnostic.CA1311.severity = none
+
+# CA1305 (IFormatProvider): integer ToString/Parse is the same in every culture. The rule stays on for double, DateTime and
+# string.Format, where hu-HU really differs ("3,5", "2026. 11. 16.").
+dotnet_code_quality.CA1305.excluded_symbol_names = M:System.Int64.ToString|M:System.Int32.ToString|M:System.Int32.Parse(System.String)|M:System.Byte.Parse(System.String)
+
+# CA1716 (names that are keywords in other .NET languages, e.g. Global, Date): only matters for VB users of a library
+dotnet_diagnostic.CA1716.severity = none
+
+# CA1051 (visible instance fields): the protected fields of the base classes (ApiControllerBase's service,
+# GenericService's and GenericRepository's ones) are there for their subclasses; nothing outside this solution uses
+# these assemblies
+dotnet_diagnostic.CA1051.severity = none
 
 #### Generated code: nullable-oblivious and skipped by the analyzers ####
 
@@ -47,3 +121,19 @@ charset = utf-8
 # The hand-written partials next to the scaffolded models: created in Visual Studio, so they keep their BOM
 [DatabaseORM/Model/*_Extended.cs]
 charset = utf-8-bom
+
+#### The tests ####
+
+[Tests/**.cs]
+# CA1707 (underscores in names): test names are Method_Situation_Outcome
+dotnet_diagnostic.CA1707.severity = none
+# CA2234 (pass a Uri, not a string): the requests go to relative URLs on TestBackend's server, whose address the client
+# has; a Uri object for each would bury the request in setup
+dotnet_diagnostic.CA2234.severity = none
+# CA2000 (dispose before losing scope): request contents (FormUrlEncodedContent, MultipartFormDataContent, ...) are
+# in-memory buffers that HttpClient sends, and a using for each would bury the request too. Every other disposable is
+# still checked
+dotnet_code_quality.CA2000.excluded_type_names_with_derived_types = T:System.Net.Http.HttpContent
+# CA1848 (LoggerMessage delegates): the logger tests log through ILogger's extension methods, as the backend does, which
+# suppresses the rule for the same reason in Backend/GlobalSuppressions.cs
+dotnet_diagnostic.CA1848.severity = none

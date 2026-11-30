@@ -11,7 +11,7 @@ namespace Tests.Integration.Database;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase database) : IClassFixture<LocalDatabase>, IAsyncLifetime
 {
-    private static readonly DateTime NowUtc = new(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime nowUtc = new(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
 
     private int accountId;
 
@@ -34,26 +34,26 @@ public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase databas
     {
         await using (AsyncServiceScope scope = database.NewScope())
         {
-            await Service(scope).AddAsync(accountId, "1.2.3.4", NowUtc.AddMinutes(10));
+            await Service(scope).AddAsync(accountId, "1.2.3.4", nowUtc.AddMinutes(10));
         }
 
         await using (AsyncServiceScope scope = database.NewScope())
         {
-            await Service(scope).AddAsync(accountId, "1.2.3.4", NowUtc.AddMinutes(60));
+            await Service(scope).AddAsync(accountId, "1.2.3.4", nowUtc.AddMinutes(60));
         }
 
         PermittedIpAddress entry = Assert.Single(await RowsAsync());
-        Assert.Equal(NowUtc.AddMinutes(60), entry.ExpiresOnUtc);
+        Assert.Equal(nowUtc.AddMinutes(60), entry.ExpiresOnUtc);
         Assert.Equal(DateTimeKind.Utc, entry.ExpiresOnUtc.Kind);
     }
 
     [Fact]
     public async Task GetExpiredIPAddressesAsync_MixedEntries_ReturnsTheOnesExpiredAtOrBeforeTheTime()
     {
-        await AddEntriesAsync(("1.1.1.1", NowUtc.AddMinutes(-1)), ("2.2.2.2", NowUtc), ("3.3.3.3", NowUtc.AddMinutes(1)));
+        await AddEntriesAsync(("1.1.1.1", nowUtc.AddMinutes(-1)), ("2.2.2.2", nowUtc), ("3.3.3.3", nowUtc.AddMinutes(1)));
 
         await using AsyncServiceScope scope = database.NewScope();
-        List<string> expired = await Service(scope).GetExpiredIPAddressesAsync(NowUtc);
+        List<string> expired = await Service(scope).GetExpiredIPAddressesAsync(nowUtc);
 
         string[] expectedAddresses = ["1.1.1.1", "2.2.2.2"];
         Assert.Equal(expectedAddresses, expired.Order(StringComparer.Ordinal));
@@ -63,11 +63,11 @@ public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase databas
     [Fact]
     public async Task RemoveExpiredIPAddressesAsync_ListedAddresses_RemovesOnlyTheStillExpiredOnes()
     {
-        await AddEntriesAsync(("1.1.1.1", NowUtc.AddMinutes(-5)), ("2.2.2.2", NowUtc.AddMinutes(60)), ("3.3.3.3", NowUtc.AddMinutes(-5)));
+        await AddEntriesAsync(("1.1.1.1", nowUtc.AddMinutes(-5)), ("2.2.2.2", nowUtc.AddMinutes(60)), ("3.3.3.3", nowUtc.AddMinutes(-5)));
 
         await using (AsyncServiceScope scope = database.NewScope())
         {
-            await Service(scope).RemoveExpiredIPAddressesAsync(["1.1.1.1", "2.2.2.2"], NowUtc);
+            await Service(scope).RemoveExpiredIPAddressesAsync(["1.1.1.1", "2.2.2.2"], nowUtc);
         }
 
         string[] expectedRemaining = ["2.2.2.2", "3.3.3.3"];
@@ -82,7 +82,7 @@ public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase databas
     private async Task AddEntriesAsync(params (string IpAddress, DateTime ExpiresOnUtc)[] entries)
     {
         await database.AddAsync(entries
-            .Select(entry => (object)new PermittedIpAddress { AccountId = accountId, IpAddress = entry.IpAddress, ExpiresOnUtc = entry.ExpiresOnUtc })
+            .Select(entry => (object) new PermittedIpAddress { AccountId = accountId, IpAddress = entry.IpAddress, ExpiresOnUtc = entry.ExpiresOnUtc })
             .ToArray());
     }
 

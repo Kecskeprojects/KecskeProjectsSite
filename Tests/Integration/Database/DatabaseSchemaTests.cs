@@ -15,8 +15,8 @@ namespace Tests.Integration.Database;
 public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<LocalDatabase>, IAsyncLifetime
 {
     // Saved as the rows' ModifiedOnUtc; a later value can only come from a trigger, since no update here sets it
-    private static readonly DateTime LongAgoUtc = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime ExpiresOnUtc = new(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime longAgoUtc = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime expiresOnUtc = new(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
 
     public async ValueTask InitializeAsync()
     {
@@ -34,10 +34,10 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
     public async Task PermittedIpAddress_SecondRowWithTheSameAddress_IsRejected()
     {
         int accountId = await AddAccountAsync();
-        await database.AddAsync(new PermittedIpAddress { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = ExpiresOnUtc });
+        await database.AddAsync(new PermittedIpAddress { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = expiresOnUtc });
 
         DbUpdateException exception = await Assert.ThrowsAsync<DbUpdateException>(() =>
-            database.AddAsync(new PermittedIpAddress { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = ExpiresOnUtc.AddHours(1) }));
+            database.AddAsync(new PermittedIpAddress { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = expiresOnUtc.AddHours(1) }));
 
         // A unique index here (error 2601), a unique constraint in the published database (2627); both name it
         SqlException sqlException = Assert.IsType<SqlException>(exception.InnerException);
@@ -62,13 +62,13 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
     public async Task PermittedIpAddressUpdated_AddressRenewed_SetsModifiedOnUtc()
     {
         int accountId = await AddAccountAsync();
-        PermittedIpAddress entry = new() { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = ExpiresOnUtc, CreatedOnUtc = LongAgoUtc, ModifiedOnUtc = LongAgoUtc };
+        PermittedIpAddress entry = new() { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = expiresOnUtc, CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
         await database.AddAsync(entry);
         DateTime beforeUpdateUtc = DateTime.UtcNow;
 
         await using (AsyncServiceScope scope = database.NewScope())
         {
-            await scope.ServiceProvider.GetRequiredService<PermittedIpAddressService>().AddAsync(accountId, "1.2.3.4", ExpiresOnUtc.AddHours(1));
+            await scope.ServiceProvider.GetRequiredService<PermittedIpAddressService>().AddAsync(accountId, "1.2.3.4", expiresOnUtc.AddHours(1));
         }
 
         AssertSetSince(beforeUpdateUtc, await ModifiedOnUtcAsync<PermittedIpAddress>(entry.PermittedIpAddressId));
@@ -77,7 +77,7 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
     [Fact]
     public async Task RoleUpdated_NameChanged_SetsModifiedOnUtc()
     {
-        Role role = new() { Name = "Family", CreatedOnUtc = LongAgoUtc, ModifiedOnUtc = LongAgoUtc };
+        Role role = new() { Name = "Family", CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
         await database.AddAsync(role);
         DateTime beforeUpdateUtc = DateTime.UtcNow;
 
@@ -89,7 +89,7 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
     [Fact]
     public async Task FileDirectoryUpdated_DisplayNameChanged_SetsModifiedOnUtc()
     {
-        FileDirectory directory = new() { RelativePath = "Videos", DisplayName = "Videos", CreatedOnUtc = LongAgoUtc, ModifiedOnUtc = LongAgoUtc };
+        FileDirectory directory = new() { RelativePath = "Videos", DisplayName = "Videos", CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
         await database.AddAsync(directory);
         DateTime beforeUpdateUtc = DateTime.UtcNow;
 
@@ -106,7 +106,7 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
 
     private async Task<int> AddAccountAsync()
     {
-        Account account = new() { UserName = "kecske", Password = [1], SecretKey = [2], CreatedOnUtc = LongAgoUtc, ModifiedOnUtc = LongAgoUtc };
+        Account account = new() { UserName = "kecske", Password = [1], SecretKey = [2], CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
         await database.AddAsync(account);
         return account.AccountId;
     }

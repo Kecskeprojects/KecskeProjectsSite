@@ -8,32 +8,32 @@ namespace Backend.Logging;
 [ProviderAlias("FileLogger")]
 public sealed class FileLoggerProvider : ILoggerProvider
 {
-    private readonly IDisposable? _onChangeToken;
-    private readonly FileLoggerLogStorage _storage;
-    private FileLoggerConfiguration _currentConfig;
-    private readonly ConcurrentDictionary<string, FileLogger> _loggers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IDisposable? onChangeToken;
+    private readonly FileLoggerLogStorage storage;
+    private FileLoggerConfiguration currentConfig;
+    private readonly ConcurrentDictionary<string, FileLogger> loggers = new(StringComparer.OrdinalIgnoreCase);
 
     public FileLoggerProvider(IOptionsMonitor<FileLoggerConfiguration> config, FileLoggerLogStorage storage)
     {
-        _storage = storage;
-        _currentConfig = config.CurrentValue;
-        ReportUnknownMinLogLevel(_currentConfig);
+        this.storage = storage;
+        currentConfig = config.CurrentValue;
+        ReportUnknownMinLogLevel(currentConfig);
 
-        _onChangeToken = config.OnChange(updatedConfig =>
+        onChangeToken = config.OnChange(updatedConfig =>
         {
-            _currentConfig = updatedConfig;
+            currentConfig = updatedConfig;
             ReportUnknownMinLogLevel(updatedConfig);
         });
     }
 
     public ILogger CreateLogger(string categoryName)
     {
-        return _loggers.GetOrAdd(categoryName, name => new FileLogger(name, GetCurrentConfig, _storage));
+        return loggers.GetOrAdd(categoryName, name => new FileLogger(name, GetCurrentConfig, storage));
     }
 
     private FileLoggerConfiguration GetCurrentConfig()
     {
-        return _currentConfig;
+        return currentConfig;
     }
 
     // Checked each time the settings are loaded rather than on every log call, so a typo is reported once, not per entry
@@ -41,7 +41,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
     {
         if (config.ParsedMinLogLevel is null)
         {
-            _storage.AddLog(new Log(
+            storage.AddLog(new Log(
                 LogLevel.Warning,
                 $"Logging:FileLogger:MinLogLevel '{config.MinLogLevel}' is not a log level, so {FileLoggerConfiguration.DefaultMinLogLevel} is used.",
                 null,
@@ -51,7 +51,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
 
     public void Dispose()
     {
-        _loggers.Clear();
-        _onChangeToken?.Dispose();
+        loggers.Clear();
+        onChangeToken?.Dispose();
     }
 }

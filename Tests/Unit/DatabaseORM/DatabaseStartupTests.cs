@@ -15,7 +15,7 @@ public class DatabaseStartupTests
     [InlineData("   ")]
     public void ConfigureDatabaseServices_NoConnectionString_Throws(string? connectionString)
     {
-        ConfigurationManager configuration = new();
+        using ConfigurationManager configuration = new();
         _ = configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] = connectionString,

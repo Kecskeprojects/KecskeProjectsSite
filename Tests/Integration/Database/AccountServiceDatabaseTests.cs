@@ -94,8 +94,8 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
 
         Assert.Equal(DateTimeKind.Utc, user.CreatedOnUtc.Kind);
         Assert.InRange(user.CreatedOnUtc, before, DateTime.UtcNow.AddSeconds(1));
-        Assert.NotNull(user.LastLoginOnUtc);
-        Assert.Equal(DateTimeKind.Utc, user.LastLoginOnUtc.Value.Kind);
+        DateTime lastLogin = Assert.NotNull(user.LastLoginOnUtc);
+        Assert.Equal(DateTimeKind.Utc, lastLogin.Kind);
     }
 
     private static AccountService Service(AsyncServiceScope scope)

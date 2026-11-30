@@ -13,7 +13,7 @@ public class FileUploadTests
 {
     private const string Password = "correct horse";
 
-    private static readonly byte[] Bytes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    private static readonly byte[] bytes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
     [Fact]
     public async Task Upload_TwoChunks_SavesTheFileAfterTheSecond()
@@ -21,14 +21,14 @@ public class FileUploadTests
         await using TestBackend backend = await StartWithVideosAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
-        using HttpResponseMessage first = await client.PostAsync(UploadUrl(0, 10), Chunk("a.bin", Bytes[..5]), TestContext.Current.CancellationToken);
-        using HttpResponseMessage second = await client.PostAsync(UploadUrl(5, 10), Chunk("a.bin", Bytes[5..]), TestContext.Current.CancellationToken);
+        using HttpResponseMessage first = await client.PostAsync(UploadUrl(0, 10), Chunk("a.bin", bytes[..5]), TestContext.Current.CancellationToken);
+        using HttpResponseMessage second = await client.PostAsync(UploadUrl(5, 10), Chunk("a.bin", bytes[5..]), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Equal("Part of the file received.", await JsonResponses.MessageOf(first));
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
         Assert.Equal("File uploaded.", await JsonResponses.MessageOf(second));
-        Assert.Equal(Bytes, await File.ReadAllBytesAsync(backend.Files.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(backend.Files.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class FileUploadTests
         await using TestBackend backend = await StartWithVideosAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
-        using HttpResponseMessage response = await client.PostAsync(UploadUrl(5, 10), Chunk("a.bin", Bytes[5..]), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.PostAsync(UploadUrl(5, 10), Chunk("a.bin", bytes[5..]), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.StartsWith("The upload of 'a.bin' can't continue at byte 5", await JsonResponses.ErrorOf(response));
@@ -49,7 +49,7 @@ public class FileUploadTests
         await using TestBackend backend = await StartWithVideosAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
-        using HttpResponseMessage response = await client.PostAsync("/api/File/Upload/Videos?offset=0", Chunk("a.bin", Bytes), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.PostAsync("/api/File/Upload/Videos?offset=0", Chunk("a.bin", bytes), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("The size of the uploaded file is missing.", await JsonResponses.ErrorOf(response));
@@ -75,7 +75,7 @@ public class FileUploadTests
     {
         await using TestBackend backend = await StartWithVideosAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-        using ByteArrayContent body = new(Bytes);
+        using ByteArrayContent body = new(bytes);
         body.Headers.ContentType = new MediaTypeHeaderValue("multipart/form-data");
 
         using HttpResponseMessage response = await client.PostAsync(UploadUrl(0, 10), body, TestContext.Current.CancellationToken);
@@ -90,7 +90,7 @@ public class FileUploadTests
         await using TestBackend backend = await StartWithVideosAsync();
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.PostAsync(UploadUrl(0, 10), Chunk("a.bin", Bytes), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.PostAsync(UploadUrl(0, 10), Chunk("a.bin", bytes), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Empty(Directory.EnumerateFileSystemEntries(backend.Files.PathOf("Videos")));

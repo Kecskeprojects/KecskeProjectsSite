@@ -22,7 +22,7 @@ namespace Tests.Unit.Backend.ApiServices;
 [SupportedOSPlatform("windows")]
 public class FirewallApiServiceTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
 
     private readonly IGenericRepository<PermittedIpAddress> repository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
     private readonly List<PermittedIpAddress> rows;
@@ -47,7 +47,7 @@ public class FirewallApiServiceTests
             rdpConnections,
             NullLogger<FirewallApiService>.Instance,
             configuration,
-            new FakeTimeProvider(Now));
+            new FakeTimeProvider(now));
     }
 
     #region AddRDPRule
@@ -76,7 +76,7 @@ public class FirewallApiServiceTests
         Assert.True(await service.AddRDPRule(1, "1.2.3.4"));
 
         PermittedIpAddress row = Assert.Single(rows);
-        Assert.Equal((1, "1.2.3.4", Now.UtcDateTime.AddMinutes(60)), (row.AccountId, row.IpAddress, row.ExpiresOnUtc));
+        Assert.Equal((1, "1.2.3.4", now.UtcDateTime.AddMinutes(60)), (row.AccountId, row.IpAddress, row.ExpiresOnUtc));
         Assert.Equal(1, rowsWhenTheRulesChanged);
         Assert.Equal("127.0.0.1,1.2.3.4", tcpRule.RemoteAddresses);
         Assert.Equal("127.0.0.1,1.2.3.4", udpRule.RemoteAddresses);
@@ -97,7 +97,7 @@ public class FirewallApiServiceTests
     [Fact]
     public async Task RemoveExpiredRDPRules_ExpiredAddress_LeavesTheRulesAndTheTable()
     {
-        AddRows(("1.1.1.1", Now.AddMinutes(-1)), ("2.2.2.2", Now.AddMinutes(30)));
+        AddRows(("1.1.1.1", now.AddMinutes(-1)), ("2.2.2.2", now.AddMinutes(30)));
         WhitelistInTheRules("1.1.1.1", "2.2.2.2");
 
         Assert.True(await service.RemoveExpiredRDPRules());
@@ -111,7 +111,7 @@ public class FirewallApiServiceTests
     [Fact]
     public async Task RemoveExpiredRDPRules_ExpiredAddressWithAnOpenConnection_StaysUntilTheConnectionEnds()
     {
-        AddRows(("1.1.1.1", Now.AddMinutes(-1)));
+        AddRows(("1.1.1.1", now.AddMinutes(-1)));
         WhitelistInTheRules("1.1.1.1");
         _ = rdpConnections.GetConnectedAddresses().Returns(_ => ["1.1.1.1"]);
 
@@ -125,7 +125,7 @@ public class FirewallApiServiceTests
     [Fact]
     public async Task RemoveExpiredRDPRules_NothingExpired_LeavesTheFirewallAlone()
     {
-        AddRows(("1.1.1.1", Now.AddMinutes(1)));
+        AddRows(("1.1.1.1", now.AddMinutes(1)));
 
         Assert.True(await service.RemoveExpiredRDPRules());
 
@@ -137,7 +137,7 @@ public class FirewallApiServiceTests
     [Fact]
     public async Task RemoveExpiredRDPRules_FirewallChangeFails_KeepsTheRowsForTheNextRun()
     {
-        AddRows(("1.1.1.1", Now.AddMinutes(-1)));
+        AddRows(("1.1.1.1", now.AddMinutes(-1)));
         _ = firewallRules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>()).Returns(false);
 
         Assert.False(await service.RemoveExpiredRDPRules());

@@ -7,7 +7,7 @@ namespace Backend.Authentication;
 
 public sealed class CustomCookieAuthenticationEvents : CookieAuthenticationEvents
 {
-    private static readonly JsonSerializerOptions DefaultJsonSerializeOption = new()
+    private static readonly JsonSerializerOptions defaultJsonSerializeOption = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true
@@ -21,7 +21,7 @@ public sealed class CustomCookieAuthenticationEvents : CookieAuthenticationEvent
         context.Response.ContentType = "application/json";
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
 
-        await context.Response.WriteAsync(JsonSerializer.Serialize(error, DefaultJsonSerializeOption));
+        await context.Response.WriteAsync(JsonSerializer.Serialize(error, defaultJsonSerializeOption));
     }
 
     public override async Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context)
@@ -32,6 +32,6 @@ public sealed class CustomCookieAuthenticationEvents : CookieAuthenticationEvent
         context.Response.ContentType = "application/json";
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
 
-        await context.Response.WriteAsync(JsonSerializer.Serialize(error, DefaultJsonSerializeOption));
+        await context.Response.WriteAsync(JsonSerializer.Serialize(error, defaultJsonSerializeOption));
     }
 }

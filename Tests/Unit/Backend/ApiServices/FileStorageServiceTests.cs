@@ -23,8 +23,8 @@ public sealed class FileStorageServiceTests : IDisposable
 {
     private const string Boundary = "test-boundary";
 
-    private static readonly LoggedInAccount Admin = new() { AccountId = 1, UserName = "kecske", Roles = ["Admin"] };
-    private static readonly LoggedInAccount Guest = new() { AccountId = 2, UserName = "anna", Roles = [] };
+    private static readonly LoggedInAccount admin = new() { AccountId = 1, UserName = "kecske", Roles = ["Admin"] };
+    private static readonly LoggedInAccount guest = new() { AccountId = 2, UserName = "anna", Roles = [] };
 
     private readonly TemporaryDirectory directory = new();
     private readonly FileStorageService service;
@@ -60,7 +60,7 @@ public sealed class FileStorageServiceTests : IDisposable
         HideFile(WriteFile(1, "Videos", "desktop.ini"), FileAttributes.System);
         _ = directory.CreateFolder("Videos", "2024");
 
-        List<FileData> files = await service.GetFilesInDirectory(Admin, new FileStorageTargetPathDetails("Videos"));
+        List<FileData> files = await service.GetFilesInDirectory(admin, new FileStorageTargetPathDetails("Videos"));
 
         FileData file = Assert.Single(files);
         Assert.Equal("a.mp4", file.Name);
@@ -76,7 +76,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFolder("Videos", "2024", "Summer");
         _ = WriteFile(1, "Videos", "2024", "Summer", "a.mp4");
 
-        List<FileData> files = await service.GetFilesInDirectory(Admin, new FileStorageTargetPathDetails("Videos/2024/Summer"));
+        List<FileData> files = await service.GetFilesInDirectory(admin, new FileStorageTargetPathDetails("Videos/2024/Summer"));
 
         Assert.Equal("Videos/2024/Summer", Assert.Single(files).SubPath);
     }
@@ -90,7 +90,7 @@ public sealed class FileStorageServiceTests : IDisposable
             stream.SetLength(3 * 1024 * 1024 / 2); // 1.5 MB, sparse enough to be quick
         }
 
-        FileData file = Assert.Single(await service.GetFilesInDirectory(Admin, new FileStorageTargetPathDetails("Videos")));
+        FileData file = Assert.Single(await service.GetFilesInDirectory(admin, new FileStorageTargetPathDetails("Videos")));
 
         Assert.Equal(1.5m, file.SizeInMb);
         Assert.Equal(0.001m, file.SizeInGb);
@@ -100,7 +100,7 @@ public sealed class FileStorageServiceTests : IDisposable
     public async Task GetFilesInDirectory_NoRoleForTheCategory_Throws403()
     {
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFilesInDirectory(Guest, new FileStorageTargetPathDetails("Videos")));
+            () => service.GetFilesInDirectory(guest, new FileStorageTargetPathDetails("Videos")));
 
         Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
     }
@@ -110,7 +110,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         _ = WriteFile(1, "Open", "readme.txt");
 
-        _ = Assert.Single(await service.GetFilesInDirectory(Guest, new FileStorageTargetPathDetails("Open")));
+        _ = Assert.Single(await service.GetFilesInDirectory(guest, new FileStorageTargetPathDetails("Open")));
     }
     #endregion
 
@@ -122,7 +122,7 @@ public sealed class FileStorageServiceTests : IDisposable
         DirectoryInfo hidden = new(directory.CreateFolder("Videos", ".thumbnails"));
         hidden.Attributes |= FileAttributes.Hidden;
 
-        List<DirectoryData> folders = await service.GetDirectoriesInDirectory(Admin, new FileStorageTargetPathDetails("Videos"));
+        List<DirectoryData> folders = await service.GetDirectoriesInDirectory(admin, new FileStorageTargetPathDetails("Videos"));
 
         DirectoryData folder = Assert.Single(folders);
         Assert.Equal("2024", folder.Name);
@@ -136,7 +136,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         string video = WriteFile(5, "Videos", "a.mp4");
 
-        string? route = await service.GetFileRoute(Admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video)));
+        string? route = await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video)));
 
         Assert.Equal(video, route);
     }
@@ -146,7 +146,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         string video = WriteFile(5, "Videos", "a.mp4");
 
-        string? route = await service.GetFileRoute(Admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video).ToUpperInvariant()));
+        string? route = await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video).ToUpperInvariant()));
 
         Assert.Equal(video, route);
     }
@@ -158,7 +158,7 @@ public sealed class FileStorageServiceTests : IDisposable
         string hiddenFile = WriteFile(5, "Videos", "secret.mp4");
         HideFile(hiddenFile, FileAttributes.Hidden);
 
-        Assert.Null(await service.GetFileRoute(Admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(hiddenFile))));
+        Assert.Null(await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(hiddenFile))));
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         _ = WriteFile(5, "Videos", "a.mp4");
 
-        Assert.Null(await service.GetFileRoute(Admin, DownloadPath("Videos", "0123456789abcdef0123456789abcdef")));
+        Assert.Null(await service.GetFileRoute(admin, DownloadPath("Videos", "0123456789abcdef0123456789abcdef")));
     }
     #endregion
 
@@ -176,7 +176,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         byte[] bytes = [1, 2, 3, 4, 5];
 
-        bool isComplete = await UploadAsync(Admin, "Videos", 0, bytes.Length, FileNameField("a.bin"), FilePart(bytes));
+        bool isComplete = await UploadAsync(admin, "Videos", 0, bytes.Length, FileNameField("a.bin"), FilePart(bytes));
 
         Assert.True(isComplete);
         Assert.Equal(bytes, await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
@@ -187,8 +187,8 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         byte[] bytes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-        bool firstComplete = await UploadAsync(Admin, "Videos", 0, bytes.Length, FileNameField("a.bin"), FilePart(bytes[..5]));
-        bool secondComplete = await UploadAsync(Admin, "Videos", 5, bytes.Length, FileNameField("a.bin"), FilePart(bytes[5..]));
+        bool firstComplete = await UploadAsync(admin, "Videos", 0, bytes.Length, FileNameField("a.bin"), FilePart(bytes[..5]));
+        bool secondComplete = await UploadAsync(admin, "Videos", 5, bytes.Length, FileNameField("a.bin"), FilePart(bytes[5..]));
 
         Assert.False(firstComplete);
         Assert.True(secondComplete);
@@ -203,7 +203,7 @@ public sealed class FileStorageServiceTests : IDisposable
         const string PartWithoutDisposition = "Content-Type: text/plain\r\n\r\nstray text";
         const string OtherField = "Content-Disposition: form-data; name=\"comment\"\r\n\r\nb.bin";
 
-        bool isComplete = await UploadAsync(Admin, "Videos", 0, bytes.Length, PartWithoutDisposition, FileNameField("a.bin"), OtherField, FilePart(bytes));
+        bool isComplete = await UploadAsync(admin, "Videos", 0, bytes.Length, PartWithoutDisposition, FileNameField("a.bin"), OtherField, FilePart(bytes));
 
         Assert.True(isComplete);
         Assert.Equal(["a.bin"], Directory.EnumerateFileSystemEntries(directory.PathOf("Videos")).Select(Path.GetFileName));
@@ -215,7 +215,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         Assert.Equal(
             StatusCodes.Status400BadRequest,
-            await StatusOfFailedUploadAsync(Admin, "Videos", FilePart([1, 2, 3]), FileNameField("a.bin")));
+            await StatusOfFailedUploadAsync(admin, "Videos", FilePart([1, 2, 3]), FileNameField("a.bin")));
     }
 
     [Fact]
@@ -223,13 +223,13 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         Assert.Equal(
             StatusCodes.Status400BadRequest,
-            await StatusOfFailedUploadAsync(Admin, "Videos", FileNameField("a.bin"), FilePart([1, 2, 3]), FilePart([4, 5, 6])));
+            await StatusOfFailedUploadAsync(admin, "Videos", FileNameField("a.bin"), FilePart([1, 2, 3]), FilePart([4, 5, 6])));
     }
 
     [Fact]
     public async Task SaveViaMultipartReaderAsync_NoFilePart_Throws400()
     {
-        Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedUploadAsync(Admin, "Videos", FileNameField("a.bin")));
+        Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedUploadAsync(admin, "Videos", FileNameField("a.bin")));
     }
 
     // The file name comes from the client, so it must not point outside the folder
@@ -238,7 +238,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         Assert.Equal(
             StatusCodes.Status400BadRequest,
-            await StatusOfFailedUploadAsync(Admin, "Videos", FileNameField(@"..\Open\a.bin"), FilePart([1, 2, 3])));
+            await StatusOfFailedUploadAsync(admin, "Videos", FileNameField(@"..\Open\a.bin"), FilePart([1, 2, 3])));
         Assert.Empty(Directory.EnumerateFileSystemEntries(directory.PathOf("Open")));
     }
 
@@ -247,7 +247,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         Assert.Equal(
             StatusCodes.Status403Forbidden,
-            await StatusOfFailedUploadAsync(Guest, "Videos", FileNameField("a.bin"), FilePart([1, 2, 3])));
+            await StatusOfFailedUploadAsync(guest, "Videos", FileNameField("a.bin"), FilePart([1, 2, 3])));
         Assert.Empty(Directory.EnumerateFileSystemEntries(directory.PathOf("Videos")));
     }
     #endregion

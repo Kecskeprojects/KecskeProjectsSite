@@ -10,8 +10,6 @@ namespace Backend.Middleware;
 [SupportedOSPlatform("windows")]
 public class SecurityHeadersMiddleware(RequestDelegate next)
 {
-    private readonly RequestDelegate _next = next;
-
     public async Task InvokeAsync(HttpContext context)
     {
         // X-Content-Type-Options: Prevents MIME-type sniffing
@@ -31,6 +29,6 @@ public class SecurityHeadersMiddleware(RequestDelegate next)
         context.Response.Headers.Append("Permissions-Policy",
             "geolocation=(), microphone=(), camera=(), payment=(), usb=(), accelerometer=(), gyroscope=()");
 
-        await _next(context);
+        await next(context);
     }
 }

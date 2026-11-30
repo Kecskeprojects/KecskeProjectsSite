@@ -7,7 +7,6 @@ using DatabaseORM.Interface.Repository;
 using DatabaseORM.Model;
 using DatabaseORM.Service;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -121,7 +120,7 @@ public sealed class TestBackend : IAsyncDisposable
         IGenericRepository<PermittedIpAddress> ipAddressRepository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
         List<PermittedIpAddress> permittedIpAddresses = ipAddressRepository.HasRows();
 
-        builder.Services.RemoveAll(typeof(IGenericRepository<>));
+        _ = builder.Services.RemoveAll(typeof(IGenericRepository<>));
         _ = builder.Services.AddSingleton(accountRepository);
         _ = builder.Services.AddSingleton(directoryRepository);
         _ = builder.Services.AddSingleton(ipAddressRepository);
@@ -129,14 +128,14 @@ public sealed class TestBackend : IAsyncDisposable
         IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
         IRdpConnectionService rdpConnections = Substitute.For<IRdpConnectionService>();
         _ = rdpConnections.GetConnectedAddresses().Returns(_ => []);
-        builder.Services.RemoveAll<IFirewallRuleService>();
-        builder.Services.RemoveAll<IRdpConnectionService>();
+        _ = builder.Services.RemoveAll<IFirewallRuleService>();
+        _ = builder.Services.RemoveAll<IRdpConnectionService>();
         _ = builder.Services.AddSingleton(firewallRules);
         _ = builder.Services.AddSingleton(rdpConnections);
 
         if (timeProvider is not null)
         {
-            builder.Services.RemoveAll<TimeProvider>();
+            _ = builder.Services.RemoveAll<TimeProvider>();
             _ = builder.Services.AddSingleton(timeProvider);
         }
 

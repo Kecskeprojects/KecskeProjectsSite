@@ -81,7 +81,7 @@ The page still needs A-E and the CSP (F) in the frontend's IIS config, `frontend
 			<add name="X-Frame-Options" value="DENY" />
 			<add name="X-XSS-Protection" value="0" />
 			<add name="Referrer-Policy" value="strict-origin-when-cross-origin" />
-			<add name="Permissions-Policy" value="geolocation=(), microphone=(), camera=()" />
+			<add name="Permissions-Policy" value="geolocation=(), microphone=(), camera=(), payment=(), usb=(), accelerometer=(), gyroscope=()" />
 		</customHeaders>
 	</httpProtocol>
 </system.webServer>

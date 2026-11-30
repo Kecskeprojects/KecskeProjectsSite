@@ -46,6 +46,7 @@ internal static class RepositoryFakes
     }
 
     // FindByIdAsync finds the row whose key, read by keyOf, is the given ID, as the primary key would
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2012:Use ValueTasks correctly", Justification = "NSubstitute's setup calls FindByIdAsync only to name the call it configures; the ValueTask is never awaited")]
     public static void FindsRowsBy<TEntity>(this IGenericRepository<TEntity> repository, List<TEntity> table, Func<TEntity, int> keyOf)
         where TEntity : class
     {

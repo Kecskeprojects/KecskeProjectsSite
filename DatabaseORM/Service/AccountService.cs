@@ -15,7 +15,7 @@ public class AccountService(IGenericRepository<Account> repository) : GenericSer
     public async Task<LoggedInAccount?> ValidateLoginAsync(string username, string password)
     {
         username = username.Trim();
-        Account? account = await repository.FirstOrDefaultAsync(a => a.UserName.Equals(username), a => a.Roles);
+        Account? account = await repository.FirstOrDefaultAsync(a => a.UserName == username, a => a.Roles);
 
         if (account is null
             || !account.IsRegistrationApproved
@@ -85,7 +85,7 @@ public class AccountService(IGenericRepository<Account> repository) : GenericSer
     public async Task ResetPasswordAsync(string username, string secretKey, string newPassword)
     {
         username = username.Trim();
-        Account account = await repository.FirstOrDefaultAsync(a => a.UserName.Equals(username))
+        Account account = await repository.FirstOrDefaultAsync(a => a.UserName == username)
             ?? throw new NotFoundException("Account with that name doesn't exist.");
 
         if (!PasswordHasherTools.VerifyPassword(account, secretKey, account.SecretKey))

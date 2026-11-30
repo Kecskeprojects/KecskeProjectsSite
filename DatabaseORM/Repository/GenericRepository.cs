@@ -116,7 +116,7 @@ public class GenericRepository<TEntity>(KecskeDatabaseContext context, IConfigur
     #endregion
 
     #region Helper Methods
-    public static IQueryable<TEntity> AddWhere(
+    private static IQueryable<TEntity> AddWhere(
         IQueryable<TEntity> dbSet,
         Expression<Func<TEntity, bool>>? predicate)
     {
@@ -128,7 +128,7 @@ public class GenericRepository<TEntity>(KecskeDatabaseContext context, IConfigur
         return dbSet;
     }
 
-    public static IQueryable<TEntity> AddIncludes(
+    private static IQueryable<TEntity> AddIncludes(
         IQueryable<TEntity> dbSet,
         Expression<Func<TEntity, object>>[]? includes)
     {

@@ -149,7 +149,7 @@ public class FirewallToolsTests
         Assert.Equal(NET_FW_ACTION_.NET_FW_ACTION_ALLOW, rule.Action);
         Assert.Equal(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, rule.Direction);
         Assert.Equal("127.0.0.1", rule.RemoteAddresses);
-        Assert.Equal((int)NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP, rule.Protocol);
+        Assert.Equal((int) NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP, rule.Protocol);
         Assert.Equal("3389", rule.LocalPorts);
         // These two also make the compiler embed the members in this assembly's copy of the interop types: it embeds only
         // the members an assembly uses, and the substitute is made from this copy, so without them the backend's setters
@@ -168,7 +168,7 @@ public class FirewallToolsTests
 
         Received.InOrder(() =>
         {
-            rule.Protocol = (int)NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP;
+            rule.Protocol = (int) NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP;
             rule.LocalPorts = "3389";
         });
     }

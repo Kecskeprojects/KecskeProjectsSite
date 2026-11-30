@@ -20,7 +20,7 @@ public class FirewallApiService(
     // whole address list. Run one at a time, so neither can undo the other halfway. Static, because the service is
     // scoped; it covers one process, which is how the app runs
 
-    private static readonly SemaphoreSlim WhitelistChangeLock = new(1, 1);
+    private static readonly SemaphoreSlim whitelistChangeLock = new(1, 1);
 
     /// <exception cref="ApiException">400 if the address isn't an IPv4 address in the form Windows Firewall accepts</exception>
     public async Task<bool> AddRDPRule(int accountId, string ipAddress)
@@ -32,7 +32,7 @@ public class FirewallApiService(
 
         int expirationMinutes = configuration.GetValue<int>(ConfigurationKeys.RDPAccessExpirationMinutesKey);
 
-        await WhitelistChangeLock.WaitAsync();
+        await whitelistChangeLock.WaitAsync();
         try
         {
             // The database entry comes first: one without a firewall entry does no harm and expires, but a firewall entry
@@ -44,13 +44,13 @@ public class FirewallApiService(
         }
         finally
         {
-            _ = WhitelistChangeLock.Release();
+            _ = whitelistChangeLock.Release();
         }
     }
 
     public async Task<bool> RemoveExpiredRDPRules()
     {
-        await WhitelistChangeLock.WaitAsync();
+        await whitelistChangeLock.WaitAsync();
         try
         {
             DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
@@ -80,7 +80,7 @@ public class FirewallApiService(
         }
         finally
         {
-            _ = WhitelistChangeLock.Release();
+            _ = whitelistChangeLock.Release();
         }
     }
 }

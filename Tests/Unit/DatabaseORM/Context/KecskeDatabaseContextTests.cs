@@ -37,7 +37,7 @@ public sealed class KecskeDatabaseContextTests : IDisposable
             ValueConverter? converter = property.GetValueConverter();
             Assert.NotNull(converter);
 
-            DateTime read = (DateTime)converter.ConvertFromProvider(new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Unspecified))!;
+            DateTime read = (DateTime) converter.ConvertFromProvider(new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Unspecified))!;
             Assert.Equal(DateTimeKind.Utc, read.Kind);
             Assert.Equal(new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc), read);
         });

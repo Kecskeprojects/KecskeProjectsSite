@@ -1,0 +1,3 @@
+// Symbols the build reports as RS0030 (Microsoft.CodeAnalysis.BannedApiAnalyzers, added in Directory.Build.props).
+// Format: documentation ID (T: type, M: method, F: field, N: namespace), then ';' and the reason shown in the warning.
+T:System.Console;Log through ILogger: Program.ConfigureServices clears the logging providers, so console output goes nowhere

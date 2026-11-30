@@ -168,9 +168,8 @@ public class AccountServiceTests
 
         await service.UpdateLastLoginAsync(AccountId);
 
-        DateTime? lastLogin = Assert.Single(accounts).LastLoginOnUtc;
-        Assert.NotNull(lastLogin);
-        Assert.InRange(lastLogin.Value, before, DateTime.UtcNow);
+        DateTime lastLogin = Assert.NotNull(Assert.Single(accounts).LastLoginOnUtc);
+        Assert.InRange(lastLogin, before, DateTime.UtcNow);
         _ = repository.Received(1).SaveChangesAsync(Arg.Any<bool>());
     }
 

@@ -8,9 +8,9 @@ namespace Tests.Unit.DatabaseORM.Mapping.MappingProfiles;
 // A config of their own, so the tests don't share Mapster's global settings with the app's registration
 public class MappingConfigurationTests
 {
-    private static readonly DateTime CreatedOnUtc = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
-    private static readonly DateTime ModifiedOnUtc = CreatedOnUtc.AddDays(1);
-    private static readonly DateTime LastLoginOnUtc = CreatedOnUtc.AddDays(2);
+    private static readonly DateTime createdOnUtc = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+    private static readonly DateTime modifiedOnUtc = createdOnUtc.AddDays(1);
+    private static readonly DateTime lastLoginOnUtc = createdOnUtc.AddDays(2);
 
     private readonly TypeAdapterConfig config = new();
 
@@ -44,9 +44,9 @@ public class MappingConfigurationTests
         Assert.Equal(7, resource.AccountId);
         Assert.Equal("kecske", resource.UserName);
         Assert.True(resource.IsRegistrationApproved);
-        Assert.Equal(LastLoginOnUtc, resource.LastLoginOnUtc);
-        Assert.Equal(CreatedOnUtc, resource.CreatedOnUtc);
-        Assert.Equal(ModifiedOnUtc, resource.ModifiedOnUtc);
+        Assert.Equal(lastLoginOnUtc, resource.LastLoginOnUtc);
+        Assert.Equal(createdOnUtc, resource.CreatedOnUtc);
+        Assert.Equal(modifiedOnUtc, resource.ModifiedOnUtc);
         string[] expectedRoles = ["Admin", "Uploader"];
         Assert.Equal(expectedRoles, resource.Roles);
     }
@@ -91,9 +91,9 @@ public class MappingConfigurationTests
             Password = [1, 2, 3],
             SecretKey = [4, 5, 6],
             IsRegistrationApproved = true,
-            LastLoginOnUtc = LastLoginOnUtc,
-            CreatedOnUtc = CreatedOnUtc,
-            ModifiedOnUtc = ModifiedOnUtc,
+            LastLoginOnUtc = lastLoginOnUtc,
+            CreatedOnUtc = createdOnUtc,
+            ModifiedOnUtc = modifiedOnUtc,
         };
 
         foreach (string roleName in roleNames)

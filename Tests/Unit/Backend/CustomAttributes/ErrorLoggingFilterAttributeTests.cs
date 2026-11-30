@@ -17,7 +17,7 @@ public class ErrorLoggingFilterAttributeTests
 {
     private const string GenericErrorMessage = "An unexpected error occurred.";
 
-    private static readonly IServiceProvider NoServices = new ServiceCollection().BuildServiceProvider();
+    private static readonly IServiceProvider noServices = new ServiceCollection().BuildServiceProvider();
 
     [Fact]
     public void OnException_ApiException_ReturnsItsStatusAndMessage()
@@ -93,7 +93,7 @@ public class ErrorLoggingFilterAttributeTests
 
     private static ObjectResult Filter(Exception exception)
     {
-        DefaultHttpContext httpContext = new() { RequestServices = NoServices };
+        DefaultHttpContext httpContext = new() { RequestServices = noServices };
         ExceptionContext context = new(new ActionContext(httpContext, new RouteData(), new ActionDescriptor()), [])
         {
             Exception = exception

@@ -8,27 +8,9 @@ Open in `SECURITY_RECOMMENDATIONS.md` (checked 2026-11-30): the security headers
 
 ## 2. Build, tooling and linting
 
-### Analyzers (investigated 2026-11-15; plan from the Discord bot, 2026-11-24)
+### Frontend lint and packages (`npm run lint`: 50 errors, 1 warning, checked 2026-11-27)
 
-Both C# projects build with 0 warnings at the default analysis level. There is no `Directory.Build.props`; the root `.editorconfig` holds the generated-code, line ending and charset settings and one analyzer rule (IDE0305 off). A trial with `-p:AnalysisLevel=latest-recommended -p:EnforceCodeStyleInBuild=true` hasn't been run yet. Discord-Bot-3.0 reached zero warnings with `TreatWarningsAsErrors` on 2026-11-16, and its files are a template (details in the bot's `CLAUDE.md` and `docs/decisions.md`):
-- **`Directory.Build.props`** (repo root):
-  - `AnalysisLevel` `latest-recommended` and `EnforceCodeStyleInBuild`.
-  - `GenerateDocumentationFile` with `NoWarn` CS1591: the build reports IDE0005 (unnecessary usings) only with the documentation file on.
-  - `TreatWarningsAsErrors` once at zero warnings, with `WarningsNotAsErrors` NU1901–NU1904, so a newly published package vulnerability doesn't block unrelated work.
-  - `Microsoft.CodeAnalysis.BannedApiAnalyzers` reading a root `BannedSymbols.txt` (warning RS0030).
-- **Root `.editorconfig`:** the formatting options that differ from the .NET defaults, every IDE style (`category-Style`) and `category-CodeQuality` rule as a warning, IDE0010/IDE0072 (populate switch) as suggestions, and IDE0045/IDE0046 off: an `if`/`else` that only assigns or returns may stay one, and ternaries are for simple value choices. Every silenced rule gets its reason as a comment. Keep IDE0305 off: `category-Style` as a warning would otherwise make every `.Where(...).ToList()` a spread.
-- **Silenced rules whose reasons hold here too:** CA1304/CA1311 (lowercasing differs from the invariant culture only under Turkish, Azerbaijani and Lithuanian), CA1305 with only integer `ToString`/`Parse` excluded (it stays on for `double`, `DateTime` and `string.Format`, where hu-HU differs), and CA1716.
-- **Rules the bot tried and decided against:** CA2007 (`ConfigureAwait`), CA1031 (catching `Exception`), CA1062 (nullable covers it), CA1307, CA1820, and `Microsoft.VisualStudio.Threading.Analyzers`.
-- **Rules it added on top of `latest-recommended`, worth it here too:** CA2000 and CA1063 (disposal; CA2000 would look at the upload streams in `FileStorageService`), CA1508, CA1052, CA1851 and CA2234, and sealing internal classes that nothing derives from (CA1852).
-- **Naming needs a decision** before IDE1006 is a warning. `_loggers`, `_onChangeToken` and `_storage` (`FileLoggerProvider`) and `_next` (`SecurityHeadersMiddleware`) have a `_` prefix and the other private fields don't; static readonly fields are PascalCase (`WhitelistChangeLock`, `DefaultJsonSerializeOption`, `RetryDelay`). The bot's rule: camelCase without a prefix for every private field, static and readonly ones included, and PascalCase for private constants.
-- **EF and `StringComparison`:** `DatabaseORM/GlobalSuppressions.cs` suppresses only CA1862, for all of DatabaseORM, because EF can't translate `StringComparison` overloads. Expect CA1309/CA1310 there too; the bot exempts all three for its Repository and Service namespaces.
-- **Culture, a rule for new code** (from the bot): an in-memory sort of names passes its comparer explicitly (hu-HU sorts "cs" after "c"), and numbers and dates sent to clients don't depend on the server's culture. CA1305 catches most such formatting, but not values in interpolated strings. Nothing here sorts strings in C# yet; the queries sort in SQL Server with the collation.
-- **`BannedSymbols.txt` candidate:** `T:System.Console`. `Program.ConfigureServices` clears the logging providers, so console output goes nowhere; log through `ILogger`.
-- **A suppression that doesn't apply:** `DatabaseORM/GlobalSuppressions.cs` targets IDE0290 at `~T:DatabaseORM.KecskeDatabaseContext`, but the class is `DatabaseORM.Context.KecskeDatabaseContext`. The root `.editorconfig` marks the context as generated code, which the IDE analyzers skip, so the suppression can be removed.
-- **`dotnet format whitespace`** (checked 2026-11-27) reports 5 findings, all in `Backend/`: four casts written with a space after them, `(int) Math.Ceiling(...)` in `Program.cs`, `(INetFwPolicy2?) ...` and `(INetFwRule?) ...` in `SystemServices/FirewallRuleService.cs` and `(int) protocol` in `Tools/FirewallTools.cs`, and a missing space after a comma in `Communication/Internal/FileStorageTargetPathDetails.cs`. The casts may be a style choice: decide, then let `dotnet format whitespace` fix them, or keep them with `csharp_space_after_cast = true` in the `.editorconfig`. `DatabaseORM/` and `Tests/` have none. `dotnet format <project> --verify-no-changes` also reports IDE0001 and IDE0002, which the build doesn't.
-
-### Frontend lint (`npm run lint`: 50 errors, 1 warning, checked 2026-11-27)
-
+- **`npm audit`: 7 moderate advisories** (brought back from the decisions below on 2026-11-30), all from `minimatch` under `typescript-eslint` (lint tooling, dev only, not in the build). `typescript-eslint` 8.74.0, inside the `^8.45.0` range, fixes them, so a plain `npm audit fix` without `--force` does. Decided 2026-11-30: apply it.
 - 23 × `no-undef` in `UI-Test/multimedia-repo-ui/js/app.js`. The config only gives `.ts`/`.tsx` files browser globals. Add `UI-Test` to `globalIgnores`.
 - 25 × `@typescript-eslint/no-explicit-any`, mostly in `BackendServiceTools`, `ConvertTools`, `LogTools`, `BaseService`, the form interfaces and the models' constructors. Replace with `unknown` plus narrowing, or typed response interfaces.
 - `react-hooks/immutability` in `Notification.tsx`: overwriting `LogTools.setNotification` during render. A small notification store (or a context with an `addNotification` function, or `useSyncExternalStore`) would replace the monkey patch, and the tests' `restoreSetNotification()` with it.
@@ -37,20 +19,12 @@ Both C# projects build with 0 warnings at the default analysis level. There is n
 ### Other tooling
 
 - **Duplicate folder casing:** git tracks both `Frontend/src/Services/` (`AccountService.ts`, `BaseService.ts`) and `Frontend/src/services/` (`FileService.ts`, `SecurityService.ts`). On a case-sensitive file system (Linux CI) the `./services/...` imports of the first two would break. Fix with `git mv` to the lowercase folder.
-- `Frontend/.vscode/launch.json` and `tasks.json` still start Create React App (`npm start`, port 3000). Update them for Vite (`npm run dev`, port 5173) or delete them.
+- `Frontend/.vscode/launch.json` and `tasks.json` still start Create React App (`npm start`, port 3000). Decided 2026-11-30: update them for Vite (`npm run dev`, port 5173), for debugging the frontend from VS Code.
 - `Backend/.config/dotnet-tools.json` pins `dotnet-ef` 10.0.0 while EF Core is 11.0.0. Update it, or remove it if scaffolding stays in the Package Manager Console.
 - **`[SupportedOSPlatform("windows")]` everywhere (noted 2026-11-27, not investigated).** The backend and the tests target plain `net11.0`, which counts as every OS, so the platform analyzer (CA1416) wants every caller of a Windows-only type marked too. 26 files carry the attribute: `FirewallTools`, `FirewallApiService`, `FirewallRuleExpirationWatcher`, `SecurityController`, `Program`, `SecurityHeadersMiddleware` (which touches nothing Windows-only), `IFirewallRuleService`, `FirewallRuleService`, `RdpConnectionService`, and 17 test files, mostly because they call `Program`. Options to look into:
   - Target `net11.0-windows` in `Backend.csproj`, and in `Tests.csproj`, which then has to match. The whole assembly counts as Windows-only, so no type needs the attribute. Check that the VS MSBuild publish (`FolderProfile.pubxml`), IIS hosting and the OpenAPI document generation are unaffected.
   - Or one assembly-level `[assembly: SupportedOSPlatform("windows")]` per project, which keeps the plain TFM.
   - Either way, remove the type attributes afterwards, and the CLAUDE.md rule that asks for them on new firewall types.
-- **CI/CD:** there is none (no `.github/workflows/`). The plan from the bot (not started there either): GitHub Actions on a Windows runner that builds the projects and runs `dotnet format --verify-no-changes`, the BOM check and the tests.
-  - Open: whether the runner image has LocalDB, which the `Integration/Database` tests need. GitHub advises against self-hosted runners for public repositories, because a pull request from a fork could run code on the machine.
-  - The frontend's `npm run build`, `npm test` and `npm run lint` could run on Linux once the casing above is fixed. The backend builds with `dotnet build`, the solution doesn't (the SSDT project, below); whether the backend builds on a Linux runner is untested.
-  - The deploy script in `Build/` could switch from VS MSBuild to `dotnet publish`, but it works as it is.
-- **`Database/` as an SDK-style SQL project** (investigated in the bot 2026-11-19; `Database.sqlproj` is in the same original SSDT format):
-  - The `Microsoft.Build.Sql` SDK lets `dotnet build` make the dacpac, for CI and for test databases with the real schema, triggers included, and lets `dotnet build` build the whole solution (now MSB4278).
-  - Visual Studio 2026 can't open SDK-style SQL projects. SSMS 22.4 and later can, through the Database DevOps workload (preview, no table designer), and so can VS Code's SQL Database Projects extension.
-  - Revisit when Visual Studio supports them. The conversion steps and the tool details are in the bot's notes.
 
 ## 3. Tests
 
@@ -84,12 +58,26 @@ The setup is in CLAUDE.md ("Tests", and the frontend commands). Coverage measure
 
 - **A README.** This repository has none. The bot's covers what the project is, the requirements, the external files, the build, run and test commands, and pointers to CLAUDE.md and the docs. Here it would name what the server needs (IIS with the ASP.NET Core Hosting Bundle, SQL Server, and the rights the backend needs to edit firewall rules), and say that `Build/` is a separate private repository, without its contents.
 
+## 7. CI/CD
+
+There is none (no `.github/workflows/`). The plan from the Discord bot (not started there either): GitHub Actions on a Windows runner that builds the projects (warnings are errors since 2026-11-30, so the build alone checks the analyzers) and runs `dotnet format --verify-no-changes`, the BOM check and the tests.
+- Open: whether the runner image has LocalDB, which the `Integration/Database` tests need. GitHub advises against self-hosted runners for public repositories, because a pull request from a fork could run code on the machine.
+- The frontend's `npm run build`, `npm test` and `npm run lint` could run on Linux once the `Services/` / `services/` casing is fixed (section 2). The backend builds with `dotnet build`, the solution doesn't (the SSDT project, section 8); whether the backend builds on a Linux runner is untested.
+- The deploy script in `Build/` could switch from VS MSBuild to `dotnet publish`, but it works as it is. A publish in CI would have caught the publish profile that targeted `net10.0` for two weeks after the move to `net11.0` (fixed 2026-11-30).
+
+## 8. `Database/` as an SDK-style SQL project
+
+Investigated in the bot 2026-11-19; `Database.sqlproj` is in the same original SSDT format.
+- The `Microsoft.Build.Sql` SDK lets `dotnet build` make the dacpac, for CI and for test databases with the real schema, triggers included, and lets `dotnet build` build the whole solution (now MSB4278).
+- Visual Studio 2026 can't open SDK-style SQL projects. SSMS 22.4 and later can, through the Database DevOps workload (preview, no table designer), and so can VS Code's SQL Database Projects extension.
+- Revisit when Visual Studio supports them. The conversion steps and the tool details are in the bot's notes.
+
 ## Left as they are (owner's decisions)
 
 - **Logout only deletes the browser's cookie (2026-11-27).** The cookie is self-contained, so a copy taken before the logout stays valid: the login lasts `AuthenticationConstants.LoginLifetime` (5 days) and slides, so a copy that keeps being used never expires, and an unused one ends 2.5 to 5 days after its last request. Without "Remember me" it is a browser-session cookie, which the owner's browser drops on closing, but a copy doesn't care either way. Ways to revoke it, if that changes:
   - An in-memory session store (`CookieAuthenticationOptions.SessionStore`, an `ITicketStore` over `IMemoryCache`): the cookie holds only a session key, and logout removes the session. No schema change, but every app pool recycle and deploy logs everyone out.
   - A database column on `Account` (for example `SessionsValidFromUtc`), set at logout and checked in `OnValidatePrincipal` against the cookie's issue time: survives restarts, and a logout ends the account's sessions on every device. Needs the column published and re-scaffolded first, and a query per request (or a short cache).
   - An in-memory list of logged-out sessions until their expiry: a restart forgets the list, so a copied cookie works again after one.
-- **`npm audit`'s 7 moderate advisories (2026-11-26):** all from `minimatch` under `typescript-eslint` (lint tooling, dev only, not in the build). `npm audit fix` would update `typescript-eslint`.
+- **Analyzer rules that stay off, as in the Discord bot** (reasons in its `docs/decisions.md`; 2026-11-30): CA2007 (`ConfigureAwait`), CA1031 (catching `Exception`), CA1062 (nullable covers it), CA1307, CA1820, and `Microsoft.VisualStudio.Threading.Analyzers`.
 - **No memory caching in `GenericRepository`** (a former code TODO in `GenericRepository.cs`, https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory; decided 2026-11-26): the tables hold a handful of rows, and clearing the cache when roles or approvals change would take more code than the queries it saves. Reconsider when the database grows.
 - **`FileStorageService` stays one class (2026-11-26):** `FileController` derives from `ApiControllerBase<FileStorageService>`, which takes one service, so a split into path resolution, listing and upload would also split or work around the controller's base class.

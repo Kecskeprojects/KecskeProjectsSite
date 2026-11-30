@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DatabaseORM;
 
-public class DatabaseStartup
+public static class DatabaseStartup
 {
     public static void ConfigureDatabaseServices(ConfigurationManager configuration, IServiceCollection services)
     {

@@ -10,7 +10,7 @@ public sealed class FileUploadToolsTests : IDisposable
     // A 13-byte file, uploaded in chunks of 5, 5 and 3 bytes
     private const int TotalSize = 13;
 
-    private static readonly byte[] WholeFile = Bytes(TotalSize, seed: 1);
+    private static readonly byte[] wholeFile = Bytes(TotalSize, seed: 1);
 
     private readonly TemporaryDirectory directory = new();
 
@@ -22,7 +22,7 @@ public sealed class FileUploadToolsTests : IDisposable
     [Fact]
     public async Task WriteUploadChunkAsync_FirstChunk_ReturnsFalseAndKeepsAHiddenPartialFile()
     {
-        bool isComplete = await WriteAsync("a.bin", 0, WholeFile[..5]);
+        bool isComplete = await WriteAsync("a.bin", 0, wholeFile[..5]);
 
         FileInfo partialFile = new(directory.PathOf("a.bin.partial"));
         Assert.False(isComplete);
@@ -36,12 +36,12 @@ public sealed class FileUploadToolsTests : IDisposable
     [Fact]
     public async Task WriteUploadChunkAsync_AllChunksInOrder_GivesTheFileItsRealName()
     {
-        Assert.False(await WriteAsync("a.bin", 0, WholeFile[..5]));
-        Assert.False(await WriteAsync("a.bin", 5, WholeFile[5..10]));
-        Assert.True(await WriteAsync("a.bin", 10, WholeFile[10..]));
+        Assert.False(await WriteAsync("a.bin", 0, wholeFile[..5]));
+        Assert.False(await WriteAsync("a.bin", 5, wholeFile[5..10]));
+        Assert.True(await WriteAsync("a.bin", 10, wholeFile[10..]));
 
         FileInfo file = new(directory.PathOf("a.bin"));
-        Assert.Equal(WholeFile, await File.ReadAllBytesAsync(file.FullName, TestContext.Current.CancellationToken));
+        Assert.Equal(wholeFile, await File.ReadAllBytesAsync(file.FullName, TestContext.Current.CancellationToken));
         Assert.True(FileTools.IsVisible(file));
         Assert.False(File.Exists(directory.PathOf("a.bin.partial")));
     }
@@ -62,39 +62,39 @@ public sealed class FileUploadToolsTests : IDisposable
         string existingFile = directory.PathOf("a.bin");
         await File.WriteAllTextAsync(existingFile, "keep me", TestContext.Current.CancellationToken);
 
-        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 0, WholeFile[..5]));
+        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 0, wholeFile[..5]));
         Assert.Equal("keep me", await File.ReadAllTextAsync(existingFile, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task WriteUploadChunkAsync_SameChunkTwice_Throws409()
     {
-        _ = await WriteAsync("a.bin", 0, WholeFile[..5]);
-        _ = await WriteAsync("a.bin", 5, WholeFile[5..10]);
+        _ = await WriteAsync("a.bin", 0, wholeFile[..5]);
+        _ = await WriteAsync("a.bin", 5, wholeFile[5..10]);
 
-        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 5, WholeFile[5..10]));
+        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 5, wholeFile[5..10]));
         Assert.Equal(10, new FileInfo(directory.PathOf("a.bin.partial")).Length);
     }
 
     [Fact]
     public async Task WriteUploadChunkAsync_ChunkOutOfOrder_Throws409()
     {
-        _ = await WriteAsync("a.bin", 0, WholeFile[..5]);
+        _ = await WriteAsync("a.bin", 0, wholeFile[..5]);
 
-        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 10, WholeFile[10..]));
+        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 10, wholeFile[10..]));
     }
 
     [Fact]
     public async Task WriteUploadChunkAsync_ChunkWithoutAStartedUpload_Throws409()
     {
-        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 5, WholeFile[5..10]));
+        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 5, wholeFile[5..10]));
     }
 
     [Fact]
     public async Task WriteUploadChunkAsync_StartAgainAfterAFailedUpload_ReplacesThePartialFile()
     {
         byte[] otherFile = Bytes(TotalSize, seed: 100);
-        _ = await WriteAsync("a.bin", 0, WholeFile[..5]);
+        _ = await WriteAsync("a.bin", 0, wholeFile[..5]);
 
         Assert.True(await WriteAsync("a.bin", 0, otherFile));
 
@@ -105,7 +105,7 @@ public sealed class FileUploadToolsTests : IDisposable
     [Fact]
     public async Task WriteUploadChunkAsync_MoreBytesThanTheStatedSize_Throws400AndDeletesThePartialFile()
     {
-        Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedWriteAsync("a.bin", 0, WholeFile[..5], totalSize: 3));
+        Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedWriteAsync("a.bin", 0, wholeFile[..5], totalSize: 3));
         Assert.False(File.Exists(directory.PathOf("a.bin.partial")));
     }
 
@@ -116,7 +116,7 @@ public sealed class FileUploadToolsTests : IDisposable
         string visibleFile = directory.PathOf("a.bin.partial");
         await File.WriteAllTextAsync(visibleFile, "keep me", TestContext.Current.CancellationToken);
 
-        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 0, WholeFile[..5]));
+        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 0, wholeFile[..5]));
         Assert.Equal("keep me", await File.ReadAllTextAsync(visibleFile, TestContext.Current.CancellationToken));
     }
 
@@ -126,7 +126,7 @@ public sealed class FileUploadToolsTests : IDisposable
     [InlineData(0, -1)]
     public async Task WriteUploadChunkAsync_InvalidPositionOrSize_Throws400(long offset, long totalSize)
     {
-        Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedWriteAsync("a.bin", offset, WholeFile[..5], totalSize));
+        Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedWriteAsync("a.bin", offset, wholeFile[..5], totalSize));
     }
 
     private async Task<bool> WriteAsync(string fileName, long offset, byte[] chunk, long totalSize = TotalSize)
@@ -148,6 +148,6 @@ public sealed class FileUploadToolsTests : IDisposable
 
     private static byte[] Bytes(int count, byte seed)
     {
-        return Enumerable.Range(0, count).Select(index => (byte)(seed + index)).ToArray();
+        return Enumerable.Range(0, count).Select(index => (byte) (seed + index)).ToArray();
     }
 }

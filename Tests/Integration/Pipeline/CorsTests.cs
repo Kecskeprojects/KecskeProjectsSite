@@ -14,8 +14,9 @@ public class CorsTests
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = backend.CreateClient();
+        using HttpRequestMessage request = GetFrom(TestBackend.FrontendOrigin);
 
-        using HttpResponseMessage response = await client.SendAsync(GetFrom(TestBackend.FrontendOrigin), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(TestBackend.FrontendOrigin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
         Assert.Equal("true", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Credentials")));
@@ -26,8 +27,9 @@ public class CorsTests
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = backend.CreateClient();
+        using HttpRequestMessage request = GetFrom("https://elsewhere.test");
 
-        using HttpResponseMessage response = await client.SendAsync(GetFrom("https://elsewhere.test"), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
     }

@@ -20,7 +20,7 @@ using System.Threading.RateLimiting;
 namespace Backend;
 
 [SupportedOSPlatform("windows")]
-public class Program
+public static class Program
 {
     public static void Main(string[] args)
     {
