@@ -15,7 +15,7 @@ Kecske Projects (`kecske-projects.hu`) is a personal site for sharing media and 
 - `Backend/`: ASP.NET Core Web API (`net11.0`, nullable on, Windows-only because of the firewall code).
 - `DatabaseORM/`: class library with the EF Core context, scaffolded models, a generic repository/service layer and Mapster mappings. The backend references it.
 - `Database/`: SSDT `.sqlproj`, the **source of truth for the schema**. It builds and publishes only from Visual Studio.
-- `Frontend/`: React 19 + TypeScript + Vite. `Frontend/UI-Test/` is a static HTML/JS design mock-up, not part of the app.
+- `Frontend/`: React 19 + TypeScript + Vite. `Frontend/UI-Test/` holds static HTML/JS mockups, not part of the app: `multimedia-repo-ui/` (v1, set aside) and `v2/`, the redesign's three directions, whose `README.md` is the brief for further mockup work.
 - `Tests/`: xUnit v3 tests for the backend and DatabaseORM (see Tests).
 - `Docs/`: three files. New entries go in the matching one, not in this file (the code has no `TODO` comments):
   - `improvement-notes.md`: open work only; an item is removed once it is applied.

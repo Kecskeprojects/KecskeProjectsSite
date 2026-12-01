@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-accent="blue">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workspace · Kecske Projects mockup</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="overlay"></div>
+    <input id="file-input" type="file" multiple hidden />
+
+    <template id="notes">
+      <article class="notes card padded">
+        <p class="lead">A calm, familiar file manager. Neutral surfaces and a single accent color, so nothing competes with the
+          files. It reads like Google Drive, OneDrive or Windows Explorer, and works the same with five files or five thousand.</p>
+
+        <h2>Navigation</h2>
+        <p>A fixed sidebar holds everything. The categories sit right under <em>Library</em> with their item counts, the
+          management pages under <em>Manage</em> (<em>Users</em> shows how many registrations wait for approval), and you are at
+          the bottom: your profile, the light/dark switch and sign out. A new feature adds one line to the sidebar. On a phone
+          the sidebar would fold into a menu button.</p>
+
+        <h2>File list and paging</h2>
+        <p>A table with the name, the type (a video's length too), the size and the date added; folders come first. The top
+          level lists the categories with the roles that open them. The search box filters the folder. The pager and the rows
+          per page match the planned paging of <code>GetListAsync</code>: the backend takes a page and a page size, and returns
+          the page with the total.</p>
+
+        <h2>Viewing a file</h2>
+        <p>A popup over the list: a video player, the image, a text file's content, an audio player, or a download button for
+          anything else. <em>Previous</em> and <em>Next</em> (or the arrow keys) step through the files of the page without
+          closing it, and Esc closes it. The list stays where it was underneath.</p>
+
+        <h2>Upload and download</h2>
+        <p>The <em>Upload</em> button, or files dropped on the page, upload into the open folder. A panel in the corner shows
+          each upload by chunks, as the backend receives them (one request per chunk of about 92 MB), and a finished file
+          appears in the list. Every row and the viewer have a download button.</p>
+
+        <h2>Users</h2>
+        <p>Tabs for all users, those waiting for approval, and the admins. Approving asks which roles the account gets, since
+          the roles open the categories. Declining deletes the registration. A new secret key is shown once, with a copy
+          button.</p>
+
+        <h2>RDP whitelist</h2>
+        <p>Your own address first, with one button to allow it or extend it, then a form for another address, then every
+          allowed address with the time it has left. An expired address that still has an open RDP connection says so, since
+          the backend keeps it until the connection closes.</p>
+
+        <h2>My profile</h2>
+        <p>Your account at a glance, a password change, a new secret key for yourself, and the appearance settings.</p>
+
+        <h2>Themes</h2>
+        <p>Light or dark, or whatever the system uses, with five accent colors. A deliberately small set: two palettes, and the
+          accent the user picks.</p>
+
+        <h2>Login</h2>
+        <p>The concept stays: the drop falls, the ripples spread, and the card opens out of them, in quieter colors. The same
+          card turns into the register and the reset-password forms, and after registering it shows the secret key once.</p>
+
+        <h2>Why pick it</h2>
+        <ul>
+          <li>Familiar and fast to scan, even with many files; the densest of the three.</li>
+          <li>Close to the Bootstrap the app already loads, so the cheapest to build.</li>
+          <li>Plain contrast and large click targets.</li>
+        </ul>
+        <h2>Trade-offs</h2>
+        <ul>
+          <li>The least personality of the three.</li>
+          <li>Videos and photos look like any other file until opened.</li>
+          <li>The sidebar costs width on small screens.</li>
+        </ul>
+
+        <h2>What the backend would need</h2>
+        <p>Paging on the listings (page, page size, total). For users: approve with roles, decline, change roles, a new secret
+          key for yourself (today <code>GenerateNewSecretKey</code> is admin-only), and a password change while signed in. For
+          the whitelist: list the entries, remove one, and allow an address other than your own.</p>
+      </article>
+    </template>
+
+    <script src="../shared/mock-data.js"></script>
+    <script src="../shared/mock-kit.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

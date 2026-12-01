@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-theme="terminal">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Console · Kecske Projects mockup</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="overlay"></div>
+    <input id="file-input" type="file" multiple hidden />
+
+    <template id="notes">
+      <div class="prompt-line"><span class="user">kecske@kecske-projects</span>:<span class="dim">~$ cat design-notes.md</span></div>
+      <article class="notes">
+        <h1># Console</h1>
+        <p class="lead">Keyboard first and compact, for someone who lives in a terminal or an editor. Everything can be reached
+          without the mouse, but the mouse works everywhere too. It fits the most onto a screen of the three.</p>
+
+        <h2>## Navigation</h2>
+        <p>Tabs on top, like a terminal's or an editor's: files, admin, whitelist, profile, notes. The status bar at the bottom
+          shows where you are, the page, running uploads, the theme and who you are. <code>ctrl+k</code> opens a command
+          palette: go to any page, open any folder, switch the theme, upload, allow your address. A new feature adds a tab and a
+          few commands.</p>
+
+        <h2>## File list and paging</h2>
+        <p>A prompt line is the path, every part of it a link. The list is a compact table: a type tag, the name, the size, extra
+          info (a video's length, who a category is open to) and the date; 25 rows a page. The keys:
+          <code>↑ ↓</code> or <code>j k</code> select, <code>enter</code> opens, <code>backspace</code> goes up,
+          <code>/</code> filters, <code>[ ]</code> change the page, <code>?</code> lists them all.</p>
+
+        <h2>## Viewing a file</h2>
+        <p>A panel slides in on the right, beside the list, with the file's details (exact size in bytes, its path) over the
+          preview. <code>f</code> makes it fullscreen, <code>← →</code> step through the page, <code>d</code> downloads and
+          <code>esc</code> closes. The list stays in view, so you keep your place.</p>
+
+        <h2>## Upload and download</h2>
+        <p><code>u</code> or the button uploads into the open folder, and files dropped on the list do too. A transfers pane at
+          the bottom shows each upload as a text progress bar with its chunk count (<code>t</code> shows or hides it). A row's
+          <code>[↓]</code> or <code>d</code> downloads.</p>
+
+        <h2>## Admin</h2>
+        <p>A table of the users: id, roles, status (pending accounts stand out), registered, last seen; views for all, pending and
+          admins. Approving asks for the roles the account starts with, declining asks first, and a new secret key is shown
+          once.</p>
+
+        <h2>## Whitelist</h2>
+        <p>Your address with allow or extend, an <code>allow &lt;ip&gt; --minutes 60</code> form for another one, and a table
+          with text bars of the time left.</p>
+
+        <h2>## Profile</h2>
+        <p>It reads like a config file: <code>[account]</code>, <code>[security]</code> with the password change and the
+          secret key, and <code>[appearance]</code> with the themes.</p>
+
+        <h2>## Themes</h2>
+        <p>Six classic color schemes: Terminal, Paper, Solarized dark and light, Gruvbox, and High contrast. Every color comes
+          from the scheme, and well-known schemes are easy to add.</p>
+
+        <h2>## Login</h2>
+        <p>The concept stays: a block cursor drops, square ripples spread, and a terminal window opens out of them with
+          <code>login:</code> and <code>password:</code> prompts. Register, reset and the secret key happen in the same
+          window.</p>
+
+        <h2>## Why pick it</h2>
+        <ul>
+          <li>The fastest for heavy use, and the densest.</li>
+          <li>A distinct, nerdy personality; the high-contrast scheme is the most accessible of all the themes.</li>
+          <li>Plain to build: no thumbnails, no images, mostly text and borders.</li>
+        </ul>
+        <h2>## Trade-offs</h2>
+        <ul>
+          <li>It can feel cold or technical to friends and family who aren't developers.</li>
+          <li>The shortcuts have to be discovered (<code>?</code> lists them).</li>
+          <li>Videos and photos look like any other file until opened.</li>
+        </ul>
+
+        <h2>## What the backend would need</h2>
+        <p>The same as Workspace: paging on the listings, the user actions (approve with roles, decline, roles, a secret key for
+          yourself, a password change), and the whitelist actions (list, remove, another address). Nothing extra.</p>
+      </article>
+    </template>
+
+    <script src="../shared/mock-data.js"></script>
+    <script src="../shared/mock-kit.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
