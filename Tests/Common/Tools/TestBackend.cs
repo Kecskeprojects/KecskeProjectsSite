@@ -1,7 +1,9 @@
 ﻿using Backend;
+using Backend.Communication.Internal;
 using Backend.Constants;
 using Backend.HostedServices;
 using Backend.Interface.SystemServices;
+using Backend.Logging;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Model;
@@ -80,6 +82,20 @@ public sealed class TestBackend : IAsyncDisposable
     // The routes the app answers, with their metadata, such as an action's attributes. TestServer has no request size
     // limit, so a test reads an action's limit here instead of sending a body over it
     public IReadOnlyList<Endpoint> Endpoints => app.Services.GetRequiredService<EndpointDataSource>().Endpoints;
+
+    // The log entries written since the last call, at the file logger's default level (Warning) and above. They wait in
+    // its queue, which no background service empties here, and taking them empties it
+    public List<Log> TakeLogEntries()
+    {
+        FileLoggerLogStorage storage = app.Services.GetRequiredService<FileLoggerLogStorage>();
+        List<Log> entries = [];
+        while (storage.TryRead(out Log? entry))
+        {
+            entries.Add(entry);
+        }
+
+        return entries;
+    }
 
     // settings adds configuration values to the test ones, or replaces them; timeProvider replaces the app's clock;
     // remoteIpAddress is the caller's address, which TestServer otherwise leaves empty

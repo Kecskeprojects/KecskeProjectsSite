@@ -20,6 +20,9 @@ namespace Backend;
 
 public static class Program
 {
+    // The log category of the rate limiter's refusals
+    private const string RateLimitLogCategory = "Backend.RateLimiting";
+
     public static void Main(string[] args)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -167,18 +170,29 @@ public static class Program
                 }));
     }
 
-    //Returns the rejection in the usual GenericResponse format, so the frontend can display it
+    //Logs the rejection and returns it in the usual GenericResponse format, so the frontend can display it
     private static async ValueTask OnRateLimitRejected(OnRejectedContext context, CancellationToken cancellationToken)
     {
+        HttpContext httpContext = context.HttpContext;
+
+        // One warning per refused request, so the log shows which address kept trying (a password guessed over and
+        // over) and how often; a static class can't be an ILogger<T>'s category, hence the factory
+        ILogger logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(RateLimitLogCategory);
+        logger.LogWarning(
+            "Refused a request over the rate limit: {Method} {Path} from {IpAddress}",
+            httpContext.Request.Method,
+            httpContext.Request.Path,
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "an unknown address");
+
         string message = "Too many attempts. Please try again later.";
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
         {
             int seconds = (int) Math.Ceiling(retryAfter.TotalSeconds);
-            context.HttpContext.Response.Headers.RetryAfter = seconds.ToString();
+            httpContext.Response.Headers.RetryAfter = seconds.ToString();
             message = $"Too many attempts. Please try again in {seconds} seconds.";
         }
 
-        await context.HttpContext.Response.WriteAsJsonAsync(new GenericResponse(message, isError: true), cancellationToken);
+        await httpContext.Response.WriteAsJsonAsync(new GenericResponse(message, isError: true), cancellationToken);
     }
 
     private static void ConfigureCookieAuthentication(CookieAuthenticationOptions options, bool isProduction)

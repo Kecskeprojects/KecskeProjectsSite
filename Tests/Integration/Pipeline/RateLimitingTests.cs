@@ -1,4 +1,6 @@
-﻿using Backend.Constants;
+﻿using Backend.Communication.Internal;
+using Backend.Constants;
+using Microsoft.Extensions.Logging;
 using System.Net;
 using Tests.Common.Tools;
 
@@ -31,6 +33,27 @@ public class RateLimitingTests
         Assert.StartsWith("Too many attempts.", await JsonResponses.ErrorOf(rejected));
     }
 
+    [Fact]
+    public async Task AccountRequest_OverTheLimit_LogsAWarningWithTheAddress()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("203.0.113.7"));
+        using HttpClient client = backend.CreateClient();
+        for (int attempt = 0; attempt < RateLimitPolicies.AuthenticationPermitLimit; attempt++)
+        {
+            using HttpRequestMessage login = LoginFromTheFrontend();
+            using HttpResponseMessage allowed = await client.SendAsync(login, TestContext.Current.CancellationToken);
+        }
+
+        Assert.DoesNotContain(backend.TakeLogEntries(), IsRateLimitEntry);
+
+        using HttpRequestMessage lastLogin = LoginFromTheFrontend();
+        using HttpResponseMessage rejected = await client.SendAsync(lastLogin, TestContext.Current.CancellationToken);
+
+        Log entry = Assert.Single(backend.TakeLogEntries(), IsRateLimitEntry);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains("POST /api/Account/Login from 203.0.113.7", entry.Content);
+    }
+
     // GetLoggedInAccount runs on every page load, so it opts out with [DisableRateLimiting]
     [Fact]
     public async Task ActionThatOptsOut_ManyRequests_AreNeverRejected()
@@ -43,6 +66,11 @@ public class RateLimitingTests
             using HttpResponseMessage response = await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
+    }
+
+    private static bool IsRateLimitEntry(Log entry)
+    {
+        return entry.Content.Contains("over the rate limit", StringComparison.Ordinal);
     }
 
     private static HttpRequestMessage LoginFromTheFrontend()
