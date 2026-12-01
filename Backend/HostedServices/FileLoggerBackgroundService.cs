@@ -12,7 +12,9 @@ public class FileLoggerBackgroundService(
     ) : BackgroundService
 {
     private const int MaxAttempts = 3;
-    private static readonly TimeSpan retryDelay = TimeSpan.FromMilliseconds(100);
+
+    // Internal for the tests, whose clock moves only when they move it
+    internal static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(100);
 
     private int droppedEntries;
 
@@ -66,7 +68,7 @@ public class FileLoggerBackgroundService(
                     return;
                 }
 
-                await Task.Delay(retryDelay, timeProvider, stoppingToken);
+                await Task.Delay(RetryDelay, timeProvider, stoppingToken);
             }
         }
     }

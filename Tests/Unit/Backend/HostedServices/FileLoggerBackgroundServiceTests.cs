@@ -4,17 +4,19 @@ using Backend.Logging;
 using DatabaseORM.Constants;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Tests.Common.Tools;
 
 namespace Tests.Unit.Backend.HostedServices;
 
 // The writer runs as it does in the app, from StartAsync to StopAsync, with a log folder that doesn't exist yet and a clock
-// the test moves (the file's date is the UTC day)
+// the test moves (the file's date is the UTC day). The writer waits between tries on that clock, so a wait ends only when
+// the test moves it on: every wait for the file below moves it by one try's delay per round
 public sealed class FileLoggerBackgroundServiceTests : IAsyncDisposable
 {
     private readonly TemporaryDirectory directory = new();
     private readonly FileLoggerLogStorage storage = new();
-    private readonly AdjustableTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 23, 0, 0, TimeSpan.Zero));
+    private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 23, 0, 0, TimeSpan.Zero));
     private readonly string logFolder;
     private readonly FileLoggerBackgroundService service;
 
@@ -73,8 +75,9 @@ public sealed class FileLoggerBackgroundServiceTests : IAsyncDisposable
         await service.StartAsync(TestContext.Current.CancellationToken);
 
         storage.AddLog(Entry("Lost entry"));
-        // Three tries 100 ms apart take about 200 ms
-        await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+        // The two waits between the three tries end as the clock moves; a second of real time leaves the writer room for
+        // all three before the file becomes writable again
+        await MoveTheClockForAsync(TimeSpan.FromSeconds(1));
         File.SetAttributes(file, FileAttributes.Normal);
         storage.AddLog(Entry("Next entry"));
         string text = await WaitForTextAsync(file, "Next entry");
@@ -138,7 +141,10 @@ public sealed class FileLoggerBackgroundServiceTests : IAsyncDisposable
         return reader.ReadToEnd();
     }
 
-    private static async Task<string> WaitForTextAsync(string path, string expected)
+    // Waits up to 5 seconds of real time for the text to reach the file, moving the clock on meanwhile, so a write that
+    // fails for a moment (a virus scanner holding the new file) is tried again as in the app. 23:00 plus the 25 seconds
+    // the clock moves at most stays on the same UTC day
+    private async Task<string> WaitForTextAsync(string path, string expected)
     {
         for (int attempt = 0; attempt < 250; attempt++)
         {
@@ -151,10 +157,20 @@ public sealed class FileLoggerBackgroundServiceTests : IAsyncDisposable
                 }
             }
 
-            await Task.Delay(20, TestContext.Current.CancellationToken);
+            await MoveTheClockForAsync(TimeSpan.FromMilliseconds(20));
         }
 
         Assert.Fail($"'{expected}' didn't reach {path} within 5 seconds.");
         return "";
+    }
+
+    // Moves the clock on by one try's delay every 20 ms of real time, for the given real time
+    private async Task MoveTheClockForAsync(TimeSpan realTime)
+    {
+        for (TimeSpan waited = TimeSpan.Zero; waited < realTime; waited += TimeSpan.FromMilliseconds(20))
+        {
+            clock.Advance(FileLoggerBackgroundService.RetryDelay);
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
     }
 }

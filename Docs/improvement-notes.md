@@ -15,7 +15,6 @@ Open work, findings and ideas, kept so the work can be picked up later. Last bro
 ## 2. Tests
 
 The setup is in CLAUDE.md ("Tests", and the frontend commands). Coverage measured 2026-11-27: backend 93.5% of lines and 89.8% of branches without the generated OpenAPI code, frontend 83.3% and 67.5% (2026-11-30). The React Compiler runs in the component tests again since 2026-11-30, and the report counts its memo checks as branches: without it the frontend is at 84.2% and 84.5%. To compare with older numbers, or to measure without the compiler (vite.config.ts would leave it out when coverage runs), decide which number the report should show.
-- **`AdjustableTimeProvider`** (`Tests/Common/Tools/`, the hand-moved clock of the cookie tests) could be replaced by `FakeTimeProvider`, which the firewall watcher's tests use: it does the same and moves timers too.
 - **`Home` and `DirectoryTest`** have no tests, because both are test pages that will be rebuilt (section 4); test them then. `FirewallRuleService` and `RdpConnectionService` stay untested on purpose: they only call into Windows, and running them edits the firewall.
 
 ## 3. Backend
