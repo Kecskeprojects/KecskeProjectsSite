@@ -1,4 +1,8 @@
-﻿using System.Net;
+﻿using Backend.Controllers;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using System.Net;
 using System.Net.Http.Headers;
 using Tests.Common.Tools;
 
@@ -92,6 +96,21 @@ public class FileUploadTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Empty(Directory.EnumerateFileSystemEntries(backend.Files.PathOf("Videos")));
+    }
+
+    // Under IIS, ASP.NET Core refuses a body over 30,000,000 bytes unless the action lifts its limit, whatever the
+    // web.config allows; the deployed web.config's maxAllowedContentLength is meant to be the only limit
+    [Fact]
+    public async Task Upload_Endpoint_HasNoRequestSizeLimitOfItsOwn()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+
+        Endpoint upload = Assert.Single(backend.Endpoints,
+            endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>()?.ActionName == nameof(FileController.Upload));
+        IRequestSizeLimitMetadata? limit = upload.Metadata.GetMetadata<IRequestSizeLimitMetadata>();
+
+        Assert.NotNull(limit);
+        Assert.Null(limit.MaxRequestBodySize);
     }
 
     // "Videos" for the Admin role, and the admin account "kecske"

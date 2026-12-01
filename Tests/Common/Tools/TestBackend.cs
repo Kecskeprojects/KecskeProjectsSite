@@ -7,6 +7,8 @@ using DatabaseORM.Interface.Repository;
 using DatabaseORM.Model;
 using DatabaseORM.Service;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,6 +76,10 @@ public sealed class TestBackend : IAsyncDisposable
 
     // No open RDP connections, unless a test says otherwise
     public IRdpConnectionService RdpConnections { get; }
+
+    // The routes the app answers, with their metadata, such as an action's attributes. TestServer has no request size
+    // limit, so a test reads an action's limit here instead of sending a body over it
+    public IReadOnlyList<Endpoint> Endpoints => app.Services.GetRequiredService<EndpointDataSource>().Endpoints;
 
     // settings adds configuration values to the test ones, or replaces them; timeProvider replaces the app's clock;
     // remoteIpAddress is the caller's address, which TestServer otherwise leaves empty
