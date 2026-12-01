@@ -1,5 +1,5 @@
-﻿using DatabaseORM.Model;
-using DatabaseORM.Service;
+﻿using DatabaseORM.Interface.Service;
+using DatabaseORM.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tests.Common.Tools;
@@ -74,9 +74,9 @@ public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase databas
         Assert.Equal(expectedRemaining, (await RowsAsync()).Select(entry => entry.IpAddress).Order(StringComparer.Ordinal));
     }
 
-    private static PermittedIpAddressService Service(AsyncServiceScope scope)
+    private static IPermittedIpAddressService Service(AsyncServiceScope scope)
     {
-        return scope.ServiceProvider.GetRequiredService<PermittedIpAddressService>();
+        return scope.ServiceProvider.GetRequiredService<IPermittedIpAddressService>();
     }
 
     private async Task AddEntriesAsync(params (string IpAddress, DateTime ExpiresOnUtc)[] entries)

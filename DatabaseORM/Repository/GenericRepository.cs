@@ -7,7 +7,7 @@ using System.Linq.Expressions;
 
 namespace DatabaseORM.Repository;
 
-public class GenericRepository<TEntity>(KecskeDatabaseContext context, IConfiguration configuration) : IGenericRepository<TEntity> where TEntity : class
+internal class GenericRepository<TEntity>(KecskeDatabaseContext context, IConfiguration configuration) : IGenericRepository<TEntity> where TEntity : class
 {
     protected readonly KecskeDatabaseContext context = context;
     private readonly IConfiguration configuration = configuration;

@@ -1,7 +1,7 @@
 ﻿using Backend.Controllers.Base;
 using Backend.CustomAttributes;
 using DatabaseORM.Communication.Resource;
-using DatabaseORM.Service;
+using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,8 +12,8 @@ namespace Backend.Controllers;
 [Route("api/[controller]/[action]")]
 public class FileDirectoryController(
     ILogger<FileDirectoryController> logger,
-    FileDirectoryService fileDirectoryService
-    ) : ApiControllerBase<FileDirectoryService>(logger, fileDirectoryService)
+    IFileDirectoryService fileDirectoryService
+    ) : ApiControllerBase<IFileDirectoryService>(logger, fileDirectoryService)
 {
     [Authorize]
     [HttpGet]

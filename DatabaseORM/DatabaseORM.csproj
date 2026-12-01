@@ -21,4 +21,10 @@
 		<PackageReference Include="Microsoft.Extensions.Identity.Core" Version="11.0.0" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<!-- The tests use the internal repository and services, and NSubstitute's proxies implement the repository -->
+		<InternalsVisibleTo Include="Tests" />
+		<InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+	</ItemGroup>
+
 </Project>

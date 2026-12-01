@@ -1,6 +1,7 @@
 ﻿using DatabaseORM.Constants;
 using DatabaseORM.Context;
 using DatabaseORM.Interface.Repository;
+using DatabaseORM.Interface.Service;
 using DatabaseORM.Mapping.MappingProfiles;
 using DatabaseORM.Repository;
 using DatabaseORM.Service;
@@ -31,9 +32,9 @@ public static class DatabaseStartup
 
         _ = services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
-        _ = services.AddScoped<AccountService>();
-        _ = services.AddScoped<FileDirectoryService>();
-        _ = services.AddScoped<PermittedIpAddressService>();
+        _ = services.AddScoped<IAccountService, AccountService>();
+        _ = services.AddScoped<IFileDirectoryService, FileDirectoryService>();
+        _ = services.AddScoped<IPermittedIpAddressService, PermittedIpAddressService>();
     }
 
     #region Configuration Methods

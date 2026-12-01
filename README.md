@@ -1,0 +1,50 @@
+# Kecske Projects
+
+A personal site for sharing media and files, at kecske-projects.hu: a React single-page app and an ASP.NET Core Web API on SQL Server, both hosted on IIS on a Windows server. Logged-in users browse, stream, download and upload files in role-restricted folders, and an admin page whitelists an IP address for RDP in Windows Firewall for a limited time.
+
+## Requirements
+
+The server:
+
+- Windows x64 with IIS, the .NET 11 Hosting Bundle (the ASP.NET Core Module) and the URL Rewrite module. The backend's app pool must be 64-bit.
+- SQL Server with the schema from `Database/`, an SSDT project that is published from Visual Studio.
+- Rights for the backend's app pool to edit Windows Firewall rules, which the RDP whitelist changes.
+
+Development:
+
+- The .NET 11 SDK, Node.js (a version Vite 8 supports) and Visual Studio, which builds and publishes the SSDT project.
+- LocalDB (`(localdb)\MSSQLLocalDB`) for the database tests.
+- Admin rights to run the backend: it edits this PC's real firewall, with `[DEBUG]` rule names.
+
+## Configuration
+
+`Backend/appsettings.json` and `Frontend/.env` are git-ignored. The real ones, and the deployment scripts, are in `Build/`, a separate private repository that this one ignores. CLAUDE.md lists the keys ("Configuration").
+
+## Build, run and test
+
+```powershell
+dotnet build Backend/Backend.csproj
+dotnet test --project Tests/Tests.csproj
+```
+
+Build the backend project rather than the solution: the solution includes `Database.sqlproj`, which only builds in Visual Studio. Run the backend from Visual Studio (the `https` profile, `https://localhost:7129`). The database tests make throwaway LocalDB databases; nothing else in the tests reaches the network, the firewall or a database.
+
+The frontend, inside `Frontend/`:
+
+```powershell
+npm install
+npm run dev
+npm run build
+npm test
+```
+
+`npm run build` type-checks, lints with zero warnings allowed, and bundles.
+
+## Deployment
+
+`Build/Deployment/Deploy-All.cmd` publishes the backend, builds the frontend and copies the database patches, each with its production configuration, into `Build/Backend`, `Build/Frontend` and `Build/Database`.
+
+## More
+
+- `CLAUDE.md`: how the code is organized, its conventions, and the commands in more detail
+- `Docs/improvement-notes.md`: open work, and the decisions to leave something as it is

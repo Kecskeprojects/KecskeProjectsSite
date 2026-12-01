@@ -1,15 +1,15 @@
 ﻿using Backend.Tools;
 using DatabaseORM.Communication.Resource;
-using DatabaseORM.Service;
+using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 
 namespace Backend.Authentication;
 
-public class AuthorizationCookieManager(AccountService accountService)
+public class AuthorizationCookieManager(IAccountService accountService)
 {
-    private readonly AccountService accountService = accountService;
+    private readonly IAccountService accountService = accountService;
 
     // rememberMe makes the cookie outlive the browser session; the login slides either way
     public async Task<LoggedInAccount?> SignIn(HttpContext httpContext, string username, string password, bool rememberMe)

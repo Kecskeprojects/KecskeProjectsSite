@@ -3,6 +3,7 @@ using Backend.BackgroundServices;
 using Backend.Interface.SystemServices;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Repository;
+using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
 using DatabaseORM.Service;
 using Microsoft.Extensions.Configuration;
@@ -134,7 +135,7 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
         _ = collection.AddSingleton(configuration);
         _ = collection.AddSingleton<TimeProvider>(clock);
         _ = collection.AddSingleton(repository);
-        _ = collection.AddScoped<PermittedIpAddressService>();
+        _ = collection.AddScoped<IPermittedIpAddressService, PermittedIpAddressService>();
         _ = collection.AddSingleton(firewallRules);
         _ = collection.AddSingleton(rdpConnections);
         _ = collection.AddScoped<FirewallApiService>();

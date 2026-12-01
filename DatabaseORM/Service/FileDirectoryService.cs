@@ -1,10 +1,11 @@
 ﻿using DatabaseORM.Communication.Resource;
 using DatabaseORM.Interface.Repository;
+using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
 
 namespace DatabaseORM.Service;
 
-public class FileDirectoryService(IGenericRepository<FileDirectory> repository) : GenericService<FileDirectory>(repository)
+internal sealed class FileDirectoryService(IGenericRepository<FileDirectory> repository) : GenericService<FileDirectory>(repository), IFileDirectoryService
 {
     public Task<bool> AccountHasAccessToDirectoryAsync(LoggedInAccount loggedInAccount, string categoryDirectory)
     {

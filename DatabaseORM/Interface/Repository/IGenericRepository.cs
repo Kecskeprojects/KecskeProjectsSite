@@ -5,7 +5,7 @@ namespace DatabaseORM.Interface.Repository;
 /// <summary>
 /// What the services query and save through, behind an interface so the tests can answer from their own rows
 /// </summary>
-public interface IGenericRepository<TEntity> where TEntity : class
+internal interface IGenericRepository<TEntity> where TEntity : class
 {
     ValueTask<TEntity?> FindByIdAsync(int id);
 

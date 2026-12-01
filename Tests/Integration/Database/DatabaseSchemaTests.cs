@@ -1,6 +1,6 @@
 ﻿using DatabaseORM.Context;
+using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
-using DatabaseORM.Service;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,7 +52,7 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
 
         await using (AsyncServiceScope scope = database.NewScope())
         {
-            await scope.ServiceProvider.GetRequiredService<AccountService>().UpdateLastLoginAsync(accountId);
+            await scope.ServiceProvider.GetRequiredService<IAccountService>().UpdateLastLoginAsync(accountId);
         }
 
         AssertSetSince(beforeUpdateUtc, await ModifiedOnUtcAsync<Account>(accountId));
@@ -68,7 +68,7 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
 
         await using (AsyncServiceScope scope = database.NewScope())
         {
-            await scope.ServiceProvider.GetRequiredService<PermittedIpAddressService>().AddAsync(accountId, "1.2.3.4", expiresOnUtc.AddHours(1));
+            await scope.ServiceProvider.GetRequiredService<IPermittedIpAddressService>().AddAsync(accountId, "1.2.3.4", expiresOnUtc.AddHours(1));
         }
 
         AssertSetSince(beforeUpdateUtc, await ModifiedOnUtcAsync<PermittedIpAddress>(entry.PermittedIpAddressId));

@@ -4,7 +4,7 @@ using Backend.Constants;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
 using DatabaseORM.Communication.Resource;
-using DatabaseORM.Service;
+using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -16,10 +16,10 @@ namespace Backend.Controllers;
 [Route("api/[controller]/[action]")]
 [EnableRateLimiting(RateLimitPolicies.Authentication)]
 public class AccountController(
-    AccountService accountService,
+    IAccountService accountService,
     AuthorizationCookieManager AccountManager,
     ILogger<AccountController> logger
-    ) : ApiControllerBase<AccountService>(logger, accountService)
+    ) : ApiControllerBase<IAccountService>(logger, accountService)
 {
     [Authorize]
     [HttpGet]

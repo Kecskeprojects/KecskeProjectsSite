@@ -1,6 +1,6 @@
 ﻿using DatabaseORM.Communication.Resource;
+using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
-using DatabaseORM.Service;
 using Microsoft.Extensions.DependencyInjection;
 using Tests.Common.Tools;
 
@@ -47,7 +47,7 @@ public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : 
     public async Task AccountHasAccessToDirectoryAsync_AccountWithoutRoles_GetsOnlyTheOpenCategory()
     {
         await using AsyncServiceScope scope = database.NewScope();
-        FileDirectoryService service = Service(scope);
+        IFileDirectoryService service = Service(scope);
 
         Assert.False(await service.AccountHasAccessToDirectoryAsync(AccountWith(), "Videos"));
         Assert.True(await service.AccountHasAccessToDirectoryAsync(AccountWith(), "Public"));
@@ -64,9 +64,9 @@ public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : 
         Assert.Equal(expectedPaths, categories.Select(category => category.RelativePath).Order(StringComparer.Ordinal));
     }
 
-    private static FileDirectoryService Service(AsyncServiceScope scope)
+    private static IFileDirectoryService Service(AsyncServiceScope scope)
     {
-        return scope.ServiceProvider.GetRequiredService<FileDirectoryService>();
+        return scope.ServiceProvider.GetRequiredService<IFileDirectoryService>();
     }
 
     private static LoggedInAccount AccountWith(params string[] roles)

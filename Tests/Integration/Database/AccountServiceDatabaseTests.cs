@@ -1,8 +1,8 @@
 ﻿using DatabaseORM.Communication.Exceptions;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Context;
+using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
-using DatabaseORM.Service;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tests.Common.Tools;
@@ -98,9 +98,9 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         Assert.Equal(DateTimeKind.Utc, lastLogin.Kind);
     }
 
-    private static AccountService Service(AsyncServiceScope scope)
+    private static IAccountService Service(AsyncServiceScope scope)
     {
-        return scope.ServiceProvider.GetRequiredService<AccountService>();
+        return scope.ServiceProvider.GetRequiredService<IAccountService>();
     }
 
     private async Task<string> RegisterAsync(string userName)

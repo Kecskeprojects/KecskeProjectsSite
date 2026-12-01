@@ -3,7 +3,7 @@ using Backend.Communication.Outgoing;
 using Backend.Tools;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
-using DatabaseORM.Service;
+using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
 
@@ -12,7 +12,7 @@ namespace Backend.ApiServices;
 public class FileStorageService(
     ILogger<FileStorageService> logger,
     IConfiguration configuration,
-    FileDirectoryService fileDirectoryService)
+    IFileDirectoryService fileDirectoryService)
 {
     public async Task<List<FileData>> GetFilesInDirectory(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
     {

@@ -2,12 +2,12 @@
 using Backend.Interface.SystemServices;
 using Backend.Tools;
 using DatabaseORM.Constants;
-using DatabaseORM.Service;
+using DatabaseORM.Interface.Service;
 
 namespace Backend.ApiServices;
 
 public class FirewallApiService(
-    PermittedIpAddressService permittedIpAddressService,
+    IPermittedIpAddressService permittedIpAddressService,
     IFirewallRuleService firewallRuleService,
     IRdpConnectionService rdpConnectionService,
     ILogger<FirewallApiService> logger,
