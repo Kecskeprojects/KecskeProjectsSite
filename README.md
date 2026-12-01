@@ -47,4 +47,6 @@ npm test
 ## More
 
 - `CLAUDE.md`: how the code is organized, its conventions, and the commands in more detail
-- `Docs/improvement-notes.md`: open work, and the decisions to leave something as it is
+- `Docs/improvement-notes.md`: open work
+- `Docs/known-issues.md`: what is known not to work quite right, and is left as it is
+- `Docs/decisions.md`: ideas decided against, and why some code looks the way it does

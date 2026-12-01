@@ -1,0 +1,28 @@
+# Decisions and code facts
+
+Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-01.
+
+## Code facts
+
+- **The models and the context are public (2026-12-01).** `Scaffold-DbContext -f` writes them as `public partial class`, which a partial file can't change, so internal ones would need custom EF scaffolding templates (T4). The Discord bot keeps its models public too. The repository and the services are internal, so the backend reaches the data only through the services' public interfaces.
+- **The frontend's coverage counts the React Compiler's memo checks as branches (decided 2026-12-01).** Measured: backend 93.5% of lines and 89.8% of branches without the generated OpenAPI code (2026-11-27), frontend 83.3% and 67.5% (2026-11-30). Without the memo checks the frontend would be at 84.2% and 84.5%, but the report keeps counting them.
+
+## Decided against
+
+**Security (2026-11-30):**
+- **A CSRF token** (double-submit, or `[ValidateAntiForgeryToken]`, which is made for MVC forms). The login cookie is `SameSite=Strict` in production (`Program.ConfigureCookieAuthentication`; the pipeline tests check it), so a browser never sends it with a request another site starts, which is what a CSRF attack needs. The page and the backend are on one site (subdomains of one domain count as the same site), or the login itself wouldn't work under `Strict`. Development uses `SameSite=None`, so a local frontend on another port can log in; that only affects the developer's own browser. Reopen this if the backend ever has to accept requests from another site.
+- **Bundling Bootstrap from npm instead of jsDelivr.** The `integrity` hashes make the browser refuse a changed file, so a compromised CDN could leave the page without Bootstrap but couldn't run its own code there, and the page's CSP allows scripts only from the site and jsDelivr (once it is enforced; `improvement-notes.md` section 1). Revisit if the CDN has a security incident or the site starts handling sensitive data.
+- **A sanitizer for messages from the backend.** `Notification` renders messages as JSX text, which React escapes, nothing in `Frontend/src/` uses `innerHTML`, `dangerouslySetInnerHTML` or `insertAdjacentHTML`, and the backend sends only messages written for the user (`ErrorLoggingFilterAttribute`). A pattern-based sanitizer would be the weaker defense: escaping covers every case, a pattern list only the ones it names.
+
+**Code and design:**
+- **Deleting the members nothing uses yet (2026-12-01).** The coverage report found them unused (2026-11-27); they are kept for later use:
+  - Frontend: `BaseService.Put` and `Delete`, and `RoleEnum.ts`. A `DELETE` request also needs the method back in `ConfigureCors`, which allows only GET, POST and PUT since 2026-12-01.
+  - Backend: the `AddFileLogger(Action<FileLoggerConfiguration>)` overload, and the `GenericResponse<T>(string, bool)` constructor (constructors aren't inherited, so a typed response with an error or a message needs its own).
+  - DatabaseORM: `GenericRepository`'s `AddAsync(ICollection)`, `RemoveAsync(TEntity)`, `RemoveAsync(predicate)` and `UpdateAsync(ICollection)`, and `MapperUtilities`' `IEnumerable` and array `Map` overloads.
+- **Memory caching in `GenericRepository`** (a former code TODO in `GenericRepository.cs`, https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory; 2026-11-26): the tables hold a handful of rows, and clearing the cache when roles or approvals change would take more code than the queries it saves. Reconsider when the database grows.
+- **Splitting `FileStorageService` (2026-11-26):** `FileController` derives from `ApiControllerBase<FileStorageService>`, which takes one service, so a split into path resolution, listing and upload would also split or work around the controller's base class.
+
+**Tests:**
+- **Tests of `FirewallRuleService` and `RdpConnectionService`:** they only call into Windows, and running them edits the firewall. What a change does to a rule, and which connections are RDP ones, is tested in `FirewallTools`.
+
+**Linting rules (2026-11-30):** the analyzer rules that stay off, as in the Discord bot, whose `docs/decisions.md` has the reasons: CA2007 (`ConfigureAwait`), CA1031 (catching `Exception`), CA1062 (nullable covers it), CA1307, CA1820, and `Microsoft.VisualStudio.Threading.Analyzers`.

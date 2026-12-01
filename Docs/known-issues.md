@@ -1,0 +1,19 @@
+# Known issues
+
+What is known not to work quite right but is left as it is, so it doesn't come up again as a new finding. Open work is in `improvement-notes.md`, and decisions and code facts are in `decisions.md`. New known issues go here, and an item leaves this file when it is fixed or picked up again as open work. Last brought up to date 2026-12-01.
+
+**Login:**
+- **Logout only deletes the browser's cookie (2026-11-27).** The cookie is self-contained, so a copy taken before the logout stays valid: the login lasts `AuthenticationConstants.LoginLifetime` (5 days) and slides, so a copy that keeps being used never expires, and an unused one ends 2.5 to 5 days after its last request. Without "Remember me" it is a browser-session cookie, which the owner's browser drops on closing, but a copy doesn't care either way. Ways to revoke it, if that changes:
+  - An in-memory session store (`CookieAuthenticationOptions.SessionStore`, an `ITicketStore` over `IMemoryCache`): the cookie holds only a session key, and logout removes the session. No schema change, but every app pool recycle and deploy logs everyone out.
+  - A database column on `Account` (for example `SessionsValidFromUtc`), set at logout and checked in `OnValidatePrincipal` against the cookie's issue time: survives restarts, and a logout ends the account's sessions on every device. Needs the column published and re-scaffolded first, and a query per request (or a short cache).
+  - An in-memory list of logged-out sessions until their expiry: a restart forgets the list, so a copied cookie works again after one.
+
+**Concurrency (accepted 2026-12-01):** both remaining races are very unlikely and cheap to recover from.
+- An IIS overlapped recycle runs the old and the new worker process side by side for a few seconds, so a whitelisting in one could meet an expiry run in the other, past the static `SemaphoreSlim` in `FirewallApiService`. Only an admin whitelists, the overlap comes about once a day and on deploys, and the expiry run has to fire in the same seconds with an address to remove: roughly one in a few hundred thousand whitelistings. The worst case is a new address missing from the rule, which whitelisting again fixes. "Disable Overlapped Recycle" on the app pool would close it, at the cost of a short pause in requests during a recycle.
+- Account updates change different columns (login time, password, secret key), and EF writes only the changed ones, so users can't overwrite each other. Only two secret-key requests for one account at once (an admin's double-click) leave the first key shown invalid; generating another fixes it. The admin page can disable its button while the request runs. A `rowversion` column, with `DbUpdateConcurrencyException` mapped to `ConflictException` (409), would be the tool if that changes.
+
+**Firewall whitelist:**
+- **IPv4 only.** The column is `varchar(15)` and `StringTools.ValidateIPv4` accepts only IPv4. `IPAddress.TryParse` plus a wider column would allow IPv6, once the server gets IPv6 clients.
+
+**Logging:**
+- **One warning per refused request (2026-12-01).** Every request the rate limiter refuses is logged, so a flood of them grows the log file about as fast as IIS's own request log. If that ever matters, logging only the first refusal per address and window would keep one line each.
