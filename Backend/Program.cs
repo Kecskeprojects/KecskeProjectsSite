@@ -143,8 +143,10 @@ public static class Program
         _ = policy
             .WithOrigins(frontendDomains)
             .AllowCredentials()
-            .WithMethods("GET", "POST", "PUT", "DELETE")
-            .WithHeaders("Content-Type", "Authorization")
+            // Only what the API uses: its actions are GET, POST and PUT (add DELETE with the first endpoint that needs
+            // it), and the frontend sends no header but Content-Type, since the login is a cookie
+            .WithMethods("GET", "POST", "PUT")
+            .WithHeaders("Content-Type")
             .WithExposedHeaders("Content-Disposition")
             .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
     }

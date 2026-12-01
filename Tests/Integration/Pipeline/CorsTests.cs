@@ -50,6 +50,32 @@ public class CorsTests
         Assert.Equal("600", Assert.Single(response.Headers.GetValues("Access-Control-Max-Age")));
     }
 
+    // ASP.NET Core answers a preflight from an allowed origin with the methods and headers the policy allows, whatever
+    // it asked for, and the browser refuses the request when its method or a header isn't among them
+    [Fact]
+    public async Task Preflight_ForAMethodAndHeaderTheApiDoesntUse_ListsOnlyTheOnesItUses()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        using HttpClient client = backend.CreateClient();
+        using HttpRequestMessage preflight = new(HttpMethod.Options, "/api/Account/Login");
+        preflight.Headers.Add("Origin", TestBackend.FrontendOrigin);
+        preflight.Headers.Add("Access-Control-Request-Method", "DELETE");
+        preflight.Headers.Add("Access-Control-Request-Headers", "authorization, x-custom");
+
+        using HttpResponseMessage response = await client.SendAsync(preflight, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["GET", "POST", "PUT"], ListedIn(response, "Access-Control-Allow-Methods"));
+        Assert.Equal(["Content-Type"], ListedIn(response, "Access-Control-Allow-Headers"));
+    }
+
+    // A header's comma-separated values, however the server split them into lines
+    private static List<string> ListedIn(HttpResponseMessage response, string header)
+    {
+        return response.Headers.GetValues(header)
+            .SelectMany(value => value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            .ToList();
+    }
+
     private static HttpRequestMessage GetFrom(string origin)
     {
         HttpRequestMessage request = new(HttpMethod.Get, "/");
