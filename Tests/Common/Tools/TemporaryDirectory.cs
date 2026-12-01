@@ -24,6 +24,18 @@ public sealed class TemporaryDirectory : IDisposable
         return Directory.CreateDirectory(PathOf(parts)).FullName;
     }
 
+    // A small file with the given attributes (FileAttributes.Hidden for an upload's partial file), last written at the
+    // given time, in folders created as needed
+    public string CreateFile(FileAttributes attributes, DateTime lastWriteUtc, params string[] parts)
+    {
+        string path = PathOf(parts);
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, [1, 2, 3]);
+        File.SetAttributes(path, attributes);
+        File.SetLastWriteTimeUtc(path, lastWriteUtc);
+        return path;
+    }
+
     public void Dispose()
     {
         foreach (string file in Directory.EnumerateFiles(FullPath, "*", SearchOption.AllDirectories))

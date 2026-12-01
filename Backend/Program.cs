@@ -1,8 +1,8 @@
 ﻿using Backend.ApiServices;
 using Backend.Authentication;
+using Backend.BackgroundServices;
 using Backend.Communication.Outgoing;
 using Backend.Constants;
-using Backend.HostedServices;
 using Backend.Interface.SystemServices;
 using Backend.Middleware;
 using Backend.SystemServices;
@@ -95,6 +95,9 @@ public static class Program
         //Background service for custom RDP connection solution using temporary firewall rules
         //this service is responsible for removing expired firewall rules from the system
         _ = services.AddHostedService<FirewallRuleExpirationWatcher>();
+
+        //Background service that deletes the hidden partial files of failed or abandoned uploads
+        _ = services.AddHostedService<PartialUploadCleanupService>();
 
         //Custom authorization overriding built in microsoft cookie authentication
         _ = services.AddTransient<AuthorizationCookieManager>();

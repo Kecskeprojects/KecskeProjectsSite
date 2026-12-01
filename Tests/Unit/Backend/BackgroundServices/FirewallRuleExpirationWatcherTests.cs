@@ -1,5 +1,5 @@
 ﻿using Backend.ApiServices;
-using Backend.HostedServices;
+using Backend.BackgroundServices;
 using Backend.Interface.SystemServices;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Repository;
@@ -14,7 +14,7 @@ using NSubstitute;
 using Tests.Mocks.Database;
 using Tests.Mocks.Firewall;
 
-namespace Tests.Unit.Backend.HostedServices;
+namespace Tests.Unit.Backend.BackgroundServices;
 
 // The watcher as the app runs it, from StartAsync to StopAsync, with the real FirewallApiService from a scope of its own.
 // The clock is a FakeTimeProvider, whose timers fire when the test moves it. Each run asks once for the open RDP

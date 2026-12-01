@@ -1,6 +1,7 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Tools;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 using Tests.Common.Tools;
 
 namespace Tests.Unit.Backend.Tools;
@@ -11,6 +12,9 @@ public sealed class FileUploadToolsTests : IDisposable
     private const int TotalSize = 13;
 
     private static readonly byte[] wholeFile = Bytes(TotalSize, seed: 1);
+
+    // The cleanup deletes partial files last written before this
+    private static readonly DateTime cutoffUtc = new(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly TemporaryDirectory directory = new();
 
@@ -127,6 +131,59 @@ public sealed class FileUploadToolsTests : IDisposable
     public async Task WriteUploadChunkAsync_InvalidPositionOrSize_Throws400(long offset, long totalSize)
     {
         Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedWriteAsync("a.bin", offset, wholeFile[..5], totalSize));
+    }
+
+    [Fact]
+    public void DeleteAbandonedPartialUploads_HiddenPartialFileWrittenBeforeTheCutoff_IsDeletedInAnySubfolder()
+    {
+        string partialFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddMinutes(-1), "Videos", "2024", "a.bin.partial");
+
+        int deleted = FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc);
+
+        Assert.Equal(1, deleted);
+        Assert.False(File.Exists(partialFile));
+    }
+
+    // An upload still running writes to its partial file
+    [Fact]
+    public void DeleteAbandonedPartialUploads_PartialFileWrittenSinceTheCutoff_IsKept()
+    {
+        string partialFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddMinutes(1), "Videos", "a.bin.partial");
+
+        int deleted = FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc);
+
+        Assert.Equal(0, deleted);
+        Assert.True(File.Exists(partialFile));
+    }
+
+    // Only an upload makes a partial file, and hides it: a visible one, or another hidden file, was put there some other way
+    [Theory]
+    [InlineData(FileAttributes.Normal, "a.bin.partial")]
+    [InlineData(FileAttributes.Hidden, "a.bin")]
+    [InlineData(FileAttributes.Hidden, "a.partial.bin")]
+    public void DeleteAbandonedPartialUploads_FileAnUploadDidntLeave_IsKept(FileAttributes attributes, string fileName)
+    {
+        string file = directory.CreateFile(attributes, cutoffUtc.AddDays(-30), "Videos", fileName);
+
+        int deleted = FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc);
+
+        Assert.Equal(0, deleted);
+        Assert.True(File.Exists(file));
+    }
+
+    // A file that can't be deleted now is left for the next run, and doesn't stop the others
+    [Fact]
+    public void DeleteAbandonedPartialUploads_PartialFileStillOpen_IsKeptAndTheOthersAreDeleted()
+    {
+        string openFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-1), "Videos", "a.bin.partial");
+        string otherFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-1), "Videos", "b.bin.partial");
+        using FileStream openStream = new(openFile, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        int deleted = FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc);
+
+        Assert.Equal(1, deleted);
+        Assert.True(File.Exists(openFile));
+        Assert.False(File.Exists(otherFile));
     }
 
     private async Task<bool> WriteAsync(string fileName, long offset, byte[] chunk, long totalSize = TotalSize)

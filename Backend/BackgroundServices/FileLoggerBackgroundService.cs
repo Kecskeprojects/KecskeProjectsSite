@@ -2,7 +2,7 @@
 using Backend.Logging;
 using DatabaseORM.Constants;
 
-namespace Backend.HostedServices;
+namespace Backend.BackgroundServices;
 
 // Writes the log entries from FileLoggerLogStorage to a file per UTC day (Backend-Log-yyyy-MM-dd.txt) in the LogPath folder
 public class FileLoggerBackgroundService(

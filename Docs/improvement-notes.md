@@ -19,7 +19,6 @@ The setup is in CLAUDE.md ("Tests", and the frontend commands). Coverage measure
 
 ## 3. Backend
 
-- **Leftover partial uploads (found 2026-11-25).** A hidden `<name>.partial` file whose upload is never restarted stays until the same name is uploaded again. A cleanup of old `.partial` files, or a delete endpoint, would remove them.
 - **Pagination for `GetListAsync`** (a former code TODO in `DatabaseORM/Repository/GenericRepository.cs`; wanted, decided 2026-11-26): not implemented yet.
 - **Concurrency** (a former code TODO in `GenericRepository.cs`, https://learn.microsoft.com/en-us/ef/core/saving/concurrency; worth doing, decided 2026-11-26):
   - Whitelisting and the expiry run go one at a time through a static `SemaphoreSlim` in `FirewallApiService`, which covers one process. During an IIS overlapped recycle the old and the new worker process run side by side for a moment, so a whitelisting in one could meet an expiry run in the other. "Disable Overlapped Recycle" on the app pool would close it, at the cost of a short pause in requests during a recycle. (`UQ_PermittedIpAddress_IpAddress` already stops two rows for one address across processes, once it is published.)

@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Constants;
 
 namespace Backend.Tools;
 
@@ -6,7 +7,6 @@ public static class FileUploadTools
 {
     // An upload is written to a hidden "<name>.partial" file next to its target, which the listing and downloads skip like
     // every hidden file (FileTools.IsVisible), and gets its real name once all of it has arrived
-    private const string PartialUploadSuffix = ".partial";
 
     /// <summary>
     /// Writes one chunk of an upload: the bytes of <paramref name="content"/>, which start at <paramref name="offset"/> in a
@@ -22,7 +22,7 @@ public static class FileUploadTools
         string fileName = Path.GetFileName(filePath);
         ValidateUploadChunk(filePath, offset, totalSize);
 
-        FileInfo partialFile = new(filePath + PartialUploadSuffix);
+        FileInfo partialFile = new(filePath + UploadConstants.PartialUploadSuffix);
         FileMode mode = PreparePartialFile(partialFile, fileName, offset);
         long writtenLength = await WriteToPartialFileAsync(partialFile.FullName, mode, content, cancellationToken);
 
@@ -39,6 +39,48 @@ public static class FileUploadTools
 
         RenameFinishedUpload(partialFile.FullName, filePath);
         return true;
+    }
+
+    /// <summary>
+    /// Deletes the partial files of uploads nobody has written to since <paramref name="lastWriteBeforeUtc"/>, anywhere under
+    /// <paramref name="baseDirectory"/>. Only a hidden file with the partial suffix counts, as an upload makes it: a visible
+    /// file of that name was put there some other way. A file that can't be deleted (still open, no rights) is logged and
+    /// left for the next run. Returns how many were deleted.
+    /// </summary>
+    public static int DeleteAbandonedPartialUploads(ILogger logger, string baseDirectory, DateTime lastWriteBeforeUtc)
+    {
+        // The default options skip hidden files and folders, which is what a partial file is; system folders (the recycle
+        // bin) stay skipped. Simple matching, because Windows' own also matches a "*.partial" pattern against short 8.3 names
+        EnumerationOptions options = new()
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.System,
+            MatchType = MatchType.Simple,
+        };
+
+        int deleted = 0;
+        IEnumerable<FileInfo> partialFiles = new DirectoryInfo(baseDirectory).EnumerateFiles("*" + UploadConstants.PartialUploadSuffix, options);
+        foreach (FileInfo file in partialFiles)
+        {
+            if (!file.Attributes.HasFlag(FileAttributes.Hidden) || file.LastWriteTimeUtc >= lastWriteBeforeUtc)
+            {
+                continue;
+            }
+
+            try
+            {
+                file.Delete();
+                deleted++;
+                logger.LogInformation("Deleted an abandoned partial upload, last written {LastWriteUtc:u}: {Path}", file.LastWriteTimeUtc, file.FullName);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(exception, "Couldn't delete the abandoned partial upload {Path}; the next run tries again.", file.FullName);
+            }
+        }
+
+        return deleted;
     }
 
     /// <exception cref="ApiException">400 for an invalid offset or size, 409 if the file already exists</exception>

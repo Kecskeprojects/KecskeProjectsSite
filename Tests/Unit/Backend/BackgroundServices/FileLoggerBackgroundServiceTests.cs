@@ -1,5 +1,5 @@
-﻿using Backend.Communication.Internal;
-using Backend.HostedServices;
+﻿using Backend.BackgroundServices;
+using Backend.Communication.Internal;
 using Backend.Logging;
 using DatabaseORM.Constants;
 using Microsoft.Extensions.Configuration;
@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using Tests.Common.Tools;
 
-namespace Tests.Unit.Backend.HostedServices;
+namespace Tests.Unit.Backend.BackgroundServices;
 
 // The writer runs as it does in the app, from StartAsync to StopAsync, with a log folder that doesn't exist yet and a clock
 // the test moves (the file's date is the UTC day). The writer waits between tries on that clock, so a wait ends only when
