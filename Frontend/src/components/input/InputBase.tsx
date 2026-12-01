@@ -24,8 +24,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
     e.preventDefault();
 
     const input = e.currentTarget;
-    // A checkbox's value never changes ("true"), only whether it is ticked. Unticked it counts as empty, as the form
-    // sends nothing for it
+    // A checkbox's value is always "true"; unticked, it counts as empty, as the form sends nothing
     const value = input.type === "checkbox" && !input.checked ? "" : input.value;
 
     props.updatedHandler(input.name, value);
@@ -40,8 +39,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
       return <></>;
     }
 
-    // The id is what the label's htmlFor points at, so clicking the label focuses the input, and a screen reader
-    // reads the label with it
+    // The label's htmlFor points at the id, so clicking the label focuses the input
     return (
       <input
         onInput={innerUpdatedHandler}

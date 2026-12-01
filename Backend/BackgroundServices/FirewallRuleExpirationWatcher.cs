@@ -3,7 +3,7 @@ using DatabaseORM.Tools.Extensions;
 
 namespace Backend.BackgroundServices;
 
-// Removes expired IP addresses from the RDP whitelist: once at startup, then every 5 minutes (every minute in development)
+// Removes expired IP addresses from the RDP whitelist, at startup and then every 5 minutes (1 in development)
 public class FirewallRuleExpirationWatcher(
     IServiceScopeFactory scopeFactory,
     ILogger<FirewallRuleExpirationWatcher> logger,

@@ -1,6 +1,4 @@
-// The .env keys the app reads. Vite's own ImportMetaEnv accepts any key and types its value as any; strictImportMetaEnv
-// makes reading a key that isn't declared here a compile error. Optional, because a key missing from .env reads as
-// undefined (EnvironmentTools checks them)
+// The .env keys the app reads; strictImportMetaEnv makes reading any other a compile error
 interface ViteTypeOptions {
   strictImportMetaEnv: unknown;
 }

@@ -5,11 +5,9 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-// Blocks apply in order, and a later one wins. Every choice that differs from the rule sets has its reason next to it; a
-// rule switched off in the code needs one too: // eslint-disable-next-line rule-name -- reason
+// Later blocks win. Each change from the rule sets has its reason, as does a disable comment: -- reason
 export default defineConfig([
-  // Generated output (the build, and the coverage report's HTML and scripts), and UI-Test, a static design mock-up in plain
-  // browser JavaScript that isn't part of the app
+  // Generated output, and UI-Test, a static mock-up that isn't part of the app
   globalIgnores(["dist", "coverage", "UI-Test"]),
   {
     // A disable comment that no longer disables anything is an error, so none outlives its reason
@@ -21,20 +19,20 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
       parserOptions: {
-        // The type-checked rules read each file's types through the tsconfig that holds it (tsconfig.json references them)
+        // The type-checked rules read each file's types through its tsconfig
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
     },
   },
   js.configs.recommended,
-  // typescript-eslint's strictest sets that use the compiler's types; strictTypeChecked includes recommendedTypeChecked
+  // typescript-eslint's strictest typed sets (strictTypeChecked includes recommendedTypeChecked)
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
   reactHooks.configs.flat.recommended,
   reactRefresh.configs.vite(),
   {
-    // This file is plain JavaScript, outside every tsconfig, so it has no types to check against
+    // Plain JavaScript, outside every tsconfig, so there are no types to check
     files: ["**/*.js"],
     extends: [tseslint.configs.disableTypeChecked],
   },
@@ -45,23 +43,18 @@ export default defineConfig([
       "@typescript-eslint/no-extraneous-class": "off",
       // Array<T>, as the code writes it
       "@typescript-eslint/array-type": ["error", { default: "generic" }],
-      // An arrow function's short form may hand on a call that returns nothing: () => setFiles(data), as React's event
-      // handlers and promise callbacks do. Elsewhere a void call still has to stand on its own
+      // Allows () => setFiles(data), as event handlers and promise callbacks are written
       "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
-      // An empty arrow function is a deliberate "do nothing" (an input nobody listens to, a silenced spy in the tests);
-      // an empty named function or method still looks like a forgotten body
+      // An empty arrow function is a deliberate no-op; an empty named function still looks forgotten
       "@typescript-eslint/no-empty-function": ["error", { allow: ["arrowFunctions"] }],
-      // Keys and URLs are built from numbers, which a template string writes the same on every machine (JavaScript,
-      // unlike C#, doesn't format them by the culture). Other non-text values still have to be converted on purpose
+      // Keys and URLs contain numbers, which JavaScript doesn't format by culture
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
-      // this: void marks a static method that can be passed on unbound (NotificationStore.subscribe to React), which is
-      // unbound-method's own fix; void stays wrong everywhere else
+      // this: void marks a static method passed on unbound, as unbound-method suggests
       "@typescript-eslint/no-invalid-void-type": ["error", { allowAsThisParameter: true }],
     },
   },
   {
-    // Checking a mocked method (expect(AccountService.Login).toHaveBeenCalled()) reads it without calling it, which isn't
-    // the unbound call this rule is about
+    // expect(mock).toHaveBeenCalled() reads a method without calling it, which isn't what this rule is about
     files: ["tests/**"],
     rules: {
       "@typescript-eslint/unbound-method": "off",

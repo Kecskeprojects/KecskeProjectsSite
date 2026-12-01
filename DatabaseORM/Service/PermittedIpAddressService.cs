@@ -35,8 +35,7 @@ public class PermittedIpAddressService(IGenericRepository<PermittedIpAddress> re
     }
 
     /// <summary>
-    /// Deletes the entries of the given addresses that are still expired at the given time. An address whitelisted again
-    /// since it was read as expired keeps its new entry.
+    /// Deletes the given addresses' entries still expired at that time; one whitelisted again meanwhile stays
     /// </summary>
     public async Task RemoveExpiredIPAddressesAsync(List<string> ipAddresses, DateTime nowUtc)
     {

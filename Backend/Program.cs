@@ -38,8 +38,7 @@ public static class Program
         app.Run();
     }
 
-    // The endpoints and the middleware. A request passes the middleware in the order they are added here, so the order
-    // matters, as the comments below say. Internal for the tests that run the pipeline in memory (Integration/Pipeline)
+    // The middleware, whose order matters, and the endpoints. Internal for the pipeline tests
     internal static void ConfigurePipeline(WebApplication app)
     {
         if (app.Configuration.IsProduction())
@@ -108,14 +107,14 @@ public static class Program
         //Rate limiting, applied with [EnableRateLimiting(RateLimitPolicies.X)] on controllers or actions
         _ = services.AddRateLimiter(ConfigureRateLimiter);
 
-        //The clock, injected instead of reading DateTime.UtcNow, so that time-dependent logic can be tested with a fake one
+        //The clock, injected so time-dependent logic can be tested with a fake one
         _ = services.AddSingleton(TimeProvider.System);
 
         //Services
         _ = services.AddScoped<FileStorageService>();
         _ = services.AddScoped<FirewallApiService>();
 
-        //Windows itself: the firewall rules and the open RDP connections, behind interfaces so the tests can replace them
+        //Firewall rules and RDP connections, behind interfaces so the tests can replace them
         _ = services.AddSingleton<IFirewallRuleService, FirewallRuleService>();
         _ = services.AddSingleton<IRdpConnectionService, RdpConnectionService>();
 
@@ -128,9 +127,7 @@ public static class Program
     }
 
     #region Configuration Methods
-    // [ApiController] answers a request that fails its validation attributes (such as CredentialsData's [Length]) with a 400
-    // before the action runs. Its default body is a ProblemDetails, but the frontend shows the "error" of a
-    // GenericResponse, so the messages go into one; otherwise the user sees no reason at all. Internal for its test
+    // Validation failures as a GenericResponse error, which the frontend shows. Internal for its test
     internal static BadRequestObjectResult InvalidModelStateResponse(ActionContext context)
     {
         List<string> messages = context.ModelState.Values
@@ -149,8 +146,7 @@ public static class Program
         _ = policy
             .WithOrigins(frontendDomains)
             .AllowCredentials()
-            // Only what the API uses: its actions are GET, POST and PUT (add DELETE with the first endpoint that needs
-            // it), and the frontend sends no header but Content-Type, since the login is a cookie
+            // Only what the API uses: no DELETE endpoint yet, and the login is a cookie, not an Authorization header
             .WithMethods("GET", "POST", "PUT")
             .WithHeaders("Content-Type")
             .WithExposedHeaders("Content-Disposition")
@@ -178,8 +174,7 @@ public static class Program
     {
         HttpContext httpContext = context.HttpContext;
 
-        // One warning per refused request, so the log shows which address kept trying (a password guessed over and
-        // over) and how often; a static class can't be an ILogger<T>'s category, hence the factory
+        // A static class can't be an ILogger<T> category, hence the factory
         ILogger logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(RateLimitLogCategory);
         logger.LogWarning(
             "Refused a request over the rate limit: {Method} {Path} from {IpAddress}",

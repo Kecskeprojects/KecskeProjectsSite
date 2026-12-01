@@ -1,5 +1,4 @@
-// A folder in a listing as the backend sends it (Backend/Communication/Outgoing/DirectoryData, camelCase); DirectoryData is
-// built from it
+// A folder in a listing, as the backend sends it
 export default interface IDirectoryDataJson {
   name: string;
   // An ISO date in UTC, ending in "Z"

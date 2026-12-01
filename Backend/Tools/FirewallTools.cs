@@ -51,8 +51,7 @@ public static class FirewallTools
         return isProduction ? ruleName : $"[DEBUG] {ruleName}";
     }
 
-    // A new rule lets inbound RDP in from the localhost placeholder only, until an address is added. The protocol is set
-    // before the port, because Windows rejects a port on a rule for any protocol
+    // Allows only the localhost placeholder until an address is added; the protocol must be set before the port
     public static void ConfigureWhitelistRule(INetFwRule firewallRule, string ruleName, NET_FW_IP_PROTOCOL_ protocol)
     {
         firewallRule.Name = ruleName;
@@ -66,9 +65,7 @@ public static class FirewallTools
         firewallRule.Description = FirewallConstants.RuleDescription;
     }
 
-    // The remote addresses of the established connections to the RDP port. Behind a dual-stack listener an IPv4 client
-    // shows up as an IPv4-mapped IPv6 address, so those are compared as IPv4. A set, so that checking several addresses
-    // goes through the connections once
+    // The remote addresses of established RDP connections; IPv4-mapped IPv6 addresses count as IPv4
     public static HashSet<string> GetConnectedRdpAddresses(IEnumerable<TcpConnectionInformation> connections)
     {
         return connections

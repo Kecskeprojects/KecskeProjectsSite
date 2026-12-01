@@ -9,8 +9,7 @@ public class FileLoggerConfiguration
 
     public string MinLogLevel { get; set; } = DefaultMinLogLevel.ToString();
 
-    // MinLogLevel as a level, matched in any case. Null for a value that is no level's name (a typo), so that the loggers
-    // fall back to DefaultMinLogLevel instead of throwing on every log call, which would fail every request that logs
+    // Null for a value that is no level's name, so a typo falls back to the default instead of throwing
     public LogLevel? ParsedMinLogLevel =>
         Enum.TryParse(MinLogLevel, ignoreCase: true, out LogLevel level) && Enum.IsDefined(level) ? level : null;
 }

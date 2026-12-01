@@ -3,7 +3,7 @@ using Backend.Communication.Internal;
 
 namespace Backend.Logging;
 
-// Custom ILogger implementation that puts log messages into the storage, from which FileLoggerBackgroundService writes them to the log file
+// Puts log entries into the storage, which FileLoggerBackgroundService writes to the log file
 public class FileLogger(string name, Func<FileLoggerConfiguration> getCurrentConfig, FileLoggerLogStorage storage) : ILogger
 {
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull

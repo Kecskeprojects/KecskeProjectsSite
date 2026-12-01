@@ -6,9 +6,7 @@ namespace DatabaseORM.Context;
 
 public partial class KecskeDatabaseContext
 {
-    // SQL Server's datetime has no time zone, so EF reads it back as DateTimeKind.Unspecified, which System.Text.Json writes
-    // without a "Z" and a browser then reads as local time. Every DateTime column here holds UTC (the *OnUtc columns, filled
-    // by GETUTCDATE() or DateTime.UtcNow), so the values read are marked as UTC. Values are written as they are.
+    // Every DateTime column holds UTC, but datetime comes back as Unspecified, which the browser would read as local time
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         _ = configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();

@@ -49,10 +49,7 @@ public class FileController(
             : ErrorResult(StatusCodes.Status404NotFound, "File not found");
     }
 
-    // ASP.NET Core's own request size limit (30,000,000 bytes by default, also under IIS) is off for the upload, so
-    // IIS's maxAllowedContentLength in the deployed web.config is the only one, and the frontend's chunk size
-    // (VITE_MAX_FILE_UPLOAD_SIZE_IN_GB) has to stay under it. Raising the IIS limit alone still refused every chunk
-    // over the default
+    // The web.config's maxAllowedContentLength is the upload limit; ASP.NET Core's own would refuse over 30 MB
     [Authorize]
     [HttpPost("{*targetPath}")]
     [DisableFormValueModelBinding]

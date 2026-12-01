@@ -4,7 +4,7 @@ using DatabaseORM.Constants;
 
 namespace Backend.BackgroundServices;
 
-// Writes the log entries from FileLoggerLogStorage to a file per UTC day (Backend-Log-yyyy-MM-dd.txt) in the LogPath folder
+// Writes the log entries to a file per UTC day in the LogPath folder
 public class FileLoggerBackgroundService(
     IConfiguration configuration,
     FileLoggerLogStorage storage,
@@ -42,9 +42,7 @@ public class FileLoggerBackgroundService(
         }
     }
 
-    // Up to three tries, for a file that another program holds for a moment (a log viewer, a backup). An entry that still
-    // fails is dropped and counted, and the count goes into the file with the next entry that gets through. Queueing the
-    // failure as a log entry instead would fail again on a disk that stays unwritable, and fill the memory
+    // Three tries; an entry that still fails is dropped, and the count is written with the next entry
     private async Task WriteAsync(string logDirectoryPath, Log log, CancellationToken stoppingToken)
     {
         string filePath = Path.Combine(logDirectoryPath, $"Backend-Log-{timeProvider.GetUtcNow():yyyy-MM-dd}.txt");

@@ -1,6 +1,4 @@
-// The backend's answer ({ error, message, content }). BaseService builds one from the JSON, so the components can tell an
-// answer from a model a service built out of one (instanceof), as EditWindowBase does. T is the content's JSON shape, which
-// the service names when it asks (BaseService.Get<IAccountJson>(...))
+// The backend's answer ({ error, message, content }); T is the content's JSON shape
 export default class ResponseObject<T = unknown> {
   message?: string;
   error?: string;

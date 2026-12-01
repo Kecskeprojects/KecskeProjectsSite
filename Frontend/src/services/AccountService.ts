@@ -10,8 +10,7 @@ export default class AccountService {
     return new UserData(data.content);
   }
 
-  // this: void, because LoginWindowDescription passes it on as its serviceFunction: it uses no this, which the compiler
-  // now holds it to
+  // this: void, because LoginWindowDescription passes it on unbound
   static async Login(this: void, LoginData: FormData): Promise<UserData> {
     const data = await BaseService.Post<IAccountJson>(
       Constants.LoginEndpoint,

@@ -1,15 +1,12 @@
 import type INotificationMessage from "../interface/INotificationMessage";
 
-// The notifications waiting to be shown, oldest first. LogTools adds them, and the Notification component reads them with
-// useSyncExternalStore and shows the first until its fade-out animation ends. The queue lives outside React, so a message
-// raised before the component is on the page (while App is still loading) waits for it instead of getting lost. The
-// methods React calls back (subscribe, getSnapshot, removeFirst) take this: void, so they can be passed on unbound: they
-// use the class's name, never this, and the compiler holds them to that
+// The notifications waiting to be shown, outside React, so one raised before Notification renders waits for it.
+// The methods React calls take this: void, so they can be passed on unbound
 export default class NotificationStore {
   private static queue: ReadonlyArray<INotificationMessage> = [];
   private static readonly listeners = new Set<() => void>();
 
-  // A message without text is left out, and so is one already waiting: a failing request can raise the same error twice
+  // Leaves out an empty message, or one already waiting (a failing request can raise it twice)
   static add(message: INotificationMessage): void {
     if (!message.message || NotificationStore.queue.some((waiting) => waiting.message === message.message)) {
       return;

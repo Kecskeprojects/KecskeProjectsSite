@@ -14,13 +14,11 @@ public class FirewallApiService(
     IConfiguration configuration,
     TimeProvider timeProvider)
 {
-    // Whitelisting and the expiry run each change the database and then the firewall rules, where a change rewrites the
-    // whole address list. Run one at a time, so neither can undo the other halfway. Static, because the service is
-    // scoped; it covers one process, which is how the app runs
+    // Whitelisting and expiry runs go one at a time, so neither undoes the other's change halfway
 
     private static readonly SemaphoreSlim whitelistChangeLock = new(1, 1);
 
-    /// <exception cref="ApiException">400 if the address isn't an IPv4 address in the form Windows Firewall accepts</exception>
+    /// <exception cref="ApiException">400 for an address Windows Firewall doesn't accept</exception>
     public async Task<bool> AddRDPRule(int accountId, string ipAddress)
     {
         if (!StringTools.ValidateIPv4(ipAddress))
@@ -33,8 +31,7 @@ public class FirewallApiService(
         await whitelistChangeLock.WaitAsync();
         try
         {
-            // The database entry comes first: one without a firewall entry does no harm and expires, but a firewall entry
-            // without a database entry would never be removed
+            // Database first: an entry without a rule expires, a rule without an entry would never be removed
             DateTime expiresOnUtc = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(expirationMinutes);
             await permittedIpAddressService.AddAsync(accountId, ipAddress, expiresOnUtc);
 

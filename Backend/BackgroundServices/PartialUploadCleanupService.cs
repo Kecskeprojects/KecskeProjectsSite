@@ -4,10 +4,7 @@ using DatabaseORM.Constants;
 
 namespace Backend.BackgroundServices;
 
-// Deletes the hidden partial files that failed or abandoned uploads leave under the base folder, which otherwise stay
-// until the same name is uploaded again: once at startup, then every hour, each file once nobody has written to it for
-// a day (UploadConstants). Since .NET 10 all of ExecuteAsync runs on a background thread, so the first scan of the
-// folders doesn't hold up the app's startup
+// Deletes abandoned partial uploads under the base folder, at startup and then every hour
 public class PartialUploadCleanupService(
     ILogger<PartialUploadCleanupService> logger,
     IConfiguration configuration,

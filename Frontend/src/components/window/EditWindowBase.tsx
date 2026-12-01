@@ -11,8 +11,7 @@ export default function EditWindowBase<
   windowDescriptionType extends IWindowDescription,
 >(props: IEditWindowBaseProps<windowDescriptionType>): JSX.Element {
   const windowDescription = new props.windowDescriptionClass();
-  // What has been entered so far, by field name. State, so every change renders the fields again and their validation,
-  // isHidden and isDisabled callbacks see the values as they are now
+  // The values entered so far, as state, so the fields' callbacks see them while typing
   const [editedItem, setEditedItem] = useState<Record<string, string>>({});
 
   function submitHandler(e: React.SubmitEvent<HTMLFormElement>): void {
@@ -23,9 +22,7 @@ export default function EditWindowBase<
     windowDescription
       .serviceFunction(formData)
       .then((res) => {
-        // Only the backend's answer itself, not a model a service built from it (AccountService.Login gives a
-        // UserData). BaseService has shown an error already, so only a success message is shown here, or that the
-        // answer held nothing at all
+        // BaseService shows the errors, so only a success message, or an empty answer, is shown here
         if (res instanceof ResponseObject) {
           if (res.message) {
             LogTools.setSuccessNotification(res.message);

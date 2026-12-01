@@ -4,8 +4,7 @@ using System.Threading.Channels;
 
 namespace Backend.Logging;
 
-// The queue between the loggers, which add entries on whatever thread logs, and FileLoggerBackgroundService, which writes
-// them to the log file. A DI singleton, so the loggers and the writer share one, and a test can have one of its own
+// The queue between the loggers and FileLoggerBackgroundService, a DI singleton they share
 public sealed class FileLoggerLogStorage
 {
     private readonly Channel<Log> logs = Channel.CreateUnbounded<Log>(new UnboundedChannelOptions { SingleReader = true });

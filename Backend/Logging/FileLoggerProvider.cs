@@ -36,7 +36,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
         return currentConfig;
     }
 
-    // Checked each time the settings are loaded rather than on every log call, so a typo is reported once, not per entry
+    // Checked when the settings load, so a typo is reported once, not per entry
     private void ReportUnknownMinLogLevel(FileLoggerConfiguration config)
     {
         if (config.ParsedMinLogLevel is null)

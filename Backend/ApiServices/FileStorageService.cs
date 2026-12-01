@@ -65,8 +65,7 @@ public class FileStorageService(
     }
 
     /// <summary>
-    /// Saves one chunk of an uploaded file (see <see cref="FileUploadTools.WriteUploadChunkAsync"/>). The request holds one
-    /// file part, after the "fileName" form field.
+    /// Saves one chunk of an uploaded file, sent after the "fileName" form field
     /// </summary>
     /// <returns>True when the chunk completed the file</returns>
     public async Task<bool> SaveViaMultipartReaderAsync(

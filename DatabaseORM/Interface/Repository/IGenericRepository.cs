@@ -3,8 +3,7 @@
 namespace DatabaseORM.Interface.Repository;
 
 /// <summary>
-/// What the services query and save through. GenericRepository is the one implementation; the interface lets the tests
-/// answer from rows of their own (Tests/Mocks/Database/RepositoryFakes). Public, because the services that take it are.
+/// What the services query and save through, behind an interface so the tests can answer from their own rows
 /// </summary>
 public interface IGenericRepository<TEntity> where TEntity : class
 {

@@ -8,7 +8,7 @@ import LogTools from "../tools/LogTools";
 // The query string's values by name (BackendServiceTools.BuildQuery leaves out the missing ones)
 type QueryItems = Record<string, unknown>;
 
-// Every request takes the JSON shape of the answer's content as T (Get<IAccountJson>(...)); without it, the content is unknown
+// T is the JSON shape of the answer's content; unknown without one
 export default class BaseService {
   // Shown, and returned as the error, when a request gets no response: the backend is down or can't be reached
   static readonly NoResponseError = "The server can't be reached. Please try again later.";
@@ -117,7 +117,7 @@ export default class BaseService {
       if (axios.isAxiosError<Partial<ResponseObject<T>>>(error)) {
         BaseService.ErrorHandling(route, error);
 
-        // Without a response there is no body, but the caller still gets an error to check, as it does for an error status
+        // No response means no body, but the caller still gets an error to check
         responseBody = error.response
           ? new ResponseObject<T>(error.response.data)
           : new ResponseObject<T>({ error: BaseService.NoResponseError });
@@ -133,8 +133,7 @@ export default class BaseService {
   }
 
   static ErrorHandling<T>(route: string, errorData: AxiosError<Partial<ResponseObject<T>>>): void {
-    // The details go to the console as they are, so the browser shows objects expandable. In a template string the
-    // response's body printed as "[object Object]" (until 2026-11-30)
+    // Objects as they are, so the console shows them expandable
     if (errorData.response) {
       // The request was made and the server responded with a status code
       LogTools.DebugLog("[Error] Response From Backend:", {
@@ -150,7 +149,7 @@ export default class BaseService {
       LogTools.DebugLog("[Error] Pre-Request Configuration Issue:", errorData.message);
     }
 
-    // Only a response has a status to act on. The request's own status, which this fell back to, is 0 when no response came
+    // Only a response has a status; the request's own is 0 when none came
     const status = errorData.response?.status;
     const response = errorData.response?.data;
     if (response?.error && !route.startsWith(Constants.GetUserStateEndpoint)) {

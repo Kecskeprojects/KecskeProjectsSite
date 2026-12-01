@@ -4,8 +4,7 @@ namespace Backend.Tools;
 
 public static class StringTools
 {
-    // True only for the form Windows Firewall accepts: four numbers from 0 to 255 without signs, spaces or leading zeros.
-    // The firewall rejects "01.2.3.4", " 1.2.3.4" and "+1.2.3.4" (checked 2026-11-25), which byte.TryParse's defaults allow.
+    // Only the form Windows Firewall accepts: no signs, spaces or leading zeros, which byte.TryParse allows
     public static bool ValidateIPv4(string ipString)
     {
         if (string.IsNullOrWhiteSpace(ipString))

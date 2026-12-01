@@ -5,18 +5,11 @@ namespace Backend.Tools;
 
 public static class FileUploadTools
 {
-    // An upload is written to a hidden "<name>.partial" file next to its target, which the listing and downloads skip like
-    // every hidden file (FileTools.IsVisible), and gets its real name once all of it has arrived
-
     /// <summary>
-    /// Writes one chunk of an upload: the bytes of <paramref name="content"/>, which start at <paramref name="offset"/> in a
-    /// file of <paramref name="totalSize"/> bytes. The chunks go into a hidden partial file, which gets the real name once all
-    /// bytes have arrived. A chunk at offset 0 starts the upload over and replaces a partial file left by a failed upload.
-    /// Any other chunk must start exactly where the partial file ends, so no chunk is appended twice or out of order.
-    /// Returns true when the file is complete.
+    /// Appends a chunk to the upload's hidden partial file, renamed once complete; a chunk at offset 0 starts over
     /// </summary>
-    /// <exception cref="ApiException">400 for an invalid offset or size, 409 if the file already exists or the chunk doesn't
-    /// continue the partial file</exception>
+    /// <returns>True when the file is complete</returns>
+    /// <exception cref="ApiException">400 for an invalid offset or size, 409 for an existing file or a gap</exception>
     public static async Task<bool> WriteUploadChunkAsync(string filePath, long offset, long totalSize, Stream content, CancellationToken cancellationToken)
     {
         string fileName = Path.GetFileName(filePath);
@@ -42,15 +35,11 @@ public static class FileUploadTools
     }
 
     /// <summary>
-    /// Deletes the partial files of uploads nobody has written to since <paramref name="lastWriteBeforeUtc"/>, anywhere under
-    /// <paramref name="baseDirectory"/>. Only a hidden file with the partial suffix counts, as an upload makes it: a visible
-    /// file of that name was put there some other way. A file that can't be deleted (still open, no rights) is logged and
-    /// left for the next run. Returns how many were deleted.
+    /// Deletes the hidden partial files under the folder last written before the given time; returns how many
     /// </summary>
     public static int DeleteAbandonedPartialUploads(ILogger logger, string baseDirectory, DateTime lastWriteBeforeUtc)
     {
-        // The default options skip hidden files and folders, which is what a partial file is; system folders (the recycle
-        // bin) stay skipped. Simple matching, because Windows' own also matches a "*.partial" pattern against short 8.3 names
+        // Partial files are hidden, so only system files are skipped; simple matching ignores 8.3 short names
         EnumerationOptions options = new()
         {
             RecurseSubdirectories = true,
@@ -99,11 +88,9 @@ public static class FileUploadTools
     }
 
     /// <summary>
-    /// Checks that a chunk continues the partial file where it ends, or, for a chunk at offset 0, deletes a partial file left by
-    /// a failed upload. Returns the mode to open the partial file in.
+    /// Checks that the chunk continues the partial file, or deletes a leftover one at offset 0; returns the open mode
     /// </summary>
-    /// <exception cref="ApiException">409 if a visible file has the partial file's name, or the chunk doesn't start where the
-    /// partial file ends</exception>
+    /// <exception cref="ApiException">409 if a visible file is in the way or the chunk doesn't continue the file</exception>
     private static FileMode PreparePartialFile(FileInfo partialFile, string fileName, long offset)
     {
         if (partialFile.Exists && !partialFile.Attributes.HasFlag(FileAttributes.Hidden))
@@ -114,7 +101,7 @@ public static class FileUploadTools
 
         if (offset == 0)
         {
-            // A new FileStream can't overwrite a hidden file, so a partial file left by a failed upload is deleted first
+            // A FileStream can't overwrite a hidden file, so a leftover partial file is deleted first
             partialFile.Delete();
             return FileMode.CreateNew;
         }
@@ -131,8 +118,7 @@ public static class FileUploadTools
     }
 
     /// <summary>
-    /// Writes <paramref name="content"/> at the end of the partial file and returns the file's new length. A new partial file
-    /// is hidden while it is still open, so no other request can open it in between.
+    /// Appends the content to the partial file, hidden while still open, and returns its new length
     /// </summary>
     private static async Task<long> WriteToPartialFileAsync(string partialFilePath, FileMode mode, Stream content, CancellationToken cancellationToken)
     {
@@ -167,8 +153,7 @@ public static class FileUploadTools
     }
 
     /// <summary>
-    /// The counterpart of <see cref="Enum.HasFlag"/>: returns <paramref name="attributes"/> without <paramref name="flag"/>,
-    /// and keeps every other attribute
+    /// The attributes without the flag; the counterpart of <see cref="Enum.HasFlag"/>
     /// </summary>
     private static FileAttributes WithoutFlag(this FileAttributes attributes, FileAttributes flag)
     {
