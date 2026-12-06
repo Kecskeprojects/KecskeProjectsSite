@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lobby · Kecske Projects mockup</title>
+    <link rel="stylesheet" href="../shared/theater-base.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="overlay"></div>
+    <div id="dialog"></div>
+    <div class="drop-overlay"><span>Drop to upload</span></div>
+    <input id="file-input" type="file" multiple hidden />
+
+    <template id="notes">
+      <header class="page-head"><h1>Lobby</h1><p class="muted">Design notes</p></header>
+      <article class="notes glass">
+        <p class="lead">Theater, with the navigation in a sidebar that is also the library: every category with a small picture,
+          and the open one unfolding its folders as a tree. Like a cinema lobby with the programme on the wall.</p>
+
+        <h2>Navigation</h2>
+        <p>The sidebar holds <em>Everything</em> and the categories with their item counts; the open category shows its
+          folders under it. <em>Manage</em> has People (a dot counts the registrations waiting) and the whitelist. At the bottom
+          sit the theme dots, your avatar (your profile) and sign out. The arrow at the top folds the sidebar into a rail of
+          pictures and icons, and the choice is remembered. A new feature is one more line.</p>
+
+        <h2>File list and paging</h2>
+        <p>Each folder opens with a banner made of its newest picture, then the list with large thumbnails as in Theater, or a
+          grid of cards (the switch on the right). Sorting by date, name or size; 12 per page.</p>
+
+        <h2>Viewing a file</h2>
+        <p>Theater mode: the page goes dark, the file plays large on the left, and a panel on the right shows its details,
+          <em>Download</em>, previous and next, and <em>Up next</em>: the other files of the page, as on a video site. Arrow keys
+          move, Esc closes.</p>
+
+        <h2>Upload and download</h2>
+        <p><em>Upload</em> in the banner opens a dialog with a drop target. Files dropped anywhere on a folder page upload there
+          too, with an overlay naming the folder; only dragged files trigger it, not links or pictures moved inside the page. A
+          pill at the bottom shows the uploads running.</p>
+
+        <h2>People</h2>
+        <p>A list on the left, the people waiting for approval first, with filters and pages; the selected person's details on
+          the right: registered, last seen, and the roles as toggles. Approving uses the toggled roles, so it needs no dialog;
+          for an approved account the same toggles save its roles, next to <em>New secret key</em>.</p>
+
+        <h2>Whitelist</h2>
+        <p>Your address with a countdown ring beside the form for another address, and the allowed addresses below with the
+          time each has left.</p>
+
+        <h2>My profile</h2>
+        <p>A settings page with its own small navigation (Account, Security, Appearance), which has room for more settings
+          later.</p>
+
+        <h2>Themes</h2>
+        <p>Theater's four, switched right in the sidebar or on the Appearance page.</p>
+
+        <h2>Why pick it</h2>
+        <ul>
+          <li>The categories are always one click away, and the tree shows where you are.</li>
+          <li>A sidebar takes new features easily, and suits wide screens.</li>
+          <li>Approving several accounts is quickest with the list and the details side by side.</li>
+        </ul>
+        <h2>Trade-offs</h2>
+        <ul>
+          <li>The sidebar costs width; it folds into a rail, and on a phone it would become a drawer.</li>
+          <li>Banners and thumbnails need pictures from the server, as in Theater.</li>
+        </ul>
+
+        <h2>What the backend would need</h2>
+        <p>Theater's list (paging with sorting, the user and whitelist actions, thumbnails, video lengths), with the
+          registration date and last sign-in in the user list for the detail pane.</p>
+      </article>
+    </template>
+
+    <script src="../shared/mock-data.js"></script>
+    <script src="../shared/mock-kit.js"></script>
+    <script src="../shared/theater-common.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Theater · Kecske Projects mockup</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="overlay"></div>
+    <div class="drop-overlay"><span>Drop to upload into this folder</span></div>
+    <input id="file-input" type="file" multiple hidden />
+
+    <template id="notes">
+      <section class="hero"><div class="hero-row"><div><h1>Theater</h1><p class="muted">Design notes</p></div></div></section>
+      <article class="notes glass">
+        <p class="lead">Media first. The site is mostly videos and photos, so the artwork leads, the way a streaming service or a
+          cinema lobby does it: dark, rich, and calm around the pictures.</p>
+        <p class="muted">Round 3: the v2 design, chosen as the direction, with two fixes. The login card is centered on the ripples
+          again, and dragging a link or a picture inside the page no longer opens the upload overlay; only dragged files do.</p>
+
+        <h2>Navigation</h2>
+        <p>A translucent bar on top with <em>Library</em>, <em>People</em> (a dot counts the registrations waiting) and
+          <em>Whitelist</em>. Your avatar opens a menu with your profile, these notes and sign out; the palette button switches
+          the theme. A new shared feature becomes another link on top, a personal one another line in the avatar menu.</p>
+
+        <h2>File list and paging</h2>
+        <p>Category pills on top, then rows with large thumbnails: a video's poster with its length, the photo itself, a tile for
+          audio, a few lines of a text file, the extension for anything else. Folders show three of their pictures. The rows are
+          tall, so a page holds 12, with a centered pager; the list sorts by date, name or size.</p>
+
+        <h2>Viewing a file</h2>
+        <p>A fullscreen viewer: a dark stage, big arrows on the sides, and a filmstrip of the page's files at the bottom to jump
+          around. The arrow keys move and Esc closes; Download is at the top.</p>
+
+        <h2>Upload and download</h2>
+        <p><em>Upload</em> opens a dialog with a large drop target, and dragging files anywhere over a folder page shows a drop
+          overlay over the whole page. Uploads go on after the dialog is closed, in a pill at the bottom with the total
+          progress. Every row and the viewer download.</p>
+
+        <h2>People</h2>
+        <p>Registrations waiting for approval come first, as cards, with the roles to give as toggles right on the card:
+          approving is one click. The members follow as a list with their roles and when they were last seen, with buttons for
+          the roles and a new secret key, filtered to all or admins, and paged.</p>
+
+        <h2>Whitelist</h2>
+        <p>Your address with a ring that counts down your remaining time, and one button to open or extend it. Someone else's
+          address goes in next to it, and every allowed address follows with a bar of its time left.</p>
+
+        <h2>My profile</h2>
+        <p>A banner with your avatar and roles, then cards for the password, the secret key and the theme.</p>
+
+        <h2>Themes</h2>
+        <p>Four named themes, each setting every color, not only an accent: Midnight, Noir, Aurora and Daylight. Another theme is
+          one more block of colors in the stylesheet.</p>
+
+        <h2>Login</h2>
+        <p>The concept stays: the drop falls, here as a glowing light, rings of light spread from it, and a frosted-glass card
+          rises over slowly moving aurora lights. Register, reset and the secret key use the same card.</p>
+
+        <h2>Why pick it</h2>
+        <ul>
+          <li>The pictures do the finding: a thumbnail is recognized faster than a file name.</li>
+          <li>The most personal of the three; the themes have real character.</li>
+          <li>The fullscreen viewer suits videos and photo series best.</li>
+        </ul>
+        <h2>Trade-offs</h2>
+        <ul>
+          <li>The backend has to make thumbnails (a frame of each video, a small copy of each photo) and keep them: new work on
+            the server, for example with ffmpeg, and storage for the copies.</li>
+          <li>Fewer items fit on a screen than in a table.</li>
+          <li>Blur and glass cost more on weak devices; the light theme is the secondary one.</li>
+        </ul>
+
+        <h2>What the backend would need</h2>
+        <p>The same as the other designs (paging, user actions, whitelist actions), plus thumbnails, each video's length and each
+          photo's size in the listing, and a sort parameter for the paged listing.</p>
+      </article>
+    </template>
+
+    <script src="../shared/mock-data.js"></script>
+    <script src="../shared/mock-kit.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

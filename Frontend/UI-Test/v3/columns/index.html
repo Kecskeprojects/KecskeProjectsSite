@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Columns · Kecske Projects mockup</title>
+    <link rel="stylesheet" href="../shared/theater-base.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="overlay"></div>
+    <div id="dialog"></div>
+    <input id="file-input" type="file" multiple hidden />
+
+    <template id="notes">
+      <article class="notes glass">
+        <h1>Columns</h1>
+        <p class="lead">Theater as a multi-column explorer, like the column view of the Mac's Finder. Every folder you open adds
+          a column to its right, so the whole path stays in view, and a file opens a preview column at the end. The rest of the
+          site follows the same pattern: groups, then people, then a person; sections, then settings.</p>
+
+        <h2>Navigation</h2>
+        <p>A slim rail of icons on the left: Library, People (a dot counts the registrations waiting), Whitelist and these notes;
+          at the bottom the theme, your avatar (your profile) and sign out. The line on top shows the path, every part of it a
+          link.</p>
+
+        <h2>File list and paging</h2>
+        <p>Each column lists one folder, with small thumbnails. The folder opened from each column stays highlighted, so the
+          path through the columns is visible. Every column pages on its own, with its pager at its foot, 14 items a page.</p>
+
+        <h2>Viewing a file</h2>
+        <p>Choosing a file opens the preview column: the file itself, with its type, size, date and folder. <em>Fullscreen</em>,
+          Enter or a double-click opens Theater's fullscreen viewer with the filmstrip. The arrow keys choose files in the last
+          column, and the left arrow goes back a folder.</p>
+
+        <h2>Upload and download</h2>
+        <p>Files dropped on a column upload into that column's folder, and the column lights up under them; only dragged files
+          count, not links or pictures moved inside the page. Each column has an upload button too, and the preview column has
+          <em>Download</em>.</p>
+
+        <h2>People</h2>
+        <p>Groups (everyone, waiting for approval, admins, friends, family), then the people in the chosen group, paged, then
+          the chosen account with its roles as toggles: approve or decline it, or save its roles and give it a new secret key.</p>
+
+        <h2>Whitelist</h2>
+        <p>You (your address, its time left, extend; another address), then the allowed addresses, then the chosen address:
+          who added it and when, when it expires, whether it has an open connection, and <em>Remove now</em>.</p>
+
+        <h2>My profile</h2>
+        <p>The sections, then the chosen one: account, security (password and secret key), appearance.</p>
+
+        <h2>Themes</h2>
+        <p>Theater's four, from the palette in the rail.</p>
+
+        <h2>Why pick it</h2>
+        <ul>
+          <li>You always see where you are and how you got there.</li>
+          <li>A neighbouring folder is one click away, so moving around a deep tree is fast.</li>
+          <li>One pattern everywhere makes the whole site predictable.</li>
+        </ul>
+        <h2>Trade-offs</h2>
+        <ul>
+          <li>It wants a wide screen: deep paths scroll sideways, and a phone would show one column at a time.</li>
+          <li>The thumbnails are small, so the media shows less than in Theater's rows.</li>
+          <li>Paging inside every column is unusual, and needs a word of explanation.</li>
+        </ul>
+
+        <h2>What the backend would need</h2>
+        <p>Theater's list, nothing more: each column is the same paged listing of one folder.</p>
+      </article>
+    </template>
+
+    <script src="../shared/mock-data.js"></script>
+    <script src="../shared/mock-kit.js"></script>
+    <script src="../shared/theater-common.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

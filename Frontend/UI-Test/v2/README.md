@@ -4,7 +4,8 @@ Context for anyone, or any session, making mockups for the redesign. Last brough
 
 ## Status
 
-- **2026-12-01:** three directions made (Workspace, Theater, Console), waiting for the owner's choice. `index.html` in this folder links them.
+- **2026-12-01:** three directions made (Workspace, Theater, Console). `index.html` in this folder links them.
+- **2026-12-06:** the owner chose Theater. Round 3 continues in `../v3/`, whose `README.md` is now the brief.
 - v1 is `multimedia-repo-ui/` next to this folder. It was set aside and is not a starting point.
 
 ## The owner's brief (2026-12-01)

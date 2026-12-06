@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marquee · Kecske Projects mockup</title>
+    <link rel="stylesheet" href="../shared/theater-base.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="overlay"></div>
+    <div id="dialog"></div>
+    <div class="drop-overlay"><span>Drop to upload</span></div>
+    <input id="file-input" type="file" multiple hidden />
+
+    <template id="notes">
+      <article class="notes glass">
+        <p class="lead">Theater with the colors turned around. Instead of a dark page with glowing details, a bright gradient
+          band, a marquee sign with its row of lights, carries what matters on each page, and the body below stays calm and
+          dark. The navigation moves into a floating dock at the bottom, as on a phone.</p>
+
+        <h2>Navigation</h2>
+        <p>The dock holds Library, People (a dot counts the registrations waiting), Whitelist and Profile, then the theme,
+          these notes and sign out. It is always under the thumb, on a phone too. The band shows the site's mark and who is
+          signed in.</p>
+
+        <h2>File list and paging</h2>
+        <p>The band carries the folder's title, <em>Upload here</em> and the categories as tabs. Below it the folders sit on a
+          shelf of cards, then the files, grouped by month (by first letter when sorted by name; no groups by size), 12 a
+          page.</p>
+
+        <h2>Viewing a file</h2>
+        <p>A sheet slides up from the bottom over the page: the file large, its details and buttons under it, and a strip of the
+          page's files to jump between. A click above the sheet or Esc closes it; the arrow keys move.</p>
+
+        <h2>Upload and download</h2>
+        <p><em>Upload here</em> opens the upload dialog, and files dropped on the page upload into the folder (only dragged files,
+          not links or pictures moved inside the page). A pill shows the uploads running; every row and the sheet download.</p>
+
+        <h2>People</h2>
+        <p>The registrations waiting sit in the band itself, as cards with their roles as toggles, so approving or declining
+          happens right there. The members follow below with their roles and buttons for roles and a new key, paged.</p>
+
+        <h2>Whitelist</h2>
+        <p>The band is your address, with the minutes left in large type, <em>Extend</em>, and a field for someone else's
+          address. The allowed addresses follow as cards with their time bars.</p>
+
+        <h2>My profile</h2>
+        <p>The band is you: avatar, name, roles. The password, the secret key and the themes are cards below.</p>
+
+        <h2>Themes</h2>
+        <p>Theater's four. The band takes each theme's two accents, so it is violet to cyan in Midnight, gold in Noir, teal to
+          pink in Aurora, and violet to pink on Daylight's light page.</p>
+
+        <h2>Why pick it</h2>
+        <ul>
+          <li>The most color and character of the four, and each page leads with its point.</li>
+          <li>The dock works well on phones and tablets.</li>
+          <li>Grouping by month suits photos and videos, which people remember by when.</li>
+        </ul>
+        <h2>Trade-offs</h2>
+        <ul>
+          <li>The band takes height at the top of each page (it scrolls away).</li>
+          <li>A bright band on every page can tire; it may want a calmer version for long sessions.</li>
+          <li>The dock covers a strip at the bottom, and fewer items fit on a screen than in Lobby or Columns.</li>
+        </ul>
+
+        <h2>What the backend would need</h2>
+        <p>Theater's list (paging with sorting, the user and whitelist actions, thumbnails, video lengths).</p>
+      </article>
+    </template>
+
+    <script src="../shared/mock-data.js"></script>
+    <script src="../shared/mock-kit.js"></script>
+    <script src="../shared/theater-common.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
