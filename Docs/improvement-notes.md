@@ -1,6 +1,6 @@
 # Improvement notes
 
-Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-01.
+Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-08.
 
 ## 1. Security (from the review of 2026-11-30)
 
@@ -31,6 +31,23 @@ There is no CI (no `.github/workflows/`). The plan from the Discord bot (not sta
 - The `Microsoft.Build.Sql` SDK lets `dotnet build` make the dacpac, for CI and for test databases with the real schema, triggers included, and lets `dotnet build` build the whole solution (now MSB4278).
 - Visual Studio 2026 can't open SDK-style SQL projects. SSMS 22.4 and later can, through the Database DevOps workload (preview, no table designer), and so can VS Code's SQL Database Projects extension.
 - Revisit when Visual Studio supports them. The conversion steps and the tool details are in the bot's notes.
+
+## 5. What .NET 11 can still bring (investigated 2026-12-08, not started)
+
+The move to `net11.0` needed no code changes beyond the publish profile, and most of .NET 11's gains (the JIT, the GC, EF's query work) come without any. These three need a step of their own. What .NET 11 has that doesn't apply here, and its new CSRF check, are in `decisions.md`.
+
+**Check the live SQL Server first.** EF Core 11's `UseSqlServer` assumes SQL Server 2022 (compatibility level 160; EF Core 10 assumed 150), and with it writes SQL that an older server, or a database at a lower level, rejects, such as `LEAST`/`GREATEST` for `Math.Min`/`Math.Max`. The tests can't catch this, because the dev PC's LocalDB is 17.0 (SQL Server 2025). `DatabaseORM` has no `Math.Min`/`Math.Max`, so probably nothing changes. On the server (adjust the instance name):
+```powershell
+sqlcmd -S . -E -Q "SELECT SERVERPROPERTY('ProductVersion') AS version; SELECT name, compatibility_level FROM sys.databases WHERE database_id > 4"
+```
+A version of 16 or higher with the site's database at level 160 or higher needs nothing. Otherwise add `.UseCompatibilityLevel(150)` (or the database's level) next to `EnableRetryOnFailure` in `DatabaseORM/DatabaseStartup.cs`. ([EF Core 11 breaking changes](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-11.0/breaking-changes))
+
+**OpenAPI 3.2 is the default now.** `AddOpenApi()` writes an OpenAPI 3.2 document since ASP.NET Core 11 (3.1 before), so the document Swagger UI shows in development (`/openapi/v1.json`) changed with the upgrade. Nothing else reads it (the frontend has no generated client). At the next development run, check that Swagger UI (`Swashbuckle.AspNetCore.SwaggerUI` 11.0.1) still shows the endpoints. If it doesn't, stay on 3.1 with `services.AddOpenApi(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1)` in `Program.cs` (`Microsoft.OpenApi`). ([the breaking change](https://learn.microsoft.com/en-us/aspnet/core/breaking-changes/11/openapi-version-default-3-2))
+
+**Runtime async.** .NET 11 can run `async` methods in the runtime itself instead of through the state machines the compiler builds for them. It is opt-in, and nothing here turns it on. One line in `Directory.Build.props` does, for every project: `<Features>runtime-async=on</Features>`.
+- Stack traces of exceptions from async code lose the state-machine frames, which shortens what `ErrorLoggingFilterAttribute` and the file logger write.
+- It allocates less per `await`.
+- It goes back off by removing the line. After turning it on, run the tests and read the logs for a while. ([.NET 11 runtime](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime))
 
 ## Minor improvements
 

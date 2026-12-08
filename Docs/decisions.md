@@ -1,11 +1,12 @@
 # Decisions and code facts
 
-Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-01.
+Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-08.
 
 ## Code facts
 
 - **The models and the context are public (2026-12-01).** `Scaffold-DbContext -f` writes them as `public partial class`, which a partial file can't change, so internal ones would need custom EF scaffolding templates (T4). The Discord bot keeps its models public too. The repository and the services are internal, so the backend reaches the data only through the services' public interfaces.
 - **The frontend's coverage counts the React Compiler's memo checks as branches (decided 2026-12-01).** Measured: backend 93.5% of lines and 89.8% of branches without the generated OpenAPI code (2026-11-27), frontend 83.3% and 67.5% (2026-11-30). Without the memo checks the frontend would be at 84.2% and 84.5%, but the report keeps counting them.
+- **ASP.NET Core 11's automatic CSRF check changes nothing here (probed 2026-12-08).** It is on by default, but it only blocks requests to endpoints that require antiforgery validation, and none does: `Register`, `Login` and `ResetPassword` read `[FromForm]` without it. A throwaway pipeline test sent the login form with `Sec-Fetch-Site` missing, `same-origin`, `same-site` and `cross-site`, and with `Origin` the frontend or another site: every request got 200. The protection stays the `SameSite=Strict` cookie (the CSRF token entry under "Decided against"). ([anti-request-forgery](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery))
 
 ## Decided against
 
@@ -21,6 +22,12 @@ Choices made on purpose, and facts about the code that explain why something loo
   - DatabaseORM: `GenericRepository`'s `AddAsync(ICollection)`, `RemoveAsync(TEntity)`, `RemoveAsync(predicate)` and `UpdateAsync(ICollection)`, and `MapperUtilities`' `IEnumerable` and array `Map` overloads.
 - **Memory caching in `GenericRepository`** (a former code TODO in `GenericRepository.cs`, https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory; 2026-11-26): the tables hold a handful of rows, and clearing the cache when roles or approvals change would take more code than the queries it saves. Reconsider when the database grows.
 - **Splitting `FileStorageService` (2026-11-26):** `FileController` derives from `ApiControllerBase<FileStorageService>`, which takes one service, so a split into path resolution, listing and upload would also split or work around the controller's base class.
+
+**.NET 11 features with nothing to apply (checked 2026-12-08):** what the upgrade can still bring is in `improvement-notes.md` section 5.
+- C# 15's unions and `closed` hierarchies could model results such as `GenericResponse<T>`, but nothing needs them. Its collection-expression arguments have no place: the one collection built with a comparer (`FileLoggerProvider.loggers`) starts empty.
+- The libraries' new LINQ joins (`FullJoin`, `Join` returning tuples) and `EqualityComparer<T>.Create`: the code has no joins or custom comparers to replace. Zstandard: there is no compression code.
+- ASP.NET Core 11: Identity's `TimeProvider` support doesn't matter, because only its `PasswordHasher` is used (`PasswordHasherTools`). Async validation is for minimal APIs, and the backend uses controllers.
+- EF Core 11's new features (vector search, full-text search, JSON indexes) don't fit the schema. Its breaking changes don't apply: no split queries, no migrations, and `DatabaseORM` already references `Microsoft.EntityFrameworkCore.Design` directly. The compatibility level is the exception (section 5 of the notes).
 
 **Tests:**
 - **Tests of `FirewallRuleService` and `RdpConnectionService`:** they only call into Windows, and running them edits the firewall. What a change does to a rule, and which connections are RDP ones, is tested in `FirewallTools`.
