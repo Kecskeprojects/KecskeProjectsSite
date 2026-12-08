@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Backend/Backend.csproj" />
+  <Project Path="Database/Database.sqlproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="DatabaseORM/DatabaseORM.csproj" />
+  <Project Path="Tests/Tests.csproj" />
+</Solution>

@@ -30,7 +30,7 @@ There is no CI: the repository has no `.github/workflows/`.
 
 ## Commands
 
-Build the backend (it also builds `DatabaseORM`) with the .NET CLI. Build the project, not `KecskeProjectsSite.sln`: the solution holds the SSDT `Database.sqlproj`, which fails in `dotnet build` with MSB4278.
+Build the backend (it also builds `DatabaseORM`) with the .NET CLI. Build the project, not `KecskeProjectsSite.slnx`: the solution holds the SSDT `Database.sqlproj`, which fails in `dotnet build` with MSB4278.
 
 ```bash
 dotnet build Backend/Backend.csproj
@@ -165,7 +165,6 @@ The schema is **database-first**:
 - A test class that maps through Mapster's global settings (any service using `Map` / `MapList`, and the container test) joins `[Collection(MapsterGlobalSettingsCollection.Name)]`, so those classes never run at the same time.
 - `Integration/Container/ServiceRegistrationTests` builds the app's container with `ValidateOnBuild` and `ValidateScopes`, without starting anything. It calls `Program.ConfigureServices`, which is internal (the backend's `InternalsVisibleTo` names `Tests`) and holds every registration, logging and controllers included: register new services there, not in `Main`.
 - `Integration/Pipeline/` sends HTTP requests through the real services and middleware on an in-memory server: `Common/Tools/TestBackend` calls `ConfigureServices` and `ConfigurePipeline` (internal too; put new middleware there) on a TestHost server, with its own configuration from the start, fake repositories (`Accounts`, `FileDirectories`, `PermittedIpAddresses`), a temp base folder (`Files`), no hosted services, and substitute system services (`FirewallRules` changes `TcpRule` and `UdpRule`; `RdpConnections` has none), so nothing reaches the firewall or a database. `StartAsync`'s `remoteIpAddress` sets the caller's address, which TestServer leaves empty. `AddAccountAsync` registers and approves an account (IDs 1, 2, ... in order) and returns its secret key, `AddCategory` adds a category folder and its row, `CreateLoggedInClientAsync` logs in and sends the cookie back, `Endpoints` lists the routes with their metadata (TestServer has no request size limit, so a test reads an action's limit there), and `TakeLogEntries` returns the log entries so far (Warning and above). `StartAsync` takes extra `settings` and a `timeProvider` (a `FakeTimeProvider`), which the cookie's expiry uses too. Not `WebApplicationFactory`: it applies test configuration only when the app is built, after `ConfigureServices` has read the connection string and `Environment`.
-- The project was added to the `.sln` by hand: `dotnet sln add` also gives every project x64 and x86 platforms.
 
 ## Frontend architecture
 
@@ -183,14 +182,14 @@ The schema is **database-first**:
 - **Line endings are CRLF** in the working copy (`.gitattributes` `* text=auto eol=crlf`, `.editorconfig` `end_of_line = crlf`), whatever a git client's own `core.autocrlf` says; the repository stores LF. A change of line endings only shows as a modified file with an empty diff.
 - Claude's Write tool and Git Bash `sed -i`, `awk` and redirects write LF. Use Edit for existing files and `sed -b` in Bash, and run `unix2dos -q <file>` on anything written another way. Check with `git ls-files --eol | grep -v 'w/crlf\|w/-text'`, which lists every tracked text file that isn't CRLF (no output means all are).
 - **The UTF-8 BOM follows the tool that creates each kind of file** (`charset` in `.editorconfig`):
-  - With a BOM: C#, project, solution, SQL, `.props`, `.pubxml` and `.refactorlog` files, as Visual Studio and SSDT write them, including the hand-written `*_Extended.cs` partials in `DatabaseORM/Model/`.
-  - Without one: the EF-scaffolded `DatabaseORM/Model/` files and `KecskeDatabaseContext.cs` (EF Core 11 writes none), and everything else (the frontend, Markdown, JSON, txt and config files).
+  - With a BOM: C#, project, SQL, `.props`, `.pubxml` and `.refactorlog` files, as Visual Studio and SSDT write them, including the hand-written `*_Extended.cs` partials in `DatabaseORM/Model/`.
+  - Without one: the EF-scaffolded `DatabaseORM/Model/` files and `KecskeDatabaseContext.cs` (EF Core 11 writes none), the `.slnx` (Visual Studio writes none), and everything else (the frontend, Markdown, JSON, txt and config files).
   - Claude's Edit and Write tools keep an existing BOM, but Write creates a file without one. After creating a file that needs one, run `unix2dos -q -m <file>`, which adds a single BOM and CRLF and changes nothing on a second run.
   - Never write repository files with Windows PowerShell 5.1's `Set-Content` or `Add-Content` without `-Encoding`: they write ANSI (windows-1250 on the dev PC), which corrupts non-ASCII text.
   - Check every tracked text file against the rule (Git Bash; no output means all match; keep its patterns in step with the `charset` sections):
 
 ```bash
-git ls-files --eol | grep -v 'i/-text' | cut -f2 | while IFS= read -r f; do case "$f" in DatabaseORM/Model/*_Extended.cs) want=bom;; DatabaseORM/Model/*|DatabaseORM/Context/KecskeDatabaseContext.cs) want=none;; *.cs|*.csproj|*.sln|*.sqlproj|*.sql|*.props|*.pubxml|*.refactorlog) want=bom;; *) want=none;; esac; [ "$(head -c3 "$f" | od -An -tx1 | tr -d ' \n')" = efbbbf ] && has=bom || has=none; [ "$want" = "$has" ] || echo "expected $want, has $has: $f"; done
+git ls-files --eol | grep -v 'i/-text' | cut -f2 | while IFS= read -r f; do case "$f" in DatabaseORM/Model/*_Extended.cs) want=bom;; DatabaseORM/Model/*|DatabaseORM/Context/KecskeDatabaseContext.cs) want=none;; *.cs|*.csproj|*.sqlproj|*.sql|*.props|*.pubxml|*.refactorlog) want=bom;; *) want=none;; esac; [ "$(head -c3 "$f" | od -An -tx1 | tr -d ' \n')" = efbbbf ] && has=bom || has=none; [ "$want" = "$has" ] || echo "expected $want, has $has: $f"; done
 ```
 
 ## Gotchas
