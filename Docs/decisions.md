@@ -24,5 +24,6 @@ Choices made on purpose, and facts about the code that explain why something loo
 
 **Tests:**
 - **Tests of `FirewallRuleService` and `RdpConnectionService`:** they only call into Windows, and running them edits the firewall. What a change does to a rule, and which connections are RDP ones, is tested in `FirewallTools`.
+- **Removing `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio` (2026-12-08):** with Microsoft.Testing.Platform turned on in `global.json`, `dotnet test` doesn't use them, but they are the VSTest side, which Visual Studio's Test Explorer can run the tests through, and the owner works in Visual Studio. The same goes for anything else in the project files that is there for Visual Studio.
 
 **Linting rules (2026-11-30):** the analyzer rules that stay off, as in the Discord bot, whose `docs/decisions.md` has the reasons: CA2007 (`ConfigureAwait`), CA1031 (catching `Exception`), CA1062 (nullable covers it), CA1307, CA1820, and `Microsoft.VisualStudio.Threading.Analyzers`.
