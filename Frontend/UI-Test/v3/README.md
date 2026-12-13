@@ -1,15 +1,19 @@
 # v3 mockups: brief and status
 
-Context for anyone, or any session, making mockups for the redesign. This is the current brief; `../v2/README.md` keeps round 2's. Last brought up to date 2026-12-06.
+Context for anyone, or any session, making mockups for the redesign. This is the current brief; `../v2/README.md` keeps round 2's. Last brought up to date 2026-12-13.
 
 ## Status
 
 - **2026-12-01, round 2:** three directions (Workspace, Theater, Console) in `../v2/`.
-- **2026-12-06, round 3:** the owner chose **Theater** as the direction. This folder has four takes on it, waiting for the owner's choice; `index.html` links them:
+- **2026-12-06, round 3:** the owner chose **Theater** as the direction. This folder has four takes on it; `index.html` links them:
   - **Theater:** the v2 design, copied with two fixes (below).
   - **Lobby:** a sidebar that is also the library.
   - **Columns:** a multi-column explorer.
   - **Marquee:** a bright band on top, a dock at the bottom.
+- **2026-12-13:** the owner chose **Lobby**. Fixed in it since, at the owner's request:
+  - Narrow screens: the wordmark, the avatar and sign out spilled out of the rail, and on a phone the rail squeezed the page. Now the rail fits them, below 1100 pixels the rail is fixed and opens the full sidebar as a drawer, and below 640 pixels a top bar with a menu button replaces it.
+  - Long lists: the folder tree listed every folder of one level only, and the theme dots sat in a row that overflowed. Now the library part of the sidebar scrolls on its own, each tree level shows six folders and a *Show all* link (the open folder always shown, nested levels on its path), and the theme button opens a scrolling list.
+  - To show that, the fake data has more: Pictures has 14 folders, `Videos/2024` has two of its own, and there are eight categories and eight themes. The theme popups of Columns and Marquee wrap their dots.
 - v1 (`../multimedia-repo-ui/`) is set aside and not a starting point.
 
 ## Round 3 brief (the owner, 2026-12-06)
@@ -52,7 +56,7 @@ Context for anyone, or any session, making mockups for the redesign. This is the
 - **`shared/`:**
   - `mock-data.js` holds the fake data (seeded, so every load is the same).
   - `mock-kit.js` holds the helpers: routing (`#/login`, `#/files/<path>`, `#/admin`, `#/firewall`, `#/profile`, `#/notes`), paging, formatting, fake chunked uploads, icons, file previews and `isFileDrag`.
-  - `theater-base.css` and `theater-common.js` are the Theater look and logic that Lobby, Columns and Marquee share: the themes, the login card, thumbnails, the viewer's state and keys, dialogs, the user and whitelist actions, uploads and file drops.
+  - `theater-base.css` and `theater-common.js` are the Theater look and logic that Lobby, Columns and Marquee share: the eight themes (Theater's four, and four added on 2026-12-13 to try the pickers with more), the login card, thumbnails, the viewer's state and keys, dialogs, the user and whitelist actions, uploads and file drops.
 - **`theater/`** is the v2 copy with its own styles and script.
 - Every design explains itself on its design notes page (`#/notes`).
 - Any user name signs in. The theme is remembered in `localStorage` (`v3-theme` for the three new takes, which share it).
@@ -60,4 +64,4 @@ Context for anyone, or any session, making mockups for the redesign. This is the
 
 ## Next round
 
-Record the owner's choice here, with anything to borrow from the other takes, before turning it into React pages. The Console easter egg waits for that decision.
+Lobby is the choice. Next, the owner picks which of the eight themes to keep (the Appearance page, `#/profile?section=appearance`, shows them all), and more may be made to match what they like. Record here anything to borrow from the other takes before turning it into React pages. The Console easter egg (a v4) can follow now that v3 is decided.

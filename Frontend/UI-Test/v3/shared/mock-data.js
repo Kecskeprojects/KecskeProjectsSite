@@ -129,10 +129,23 @@
     { ip: "37.76.21.150", by: "agi", added: minutesAgo(9), expires: minutesAgo(-51), connected: false },
   ];
 
+  // Enough to overflow the navigation: a category with many folders, a nested level, and more categories.
+  // Made after the users, so the seeded users stay as they were
+  const trips = ["Balaton 2019", "Balaton 2020", "Balaton 2021", "Balaton 2022", "Balaton 2023", "Balaton 2024", "Balaton 2025",
+    "Christmas 2024", "Christmas 2025", "Hiking", "Garden", "Pets"];
+  tree["Pictures"].folders = tree["Pictures"].folders.concat(trips);
+  trips.forEach((trip) => { tree[`Pictures/${trip}`] = { files: pictures(between(3, 9), trip.replace(/\s/g, "")) }; });
+  tree["Videos/2024"].folders = ["Summer", "Winter"];
+  tree["Videos/2024/Summer"] = { files: videos(6) };
+  tree["Videos/2024/Winter"] = { files: videos(4) };
+  tree["Games"] = { roles: ["Friends"], files: [makeFile("minecraft-world.zip", 640 * MB, 20), makeFile("saves-2026.zip", 90 * MB, 3), makeFile("retro-collection.iso", 4 * GB, 210)] };
+  tree["Books"] = { roles: ["Family"], files: [makeFile("cookbook.pdf", 24 * MB, 50), makeFile("garden-guide.pdf", 12 * MB, 90), makeFile("reading-list.md", 3 * 1024, 7)] };
+  tree["Backups"] = { roles: ["Admin"], files: [makeFile("database-2026-12-01.bak", 220 * MB, 1), makeFile("site-config.zip", 2 * MB, 12)] };
+
   window.MockData = {
     now: now,
     tree: tree,
-    categories: ["Videos", "Music", "Pictures", "Documents", "Public"],
+    categories: ["Videos", "Music", "Pictures", "Documents", "Public", "Games", "Books", "Backups"],
     users: users,
     currentUser: users[0],
     roles: ["Admin", "Friends", "Family"],

@@ -5,50 +5,114 @@
   const data = window.MockData;
   const T = window.TheaterKit;
   const app = document.getElementById("app");
-  const state = { pageSize: 12, collapsed: Kit.stored("lobby-collapsed", "") === "1" };
+  const state = { pageSize: 12, collapsed: Kit.stored("lobby-collapsed", "") === "1", drawer: false, themeMenu: false, openTrees: new Set() };
+
+  // At most this many folders per level of the tree, until "Show all"
+  const TreeLimit = 6;
+
+  // Wide: the full sidebar, or the rail if folded. Tablet: the rail. Phone: a top bar. The full sidebar opens as a drawer
+  const phoneQuery = matchMedia("(max-width: 640px)");
+  const tabletQuery = matchMedia("(max-width: 1100px)");
+  const layoutMode = () => (phoneQuery.matches ? "phone" : tabletQuery.matches || state.collapsed ? "rail" : "wide");
 
   // ---- Sidebar
 
-  function sidebar(route) {
+  // The folders under a path. The folder you are in, and the ones on the way to it, open their own folders
+  function tree(path, route) {
+    const folders = data.tree[path]?.folders || [];
+    if (!folders.length) {
+      return "";
+    }
+    const onPath = folders.find((folder) => route.path === `${path}/${folder}` || route.path.startsWith(`${path}/${folder}/`));
+    const open = state.openTrees.has(path);
+    let shown = folders;
+    if (!open && folders.length > TreeLimit) {
+      shown = folders.slice(0, TreeLimit);
+      if (onPath && !shown.includes(onPath)) {
+        shown = shown.slice(0, TreeLimit - 1).concat(onPath);
+      }
+    }
+    const items = shown.map((folder) => {
+      const full = `${path}/${folder}`;
+      const inner = data.tree[full]?.folders?.length;
+      return `<a class="side-sub ${route.path === full ? "active" : folder === onPath ? "on-path" : ""}" href="${Kit.link("files", full)}">${Kit.icon("folder")}` +
+        `<span class="label">${Kit.esc(folder)}</span>${inner ? `<span class="count">${inner}</span>` : ""}</a>${folder === onPath ? tree(full, route) : ""}`;
+    }).join("");
+    const more = folders.length > TreeLimit
+      ? `<button class="side-more" data-action="tree-toggle" data-path="${Kit.esc(path)}">${open ? "Show fewer" : `Show all ${folders.length} folders`}</button>` : "";
+    return `<div class="side-tree ${open ? "long" : ""}">${items}${more}</div>`;
+  }
+
+  function themeChooser(compact) {
+    const current = document.documentElement.dataset.theme;
+    const theme = T.themes[current];
+    return `
+      <div class="theme-chooser">
+        <button class="theme-button" data-action="theme-menu" title="Theme: ${theme.label}">
+          <span class="theme-dot theme-swatch theme-${current}"></span>${compact ? "" : `<span class="label">${theme.label}</span>${Kit.icon("right", "chevron")}`}
+        </button>
+        ${state.themeMenu ? `<div class="theme-menu glass">${Object.entries(T.themes).map(([key, item]) => `
+          <button class="theme-option ${current === key ? "active" : ""}" data-action="theme" data-value="${key}">
+            <span class="theme-dot theme-swatch theme-${key}"></span><span><strong>${item.label}</strong><small>${item.note}</small></span></button>`).join("")}</div>` : ""}
+      </div>`;
+  }
+
+  function sidebar(route, compact, asDrawer) {
     const category = route.view === "files" ? route.path.split("/")[0] : "";
     const item = (href, active, iconMarkup, label, extra) =>
-      `<a class="side-item ${active ? "active" : ""}" href="${href}" title="${label}">${iconMarkup}<span class="label">${label}</span>${extra || ""}</a>`;
+      `<a class="side-item ${active}" href="${href}" title="${label}">${iconMarkup}<span class="label">${label}</span>${extra || ""}</a>`;
 
     const library = data.categories.map((name) => {
       const first = data.tree[name].files[0];
       const art = `<span class="side-art">${Kit.picture(first ? first.name : name, "art")}</span>`;
-      const open = category === name;
-      const folders = open ? (data.tree[name].folders || []).map((folder) => {
-        const path = `${name}/${folder}`;
-        return `<a class="side-sub ${route.path === path ? "active" : ""}" href="${Kit.link("files", path)}">${Kit.icon("folder")}<span class="label">${folder}</span></a>`;
-      }).join("") : "";
-      return item(Kit.link("files", name), open && route.path === name, art, name, `<span class="count">${Kit.listing(name).length}</span>`) +
-        (folders ? `<div class="side-tree">${folders}</div>` : "");
+      const active = route.path === name ? "active" : category === name ? "on-path" : "";
+      return item(Kit.link("files", name), active, art, name, `<span class="count">${Kit.listing(name).length}</span>`) +
+        (category === name && !compact ? tree(name, route) : "");
     }).join("");
 
+    const toggle = asDrawer
+      ? `<button class="icon-button" data-action="drawer-close" title="Close">${Kit.icon("close")}</button>`
+      : compact
+        ? `<button class="icon-button" data-action="expand" title="Open the full sidebar">${Kit.icon("right")}</button>`
+        : `<button class="icon-button" data-action="collapse" title="Fold the sidebar">${Kit.icon("left")}</button>`;
+
     return `
-      <aside class="sidebar">
+      <aside class="sidebar ${compact ? "compact" : ""} ${asDrawer ? "drawer" : ""}">
         <div class="side-head">
-          <a class="wordmark small" href="#/files">${state.collapsed ? "K" : "KECSKE<span>projects</span>"}</a>
-          <button class="icon-button collapse" data-action="collapse" title="${state.collapsed ? "Expand" : "Collapse"} the sidebar">${Kit.icon(state.collapsed ? "right" : "left")}</button>
+          <a class="${compact ? "logo" : "wordmark small"}" href="#/files">${compact ? "K" : "KECSKE<span>projects</span>"}</a>
+          ${toggle}
         </div>
         <nav class="side-nav">
-          <div class="side-label">Library</div>
-          ${item("#/files", route.view === "files" && !route.path, Kit.icon("home"), "Everything")}
-          ${library}
-          <div class="side-label">Manage</div>
-          ${item("#/admin", route.view === "admin", Kit.icon("users"), "People", T.pendingCount() ? `<span class="dot">${T.pendingCount()}</span>` : "")}
-          ${item("#/firewall", route.view === "firewall", Kit.icon("shield"), "Whitelist")}
-          ${item("#/notes", route.view === "notes", Kit.icon("info"), "Design notes")}
+          <div class="side-scroll">
+            <div class="side-label">Library</div>
+            ${item("#/files", route.view === "files" && !route.path ? "active" : "", Kit.icon("home"), "Everything")}
+            ${library}
+          </div>
+          <div class="side-fixed">
+            <div class="side-label">Manage</div>
+            ${item("#/admin", route.view === "admin" ? "active" : "", Kit.icon("users"), "People", T.pendingCount() ? `<span class="dot">${T.pendingCount()}</span>` : "")}
+            ${item("#/firewall", route.view === "firewall" ? "active" : "", Kit.icon("shield"), "Whitelist")}
+            ${item("#/notes", route.view === "notes" ? "active" : "", Kit.icon("info"), "Design notes")}
+          </div>
         </nav>
         <div class="side-foot">
-          <div class="theme-row">${T.themeDots()}</div>
+          ${themeChooser(compact)}
           <div class="me-row">
             <a class="me ${route.view === "profile" ? "active" : ""}" href="#/profile" title="My profile">${T.avatar(T.me.name)}<span class="label"><strong>${T.me.name}</strong><small>${T.me.roles.join(" · ")}</small></span></a>
             <a class="icon-button" href="#/login" title="Sign out">${Kit.icon("logout")}</a>
           </div>
         </div>
       </aside>`;
+  }
+
+  // On a phone: a slim bar on top, whose menu button opens the sidebar as a drawer
+  function topbar(route) {
+    return `
+      <header class="topbar">
+        <button class="icon-button" data-action="drawer-open" title="Menu">${Kit.icon("menu")}${T.pendingCount() ? `<span class="dot small-dot"></span>` : ""}</button>
+        <a class="wordmark small" href="#/files">KECSKE<span>projects</span></a>
+        <a class="me-link ${route.view === "profile" ? "active" : ""}" href="#/profile" title="My profile">${T.avatar(T.me.name, "small")}</a>
+      </header>`;
   }
 
   function pager(result, view, path, query) {
@@ -283,7 +347,13 @@
     }
     const content = (pages[route.view] || pages.files)(route);
     document.title = `${content.title} · Kecske Projects`;
-    app.innerHTML = `<div class="layout ${state.collapsed ? "collapsed" : ""}">${sidebar(route)}<main class="content">${content.body}</main></div>`;
+    const mode = layoutMode();
+    // The drawer slides in when it opens, not again on every redraw while it is open
+    const drawer = state.drawer ? `<div class="drawer-wrap ${state.drawerOpening ? "opening" : ""}"><div class="drawer-backdrop" data-action="drawer-close"></div>${sidebar(route, false, true)}</div>` : "";
+    state.drawerOpening = false;
+    app.innerHTML = `<div class="layout ${mode}">${mode === "phone" ? topbar(route) : sidebar(route, mode === "rail", false)}` +
+      `<main class="content">${content.body}</main></div>${drawer}`;
+    document.querySelector(".side-sub.active, .side-item.active")?.scrollIntoView({ block: "nearest" });
     T.renderUploads();
   }
 
@@ -299,13 +369,52 @@
 
   document.addEventListener("click", (event) => {
     const target = event.target.closest("[data-action], [data-mode], .media-row, .card-item");
+    if (state.themeMenu && !event.target.closest(".theme-chooser")) {
+      state.themeMenu = false;
+      document.querySelector(".theme-menu")?.remove();
+    }
+    if (target?.dataset.action === "theme") {
+      state.themeMenu = false;
+    }
     if (!target || T.handleClick(event, target, render)) {
       return;
     }
     switch (target.dataset.action) {
       case "collapse":
-        state.collapsed = !state.collapsed;
-        Kit.store("lobby-collapsed", state.collapsed ? "1" : "0");
+        state.collapsed = true;
+        Kit.store("lobby-collapsed", "1");
+        render();
+        break;
+      case "expand":
+        // A folded sidebar unfolds; where the width forces the rail, the full sidebar opens as a drawer
+        if (tabletQuery.matches) {
+          state.drawer = true;
+          state.drawerOpening = true;
+        } else {
+          state.collapsed = false;
+          Kit.store("lobby-collapsed", "0");
+        }
+        render();
+        break;
+      case "drawer-open":
+        state.drawer = true;
+        state.drawerOpening = true;
+        render();
+        break;
+      case "drawer-close":
+        state.drawer = false;
+        render();
+        break;
+      case "theme-menu":
+        state.themeMenu = !state.themeMenu;
+        render();
+        break;
+      case "tree-toggle":
+        if (state.openTrees.has(target.dataset.path)) {
+          state.openTrees.delete(target.dataset.path);
+        } else {
+          state.openTrees.add(target.dataset.path);
+        }
         render();
         break;
       case "upload":
@@ -343,8 +452,19 @@
   });
 
   window.addEventListener("hashchange", () => {
+    state.drawer = false;
+    state.themeMenu = false;
     render();
-    document.querySelector(".content")?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  });
+  // Crossing a width's limit redraws the navigation for it
+  phoneQuery.addEventListener("change", () => {
+    state.drawer = false;
+    render();
+  });
+  tabletQuery.addEventListener("change", () => {
+    state.drawer = false;
+    render();
   });
   T.applyTheme();
   render();

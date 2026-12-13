@@ -146,3 +146,4 @@ body { background: var(--bg); }
   .media-row .thumb { width: 110px; }
 }
 .sheet-media .pv-video { width: min(100%, calc(56vh * 16 / 9)); }
+.theme-pop { flex-wrap: wrap; width: 184px; }

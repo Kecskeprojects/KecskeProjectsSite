@@ -12,6 +12,10 @@
     noir: { label: "Noir", note: "Black and gold" },
     aurora: { label: "Aurora", note: "Teal and pink lights" },
     daylight: { label: "Daylight", note: "Light, for daytime" },
+    ember: { label: "Ember", note: "Glowing orange and red" },
+    forest: { label: "Forest", note: "Deep green and lime" },
+    ocean: { label: "Ocean", note: "Navy, blue and cyan" },
+    paper: { label: "Paper", note: "Light, warm, teal and gold" },
   };
 
   function applyTheme() {
