@@ -1,89 +1,58 @@
 /* The Theater look the round 3 variants share: themes, controls, thumbnails, previews, the login scene and overlays */
 
-:root, [data-theme="midnight"] {
-  --bg: #090b14;
-  --bg-2: #12152b;
-  --glass: rgb(24 28 52 / 62%);
-  --glass-strong: rgb(20 23 44 / 94%);
-  --panel: #10132a;
-  --line: rgb(255 255 255 / 9%);
-  --text: #eef0f8;
-  --muted: #9aa3bf;
-  --accent: #8b5cf6;
-  --accent-2: #22d3ee;
-  --glow: rgb(139 92 246 / 45%);
-  --on-accent: #ffffff;
+/* Worked out from each theme's colors, so a theme sets only its eight below */
+:root, [data-theme] {
+  --glass: color-mix(in srgb, color-mix(in srgb, var(--panel), var(--text) 5%) 64%, transparent);
+  --glass-strong: color-mix(in srgb, var(--panel) 96%, transparent);
+  --line: color-mix(in srgb, var(--text) 10%, transparent);
+  --glow: color-mix(in srgb, var(--accent) 36%, transparent);
   --danger: #f87171;
   --success: #34d399;
   --warning: #fbbf24;
   color-scheme: dark;
 }
-[data-theme="noir"] {
-  --bg: #0a0907;
-  --bg-2: #17130d;
-  --glass: rgb(30 25 18 / 68%);
-  --glass-strong: rgb(24 20 14 / 96%);
-  --panel: #13100b;
-  --line: rgb(255 240 210 / 9%);
-  --text: #f4eee3;
-  --muted: #a89f8d;
-  --accent: #e0b04c;
-  --accent-2: #f7d891;
-  --glow: rgb(224 176 76 / 32%);
-  --on-accent: #1a1406;
-}
-[data-theme="aurora"] {
-  --bg: #051311;
-  --bg-2: #0b2420;
-  --glass: rgb(12 40 36 / 60%);
-  --glass-strong: rgb(9 32 29 / 96%);
-  --panel: #081c19;
-  --line: rgb(200 255 240 / 9%);
-  --text: #e8fbf6;
-  --muted: #8fb8ae;
-  --accent: #2dd4bf;
-  --accent-2: #f472b6;
-  --glow: rgb(45 212 191 / 34%);
-  --on-accent: #032620;
-}
-[data-theme="daylight"] {
-  --bg: #f6f4f0;
-  --bg-2: #e9e4dc;
-  --glass: rgb(255 255 255 / 72%);
-  --glass-strong: rgb(255 255 255 / 97%);
-  --panel: #ffffff;
-  --line: rgb(30 25 15 / 10%);
-  --text: #1c1a17;
-  --muted: #6f6a61;
-  --accent: #6d28d9;
-  --accent-2: #db2777;
-  --glow: rgb(109 40 217 / 22%);
-  --on-accent: #ffffff;
+/* Light themes: theater-common.js marks them, and sets data-scheme */
+[data-scheme="light"] {
+  --glass: color-mix(in srgb, var(--panel) 74%, transparent);
+  --glow: color-mix(in srgb, var(--accent) 22%, transparent);
   --danger: #dc2626;
   --success: #059669;
   --warning: #b45309;
   color-scheme: light;
 }
+
+/* The themes: backgrounds and text, then the two accents and the text on them */
+:root, [data-theme="midnight"] {
+  --bg: #090b14; --bg-2: #12152b; --panel: #10132a; --text: #eef0f8; --muted: #9aa3bf;
+  --accent: #8b5cf6; --accent-2: #22d3ee; --on-accent: #ffffff;
+}
+[data-theme="noir"] {
+  --bg: #0a0907; --bg-2: #17130d; --panel: #13100b; --text: #f4eee3; --muted: #a89f8d;
+  --accent: #e0b04c; --accent-2: #f7d891; --on-accent: #1a1406;
+}
+[data-theme="aurora"] {
+  --bg: #051311; --bg-2: #0b2420; --panel: #081c19; --text: #e8fbf6; --muted: #8fb8ae;
+  --accent: #2dd4bf; --accent-2: #f472b6; --on-accent: #032620;
+}
 [data-theme="ember"] {
-  --bg: #110907; --bg-2: #22110c; --glass: rgb(44 22 16 / 64%); --glass-strong: rgb(34 17 12 / 96%); --panel: #1a0d09;
-  --line: rgb(255 220 200 / 9%); --text: #fbeee8; --muted: #b9968a; --accent: #f97316; --accent-2: #ef4444;
-  --glow: rgb(249 115 22 / 34%); --on-accent: #ffffff;
+  --bg: #110907; --bg-2: #22110c; --panel: #1a0d09; --text: #fbeee8; --muted: #b9968a;
+  --accent: #f97316; --accent-2: #ef4444; --on-accent: #ffffff;
 }
 [data-theme="forest"] {
-  --bg: #07110a; --bg-2: #0e2114; --glass: rgb(16 40 24 / 62%); --glass-strong: rgb(12 32 19 / 96%); --panel: #0a1a0f;
-  --line: rgb(210 255 220 / 9%); --text: #eaf7ec; --muted: #93b39a; --accent: #84cc16; --accent-2: #22c55e;
-  --glow: rgb(132 204 22 / 30%); --on-accent: #0c1f05;
+  --bg: #07110a; --bg-2: #0e2114; --panel: #0a1a0f; --text: #eaf7ec; --muted: #93b39a;
+  --accent: #84cc16; --accent-2: #22c55e; --on-accent: #0c1f05;
 }
 [data-theme="ocean"] {
-  --bg: #050d18; --bg-2: #0a1b30; --glass: rgb(12 32 58 / 62%); --glass-strong: rgb(9 26 48 / 96%); --panel: #081526;
-  --line: rgb(200 230 255 / 9%); --text: #eaf4ff; --muted: #8ea7c4; --accent: #3b82f6; --accent-2: #06b6d4;
-  --glow: rgb(59 130 246 / 36%); --on-accent: #ffffff;
+  --bg: #050d18; --bg-2: #0a1b30; --panel: #081526; --text: #eaf4ff; --muted: #8ea7c4;
+  --accent: #3b82f6; --accent-2: #06b6d4; --on-accent: #ffffff;
+}
+[data-theme="daylight"] {
+  --bg: #f6f4f0; --bg-2: #e9e4dc; --panel: #ffffff; --text: #1c1a17; --muted: #6f6a61;
+  --accent: #6d28d9; --accent-2: #db2777; --on-accent: #ffffff;
 }
 [data-theme="paper"] {
-  --bg: #faf7f0; --bg-2: #efe8d9; --glass: rgb(255 255 255 / 74%); --glass-strong: rgb(255 253 248 / 97%); --panel: #fffdf8;
-  --line: rgb(60 45 20 / 11%); --text: #2a241a; --muted: #7a705f; --accent: #0f766e; --accent-2: #ca8a04;
-  --glow: rgb(15 118 110 / 20%); --on-accent: #ffffff; --danger: #b91c1c; --success: #15803d; --warning: #a16207;
-  color-scheme: light;
+  --bg: #faf7f0; --bg-2: #efe8d9; --panel: #fffdf8; --text: #2a241a; --muted: #7a705f;
+  --accent: #0f766e; --accent-2: #ca8a04; --on-accent: #ffffff;
 }
 
 * { box-sizing: border-box; }
@@ -310,17 +279,10 @@ body.dragging .drop-overlay { display: grid; }
 .notes h2 { margin: 26px 0 6px; }
 .notes ul { padding-left: 22px; }
 .notes code { padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--text) 10%, transparent); font-size: 13px; }
-.theme-swatch { --swatch-a: #8b5cf6; --swatch-b: #22d3ee; --swatch-bg: #0f1226; }
-.theme-noir { --swatch-a: #e0b04c; --swatch-b: #f7d891; --swatch-bg: #0f0c08; }
-.theme-aurora { --swatch-a: #2dd4bf; --swatch-b: #f472b6; --swatch-bg: #082320; }
-.theme-daylight { --swatch-a: #6d28d9; --swatch-b: #db2777; --swatch-bg: #f6f4f0; }
-.theme-ember { --swatch-a: #f97316; --swatch-b: #ef4444; --swatch-bg: #1a0d09; }
-.theme-forest { --swatch-a: #84cc16; --swatch-b: #22c55e; --swatch-bg: #0a1a0f; }
-.theme-ocean { --swatch-a: #3b82f6; --swatch-b: #06b6d4; --swatch-bg: #081526; }
-.theme-paper { --swatch-a: #0f766e; --swatch-b: #ca8a04; --swatch-bg: #faf7f0; }
-.theme-dot { width: 24px; height: 24px; border-radius: 50%; flex: none; border: 1px solid var(--line);
-  background: linear-gradient(135deg, var(--swatch-a), var(--swatch-b)); box-shadow: inset 0 0 0 3px var(--swatch-bg); cursor: pointer; padding: 0; }
+.theme-dot { width: 24px; height: 24px; border-radius: 50%; flex: none; border: 1px solid var(--line); background: none; overflow: hidden; cursor: pointer; padding: 0; }
 .theme-dot.active { outline: 2px solid var(--text); outline-offset: 2px; }
+/* A swatch carries its own theme (themeAttributes), so it shows that theme's colors */
+.swatch { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: inset 0 0 0 3px var(--bg); }
 .theme-break { flex-basis: 100%; height: 0; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }

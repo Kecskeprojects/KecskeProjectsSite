@@ -239,7 +239,7 @@
           <button class="button" data-action="my-key">Make a new secret key</button></div>`,
       appearance: `<h3>Theme</h3><div class="theme-list">${Object.entries(T.themes).map(([key, theme]) => `
         <button class="entry ${document.documentElement.dataset.theme === key ? "selected" : ""}" data-action="theme" data-value="${key}">
-          <span class="theme-dot theme-swatch theme-${key}"></span><span class="entry-text"><strong>${theme.label}</strong><small>${theme.note}</small></span></button>`).join("")}</div>`,
+          <span class="theme-dot">${T.swatch(key)}</span><span class="entry-text"><strong>${theme.label}</strong><small>${theme.note}</small></span></button>`).join("")}</div>`,
     };
     return {
       title: "My profile",

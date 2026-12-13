@@ -25,15 +25,23 @@
     return [["Dark", entries.filter(([, theme]) => !theme.light)], ["Light", entries.filter(([, theme]) => theme.light)]];
   }
 
+  // What gives an element a theme's colors: the page, a swatch or a preview
+  const themeAttributes = (key) => `data-theme="${key}" data-scheme="${themes[key].light ? "light" : "dark"}"`;
+  const swatch = (key) => `<span class="swatch" ${themeAttributes(key)}></span>`;
+
+  // A stored theme that no longer exists falls back to Midnight
   function applyTheme() {
-    document.documentElement.dataset.theme = Kit.stored("v3-theme", "midnight");
+    const stored = Kit.stored("v3-theme", "midnight");
+    const key = themes[stored] ? stored : "midnight";
+    document.documentElement.dataset.theme = key;
+    document.documentElement.dataset.scheme = themes[key].light ? "light" : "dark";
   }
 
   // The light ones start a row of their own
   function themeDots() {
     const current = document.documentElement.dataset.theme;
     return themeGroups().map(([, entries]) => entries.map(([key, theme]) =>
-      `<button class="theme-dot theme-swatch theme-${key} ${current === key ? "active" : ""}" data-action="theme" data-value="${key}" title="${theme.label}"></button>`).join("")).join(`<span class="theme-break"></span>`);
+      `<button class="theme-dot ${current === key ? "active" : ""}" data-action="theme" data-value="${key}" title="${theme.label}">${swatch(key)}</button>`).join("")).join(`<span class="theme-break"></span>`);
   }
 
   const initial = (name) => name.charAt(0).toUpperCase();
@@ -484,7 +492,7 @@
   }
 
   window.TheaterKit = {
-    themes, themeGroups, applyTheme, themeDots, avatar, initial, pendingCount, me,
+    themes, themeGroups, themeAttributes, swatch, applyTheme, themeDots, avatar, initial, pendingCount, me,
     loginScene, secretKeyBox, thumbnail, meta, viewer, lightbox,
     openDialog, closeDialog, roleToggles, startUploads, openUploadDialog, renderUploads, enableFileDrop,
     handleClick, handleSubmit, handleKey,

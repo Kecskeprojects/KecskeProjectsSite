@@ -206,8 +206,8 @@
             <div class="glass card wide">
               <h2>${Kit.icon("palette")} Theme</h2>
               <div class="theme-cards">${Object.entries(T.themes).map(([key, theme]) => `
-                <button class="theme-card theme-swatch theme-${key} ${document.documentElement.dataset.theme === key ? "active" : ""}" data-action="theme" data-value="${key}">
-                  <span class="preview"><i></i><i></i><i></i></span><strong>${theme.label}</strong><small>${theme.note}</small></button>`).join("")}</div>
+                <button class="theme-card ${document.documentElement.dataset.theme === key ? "active" : ""}" data-action="theme" data-value="${key}">
+                  <span class="preview" ${T.themeAttributes(key)}><i></i><i></i><i></i></span><strong>${theme.label}</strong><small>${theme.note}</small></button>`).join("")}</div>
             </div>
           </div>`,
       };

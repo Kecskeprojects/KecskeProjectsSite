@@ -63,6 +63,15 @@ Context for anyone, or any session, making mockups for the redesign. This is the
 - Any user name signs in. The theme is remembered in `localStorage` (`v3-theme` for the three new takes, which share it).
 - ESLint skips `UI-Test/` (`eslint.config.js`), so nothing here is linted or built with the app.
 
+## Themes
+
+The page uses only CSS variables for color. `applyTheme()` (`theater-common.js`) puts the saved theme on `<html>` as `data-theme="ember" data-scheme="dark"`, and the matching blocks in `theater-base.css` set the variables, so one attribute recolors everything. A saved theme that no longer exists falls back to Midnight.
+
+- **A theme sets eight colors:** `--bg`, `--bg-2`, `--panel`, `--text`, `--muted`, `--accent`, `--accent-2` and `--on-accent` (the text on an accent). The first rule in `theater-base.css` works out the rest from them with `color-mix()`: the see-through panels (`--glass`, `--glass-strong`), `--line` and `--glow`, along with the error, success and warning colors and `color-scheme`. The `[data-scheme="light"]` rule changes those for light themes.
+- **Adding one takes two edits:** a `[data-theme="name"]` block with the eight colors in `theater-base.css`, and an entry in `themes` in `theater-common.js` (name, a short description, and `light: true` for a light theme). The pickers list the dark themes first and the light ones last, in the order of `themes`.
+- **Swatches carry their own theme:** a dot (`swatch(key)`) or a card's preview gets the theme's attributes (`themeAttributes(key)`), so it shows that theme's own variables; there are no separate swatch colors to keep in step.
+- **In the React app,** the plan is one typed list (`Themes.ts`: name, description, dark or light, the eight colors), from which both the picker and the variables come, so the compiler rejects a theme that misses a color and adding one is a single entry.
+
 ## Next round
 
-Lobby is the choice. Next, the owner picks which of the eight themes to keep (the Appearance page, `#/profile?section=appearance`, shows them all), and more may be made to match what they like. Record here anything to borrow from the other takes before turning it into React pages. The Console easter egg (a v4) can follow now that v3 is decided.
+Lobby is the choice. The owner likes the eight themes and keeps them all for now (2026-12-13); more may be made to match what they like. Record here anything to borrow from the other takes before turning it into React pages. The Console easter egg (a v4) can follow now that v3 is decided.

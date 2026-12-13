@@ -49,11 +49,11 @@
     return `
       <div class="theme-chooser">
         <button class="theme-button" data-action="theme-menu" title="Theme: ${theme.label}">
-          <span class="theme-dot theme-swatch theme-${current}"></span>${compact ? "" : `<span class="label">${theme.label}</span>${Kit.icon("right", "chevron")}`}
+          <span class="theme-dot">${T.swatch(current)}</span>${compact ? "" : `<span class="label">${theme.label}</span>${Kit.icon("right", "chevron")}`}
         </button>
         ${state.themeMenu ? `<div class="theme-menu glass">${T.themeGroups().map(([heading, entries]) => `<div class="theme-group">${heading}</div>` + entries.map(([key, item]) => `
           <button class="theme-option ${current === key ? "active" : ""}" data-action="theme" data-value="${key}">
-            <span class="theme-dot theme-swatch theme-${key}"></span><span><strong>${item.label}</strong><small>${item.note}</small></span></button>`).join("")).join("")}</div>` : ""}
+            <span class="theme-dot">${T.swatch(key)}</span><span><strong>${item.label}</strong><small>${item.note}</small></span></button>`).join("")).join("")}</div>` : ""}
       </div>`;
   }
 
@@ -291,8 +291,8 @@
         appearance: `
           <h2>${Kit.icon("palette")} Theme</h2>
           ${T.themeGroups().map(([heading, entries]) => `<h3 class="theme-group">${heading}</h3><div class="theme-cards">${entries.map(([key, theme]) => `
-            <button class="theme-card theme-swatch theme-${key} ${document.documentElement.dataset.theme === key ? "active" : ""}" data-action="theme" data-value="${key}">
-              <span class="preview"><i></i><i></i><i></i></span><strong>${theme.label}</strong><small>${theme.note}</small></button>`).join("")}</div>`).join("")}`,
+            <button class="theme-card ${document.documentElement.dataset.theme === key ? "active" : ""}" data-action="theme" data-value="${key}">
+              <span class="preview" ${T.themeAttributes(key)}><i></i><i></i><i></i></span><strong>${theme.label}</strong><small>${theme.note}</small></button>`).join("")}</div>`).join("")}`,
       };
       return {
         title: "My profile",

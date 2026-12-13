@@ -98,8 +98,8 @@ body { background: var(--bg); }
 .theme-card { display: grid; gap: 2px; text-align: left; padding: 12px; border-radius: 18px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 40%, transparent); color: var(--text); font: inherit; cursor: pointer; }
 .theme-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .theme-card small { color: var(--muted); }
-.theme-card .preview { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; height: 70px; padding: 6px; border-radius: 12px; margin-bottom: 8px; background: var(--swatch-bg); }
-.theme-card .preview i { border-radius: 6px; background: linear-gradient(135deg, var(--swatch-a), var(--swatch-b)); }
+.theme-card .preview { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; height: 70px; padding: 6px; border-radius: 12px; margin-bottom: 8px; background: var(--bg); }
+.theme-card .preview i { border-radius: 6px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
 .theme-card .preview i:first-child { grid-row: span 2; }
 .theme-card .preview i:nth-child(3) { opacity: 0.4; }
 
