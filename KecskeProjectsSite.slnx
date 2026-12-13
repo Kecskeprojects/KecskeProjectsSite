@@ -1,6 +1,6 @@
 <Solution>
   <Project Path="Backend/Backend.csproj" />
-  <Project Path="Database/Database.sqlproj">
+  <Project Path="Database/Database.sqlproj" Id="7681df01-d8d9-4912-afdc-b53d08431740">
     <Build />
     <Deploy />
   </Project>
