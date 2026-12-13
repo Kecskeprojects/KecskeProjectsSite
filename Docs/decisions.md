@@ -21,6 +21,7 @@ Choices made on purpose, and facts about the code that explain why something loo
   - Backend: the `AddFileLogger(Action<FileLoggerConfiguration>)` overload, and the `GenericResponse<T>(string, bool)` constructor (constructors aren't inherited, so a typed response with an error or a message needs its own).
   - DatabaseORM: `GenericRepository`'s `AddAsync(ICollection)`, `RemoveAsync(TEntity)`, `RemoveAsync(predicate)` and `UpdateAsync(ICollection)`, and `MapperUtilities`' `IEnumerable` and array `Map` overloads.
 - **Memory caching in `GenericRepository`** (a former code TODO in `GenericRepository.cs`, https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory; 2026-11-26): the tables hold a handful of rows, and clearing the cache when roles or approvals change would take more code than the queries it saves. Reconsider when the database grows.
+- **Serving the site's own font files (the owner, 2026-12-13).** Not sustainable to keep up. The redesign uses fonts that iPhone, Android and Windows already have, or close look-alikes per platform; `Frontend/UI-Test/v3/README.md` has the stacks.
 - **Splitting `FileStorageService` (2026-11-26):** `FileController` derives from `ApiControllerBase<FileStorageService>`, which takes one service, so a split into path resolution, listing and upload would also split or work around the controller's base class.
 
 **.NET 11 features with nothing to apply (checked 2026-12-08):** what the upgrade can still bring is in `improvement-notes.md` section 5.

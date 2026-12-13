@@ -374,6 +374,16 @@
 
   // ---- The clicks and forms every variant shares; each returns true when it handled the event
 
+  // The clipboard needs https or localhost, and the browser may refuse it
+  function copyText(text) {
+    const failed = () => Kit.toast("Couldn't copy: select it and copy it by hand", "error");
+    if (!navigator.clipboard) {
+      failed();
+      return;
+    }
+    navigator.clipboard.writeText(text).then(() => Kit.toast("Copied"), failed);
+  }
+
   function handleClick(event, target, rerender) {
     const action = target.dataset.action;
     if (target.dataset.mode) {
@@ -388,8 +398,7 @@
         $("app").innerHTML = loginScene();
         return true;
       case "copy":
-        navigator.clipboard?.writeText(target.dataset.value);
-        Kit.toast("Copied");
+        copyText(target.dataset.value);
         return true;
       case "theme":
         Kit.store("v3-theme", target.dataset.value);

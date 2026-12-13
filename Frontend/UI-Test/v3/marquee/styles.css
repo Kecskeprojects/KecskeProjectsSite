@@ -11,7 +11,7 @@ body { background: var(--bg); }
   box-shadow: 0 30px 80px -30px var(--glow);
 }
 .band-top { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto 26px; }
-.band-mark { font: 700 18px Bahnschrift, sans-serif; letter-spacing: 0.14em; opacity: 0.9; }
+.band-mark { font: 700 18px var(--font-display); letter-spacing: 0.14em; opacity: 0.9; }
 .band-mark span { margin-left: 6px; font-weight: 300; letter-spacing: 0.04em; font-size: 0.75em; }
 .band-user { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .band-content { max-width: 1200px; margin: 0 auto; display: grid; gap: 22px; }
@@ -38,7 +38,7 @@ body { background: var(--bg); }
 .band-form input::placeholder { color: var(--on-accent); opacity: 0.7; }
 .whitelist-band h1 { font-size: 48px; }
 .band-big-number { display: grid; justify-items: end; line-height: 1; }
-.band-big-number strong { font: 600 110px/0.9 Bahnschrift, sans-serif; letter-spacing: -0.04em; }
+.band-big-number strong { font: 600 110px/0.9 var(--font-display); letter-spacing: -0.04em; }
 .band-big-number small { opacity: 0.8; font-weight: 600; }
 .profile-band { justify-content: flex-start; align-items: center; }
 .profile-band .avatar.huge { box-shadow: 0 0 0 4px rgb(255 255 255 / 45%); }
@@ -107,7 +107,7 @@ body { background: var(--bg); }
 .dock { position: fixed; left: 50%; bottom: 18px; z-index: 10; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 8px;
   border-radius: 26px; background: var(--glass-strong); box-shadow: 0 24px 60px -16px rgb(0 0 0 / 70%); }
 .dock-item { position: relative; display: grid; justify-items: center; gap: 2px; min-width: 66px; padding: 8px 10px; border: 0; border-radius: 18px; background: none;
-  color: var(--muted); font: 600 11px "Segoe UI", sans-serif; cursor: pointer; }
+  color: var(--muted); font: 600 11px var(--font-body); cursor: pointer; }
 .dock-item:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
 .dock-item.active { color: var(--on-accent); background: linear-gradient(120deg, var(--accent), var(--accent-2)); box-shadow: 0 8px 20px -8px var(--glow); }
 .dock-item .icon { width: 22px; height: 22px; }

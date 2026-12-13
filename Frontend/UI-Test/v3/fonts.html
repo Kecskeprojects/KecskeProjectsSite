@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Font check · v3 mockups</title>
+    <!-- Self-contained on purpose: it can be opened on a phone without the rest of the mockups -->
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #090b14; --panel: #10132a; --text: #eef0f8; --muted: #9aa3bf; --accent: #8b5cf6; --accent-2: #22d3ee;
+        --line: rgb(255 255 255 / 10%); --tile: rgb(255 255 255 / 4%);
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      body { margin: 0; padding: 24px 16px 64px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+      main { max-width: 980px; margin: 0 auto; display: grid; gap: 20px; }
+      h1 { margin: 0; font-size: 26px; }
+      h2 { margin: 0; font-size: 18px; }
+      p { margin: 0; }
+      .muted { color: var(--muted); }
+      .device { padding: 12px 16px; border-radius: 12px; background: var(--tile); border: 1px solid var(--line); }
+      .device strong { color: var(--accent-2); }
+      .card { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); display: grid; gap: 16px; min-width: 0; }
+      .block { display: grid; gap: 8px; align-content: start; min-width: 0; }
+      .block-head { font-size: 13px; color: var(--muted); }
+      .block-head strong { color: var(--accent-2); font-weight: 600; }
+      code { font: 12px/1.4 ui-monospace, Consolas, Menlo, monospace; color: var(--muted); overflow-wrap: anywhere; }
+      .sample { padding: 16px; border-radius: 12px; background: var(--tile); display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+      .field { height: 42px; padding: 0 14px; display: flex; align-items: center; border-radius: 12px; border: 1px solid var(--line); background: rgb(0 0 0 / 30%); }
+      .fonts { display: grid; gap: 6px; }
+      .font-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 10px 12px; border-radius: 10px; background: var(--tile); }
+      .font-row .where { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+      .font-row .state { font-size: 12px; color: var(--muted); }
+      .font-row .state.here { color: #4ade80; }
+      .font-row .look { grid-column: 1 / -1; font-size: 22px; line-height: 1.3; }
+    </style>
+  </head>
+  <body>
+    <main id="page"></main>
+    <script>
+      // The stacks of --font-display, --font-body and --font-mono in shared/theater-base.css; keep them in step
+      const roles = [
+        {
+          title: "Headings and the wordmark",
+          stack: 'Bahnschrift, "DIN Alternate", system-ui, sans-serif',
+          weight: 600,
+          samples: `
+            <div style="font-size: 24px; font-weight: 700; letter-spacing: 0.12em; white-space: nowrap;">KECSKE<span style="margin-left: 6px; font-weight: 300; letter-spacing: 0.04em; font-size: 0.7em;">projects</span></div>
+            <div style="font-size: 36px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1;">Summer</div>
+            <div style="font-size: 36px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1;">Győri szőlőhegy</div>
+            <div style="font-size: 18px; font-weight: 600;">Someone else's address</div>
+            <div style="font-size: 15px; font-weight: 500;">Hiking in the Bükk – part 5.mp4</div>
+            <div style="font-size: 36px; font-weight: 600; line-height: 1;">42 <span style="font-size: 15px; font-weight: 500;">min left</span></div>`,
+        },
+        {
+          title: "Body text",
+          stack: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
+          weight: 400,
+          samples: `
+            <p style="font-size: 15px;">Roles open the categories that list them; Public is open to everyone. Árvíztűrő tükörfúrógép.</p>
+            <p style="font-size: 13px; color: var(--muted);">Video · 47:30 · 624 MB · 17 May 2026</p>
+            <div style="font-size: 14px; font-weight: 600;">Approve with these roles</div>
+            <div class="field" style="font-size: 16px;">kecske</div>`,
+        },
+        {
+          title: "Monospace: keys and addresses",
+          stack: "Consolas, ui-monospace, Menlo, monospace",
+          weight: 400,
+          samples: `
+            <div style="font-size: 30px; font-weight: 600; line-height: 1.2;">84.3.112.47</div>
+            <div style="font-size: 15px;">3f2a9c1e-7b4d-4e0a-9c55-1d2e3f4a5b6c</div>
+            <div style="font-size: 15px;">0O 1lI 5S 8B · 192.168.0.10</div>`,
+        },
+      ];
+
+      const where = {
+        "Bahnschrift": "Windows 10 (since 2017) and Windows 11",
+        "DIN Alternate": "iPhone; Bold only, so every weight draws bold",
+        "Segoe UI Variable Text": "Windows 11",
+        "Segoe UI": "Windows",
+        "Consolas": "Windows",
+        "Menlo": "iPhone and Mac",
+        "system-ui": "the system's own font: Segoe UI on Windows, San Francisco on an iPhone, Roboto on Android",
+        "ui-monospace": "the system's monospace, in Safari only: SF Mono on an iPhone",
+        "sans-serif": "the browser's default: Arial on Windows, Helvetica on an iPhone, Roboto on Android",
+        "monospace": "the browser's default: Courier on an iPhone, Droid Sans Mono on Android",
+      };
+
+      const agent = navigator.userAgent;
+      const isIPhone = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
+      const platform = isIPhone ? "iPhone" : /Android/.test(agent) ? "Android" : /Windows/.test(agent) ? "Windows" : /Mac/.test(agent) ? "Mac" : "this system";
+      const browserMatch = /(FxiOS|CriOS|EdgiOS|Edg|Firefox|Chrome)\/(\d+)/.exec(agent) || /Version\/(\d+)[\d.]* .*Safari/.exec(agent);
+      const browserNames = { FxiOS: "Firefox", CriOS: "Chrome", EdgiOS: "Edge", Edg: "Edge", Firefox: "Firefox", Chrome: "Chrome" };
+      const browser = !browserMatch ? "an unknown browser" : browserMatch.length === 3 ? `${browserNames[browserMatch[1]]} ${browserMatch[2]}` : `Safari ${browserMatch[1]}`;
+      const systemFont = { Windows: "Segoe UI", iPhone: "San Francisco", Android: "Roboto", Mac: "San Francisco" }[platform] || "the system font";
+
+      // A font is there when text in it is wider or narrower than in both fallbacks
+      const context = document.createElement("canvas").getContext("2d");
+      const probe = "mmmmmmmmmmlliWW 0123456789 ÁőŰ";
+      const width = (font) => {
+        context.font = font;
+        return context.measureText(probe).width;
+      };
+      const isGeneric = (name) => name === "sans-serif" || name === "serif" || name === "monospace";
+      const cssName = (name) => (isGeneric(name) || name.startsWith("system-ui") || name.startsWith("ui-") ? name : `"${name}"`);
+      const isThere = (name) => ["monospace", "serif"].some((fallback) => width(`72px ${cssName(name)}, ${fallback}`) !== width(`72px ${fallback}`));
+      const names = (stack) => stack.split(",").map((part) => part.trim().replace(/^"|"$/g, ""));
+      const describe = (name) => (name === "system-ui" ? `system-ui (${systemFont})` : name === "ui-monospace" ? "ui-monospace (SF Mono)" : isGeneric(name) ? `the browser's default ${name}` : name);
+      const usedFont = (stack) => describe(names(stack).find((name) => isGeneric(name) || isThere(name)) || "?");
+
+      const block = (stack, role) => `
+        <div class="block">
+          <div class="block-head">On this device: <strong>${usedFont(stack)}</strong></div>
+          <code>${stack}</code>
+          <div class="sample" style='font-family: ${stack};'>${role.samples}</div>
+        </div>`;
+
+      const fontRow = (name, role) => {
+        const here = isGeneric(name) || isThere(name);
+        return `
+          <div class="font-row">
+            <strong>${name}</strong><span class="state ${here ? "here" : ""}">${here ? "on this device" : "not on this device"}</span>
+            <span class="where">${where[name] || ""}</span>
+            ${here ? `<span class="look" style='font-family: ${cssName(name)}; font-weight: ${role.weight};'>Győri szőlőhegy 42 · 84.3.112.47</span>` : ""}
+          </div>`;
+      };
+
+      document.getElementById("page").innerHTML = `
+        <h1>Font check</h1>
+        <p class="muted">The samples use the mockups' font stacks (chosen 2026-12-13) with the fonts of the device that shows this page. Open it on Windows, an iPhone and an Android phone, in each browser, to see what each one draws.</p>
+        <p class="device">This device: <strong>${platform}</strong>, ${browser}</p>
+        ${roles.map((role) => `
+          <section class="card">
+            <h2>${role.title}</h2>
+            ${block(role.stack, role)}
+            <div class="fonts">${names(role.stack).map((name) => fontRow(name, role)).join("")}</div>
+          </section>`).join("")}`;
+    </script>
+  </body>
+</html>

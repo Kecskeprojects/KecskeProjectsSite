@@ -136,7 +136,7 @@
       const path = route.path;
       const layout = route.query.get("layout") || "list";
       const sort = route.query.get("sort") || "newest";
-      const sorters = { newest: (a, b) => b.created - a.created, name: (a, b) => a.name.localeCompare(b.name), size: (a, b) => (b.size || 0) - (a.size || 0) };
+      const sorters = { newest: (a, b) => b.created - a.created, name: (a, b) => a.name.localeCompare(b.name, "en"), size: (a, b) => (b.size || 0) - (a.size || 0) };
       const entries = Kit.listing(path);
       const folders = entries.filter((entry) => entry.kind === "folder");
       const files = entries.filter((entry) => entry.kind === "file").sort(sorters[sort] || sorters.newest);
