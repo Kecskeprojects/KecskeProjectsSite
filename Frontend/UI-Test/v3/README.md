@@ -14,6 +14,7 @@ Context for anyone, or any session, making mockups for the redesign. This is the
   - Narrow screens: the wordmark, the avatar and sign out spilled out of the rail, and on a phone the rail squeezed the page. Now the rail fits them, below 1100 pixels the rail is fixed and opens the full sidebar as a drawer, and below 640 pixels a top bar with a menu button replaces it.
   - Long lists: the folder tree listed every folder of one level only, and the theme dots sat in a row that overflowed. Now the library part of the sidebar scrolls on its own, each tree level shows six folders and a *Show all* link (the open folder always shown, nested levels on its path), and the theme button opens a scrolling list.
   - To show that, the fake data has more: Pictures has 14 folders, `Videos/2024` has two of its own, and there are eight categories and eight themes. The theme popups of Columns and Marquee wrap their dots.
+  - Themes: the owner likes most of the eight, and asked for the light ones to come last. The dark ones come first now (`light: true` marks the others in `theater-common.js`); Lobby's theme list and Appearance page group them under *Dark* and *Light*, and the light dots start a row of their own in the Columns and Marquee popups.
 - v1 (`../multimedia-repo-ui/`) is set aside and not a starting point.
 
 ## Round 3 brief (the owner, 2026-12-06)

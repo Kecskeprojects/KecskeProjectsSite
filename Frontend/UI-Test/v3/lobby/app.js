@@ -51,9 +51,9 @@
         <button class="theme-button" data-action="theme-menu" title="Theme: ${theme.label}">
           <span class="theme-dot theme-swatch theme-${current}"></span>${compact ? "" : `<span class="label">${theme.label}</span>${Kit.icon("right", "chevron")}`}
         </button>
-        ${state.themeMenu ? `<div class="theme-menu glass">${Object.entries(T.themes).map(([key, item]) => `
+        ${state.themeMenu ? `<div class="theme-menu glass">${T.themeGroups().map(([heading, entries]) => `<div class="theme-group">${heading}</div>` + entries.map(([key, item]) => `
           <button class="theme-option ${current === key ? "active" : ""}" data-action="theme" data-value="${key}">
-            <span class="theme-dot theme-swatch theme-${key}"></span><span><strong>${item.label}</strong><small>${item.note}</small></span></button>`).join("")}</div>` : ""}
+            <span class="theme-dot theme-swatch theme-${key}"></span><span><strong>${item.label}</strong><small>${item.note}</small></span></button>`).join("")).join("")}</div>` : ""}
       </div>`;
   }
 
@@ -290,9 +290,9 @@
             <button class="button" data-action="my-key">Make a new secret key</button></div>`,
         appearance: `
           <h2>${Kit.icon("palette")} Theme</h2>
-          <div class="theme-cards">${Object.entries(T.themes).map(([key, theme]) => `
+          ${T.themeGroups().map(([heading, entries]) => `<h3 class="theme-group">${heading}</h3><div class="theme-cards">${entries.map(([key, theme]) => `
             <button class="theme-card theme-swatch theme-${key} ${document.documentElement.dataset.theme === key ? "active" : ""}" data-action="theme" data-value="${key}">
-              <span class="preview"><i></i><i></i><i></i></span><strong>${theme.label}</strong><small>${theme.note}</small></button>`).join("")}</div>`,
+              <span class="preview"><i></i><i></i><i></i></span><strong>${theme.label}</strong><small>${theme.note}</small></button>`).join("")}</div>`).join("")}`,
       };
       return {
         title: "My profile",

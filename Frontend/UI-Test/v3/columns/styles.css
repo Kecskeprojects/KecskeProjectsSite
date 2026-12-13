@@ -89,4 +89,4 @@ body { background: linear-gradient(var(--bg), var(--bg-2)) fixed; }
   .preview-column { flex-basis: 320px; }
 }
 .preview-media .pv-video { width: min(100%, calc(46vh * 16 / 9)); }
-.theme-pop { flex-wrap: wrap; width: 184px; }
+.theme-pop { flex-wrap: wrap; width: 222px; }

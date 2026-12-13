@@ -7,25 +7,33 @@
   const me = data.currentUser;
   const $ = (id) => document.getElementById(id);
 
+  // Dark themes first, light ones last
   const themes = {
     midnight: { label: "Midnight", note: "Deep blue, violet glow" },
     noir: { label: "Noir", note: "Black and gold" },
     aurora: { label: "Aurora", note: "Teal and pink lights" },
-    daylight: { label: "Daylight", note: "Light, for daytime" },
     ember: { label: "Ember", note: "Glowing orange and red" },
     forest: { label: "Forest", note: "Deep green and lime" },
     ocean: { label: "Ocean", note: "Navy, blue and cyan" },
-    paper: { label: "Paper", note: "Light, warm, teal and gold" },
+    daylight: { label: "Daylight", note: "Warm white, violet and pink", light: true },
+    paper: { label: "Paper", note: "Cream, teal and gold", light: true },
   };
+
+  // The themes as [heading, [[key, theme], ...]] groups, for lists that show Dark and Light apart
+  function themeGroups() {
+    const entries = Object.entries(themes);
+    return [["Dark", entries.filter(([, theme]) => !theme.light)], ["Light", entries.filter(([, theme]) => theme.light)]];
+  }
 
   function applyTheme() {
     document.documentElement.dataset.theme = Kit.stored("v3-theme", "midnight");
   }
 
+  // The light ones start a row of their own
   function themeDots() {
     const current = document.documentElement.dataset.theme;
-    return Object.entries(themes).map(([key, theme]) =>
-      `<button class="theme-dot theme-swatch theme-${key} ${current === key ? "active" : ""}" data-action="theme" data-value="${key}" title="${theme.label}"></button>`).join("");
+    return themeGroups().map(([, entries]) => entries.map(([key, theme]) =>
+      `<button class="theme-dot theme-swatch theme-${key} ${current === key ? "active" : ""}" data-action="theme" data-value="${key}" title="${theme.label}"></button>`).join("")).join(`<span class="theme-break"></span>`);
   }
 
   const initial = (name) => name.charAt(0).toUpperCase();
@@ -476,7 +484,7 @@
   }
 
   window.TheaterKit = {
-    themes, applyTheme, themeDots, avatar, initial, pendingCount, me,
+    themes, themeGroups, applyTheme, themeDots, avatar, initial, pendingCount, me,
     loginScene, secretKeyBox, thumbnail, meta, viewer, lightbox,
     openDialog, closeDialog, roleToggles, startUploads, openUploadDialog, renderUploads, enableFileDrop,
     handleClick, handleSubmit, handleKey,
