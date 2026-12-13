@@ -41,7 +41,7 @@
   function themeDots() {
     const current = document.documentElement.dataset.theme;
     return themeGroups().map(([, entries]) => entries.map(([key, theme]) =>
-      `<button class="theme-dot ${current === key ? "active" : ""}" data-action="theme" data-value="${key}" title="${theme.label}">${swatch(key)}</button>`).join("")).join(`<span class="theme-break"></span>`);
+      `<button class="theme-dot" aria-pressed="${current === key}" data-action="theme" data-value="${key}" title="${theme.label}">${swatch(key)}</button>`).join("")).join(`<span class="theme-break"></span>`);
   }
 
   const initial = (name) => name.charAt(0).toUpperCase();
@@ -149,6 +149,9 @@
     },
     close() {
       viewer.items = null;
+      if ($("overlay").open) {
+        $("overlay").close();
+      }
       $("overlay").innerHTML = "";
     },
     get isOpen() {
@@ -163,9 +166,30 @@
     },
     render() {
       $("overlay").innerHTML = viewer.draw(viewer.items, viewer.index);
-      $("overlay").querySelector(".frame.active, .up-next .active")?.scrollIntoView({ block: "nearest", inline: "center" });
+      if (!$("overlay").open) {
+        $("overlay").showModal();
+      }
+      $("overlay").querySelector(".frame[aria-current], .up-next [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
     },
   };
+
+  // Esc closes the viewer's <dialog> by itself: "cancel" comes at once, "close" after (or alone, where a browser skips "cancel")
+  $("overlay").addEventListener("cancel", () => viewer.close());
+  $("overlay").addEventListener("close", () => {
+    // A late "close" from an earlier viewer is ignored
+    if (viewer.isOpen && !$("overlay").open) {
+      viewer.close();
+    }
+  });
+
+  // A click on a modal <dialog>'s backdrop lands on the dialog itself, outside its box
+  function isBackdropClick(event) {
+    if (!(event.target instanceof HTMLDialogElement)) {
+      return false;
+    }
+    const box = event.target.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  }
 
   function lightbox(items, index) {
     const file = items[index];
@@ -182,7 +206,7 @@
           <button class="nav-arrow right" data-action="viewer-next" ${index === items.length - 1 ? "disabled" : ""}>${Kit.icon("right")}</button>
         </div>
         <footer class="filmstrip">${items.map((item, itemIndex) =>
-          `<button class="frame ${itemIndex === index ? "active" : ""}" data-action="viewer-jump" data-index="${itemIndex}" title="${Kit.esc(item.name)}">${thumbnail(item)}</button>`).join("")}</footer>
+          `<button class="frame" ${itemIndex === index ? `aria-current="true"` : ""} data-action="viewer-jump" data-index="${itemIndex}" title="${Kit.esc(item.name)}">${thumbnail(item)}</button>`).join("")}</footer>
       </div>`;
   }
 
@@ -200,16 +224,44 @@
     renderDialog();
   }
 
-  function renderDialog() {
-    $("dialog").innerHTML = dialog ? `
-      <div class="backdrop" data-action="close-dialog">
-        <div class="dialog" role="dialog">
-          <h2>${dialog.title}</h2>
-          <div class="dialog-body">${typeof dialog.body === "function" ? dialog.body() : dialog.body}</div>
-          <footer>${dialog.buttons}</footer>
-        </div>
-      </div>` : "";
+  // Closing by a button, Esc or the backdrop also takes the upload list off the screen
+  function dismissDialog() {
+    uploadsOpen = false;
+    closeDialog();
+    renderUploads();
   }
+
+  function renderDialog() {
+    const layer = $("dialog");
+    if (!dialog) {
+      if (layer.open) {
+        layer.close();
+      }
+      layer.innerHTML = "";
+      return;
+    }
+    layer.innerHTML = `
+      <div class="dialog">
+        <h2 id="dialog-title">${dialog.title}</h2>
+        <div class="dialog-body">${typeof dialog.body === "function" ? dialog.body() : dialog.body}</div>
+        <footer>${dialog.buttons}</footer>
+      </div>`;
+    if (!layer.open) {
+      layer.showModal();
+    }
+  }
+
+  $("dialog").addEventListener("cancel", () => dismissDialog());
+  $("dialog").addEventListener("close", () => {
+    if (dialog && !$("dialog").open) {
+      dismissDialog();
+    }
+  });
+  $("dialog").addEventListener("click", (event) => {
+    if (isBackdropClick(event)) {
+      dismissDialog();
+    }
+  });
 
   function roleToggles(user, defaults) {
     return `<div class="role-toggles" data-user="${user.id}">${data.roles.map((role) =>
@@ -329,9 +381,6 @@
       $("login-form").innerHTML = loginForm(target.dataset.mode);
       return true;
     }
-    if (action === "close-dialog" && event.target !== target && !event.target.closest("button")) {
-      return true;
-    }
     const user = data.users.find((candidate) => String(candidate.id) === target.dataset.user);
 
     switch (action) {
@@ -348,9 +397,7 @@
         rerender();
         return true;
       case "close-dialog":
-        uploadsOpen = false;
-        closeDialog();
-        renderUploads();
+        dismissDialog();
         return true;
       case "uploads":
         openUploadDialog("");
@@ -469,20 +516,10 @@
     }
   }
 
-  // Esc closes the topmost layer; the arrow keys move the viewer. True when the key was used
+  // The arrow keys move the viewer; Esc is the <dialog>s' own. True when the key was used
   function handleKey(event) {
-    if (event.key === "Escape" && dialog) {
-      uploadsOpen = false;
-      closeDialog();
-      renderUploads();
-      return true;
-    }
     if (dialog) {
       return false;
-    }
-    if (viewer.isOpen && event.key === "Escape") {
-      viewer.close();
-      return true;
     }
     if (viewer.isOpen && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       viewer.move(event.key === "ArrowRight" ? 1 : -1);
@@ -493,7 +530,7 @@
 
   window.TheaterKit = {
     themes, themeGroups, themeAttributes, swatch, applyTheme, themeDots, avatar, initial, pendingCount, me,
-    loginScene, secretKeyBox, thumbnail, meta, viewer, lightbox,
+    loginScene, secretKeyBox, thumbnail, meta, viewer, lightbox, isBackdropClick,
     openDialog, closeDialog, roleToggles, startUploads, openUploadDialog, renderUploads, enableFileDrop,
     handleClick, handleSubmit, handleKey,
   };

@@ -41,9 +41,9 @@
       return Kit.link(route.view, route.path, query);
     };
     return `<footer class="column-foot">
-      <a class="page-link small ${result.page === 1 ? "disabled" : ""}" href="${go(result.page - 1)}">${Kit.icon("left")}</a>
+      <a class="page-link small" ${result.page === 1 ? `aria-disabled="true"` : ""} href="${go(result.page - 1)}">${Kit.icon("left")}</a>
       <span class="muted">Page ${result.page} of ${result.pages}</span>
-      <a class="page-link small ${result.page === result.pages ? "disabled" : ""}" href="${go(result.page + 1)}">${Kit.icon("right")}</a></footer>`;
+      <a class="page-link small" ${result.page === result.pages ? `aria-disabled="true"` : ""} href="${go(result.page + 1)}">${Kit.icon("right")}</a></footer>`;
   }
 
   // ---- Library: one column per folder on the path, then the preview

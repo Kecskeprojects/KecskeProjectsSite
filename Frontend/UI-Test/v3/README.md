@@ -15,7 +15,24 @@ Context for anyone, or any session, making mockups for the redesign. This is the
   - Long lists: the folder tree listed every folder of one level only, and the theme dots sat in a row that overflowed. Now the library part of the sidebar scrolls on its own, each tree level shows six folders and a *Show all* link (the open folder always shown, nested levels on its path), and the theme button opens a scrolling list.
   - To show that, the fake data has more: Pictures has 14 folders, `Videos/2024` has two of its own, and there are eight categories and eight themes. The theme popups of Columns and Marquee wrap their dots.
   - Themes: the owner likes most of the eight, and asked for the light ones to come last. The dark ones come first now (`light: true` marks the others in `theater-common.js`); Lobby's theme list and Appearance page group them under *Dark* and *Light*, and the light dots start a row of their own in the Columns and Marquee popups.
+  - Simplified for React: size steps and named colors, the window widths in one place, dialogs and popovers from the browser, and the current item marked with `aria-current` (*How the mockups are built*). *Carrying it to React* lists what changes there. The owner also set the compatibility requirement (next section).
 - v1 (`../multimedia-repo-ui/`) is set aside and not a starting point.
+
+## Compatibility (the owner, 2026-12-13)
+
+- The site must look and behave the same, as far as possible, on an iPhone, an Android phone and Windows, in Chrome and Firefox, in any combination: the CSS, the fonts and everything else.
+- On an iPhone every browser, Chrome and Firefox included, runs on Safari's engine, so the iOS version decides what works there.
+- What the mockups use, with the first version that has it. Together they need Chrome 114, Firefox 125 and Safari 17 (iOS 17):
+
+| Feature | Chrome | Firefox | Safari |
+|---|---|---|---|
+| `<dialog>` with `showModal()` | 37 | 98 | 15.4 |
+| `:has()` | 105 | 121 | 15.4 |
+| Container queries | 105 | 110 | 16 |
+| `color-mix()` | 111 | 113 | 16.2 |
+| Popovers (`popover`, `beforetoggle`) | 114 | 125 | 17 |
+
+- Left out on purpose: CSS anchor positioning, which is too new to rely on in these browsers, so a popover is placed by script.
 
 ## Round 3 brief (the owner, 2026-12-06)
 
@@ -58,6 +75,10 @@ Context for anyone, or any session, making mockups for the redesign. This is the
   - `mock-data.js` holds the fake data (seeded, so every load is the same).
   - `mock-kit.js` holds the helpers: routing (`#/login`, `#/files/<path>`, `#/admin`, `#/firewall`, `#/profile`, `#/notes`), paging, formatting, fake chunked uploads, icons, file previews and `isFileDrag`.
   - `theater-base.css` and `theater-common.js` are the Theater look and logic that Lobby, Columns and Marquee share: the eight themes (Theater's four, and four added on 2026-12-13 to try the pickers with more), the login card, thumbnails, the viewer's state and keys, dialogs, the user and whitelist actions, uploads and file drops.
+- **Sizes and colors:** corners, shadows, text sizes and gaps come from steps in `theater-base.css` (`--radius-*`, `--shadow-*`, `--text-*`, `--space-*`), and the see-through mixes have names (`--surface`, `--field`, `--subtle`, `--hover`, `--hover-strong`, `--tint`, `--selected`). A value off the steps stays only where a design needs exactly it, such as a glow.
+- **The current item** is marked with attributes, which the CSS selects and screen readers read: `aria-current="page"` on links to the page shown, `aria-current="true"` on the chosen one of a group (a sort pill, a person, the picture in the viewer), `aria-pressed` on the theme buttons and `aria-disabled` on the pager's ends. Lobby's `on-path` (a category or folder on the way to the current page) stays a class.
+- **Layers come from the browser:** the dialogs, the viewer and Lobby's drawer are `<dialog>`s opened with `showModal()`, which brings Esc, the backdrop, keeping the focus inside and an inert page behind. Esc is handled on `cancel`, so the state follows at once. Lobby's theme list is a `popover`, which closes on Esc or a click outside by itself; `app.js` places it by its button on `beforetoggle`. The toasts are a manual popover, so they show above an open dialog.
+- **Widths:** only Lobby's shell follows the window: `app.js` picks wide, rail (below 1100 pixels) or phone (below 640) with `matchMedia`. The pages follow the width of `.content` with container queries (`@container page`), and the viewer the width of its layer (`@container viewer`), so a page looks the same at the same width whether the sidebar is full or folded.
 - **`theater/`** is the v2 copy with its own styles and script.
 - Every design explains itself on its design notes page (`#/notes`).
 - Any user name signs in. The theme is remembered in `localStorage` (`v3-theme` for the three new takes, which share it).
@@ -72,6 +93,28 @@ The page uses only CSS variables for color. `applyTheme()` (`theater-common.js`)
 - **Swatches carry their own theme:** a dot (`swatch(key)`) or a card's preview gets the theme's attributes (`themeAttributes(key)`), so it shows that theme's own variables; there are no separate swatch colors to keep in step.
 - **In the React app,** the plan is one typed list (`Themes.ts`: name, description, dark or light, the eight colors), from which both the picker and the variables come, so the compiler rejects a theme that misses a color and adding one is a single entry.
 
+## Carrying it to React (2026-12-13)
+
+- **Keep as they are:** the size steps and named colors (one CSS file the components use), the container queries, `<dialog>` and popovers, and the `aria-*` marks.
+- **Components** for what the mockups repeat as markup: the pills, the pager, a sidebar item with its folder tree, a file row and card, the avatar, a theme swatch, a dialog (`showModal()` in an effect, `onCancel` and `onClose` setting the state) and the floating-label field, which goes into the existing `InputBase`.
+- **State in the URL:** the page, sort, layout, filter, selected user and profile section are in the address already (`#/files/Videos?sort=name&page=2`). In React they come from `useSearchParams`, with a small helper that changes one key and keeps the rest (the mockups' `Object.assign({}, keep, ...)`).
+- **The window widths in one place:** 640 and 1100 as constants, and a `useLayoutMode()` hook over `matchMedia` (with `useSyncExternalStore`), the only code that follows the window.
+- **Themes:** `Themes.ts`, see *Themes*.
+- **Icons:** an `Icon` component over react-icons, so the set and the sizes change in one place.
+- **Not to port:** the mockups redraw the whole page on every change, and work around it: `drawerOpening` (so the drawer slides in only once), the `isConnected` check on an old drawer's `close`, and scrolling the current item back into view. The `data-action` switch becomes `onClick` handlers, and `Kit.esc` isn't needed: React escapes text.
+- **Drop Bootstrap:** `Frontend/src/` uses none of its classes or `data-bs-` attributes (checked 2026-12-13), yet `index.html` loads its CSS and JS from jsDelivr. Remove the two tags with their `integrity` hashes, jsDelivr from the CSP in `frontend-web.config` (the `Build` repository), the Bootstrap line in `CLAUDE.md` and the decision about bundling it in `Docs/decisions.md`.
+- **Self-host the fonts:** the mockups use Bahnschrift, Segoe UI Variable and Cascadia Mono, which only Windows has, so a phone shows other fonts. For the same look everywhere the app serves its own `.woff2` files through `@font-face`. Bahnschrift and Segoe UI may not be redistributed, so they need open-licensed look-alikes; Cascadia Mono is under the SIL Open Font License and can ship as it is. The CSP must allow fonts from the site (`font-src 'self'`), and IIS must know the `.woff2` type. Check on the server (empty output means it doesn't):
+
+```powershell
+Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter "system.webServer/staticContent/mimeMap[@fileExtension='.woff2']" -Name mimeType
+```
+
 ## Next round
 
 Lobby is the choice. The owner likes the eight themes and keeps them all for now (2026-12-13); more may be made to match what they like. Record here anything to borrow from the other takes before turning it into React pages. The Console easter egg (a v4) can follow now that v3 is decided.
+
+Next is a sweep over the mockups for the compatibility requirement. Known so far (2026-12-13):
+
+- The fonts are Windows-only (*Carrying it to React*); the sweep picks the look-alikes.
+- `backdrop-filter` has no `-webkit-` copy, which Safari before 18 needs.
+- *Copy* (`theater-common.js`) shows *Copied* whether or not the browser allowed it, and a refusal goes uncaught.

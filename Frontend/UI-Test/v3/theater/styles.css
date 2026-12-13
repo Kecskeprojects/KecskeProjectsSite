@@ -401,7 +401,7 @@ input:focus-visible, select:focus-visible, .button:focus-visible, .media-row:foc
 }
 .drop-overlay span { padding: 60px 90px; border-radius: 32px; border: 3px dashed var(--accent-2); font: 600 28px Bahnschrift, sans-serif; }
 body.dragging .drop-overlay { display: grid; }
-.toasts { position: fixed; top: 80px; right: 24px; z-index: 40; display: grid; gap: 10px; }
+.toasts { position: fixed; inset: 80px 24px auto auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; z-index: 40; display: grid; gap: 10px; }
 .toast { padding: 12px 18px; border-radius: 16px; background: var(--glass-strong); border: 1px solid var(--line); box-shadow: 0 16px 40px -10px rgb(0 0 0 / 60%);
   font-weight: 500; animation: pop 0.2s; transition: opacity 0.4s, transform 0.4s; backdrop-filter: blur(12px); }
 .toast.success { border-color: var(--success); }

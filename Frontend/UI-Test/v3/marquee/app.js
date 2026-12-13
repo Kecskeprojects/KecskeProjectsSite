@@ -42,10 +42,10 @@
     }
     const go = (page) => Kit.link(view, path, Object.assign({}, query, { page: page }));
     return `<nav class="pager">
-      <a class="page-link ${result.page === 1 ? "disabled" : ""}" href="${go(result.page - 1)}">${Kit.icon("left")}</a>
+      <a class="page-link" ${result.page === 1 ? `aria-disabled="true"` : ""} href="${go(result.page - 1)}">${Kit.icon("left")}</a>
       ${Kit.pageList(result.page, result.pages).map((item) => item === "…" ? `<span class="gap">…</span>`
-        : `<a class="page-link ${item === result.page ? "current" : ""}" href="${go(item)}">${item}</a>`).join("")}
-      <a class="page-link ${result.page === result.pages ? "disabled" : ""}" href="${go(result.page + 1)}">${Kit.icon("right")}</a></nav>`;
+        : `<a class="page-link" ${item === result.page ? `aria-current="page"` : ""} href="${go(item)}">${item}</a>`).join("")}
+      <a class="page-link" ${result.page === result.pages ? `aria-disabled="true"` : ""} href="${go(result.page + 1)}">${Kit.icon("right")}</a></nav>`;
   }
 
   // ---- Pages
@@ -101,7 +101,7 @@
             <div class="section-head">
               <h2 class="section-title">Files</h2>
               <div class="pills small">${Object.entries({ newest: "By month", name: "By name", size: "By size" }).map(([key, label]) =>
-                `<a class="pill ${sort === key ? "active" : ""}" href="${Kit.link("files", path, { sort: key })}">${label}</a>`).join("")}</div>
+                `<a class="pill" ${sort === key ? `aria-current="true"` : ""} href="${Kit.link("files", path, { sort: key })}">${label}</a>`).join("")}</div>
             </div>
             ${groups.map((group) => `
               <section class="group">
@@ -138,8 +138,8 @@
         body: `
           <div class="section-head"><h2 class="section-title">Members</h2>
             <div class="pills small">
-              <a class="pill ${filter === "all" ? "active" : ""}" href="${Kit.link("admin", "", { filter: "all" })}">All</a>
-              <a class="pill ${filter === "admins" ? "active" : ""}" href="${Kit.link("admin", "", { filter: "admins" })}">Admins</a>
+              <a class="pill" ${filter === "all" ? `aria-current="true"` : ""} href="${Kit.link("admin", "", { filter: "all" })}">All</a>
+              <a class="pill" ${filter === "admins" ? `aria-current="true"` : ""} href="${Kit.link("admin", "", { filter: "admins" })}">Admins</a>
             </div></div>
           <div class="member-list">${result.items.map((user) => `
             <article class="member">

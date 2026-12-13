@@ -287,18 +287,30 @@
   }
 
   function toast(message, kind) {
+    // A manual popover, so toasts show above an open <dialog> too
     let container = document.querySelector(".toasts");
     if (!container) {
       container = document.createElement("div");
       container.className = "toasts";
+      container.popover = "manual";
       document.body.appendChild(container);
     }
     const element = document.createElement("div");
     element.className = `toast ${kind || ""}`;
     element.textContent = message;
     container.appendChild(element);
+    // Shown again, it moves above whatever opened since
+    if (container.matches(":popover-open")) {
+      container.hidePopover();
+    }
+    container.showPopover();
     setTimeout(() => element.classList.add("leaving"), 2600);
-    setTimeout(() => element.remove(), 3100);
+    setTimeout(() => {
+      element.remove();
+      if (!container.children.length && container.matches(":popover-open")) {
+        container.hidePopover();
+      }
+    }, 3100);
   }
 
   function stored(key, fallback) {
