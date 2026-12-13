@@ -2,6 +2,8 @@
 
 Context for anyone, or any session, making mockups for the redesign. This is the current brief; `../v2/README.md` keeps round 2's. Last brought up to date 2026-12-13.
 
+**Lobby (`lobby/`) is the chosen design (2026-12-13): the React frontend moves to its look.** Theater, Columns and Marquee are kept for reference.
+
 ## Status
 
 - **2026-12-01, round 2:** three directions (Workspace, Theater, Console) in `../v2/`.
