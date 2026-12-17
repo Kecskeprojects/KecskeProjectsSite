@@ -2,7 +2,7 @@
 
 Context for anyone, or any session, making mockups for the redesign. This is the current brief; `../v2/README.md` keeps round 2's. Last brought up to date 2026-12-13.
 
-**Lobby (`lobby/`) is the chosen design (2026-12-13): the React frontend moves to its look.** Theater, Columns and Marquee are kept for reference.
+**Lobby (`lobby/`) is the chosen design (2026-12-13): the React frontend moves to its look.** Theater, Columns and Marquee are kept for reference. The implementation plan (2026-12-17) is section 2 of `Docs/improvement-notes.md`; its *Where the React app differs from the mockup* overrides this brief where they disagree.
 
 ## Status
 

@@ -1,6 +1,6 @@
 # Improvement notes
 
-Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-08.
+Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-17.
 
 ## 1. Security (from the review of 2026-11-30)
 
@@ -11,12 +11,197 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 - **Password rules (needs a decision first).** `CredentialsData` allows 6–100 characters; the review suggested at least 12 with upper and lower case, a digit and a symbol. `LoginData` derives from `CredentialsData` too (checked 2026-11-30), so stricter rules there would also refuse logins with existing shorter passwords: put them on `RegisterData` and `ResetPasswordData`, where a password is set, as validation attributes (a custom one for the kinds of characters). `[ApiController]` then refuses a bad password before the action runs, and `Program.InvalidModelStateResponse` sends the message, which the frontend shows. The frontend repeats the rules as the password field's `validation` callback in the register and reset windows (section 2). Optional: a strength meter, a list of common passwords, a Have I Been Pwned check.
 - **Input validation in the frontend** (a former code TODO in `Frontend/src/components/input/InputBase.tsx`). No form has a `validation` callback yet; a field's callback follows typing since 2026-11-27. Match the backend's limits (`CredentialsData`: user name 1–200 characters, password 6–100 or the new rules; the TODO suggested a 50-character name), file names at most 255, and a reasonable `maxlength` on every text field: HTML5 attributes (`required`, `maxlength`, `pattern`) first, then validation that shows errors before submit. The backend checks anyway; this is for the user. Two of the review's points don't apply as written (2026-11-30): accounts have no e-mail address, and there is no file size limit to check before an upload: a file goes in chunks of `EnvironmentTools.getFileSizeLimit()`, each under the backend's request limit.
 
-## 2. Unfinished frontend features
+## 2. The Lobby redesign (planned with the owner 2026-12-17)
 
-- **Pages for endpoints that have none:** a register page (`AccountService.Register` exists), a reset password page (`ResetPassword`; a wrong key gives 400 and an unknown name 404), and an admin user list (`GetUsers`, `GenerateNewSecretKey`) with a way to approve registrations, which currently needs a manual DB update. A category list (`FileDirectory/GetCategories`) for navigation.
-- **The file browser:** `DirectoryTest` is the file browser in test form, and uploads go to a hard-coded `testFolder` (also in `Home`). Neither page shows `Upload`'s result, and a failed chunk isn't retried. The redesign's mockups: round 2 (`Frontend/UI-Test/v2/`, 2026-12-01) chose the Theater direction, and of round 3's four takes on it (`Frontend/UI-Test/v3/`, 2026-12-06) the owner chose Lobby (2026-12-13), a sidebar that is also the library; `v3/README.md` has the brief, what was fixed in Lobby since, the compatibility requirement (2026-12-13), the notes for carrying it to React (components, fonts, dropping Bootstrap) and the idea of the Console look as an easter egg. v1 (`multimedia-repo-ui/`) is set aside. `Home` and `DirectoryTest` have no tests, because both will be rebuilt; test the real pages.
-- **Closing edit windows** (a former code TODO in `Frontend/src/components/window/EditWindowBase.tsx`): `hasCloseFunctionality` and the close behavior itself are not implemented.
-- **Replace the images** (a former code TODO in `Frontend/index.html`): the Open Graph image and the icons (`public/img/logo192.png`, `logo512.png`) are still Create React App's default React logo.
+The React frontend is to be rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). `Frontend/UI-Test/v3/README.md` has the design brief, the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox) and *Carrying it to React* (CSS layout, components, fonts, themes). This section is the implementation plan; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
+
+Work page by page: each step brings a page together with the backend endpoints it needs and their tests, ends with `npm run build`, `npm test` and `dotnet test` passing, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
+
+### Where the React app differs from the mockup
+
+- **No pages and no pager.** Lists load in sections while scrolling (*Decisions*).
+- **The folder banner** keeps its gradient, crumbs, name, item count and *Upload*, but not the blurred picture behind them.
+- **People** is called *User accounts*, in the sidebar and in the route.
+- **Whitelist** becomes *Firewall*, with two tabs: the whitelist and a blocklist.
+- **Categories** are the first-level shared folders (*Decisions*), and a *Shared folders* page is added (mocked up first).
+- **The viewer** plays video and audio through a player library, under our own controls.
+- *Design notes* isn't ported.
+
+### Routes
+
+- `/login`, `/register`, `/reset-password`.
+- `/files/*`: `/files` is *Everything* (the categories), and `/` redirects there.
+- Admin only: `/user-accounts`, `/firewall/whitelist`, `/firewall/blocklist`, `/shared-folders`.
+- `/profile?section=account|security|appearance`.
+- IIS must send these paths to `index.html` (a rewrite in `frontend-web.config`, in `Build`): check that a deep link such as `/user-accounts` opens.
+
+### Decisions
+
+**Shared folders replace `FileDirectory`.** The base folder will be a whole drive, holding folders that have nothing to do with the site. `RelativePath` and `DisplayName` are ambiguous, so they go.
+- A row holds a folder's path relative to the base folder (`/` separators) and its roles through a link table (for example `SharedFolder` and `SharedFolderRole`; the names are settled in the scripts). The folder's own name is shown.
+- A first-level folder is visible only if it has a row: those are the categories. A row without roles is open to every logged-in user.
+- A deeper folder may have a row too. Rows narrow access: an account must pass every row on the path. A folder without a row inherits its parent's access.
+- Admin sees every folder under a row, whatever its roles.
+- Rows are keyed by path, so renaming a restricted folder by hand lifts its restriction. The *Shared folders* page lists rows whose folder is gone, to point them at the new name or delete them.
+- Roles stay database rows: only *Admin* is in code (`RoleEnum.ts`, `[Authorize(Roles = "Admin")]`). There is no roles page; the pages offer the roles that exist.
+
+**Lists load in sections while scrolling.**
+- A list learns its full length from the first answer, loads sections of 48 entries (whole grid rows at 2, 3, 4 or 6 columns) as they come near the screen, and drops those a few screens away.
+- Placeholders of the right height keep the scrollbar honest, so list rows and grid rows have fixed heights in each layout.
+- It is our own hook, not a library (`decisions.md`).
+- The position is kept in the browser history's state, so coming back from a subfolder or the viewer returns to it.
+- Used by the file list, the sidebar tree's *Show all* and the user accounts list.
+- Find-in-page and screen readers only see the loaded sections. A name filter on the listing would cover that later.
+
+**Folder listings stay on the file system.**
+- One endpoint replaces `GetFileList` and `GetDirectoryList`: `offset`, `count` and `sort` (newest, name, size) in; folders first, then files; the total; and a version.
+- The server caches each folder's sorted listing in memory, keyed by the folder's last-write time, which changes when an entry is added, removed or renamed in it. The cache also gets a short lifetime, because a file still being copied in doesn't change its folder's time.
+- Each answer carries the version. When it changes, the frontend reloads the sections it has loaded.
+- Subfolders an account can't see are filtered out per account, after the shared cache.
+- Names sort in English, the same on every device (`StringComparer.Create` with the `en` culture).
+- SQL lists (the user accounts) get offsets in `GenericRepository`: the items and the total. This replaces the former "Pagination for `GetListAsync`" item (a former code TODO in `DatabaseORM/Repository/GenericRepository.cs`, wanted since 2026-11-26).
+
+**Thumbnails and media facts come from ffmpeg.**
+- ffmpeg and ffprobe run from a folder named by a new config key. The owner puts them there, on the server and on the dev PC; they aren't bundled with the app. Source: https://www.gyan.dev/ffmpeg/builds/ (`ffmpeg-release-essentials.zip`, 9.1 of 2026-11-20, with a `.sha256` next to it). It is the Windows build page ffmpeg.org links to, and the Discord bot's 6.1 came from there.
+- ffmpeg makes the thumbnails of videos and images, in one size (rows, cards, the sidebar's category picture, *Up next*). ffprobe gives the video lengths, photo sizes and tracks.
+- Both sit behind an interface in `SystemServices/`, so tests never start a process. Building the arguments and reading ffprobe's JSON are static methods with tests.
+- Thumbnails are cached in one hidden `.thumbnails` folder at the root of the base folder. It is no shared folder, so it is never listed or served. Each thumbnail is named by the file's identifier and last-write time, so a changed file gets a new one.
+- They are made in the background: uploads and listings (a section's files without one) feed a queue, with a cap on how many ffmpeg processes run at once. Until a thumbnail is ready, the frontend shows the type tile, or the letter tile for a category. A cleanup service removes the entries whose file is gone.
+- Whether ffmpeg is fast enough is measured first (*Preparation*).
+
+**The player: Movi Player and libmedia's AVPlayer, behind one interface.** Most files are MKV and MP4, many with several audio and subtitle tracks, which `<video>` can't switch, so a player library plays video and audio. Both candidates read the file with FFmpeg compiled to WebAssembly and decode through WebCodecs. Compared 2026-12-17:
+- **Movi Player** (`movi-player`, Apache-2.0, 0.4.1 of 2026-10-01, one author, https://moviplayer.com/docs/):
+  - draws PGS image subtitles; ASS styles only through a plug-in renderer (such as JASSUB), and its ASS issues #17 and #33 are open
+  - can't send credentials, so in development the login cookie needs a Vite proxy
+  - its docs give Safari 18+ in one table and 16.4+ in another, and an iPhone fullscreen bug is open (#24)
+  - falls back to software decoding only after the user clicks, unless `sw="auto"` is set
+  - the slim build keeps the engine in a `movi.wasm` we host.
+- **libmedia's AVPlayer** (`@libmedia/avplayer`, LGPL-3.0, 1.4.0 of 2026-11-29, several contributors, https://github.com/zhaohappy/libmedia):
+  - draws styled ASS (assjs); no sign of PGS or VobSub
+  - sends cookies (`load(url, { http: { credentials } })`) and seeks with range requests
+  - WebAssembly from Safari 13.4, WebCodecs video from 16.4
+  - one `.wasm` per codec, loaded when needed from where we host them (`wasmBaseUrl` or `getWasm`)
+  - optional workers, and multithreading if the page sends COOP and COEP headers
+  - its type comments are in Chinese, and its docs site is rendered by script.
+- **Both are built.** A small player interface covers load, play and pause, seek, time and duration, volume, fullscreen, listing and choosing the audio and subtitle tracks, subtitles off, and the events. Each library has an adapter behind it, and one constant picks the adapter, so switching is one line. Each adapter is a dynamic import, so only the chosen library is downloaded; the other is still built, type-checked and linted.
+- **Our own controls** (a Lobby-styled bar and track menus) drive the interface, so switching doesn't change the look. Movi's built-in controls are off (no `controls` attribute).
+- **Later, perhaps:** choose the player per file from ffprobe's facts, such as Movi for files with PGS subtitles.
+- **Other files:** images use `<img>`, falling back to the type tile where the browser can't show the format (HEIC outside Safari). Text shows its first part. Anything else shows the type tile and *Download*.
+
+**Accounts.**
+- A status (Waiting, Approved, Rejected) replaces `IsRegistrationApproved`.
+- Registration stores the address it came from, in a column wide enough for IPv6. The IPv4-mapping code in `SecurityController.AddAddressToRule` moves into a shared tool.
+- A declined registration isn't deleted. *Reject* keeps the account as Rejected; *Reject and block* also blocks its registration address.
+
+**The blocklist.**
+- It is a Windows Firewall rule that blocks all inbound traffic from its addresses, through the same COM code as the whitelist (`FirewallRuleService`, `FirewallTools`).
+- The rule is created on the first block and deleted when its last address is removed. An empty address list would mean *any address* and block everyone.
+- Blocks don't expire: they are against malicious registrations, which in the owner's experience mostly come from Asia. An admin removes a block on the Firewall page, and can add addresses there by hand.
+- Blocking the caller's own current address is refused, because it would cut the admin off from the site and from RDP.
+- A new table holds the address (unique), who blocked it, when, and the rejected account it came from, if any. The change runs inside the static `SemaphoreSlim` in `FirewallApiService`, like the whitelist's.
+- Running the backend locally edits this PC's firewall, as the whitelist already does.
+
+**Smaller points.**
+- The theme is kept per device in `localStorage` and applied at the top of `main.tsx`; the CSP forbids inline scripts. The rail's folded state is kept in `localStorage` too.
+- The two Firewall tabs share one page component. The whitelist adds the countdown, the caller's address and "still connected"; the blocklist adds a link to the rejected account.
+- Removing an entry (an address, a shared-folder row) is a `DELETE` request: `BaseService.Delete` was kept for it, and `ConfigureCors` needs the method back.
+- A new secret key's button is disabled while its request runs (the double-click case in `known-issues.md`).
+- New admin actions in `AccountController` opt out of its rate limit with `[DisableRateLimiting]`; a password change keeps it.
+
+### Preparation
+
+Frontend:
+- **Drop Bootstrap.** Remove the two tags and their `integrity` hashes from `index.html`, jsDelivr from the CSP (`frontend-web.config` in `Build`), the Bootstrap line in `CLAUDE.md` and the Bootstrap entry in `decisions.md`.
+- **CSS tooling.** Add a `[*.css]` section to `.editorconfig`, and Prettier for the CSS only to `npm run lint`, so badly formatted CSS stops the build.
+- **CSS files.**
+  - `variables.css` declares every custom property: the size steps, the fonts, the colors worked out from a theme's eight, and every `[data-theme]` block. They come from `theater-base.css`, rewritten in the readable layout (*Carrying it to React*).
+  - Then `base.css`, `shell.css`, `components.css` and the page files. The current four CSS files go.
+- **Shared code.**
+  - `Themes.ts`, with a test that each theme has its block with all eight colors, and a theme store.
+  - `useLayoutMode()`, with the 640 and 1100 constants.
+  - A search-param helper that changes one key and keeps the rest.
+  - `Icon` over react-icons.
+  - `FormatTools`: sizes, dates and times, always in English.
+- **Test fakes** in `tests/common/`. The installed jsdom (31) has no `showModal()`, no popovers and no `matchMedia` (checked 2026-12-17).
+- **A Vite proxy for `/api` in development.** Movi can't send cookies to another origin; in production the backend is on the same site.
+- **Bring `Frontend/UI-Test/v3/README.md` up to date** with *Where the React app differs from the mockup*. Its list of endpoints the backend lacks is partly out of date: `GetUsers` already returns the registration date and the last sign-in, and `AddAddressToRule` takes any address.
+- **The *Shared folders* page in the Lobby mockup.** The folders of the drive (shared, restricted or missing, marked) beside the selected one's details (roles, share or unshare, point a missing row at a new name), laid out like *People*.
+
+Backend:
+- **Offsets for SQL lists** in `GenericRepository` (the items and the total), and a section resource in `Communication/` with its frontend model.
+- **The ffmpeg folder config key** and the media service in `SystemServices/`. Time thumbnails and ffprobe on real files from the drive.
+- **Schema, scripts only:**
+  - shared folders replace `FileDirectory` and `FileDirectoryRole`
+  - the account status and registration address
+  - the blocklist table.
+
+For both players: `'wasm-unsafe-eval'` in the CSP's `script-src`, and IIS serving `.wasm` as `application/wasm` (a `mimeMap` in `frontend-web.config` if IIS doesn't already know it).
+
+### Steps
+
+1. **Components.**
+   - Button, icon button, pills, avatar, swatch, meter, status tag.
+   - A `Dialog`: `showModal()` in an effect, with `onCancel` and `onClose` setting the state.
+   - The floating-label field, inside `InputBase`.
+   - The notifications as toasts in a manual popover, so they show above an open dialog.
+   - The scrolling-sections hook.
+   - Closing edit windows belongs here (a former code TODO in `Frontend/src/components/window/EditWindowBase.tsx`): `hasCloseFunctionality` and the close behavior itself are not implemented.
+2. **Shared folders and the frame around every page.**
+   - Backend: an access check that walks the rows on the path, and a categories endpoint with roles and item counts.
+   - The sidebar in three forms: wide, rail and drawer (a `<dialog>`), and the top bar on phones.
+   - The theme list as a popover, placed by its button in `onBeforeToggle`.
+   - The avatar and sign out (`Logout` exists), and *Manage* for admins.
+   - The folder tree: six folders per level, *Show all*, and the levels on the current path open.
+3. **Login scene.** The drop, rings, aurora and glass card, with sign in, register and reset; the endpoints exist. Register shows the secret key with *Copy*. Registration starts storing its address.
+4. **File page.** It replaces `Home` and `DirectoryTest`, which have no tests because they were always going to be rebuilt.
+   - Backend: the listing endpoint and its cache.
+   - The banner, crumbs, sort pills and the list or grid switch, all in the URL.
+   - The scrolling sections, rows and cards, download, and the empty state.
+   - *Everything* lists the categories.
+5. **Thumbnails and media facts.**
+   - The queue, the cache, a thumbnail endpoint and the cleanup service.
+   - Listings carry lengths and sizes once known, and tiles turn into pictures as thumbnails are ready.
+6. **Viewer.**
+   - A theater-mode `<dialog>` with the details, *Download*, previous and next (reaching into the next section), *Up next*, the arrow keys and Esc.
+   - The player interface, our controls with their tests (against a fake engine), both adapters and the constant.
+   - Then the device test with both players on real files: several audio and subtitle tracks, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
+7. **Uploads.**
+   - An upload store outside React, like `NotificationStore`, so uploads go on when the user changes page.
+   - `FileService.Upload` reports progress per chunk, and a failed chunk is retried.
+   - The dialog with a drop target and a file picker, and dropping files anywhere on a folder page (only a drag that carries files counts).
+   - The progress pill, and a refresh when an upload is done.
+   - A finished upload queues its thumbnail.
+   - The hard-coded `testFolder` goes.
+8. **Firewall page.**
+   - Backend: list the whitelist (who added each address, time left, still connected) and the caller's own address, remove a whitelisted address (it may reuse the expiry path), and add, list and remove blocked addresses with the block rule.
+   - Frontend: the two tabs.
+9. **User accounts.**
+   - Backend: list the roles, approve with roles, reject, reject and block, set roles, the waiting count (the sidebar's dot), and the accounts by offset with the Waiting, Approved, Rejected and Admins filters.
+   - Frontend: the list and the selected account's details side by side, role toggles, and a new secret key shown once.
+10. **Shared folders page, as mocked up.**
+    - Backend: list the drive's folders with their rows, share and unshare a first-level folder, restrict a subfolder, set roles, and point a missing row at a new path or delete it.
+11. **Profile.**
+    - Backend: the account's own details (created, last sign-in), a password change (current and new password), and a new secret key for oneself.
+    - Frontend: *Account*, *Security* and *Appearance* (the theme cards).
+
+### After the work
+
+- **Remove the old code:** `Home`, `DirectoryTest`, `Security`, the old CSS and their tests.
+- **Docs:**
+  - rewrite the frontend part of `CLAUDE.md` (pages, CSS files, themes, stores, hooks, the player constant), keeping it under 300 lines
+  - move what this section decided into `decisions.md` and remove what is done here
+  - mark the v3 README as ported.
+- **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it.
+- **What the live server must have.** Each step that brings one of these gives the check to run on the server:
+  - deep links reach `index.html`
+  - `.wasm` is served as `application/wasm`
+  - ffmpeg and ffprobe run from the configured folder under the app pool's identity
+  - the app pool can write `.thumbnails` at the base folder's root
+  - the block rule exists only while it holds addresses.
+- **Real devices:** an iPhone, an Android phone and Windows, in Chrome and Firefox, and `fonts.html` on each.
+- **Replace the images** (a former code TODO in `Frontend/index.html`): the Open Graph image and the icons (`public/img/logo192.png`, `logo512.png`) are still Create React App's default React logo. `theme-color` could follow the theme.
+- **A coverage run**, updating the numbers in `decisions.md` if they changed.
+- **Later:** a name filter for listings, choosing the player per file, and the Console look as an easter egg (v4, `Frontend/UI-Test/v3/README.md`).
 
 ## 3. Deployment and CI/CD (not started)
 
@@ -51,7 +236,6 @@ A version of 16 or higher with the site's database at level 160 or higher needs 
 
 ## Minor improvements
 
-- **Pagination for `GetListAsync`** (a former code TODO in `DatabaseORM/Repository/GenericRepository.cs`; wanted, decided 2026-11-26): not implemented yet.
 - **The publish profile repeats the target framework** (noted 2026-12-08). `Backend/Properties/PublishProfiles/FolderProfile.pubxml` has its own `<TargetFramework>net11.0</TargetFramework>`, which is how it kept publishing `net10.0` for two weeks after the move to `net11.0` (section 3). Without the line, the profile would take the project's version.
   - Visual Studio's publish dialog writes the property, so after removing it, edit the profile once in the dialog and check whether it comes back. If it does, keep it and update it with every .NET upgrade.
   - The dialog's other properties (`LastUsedPlatform`, `ProjectGuid`, `_TargetId`, `ExcludeApp_Data` and the rest) stay, and so does the profile's `SelfContained`.

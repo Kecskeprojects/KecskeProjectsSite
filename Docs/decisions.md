@@ -1,6 +1,6 @@
 # Decisions and code facts
 
-Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-08.
+Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-17.
 
 ## Code facts
 
@@ -23,6 +23,20 @@ Choices made on purpose, and facts about the code that explain why something loo
 - **Memory caching in `GenericRepository`** (a former code TODO in `GenericRepository.cs`, https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory; 2026-11-26): the tables hold a handful of rows, and clearing the cache when roles or approvals change would take more code than the queries it saves. Reconsider when the database grows.
 - **Serving the site's own font files (the owner, 2026-12-13).** Not sustainable to keep up. The redesign uses fonts that iPhone, Android and Windows already have, or close look-alikes per platform; `Frontend/UI-Test/v3/README.md` has the stacks.
 - **Splitting `FileStorageService` (2026-11-26):** `FileController` derives from `ApiControllerBase<FileStorageService>`, which takes one service, so a split into path resolution, listing and upload would also split or work around the controller's base class.
+
+**The redesign (the owner, 2026-12-17):** the plan is section 2 of `improvement-notes.md`. Turned down on the way:
+- **Converting videos to MP4 on the server.** Many files carry several audio and subtitle tracks, and serving those to `<video>` would take an MP4 per combination. A player library plays the files as they are.
+- **Commenting out the player not in use.** Commented-out code isn't type-checked, linted or tested, so it breaks unnoticed when a library changes. Both adapters stay built, and a constant picks one.
+- **Indexing the files in the database.** Files also arrive by hand over RDP, so an index would go stale or need a background job checking all the time. The file system is the source of truth for listings.
+- **Sending whole folders and paging in the browser.** Paging is there to spare the server, the frontend and the database.
+- **Pages with a pager.** The folder page is one list of folders and files, and the viewer's *Next* would stop at a page's end. Sections load while scrolling instead.
+- **TanStack Virtual for the scrolling lists.** The React Compiler lists its `useVirtualizer` as known incompatible (its functions can't be memoized safely), so every component using it would need its own lint exception. With fixed row heights our own hook is short.
+- **A thumbnail folder in every folder.** One hidden `.thumbnails` folder at the base folder's root is as fast, a lookup by name either way, and doesn't clutter the folders seen over RDP.
+- **The blurred picture in the folder banner.** The owner hadn't noticed it. Without it, one thumbnail size is enough.
+- **Bundling ffmpeg with the app.** Current builds are over GitHub's 100 MB file limit. A config key names the folder, and the owner puts the executables there.
+- **A roles page.** Only *Admin* is in code; the other roles are database rows that rarely change.
+- **Deleting declined registrations.** A rejected account stays, so its registration address can be blocked.
+- **Blocks that expire.** They are against malicious registrations, which in the owner's experience mostly come from Asia. An admin removes a block by hand.
 
 **.NET 11 features with nothing to apply (checked 2026-12-08):** what the upgrade can still bring is in `improvement-notes.md` section 5.
 - C# 15's unions and `closed` hierarchies could model results such as `GenericResponse<T>`, but nothing needs them. Its collection-expression arguments have no place: the one collection built with a comparer (`FileLoggerProvider.loggers`) starts empty.
