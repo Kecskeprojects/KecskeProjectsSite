@@ -4,6 +4,10 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ## 1. Security (from the review of 2026-11-30)
 
+- **Update the live server's .NET runtime to 11.0.1 or later (2026-12-19).** ASP.NET Core 11.0.0 has two denial-of-service vulnerabilities in Identity ([CVE-2026-133289](https://github.com/advisories/GHSA-fq9x-gv3c-8fxr), [CVE-2026-136581](https://github.com/advisories/GHSA-47j5-f64q-w7xc)). The site uses only Identity's `PasswordHasher`, which neither touches, so it isn't urgent. The packages are at 11.0.1 since 2026-12-19, but that doesn't update the server: the backend is published without `Microsoft.Extensions.Identity.Core.dll` and loads it from the installed runtime. On the server, this should list `Microsoft.AspNetCore.App 11.0.1` or later; if not, install the current .NET 11 Hosting Bundle (https://dotnet.microsoft.com/download/dotnet/11.0) and restart IIS:
+  ```powershell
+  dotnet --list-runtimes
+  ```
 - **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, the file browser with a video, Security) with the DevTools console open; with no CSP messages there, rename the header to `Content-Security-Policy` and deploy again. Checked locally 2026-12-01 with the policy enforced, on a build that calls the development backend's address: the login page, Bootstrap from jsDelivr, the API call, and an image and a video from the backend's origin pass, while an inline script and another origin's image and video are blocked. The pages behind the login weren't covered. Since 2026-12-19 the page loads nothing from jsDelivr and the policy no longer allows it. The live headers, from any machine:
   ```powershell
   (Invoke-WebRequest -Uri "https://www.kecske-projects.hu/" -Method Head -UseBasicParsing).Headers
