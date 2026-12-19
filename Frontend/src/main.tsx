@@ -3,9 +3,9 @@ import { createRoot } from "react-dom/client";
 // All the CSS, in this order, so a page file wins over the base
 import "./css/variables.css";
 import "./css/base.css";
+import "./css/components.css";
 import "./css/App.css";
 import "./css/Login.css";
-import "./css/Notification.css";
 import App from "./App.tsx";
 import ThemeStore from "./utilities/ThemeStore.ts";
 

@@ -1,0 +1,78 @@
+/* What the pages are built from. A page's own rules are in the file named after it */
+
+/* ---- Toasts ---- */
+
+/* A popover, so it lies above everything else on the page */
+.toasts {
+  position: fixed;
+  inset: 24px 24px auto auto;
+  display: grid;
+  justify-items: end;
+  gap: var(--space-3);
+  max-width: min(420px, calc(100vw - 48px));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The message goes when its animation ends (Notification.tsx) */
+.toast {
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--glass-strong);
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+  animation: toast 5s both;
+}
+
+.toast.success {
+  border-color: var(--success);
+}
+
+.toast.error {
+  border-color: var(--danger);
+}
+
+@media (hover: hover) {
+  .toast:hover {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation-name: toast-still;
+  }
+}
+
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  4%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+@keyframes toast-still {
+  0%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

@@ -6,8 +6,10 @@ import Constants from "../src/enum/Constants";
 import { backendUrl, setUpFakeBackend } from "./common/FakeBackend";
 import { clearNotifications } from "./common/Notifications";
 import { answerEveryRequestWith, requests } from "./mocks/AxiosMock";
+import { setUpFakePopovers } from "./mocks/PopoverMock";
 
 setUpFakeBackend();
+setUpFakePopovers();
 
 afterEach(() => {
   cleanup();

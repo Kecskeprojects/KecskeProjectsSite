@@ -1,8 +1,8 @@
 const NotificationTypeEnum = {
   None: "",
-  Error: "error-notification",
-  Success: "success-notification",
-  Info: "info-notification",
-}; //Values are also the css classes used to set visual differences
+  Error: "error",
+  Success: "success",
+  Info: "info",
+}; //Values are also the css classes of the toasts
 
 export default NotificationTypeEnum;

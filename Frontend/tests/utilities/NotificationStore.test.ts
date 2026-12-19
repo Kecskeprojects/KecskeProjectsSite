@@ -18,7 +18,7 @@ describe("NotificationStore", () => {
     NotificationStore.add(message("First"));
     NotificationStore.add(message("Second"));
 
-    expect(NotificationStore.getSnapshot().map((waiting) => waiting.message)).toEqual(["First", "Second"]);
+    expect(NotificationStore.getSnapshot().map((shown) => shown.message)).toEqual(["First", "Second"]);
   });
 
   it("leaves out a message without text", () => {
@@ -28,20 +28,27 @@ describe("NotificationStore", () => {
   });
 
   // A failing request can raise the same error twice
-  it("leaves out a message that is already waiting", () => {
+  it("replaces a message that is raised again, as the newest", () => {
+    const repeated = message("The server can't be reached.");
     NotificationStore.add(message("The server can't be reached."));
-    NotificationStore.add(message("The server can't be reached."));
+    NotificationStore.add(message("Something else"));
+    NotificationStore.add(repeated);
 
-    expect(NotificationStore.getSnapshot()).toHaveLength(1);
+    expect(NotificationStore.getSnapshot().map((shown) => shown.message)).toEqual([
+      "Something else",
+      "The server can't be reached.",
+    ]);
+    expect(NotificationStore.getSnapshot()[1]).toBe(repeated);
   });
 
-  it("drops the first message when it has been shown, and every one on clear", () => {
+  it("removes a message by its id, and every one on clear", () => {
+    const second = message("Second");
     NotificationStore.add(message("First"));
-    NotificationStore.add(message("Second"));
+    NotificationStore.add(second);
     NotificationStore.add(message("Third"));
 
-    NotificationStore.removeFirst();
-    expect(NotificationStore.getSnapshot().map((waiting) => waiting.message)).toEqual(["Second", "Third"]);
+    NotificationStore.remove(second.notificationId);
+    expect(NotificationStore.getSnapshot().map((shown) => shown.message)).toEqual(["First", "Third"]);
 
     NotificationStore.clear();
     expect(NotificationStore.getSnapshot()).toEqual([]);
@@ -61,8 +68,9 @@ describe("NotificationStore", () => {
     const listener = vi.fn();
     const unsubscribe = NotificationStore.subscribe(listener);
 
-    NotificationStore.add(message("First"));
-    NotificationStore.removeFirst();
+    const first = message("First");
+    NotificationStore.add(first);
+    NotificationStore.remove(first.notificationId);
     unsubscribe();
     NotificationStore.add(message("Second"));
 
