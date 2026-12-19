@@ -9,13 +9,13 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
   (Invoke-WebRequest -Uri "https://www.kecske-projects.hu/" -Method Head -UseBasicParsing).Headers
   ```
 - **Password rules (needs a decision first).** `CredentialsData` allows 6–100 characters; the review suggested at least 12 with upper and lower case, a digit and a symbol. `LoginData` derives from `CredentialsData` too (checked 2026-11-30), so stricter rules there would also refuse logins with existing shorter passwords: put them on `RegisterData` and `ResetPasswordData`, where a password is set, as validation attributes (a custom one for the kinds of characters). `[ApiController]` then refuses a bad password before the action runs, and `Program.InvalidModelStateResponse` sends the message, which the frontend shows. The frontend repeats the rules as the password field's `validation` callback in the register and reset windows (section 2). Optional: a strength meter, a list of common passwords, a Have I Been Pwned check.
-- **Input validation in the frontend** (a former code TODO in `Frontend/src/components/input/InputBase.tsx`). No form has a `validation` callback yet; a field's callback follows typing since 2026-11-27. Match the backend's limits (`CredentialsData`: user name 1–200 characters, password 6–100 or the new rules; the TODO suggested a 50-character name), file names at most 255, and a reasonable `maxlength` on every text field: HTML5 attributes (`required`, `maxlength`, `pattern`) first, then validation that shows errors before submit. The backend checks anyway; this is for the user. Two of the review's points don't apply as written (2026-11-30): accounts have no e-mail address, and there is no file size limit to check before an upload: a file goes in chunks of `EnvironmentTools.getFileSizeLimit()`, each under the backend's request limit.
+- **Input validation in the frontend** (a former code TODO in `Frontend/src/components/input/InputBase.tsx`). No form has a `validation` callback yet; a field's callback follows typing since 2026-11-27. Match the backend's limits (`CredentialsData`: user name 1–200 characters, password 6–100 or the new rules; the TODO suggested a 50-character name), file names at most 255, and a reasonable `maxlength` on every text field: HTML5 attributes (`required`, `maxlength`, `pattern`) first, then validation that shows errors before submit. The login, register and reset windows get the HTML5 attributes in section 2's step 2. The backend checks anyway; this is for the user. Two of the review's points don't apply as written (2026-11-30): accounts have no e-mail address, and there is no file size limit to check before an upload: a file goes in chunks of `EnvironmentTools.getFileSizeLimit()`, each under the backend's request limit.
 
 ## 2. The Lobby redesign (planned with the owner 2026-12-17)
 
 The React frontend is to be rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). `Frontend/UI-Test/v3/README.md` has the design brief, the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox) and *Carrying it to React* (CSS layout, components, fonts, themes). This section is the implementation plan; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
 
-Work page by page: each step brings a page together with the backend endpoints it needs and their tests, ends with `npm run build`, `npm test` and `dotnet test` passing, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
+Work page by page: the first three steps are frontend only, and each later one brings a page together with the backend endpoints it needs and their tests. Every step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
 
 ### Where the React app differs from the mockup
 
@@ -34,6 +34,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - Admin only: `/user-accounts`, `/firewall/whitelist`, `/firewall/blocklist`, `/shared-folders`.
 - `/profile?section=account|security|appearance`.
 - IIS must send these paths to `index.html` (a rewrite in `frontend-web.config`, in `Build`): check that a deep link such as `/user-accounts` opens.
+- **The rewrite leaves out some folders (read in the rule 2026-12-19, not tried on the server).** It skips every address with one of its excluded words anywhere in it, so reloading `/files/Capitals` (it contains `api`) or `/files/IMG_2024` would give a 404. Match the words only at the start of the address (step 3).
 
 ### Decisions
 
@@ -110,90 +111,96 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 ### Preparation
 
-Frontend:
-- **Drop Bootstrap.** Remove the two tags and their `integrity` hashes from `index.html`, jsDelivr from the CSP (`frontend-web.config` in `Build`), the Bootstrap line in `CLAUDE.md` and the Bootstrap entry in `decisions.md`.
-- **CSS tooling.** Add a `[*.css]` section to `.editorconfig`, and Prettier for the CSS only to `npm run lint`, so badly formatted CSS stops the build.
-- **CSS files.**
-  - `variables.css` declares every custom property: the size steps, the fonts, the colors worked out from a theme's eight, and every `[data-theme]` block. They come from `theater-base.css`, rewritten in the readable layout (*Carrying it to React*).
-  - Then `base.css`, `shell.css`, `components.css` and the page files. The current four CSS files go.
-- **Shared code.**
-  - `Themes.ts`, with a test that each theme has its block with all eight colors, and a theme store.
-  - `useLayoutMode()`, with the 640 and 1100 constants.
-  - A search-param helper that changes one key and keeps the rest.
-  - `Icon` over react-icons.
-  - `FormatTools`: sizes, dates and times, always in English.
-- **Test fakes** in `tests/common/`. The installed jsdom (31) has no `showModal()`, no popovers and no `matchMedia` (checked 2026-12-17).
-- **A Vite proxy for `/api` in development.** Movi can't send cookies to another origin; in production the backend is on the same site.
-- **Bring `Frontend/UI-Test/v3/README.md` up to date** with *Where the React app differs from the mockup*. Its list of endpoints the backend lacks is partly out of date: `GetUsers` already returns the registration date and the last sign-in, and `AddAddressToRule` takes any address.
-- **The *Shared folders* page in the Lobby mockup.** The folders of the drive (shared, restricted or missing, marked) beside the selected one's details (roles, share or unshare, point a missing row at a new name), laid out like *People*.
+What a later step needs before it starts. Steps 1 to 3 need nothing.
 
-Backend:
-- **Offsets for SQL lists** in `GenericRepository` (the items and the total), and a section resource in `Communication/` with its frontend model.
-- **The ffmpeg folder config key** and the media service in `SystemServices/`. Time thumbnails and ffprobe on real files from the drive.
-- **Schema, scripts only:**
+- **Schema, scripts only** (before step 4):
   - shared folders replace `FileDirectory` and `FileDirectoryRole`
   - the account status and registration address
   - the blocklist table.
-
-For both players: `'wasm-unsafe-eval'` in the CSP's `script-src`, and IIS serving `.wasm` as `application/wasm` (a `mimeMap` in `frontend-web.config` if IIS doesn't already know it).
+- **A section resource** in `Communication/` with its frontend model (before step 5), and **offsets for SQL lists** in `GenericRepository`, the items and the total (before step 10).
+- **The ffmpeg folder config key** and the media service in `SystemServices/` (before step 6). Time thumbnails and ffprobe on real files from the drive.
+- **For both players** (before step 7): `'wasm-unsafe-eval'` in the CSP's `script-src`, and IIS serving `.wasm` as `application/wasm` (a `mimeMap` in `frontend-web.config` if IIS doesn't already know it).
+- **A Vite proxy for `/api` in development** (before step 7). Movi can't send cookies to another origin; in production the backend is on the same site.
+- **The *Shared folders* page in the Lobby mockup** (before step 11). The folders of the drive (shared, restricted or missing, marked) beside the selected one's details (roles, share or unshare, point a missing row at a new name), laid out like *People*.
+- **Bring `Frontend/UI-Test/v3/README.md` up to date** (any time) with *Where the React app differs from the mockup*. Its list of endpoints the backend lacks is partly out of date: `GetUsers` already returns the registration date and the last sign-in, and `AddAddressToRule` takes any address.
 
 ### Steps
 
-1. **Components.**
-   - Button, icon button, pills, avatar, swatch, meter, status tag.
-   - A `Dialog`: `showModal()` in an effect, with `onCancel` and `onClose` setting the state.
-   - The floating-label field, inside `InputBase`.
-   - The notifications as toasts in a manual popover, so they show above an open dialog.
-   - The scrolling-sections hook.
-   - Closing edit windows belongs here (a former code TODO in `Frontend/src/components/window/EditWindowBase.tsx`): `hasCloseFunctionality` and the close behavior itself are not implemented.
-2. **Shared folders and the frame around every page.**
-   - Backend: an access check that walks the rows on the path, and a categories endpoint with roles and item counts.
-   - The sidebar in three forms: wide, rail and drawer (a `<dialog>`), and the top bar on phones.
-   - The theme list as a popover, placed by its button in `onBeforeToggle`.
-   - The avatar and sign out (`Logout` exists), and *Manage* for admins.
+The visual part comes first (reordered 2026-12-19): steps 1 to 3 need no backend or schema change, because `GetCategories` and `GetDirectoryList` already give the sidebar its categories and folders. Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it.
+
+1. **Base: Bootstrap out, themes in.**
+   - Drop Bootstrap: the two tags and their `integrity` hashes in `index.html`, jsDelivr in the CSP (`frontend-web.config` in `Build`), the Bootstrap line in `CLAUDE.md` and the Bootstrap entry in `decisions.md`.
+   - CSS tooling: a `[*.css]` section in `.editorconfig`, and Prettier for the CSS only in `npm run lint`, so badly formatted CSS stops the build.
+   - `variables.css` declares every custom property: the size steps, the fonts, the colors worked out from a theme's eight, and every `[data-theme]` block. They come from `theater-base.css`, rewritten in the readable layout (*Carrying it to React*). `base.css` has the reset and the element defaults.
+   - The later steps add `components.css`, `shell.css` and the page files. Each of the current four CSS files goes once its rules are replaced.
+   - Only `main.tsx` imports the CSS; `index.html` links `index.css` a second time today.
+   - `Themes.ts` and a theme store, with a test that each theme has its block with all eight colors. The test reads `variables.css` from disk (`node:fs`, with the `node` types in `tsconfig.test.json`), because Vitest gives an empty string for an imported CSS file, with `?raw` too (checked 2026-12-19).
+2. **Login scene.** The drop, rings, aurora and glass card, with sign in, register and reset; the endpoints exist.
+   - `/login`, `/register` and `/reset-password` share one layout route with the scene, and only the card's content changes, so the intro doesn't play again on each switch.
+   - With `prefers-reduced-motion` the card shows at once. The mockup has nothing for it.
+   - Components: the button, the icon button, the floating-label field and the toggle inside `InputBase`, and the secret key with *Copy*, which register shows once.
+   - `Icon` over react-icons: Lucide (`lu`) is the set closest to the mockup's line icons.
+   - The mockup's toggles (`.toggle`, and later `.role-toggle`) hide their checkbox with `display: none`, which takes it out of the keyboard's reach. Hide it visually instead, with the focus outline on the switch.
+   - `EditWindowBase` gets its submit button inside the form: the form's `id` is the window's title today, and an `id` can't have spaces.
+   - The fields get `required`, `maxlength` and `autocomplete`, with the backend's current limits (section 1).
+   - The notifications become stacked toasts in a manual popover, so they show above an open dialog. It is shown again for each new message, which moves it above whatever opened since. `NotificationStore` then removes a message by its id, not only the first.
+3. **The frame around every page.**
+   - `useLayoutMode()`, with the 640 and 1100 constants.
+   - The sidebar in three forms: wide, rail and drawer (a `<dialog>`), and the top bar on phones. The drawer brings the `Dialog` component: `showModal()` in an effect, with `onCancel` and `onClose` setting the state. `onClose` checks that the dialog is really closed, because React's double mount in development can deliver the `close` event of the first mount late.
    - The folder tree: six folders per level, *Show all*, and the levels on the current path open.
-3. **Login scene.** The drop, rings, aurora and glass card, with sign in, register and reset; the endpoints exist. Register shows the secret key with *Copy*. Registration starts storing its address.
-4. **File page.** It replaces `Home` and `DirectoryTest`, which have no tests because they were always going to be rebuilt.
+   - The theme list as a popover, placed by its button in `onBeforeToggle`.
+   - The avatar and sign out (`Logout` exists), and *Manage* for admins, with links only to the pages that exist: `Security` at first.
+   - Until their backend exists: letter tiles for the categories, no item counts, no dot for waiting accounts, and an avatar that isn't a link.
+   - `Home`, `DirectoryTest` and `Security` stay as they are inside the frame.
+   - The rewrite rule in `frontend-web.config` (*Routes*).
+   - Test fakes in `tests/common/`: the installed jsdom (31) has no `showModal()`, no popovers (needed from step 2) and no `matchMedia` (checked 2026-12-17).
+4. **Shared folders.**
+   - Backend: an access check that walks the rows on the path, and a categories endpoint with roles and item counts.
+   - Frontend: the sidebar moves to that endpoint and shows the counts.
+5. **File page.** It replaces `Home` and `DirectoryTest`, which have no tests because they were always going to be rebuilt.
    - Backend: the listing endpoint and its cache.
-   - The banner, crumbs, sort pills and the list or grid switch, all in the URL.
-   - The scrolling sections, rows and cards, download, and the empty state.
+   - The banner, crumbs, sort pills and the list or grid switch, all in the URL, with a search-param helper that changes one key and keeps the rest.
+   - The scrolling-sections hook, rows and cards, download, and the empty state.
+   - `FormatTools`: sizes, dates and times, always in English.
    - *Everything* lists the categories.
-5. **Thumbnails and media facts.**
+6. **Thumbnails and media facts.**
    - The queue, the cache, a thumbnail endpoint and the cleanup service.
    - Listings carry lengths and sizes once known, and tiles turn into pictures as thumbnails are ready.
-6. **Viewer.**
+7. **Viewer.**
    - A theater-mode `<dialog>` with the details, *Download*, previous and next (reaching into the next section), *Up next*, the arrow keys and Esc.
    - The player interface, our controls with their tests (against a fake engine), both adapters and the constant.
    - Then the device test with both players on real files: several audio and subtitle tracks, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
-7. **Uploads.**
+8. **Uploads.**
    - An upload store outside React, like `NotificationStore`, so uploads go on when the user changes page.
    - `FileService.Upload` reports progress per chunk, and a failed chunk is retried.
-   - The dialog with a drop target and a file picker, and dropping files anywhere on a folder page (only a drag that carries files counts).
-   - The progress pill, and a refresh when an upload is done.
+   - The dialog with a drop target and a file picker, and dropping files anywhere on a folder page (only a drag that carries files counts). A file picker's `cancel` event bubbles up to the dialog, which must not close on it.
+   - The progress pill with its meter, and a refresh when an upload is done.
    - A finished upload queues its thumbnail.
    - The hard-coded `testFolder` goes.
-8. **Firewall page.**
+9. **Firewall page.**
    - Backend: list the whitelist (who added each address, time left, still connected) and the caller's own address, remove a whitelisted address (it may reuse the expiry path), and add, list and remove blocked addresses with the block rule.
    - Frontend: the two tabs.
-9. **User accounts.**
-   - Backend: list the roles, approve with roles, reject, reject and block, set roles, the waiting count (the sidebar's dot), and the accounts by offset with the Waiting, Approved, Rejected and Admins filters.
-   - Frontend: the list and the selected account's details side by side, role toggles, and a new secret key shown once.
-10. **Shared folders page, as mocked up.**
+10. **User accounts.**
+    - Backend: registration stores its address (accounts from before have none, so *Reject and block* isn't offered for them), list the roles, approve with roles, reject, reject and block, set roles, the waiting count (the sidebar's dot), and the accounts by offset with the Waiting, Approved, Rejected and Admins filters.
+    - Frontend: the list and the selected account's details side by side, status tags, role toggles, and a new secret key shown once.
+11. **Shared folders page, as mocked up.**
     - Backend: list the drive's folders with their rows, share and unshare a first-level folder, restrict a subfolder, set roles, and point a missing row at a new path or delete it.
-11. **Profile.**
+12. **Profile.**
     - Backend: the account's own details (created, last sign-in), a password change (current and new password), and a new secret key for oneself.
-    - Frontend: *Account*, *Security* and *Appearance* (the theme cards).
+    - Frontend: *Account*, *Security* and *Appearance* (the theme cards), and the sidebar's avatar becomes the link to it.
+
+Closing edit windows (a former code TODO in `Frontend/src/components/window/EditWindowBase.tsx`) comes with the first edit window shown in a dialog: `hasCloseFunctionality` and the close behavior itself are not implemented.
 
 ### After the work
 
-- **Remove the old code:** `Home`, `DirectoryTest`, `Security`, the old CSS and their tests.
+- **Remove what is left of the old code:** `Home`, `DirectoryTest`, `Security` and their tests.
 - **Docs:**
   - rewrite the frontend part of `CLAUDE.md` (pages, CSS files, themes, stores, hooks, the player constant), keeping it under 300 lines
   - move what this section decided into `decisions.md` and remove what is done here
   - mark the v3 README as ported.
 - **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it.
 - **What the live server must have.** Each step that brings one of these gives the check to run on the server:
-  - deep links reach `index.html`
+  - deep links reach `index.html`, also for a folder with `img` or `api` in its name
   - `.wasm` is served as `application/wasm`
   - ffmpeg and ffprobe run from the configured folder under the app pool's identity
   - the app pool can write `.thumbnails` at the base folder's root
@@ -238,7 +245,7 @@ A version of 16 or higher with the site's database at level 160 or higher needs 
 
 A page that compares OTP's investment funds side by side: past yields, risk, and how the two relate. OTP publishes all of it, but one fund at a time. It refreshes once a week, with a button to update by hand.
 
-It is independent of the redesign up to the page itself. The page waits for section 2's steps 1 and 2 (the components and the frame), or it would be built twice. Remove a step from here once it is done.
+It is independent of the redesign up to the page itself. The page waits for section 2's steps 1 to 3 (the base, the first components and the frame), or it would be built twice. Remove a step from here once it is done.
 
 ### Decisions
 
@@ -317,7 +324,7 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
 3. The figures, checked against OTP's on a few funds of different types.
 4. The weekly update, the endpoints and their tests.
 5. The fees.
-6. The mockup, then the page (after section 2's steps 1 and 2).
+6. The mockup, then the page (after section 2's steps 1 to 3).
 
 **On the live server**, before the first update: it must reach all three sources. The first should print the risk level, 3, and the other two 200.
 ```powershell
