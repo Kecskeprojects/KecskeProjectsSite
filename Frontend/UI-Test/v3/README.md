@@ -106,10 +106,10 @@ The page uses only CSS variables for color. `applyTheme()` (`theater-common.js`)
 - **Keep as they are:** the size steps and named colors (one CSS file the components use), the container queries, `<dialog>` and popovers, and the `aria-*` marks.
 - **Components** for what the mockups repeat as markup: the pills, the pager, a sidebar item with its folder tree, a file row and card, the avatar, a theme swatch, a dialog (`showModal()` in an effect, `onCancel` and `onClose` setting the state) and the floating-label field, which goes into the existing `InputBase`.
 - **State in the URL:** the page, sort, layout, filter, selected user and profile section are in the address already (`#/files/Videos?sort=name&page=2`). In React they come from `useSearchParams`, with a small helper that changes one key and keeps the rest (the mockups' `Object.assign({}, keep, ...)`).
-- **The window widths in one place:** 640 and 1100 as constants, and a `useLayoutMode()` hook over `matchMedia` (with `useSyncExternalStore`), the only code that follows the window.
+- **The window widths in one place:** 640 and 1100 in the media queries of the shell's CSS file, the only code that follows the window. One sidebar is always there: a container query makes it the rail where it is narrow, and the drawer is the same element opened as a popover (the owner, 2026-12-19).
 - **Themes:** `Themes.ts`, see *Themes*.
 - **Icons:** an `Icon` component over react-icons, so the set and the sizes change in one place.
-- **Not to port:** the mockups redraw the whole page on every change, and work around it: `drawerOpening` (so the drawer slides in only once), the `isConnected` check on an old drawer's `close`, and scrolling the current item back into view. The `data-action` switch becomes `onClick` handlers, and `Kit.esc` isn't needed: React escapes text.
+- **Not to port:** the mockups redraw the whole page on every change, and work around it: `drawerOpening` (so the drawer slides in only once) and the `isConnected` check on an old drawer's `close`. The `data-action` switch becomes `onClick` handlers, and `Kit.esc` isn't needed: React escapes text.
 - **Fonts the devices have:** the owner decided against serving the site's own font files (2026-12-13: not sustainable). The mockups' fonts (Bahnschrift, Segoe UI Variable, Cascadia Mono) are Windows-only, so the stacks name fonts each platform has, or close look-alikes; where a platform has nothing close, the owner decides before the design changes. The stacks are the mockups' `--font-*` variables (*Next round*).
 
 ## Next round

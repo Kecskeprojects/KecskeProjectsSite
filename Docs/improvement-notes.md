@@ -15,7 +15,7 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 The React frontend is to be rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). `Frontend/UI-Test/v3/README.md` has the design brief, the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox) and *Carrying it to React* (CSS layout, components, fonts, themes). This section is the implementation plan; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
 
-Work page by page: step 3 is frontend only, and each later one brings a page together with the backend endpoints it needs and their tests. Every step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
+Work page by page: each step brings a page together with the backend endpoints it needs and their tests. Every step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
 
 ### Where the React app differs from the mockup
 
@@ -34,7 +34,6 @@ Work page by page: step 3 is frontend only, and each later one brings a page tog
 - Admin only: `/user-accounts`, `/firewall/whitelist`, `/firewall/blocklist`, `/shared-folders`.
 - `/profile?section=account|security|appearance`.
 - IIS must send these paths to `index.html` (a rewrite in `frontend-web.config`, in `Build`): check that a deep link such as `/user-accounts` opens.
-- **The rewrite leaves out some folders (read in the rule 2026-12-19, not tried on the server).** It skips every address with one of its excluded words anywhere in it, so reloading `/files/Capitals` (it contains `api`) or `/files/IMG_2024` would give a 404. Match the words only at the start of the address (step 3).
 
 ### Decisions
 
@@ -111,7 +110,7 @@ Work page by page: step 3 is frontend only, and each later one brings a page tog
 
 ### Preparation
 
-What a later step needs before it starts. Step 3 needs nothing.
+What a step needs before it starts.
 
 - **Schema, scripts only** (before step 4):
   - shared folders replace `FileDirectory` and `FileDirectoryRole`
@@ -126,32 +125,26 @@ What a later step needs before it starts. Step 3 needs nothing.
 
 ### Steps
 
-The visual part comes first (reordered 2026-12-19): step 3 needs no backend or schema change, because `GetCategories` and `GetDirectoryList` already give the sidebar its categories and folders. Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add `shell.css` and the page files to `src/css/`, put what several pages use in `components.css`, and `App.css` goes once its rules are replaced.
+Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, put what several pages use in `components.css`, and `App.css` goes once its rules are replaced (the `App` class on `Layout`'s `<main>` with it).
 
-3. **The frame around every page.**
-   - `useLayoutMode()`, with the 640 and 1100 constants.
-   - The sidebar in three forms: wide, rail and drawer (a `<dialog>`), and the top bar on phones. The drawer brings the `Dialog` component: `showModal()` in an effect, with `onCancel` and `onClose` setting the state. `onClose` checks that the dialog is really closed, because React's double mount in development can deliver the `close` event of the first mount late.
-   - The folder tree: six folders per level, *Show all*, and the levels on the current path open.
-   - The theme list as a popover, placed by its button in `onBeforeToggle`.
-   - The avatar and sign out (`Logout` exists), and *Manage* for admins, with links only to the pages that exist: `Security` at first.
-   - Until their backend exists: letter tiles for the categories, no item counts, no dot for waiting accounts, and an avatar that isn't a link.
-   - `Home`, `DirectoryTest` and `Security` stay as they are inside the frame.
-   - The rewrite rule in `frontend-web.config` (*Routes*).
-   - Test fakes in `tests/common/`: the installed jsdom (31) has no `showModal()` and no `matchMedia` (checked 2026-12-17). The popover fake is there (`tests/mocks/PopoverMock.ts`); the theme list needs `beforetoggle` from it too.
 4. **Shared folders.**
    - Backend: an access check that walks the rows on the path, and a categories endpoint with roles and item counts.
    - Frontend: the sidebar moves to that endpoint and shows the counts.
-5. **File page.** It replaces `Home` and `DirectoryTest`, which have no tests because they were always going to be rebuilt.
-   - Backend: the listing endpoint and its cache.
+5. **File page.** It replaces `Home` and `DirectoryTest`, which have next to no tests because they were always going to be rebuilt.
+   - Backend: the listing endpoint and its cache. The sidebar's tree moves to it too: until then the page and the sidebar each ask for the current folder's folders.
    - The banner, crumbs, sort pills and the list or grid switch, all in the URL, with a search-param helper that changes one key and keeps the rest.
    - The scrolling-sections hook, rows and cards, download, and the empty state.
    - `FormatTools`: sizes, dates and times, always in English.
-   - *Everything* lists the categories.
+   - *Everything* lists the categories at `/files`, where the sidebar's link then leads (now `/`).
 6. **Thumbnails and media facts.**
    - The queue, the cache, a thumbnail endpoint and the cleanup service.
    - Listings carry lengths and sizes once known, and tiles turn into pictures as thumbnails are ready.
 7. **Viewer.**
    - A theater-mode `<dialog>` with the details, *Download*, previous and next (reaching into the next section), *Up next*, the arrow keys and Esc.
+   - The first dialog, so it brings the shared component. Found while the sidebar's drawer was one (2026-12-19):
+     - A click beside it closes it only if the press started there too: text selected in it and let go outside sends a click beside it. `closedby="any"` would do it all, but Safari doesn't have it yet (26.5).
+     - React's double mount in development closes and opens it again, and the first `close` event arrives when it is open.
+     - Toasts already lie above an open dialog (`Notification`). Test it in the browser project: jsdom has no modal dialogs.
    - The player interface, our controls with their tests (against a fake engine), both adapters and the constant.
    - Then the device test with both players on real files: several audio and subtitle tracks, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
 8. **Uploads.**
@@ -184,7 +177,7 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
   - mark the v3 README as ported.
 - **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it.
 - **What the live server must have.** Each step that brings one of these gives the check to run on the server:
-  - deep links reach `index.html`, also for a folder with `img` or `api` in its name
+  - deep links reach `index.html`, also for a folder with `img` or `api` in its name (the rule was changed and tried on IIS Express 2026-12-19, not on the server yet)
   - `.wasm` is served as `application/wasm`
   - ffmpeg and ffprobe run from the configured folder under the app pool's identity
   - the app pool can write `.thumbnails` at the base folder's root
@@ -229,7 +222,7 @@ A version of 16 or higher with the site's database at level 160 or higher needs 
 
 A page that compares OTP's investment funds side by side: past yields, risk, and how the two relate. OTP publishes all of it, but one fund at a time. It refreshes once a week, with a button to update by hand.
 
-It is independent of the redesign up to the page itself. The page waits for section 2's step 3 (the frame), or it would be built twice. Remove a step from here once it is done.
+It is independent of the redesign up to the page itself. The page goes into the redesign's frame, which is there (2026-12-19). Remove a step from here once it is done.
 
 ### Decisions
 
@@ -308,7 +301,7 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
 3. The figures, checked against OTP's on a few funds of different types.
 4. The weekly update, the endpoints and their tests.
 5. The fees.
-6. The mockup, then the page (after section 2's step 3).
+6. The mockup, then the page.
 
 **On the live server**, before the first update: it must reach all three sources. The first should print the risk level, 3, and the other two 200.
 ```powershell
@@ -330,6 +323,10 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
   - Visual Studio's publish dialog writes the property, so after removing it, edit the profile once in the dialog and check whether it comes back. If it does, keep it and update it with every .NET upgrade.
   - The dialog's other properties (`LastUsedPlatform`, `ProjectGuid`, `_TargetId`, `ExcludeApp_Data` and the rest) stay, and so does the profile's `SelfContained`.
   - `<SelfContained>false</SelfContained>` in `Backend.csproj` and `Tests.csproj` has been the default with a runtime identifier since .NET 8, so there it only says framework-dependent explicitly. It can stay for that.
+- **The browser tests in Firefox and WebKit too** (asked for by the owner 2026-12-19, not started). They run in the installed Chrome only (`vitest.config.ts`). WebKit is the engine Safari is built on, so it is the closest to an iPhone without one, but Playwright's build isn't Safari itself: the real devices still have to be tried.
+  - Playwright brings its own builds of both, downloaded once per PC (`npx playwright install firefox webkit`, again after each Playwright update). The installed Firefox can't be used.
+  - Add `{ browser: "firefox" }` and `{ browser: "webkit" }` to `instances`. The `chrome` channel then moves from the shared launch options to the Chromium instance.
+  - In WebKit, Tab may skip links, as in Safari (a setting on the Mac), so the Tab tests may need their own expectation there.
 
 ## Feature ideas
 

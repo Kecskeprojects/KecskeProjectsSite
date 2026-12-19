@@ -36,6 +36,8 @@ Choices made on purpose, and facts about the code that explain why something loo
 - **A roles page.** Only *Admin* is in code; the other roles are database rows that rarely change.
 - **Deleting declined registrations.** A rejected account stays, so its registration address can be blocked.
 - **Blocks that expire.** They are against malicious registrations, which in the owner's experience mostly come from Asia. An admin removes a block by hand.
+- **Picking the sidebar's form in code (the owner, 2026-12-19).** The first version had a `useLayoutMode` hook over `matchMedia` and rendered a rail, a full sidebar or a top bar, with a second sidebar in a `<dialog>` as the drawer. One sidebar whose form is the CSS's needs far less code, and the browser tests check the widths.
+- **`tabindex` numbers for the Tab order (2026-12-19).** A numbered element comes before everything without a number, so each new button would need one too. The order of the markup is the order of importance.
 
 **.NET 11 features with nothing to apply (checked 2026-12-08):** what the upgrade can still bring is in `improvement-notes.md` section 5.
 - C# 15's unions and `closed` hierarchies could model results such as `GenericResponse<T>`, but nothing needs them. Its collection-expression arguments have no place: the one collection built with a comparer (`FileLoggerProvider.loggers`) starts empty.
