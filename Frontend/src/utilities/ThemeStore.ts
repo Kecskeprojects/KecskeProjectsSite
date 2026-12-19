@@ -1,4 +1,5 @@
 import type ITheme from "../interface/ITheme";
+import StorageTools from "../tools/StorageTools";
 import Themes from "./Themes";
 
 // The theme in use, outside React, so main.tsx can apply it before the first render. It is kept per device.
@@ -11,12 +12,12 @@ export default class ThemeStore {
 
   // Puts the saved theme on the page
   static apply(): void {
-    ThemeStore.show(Themes.get(ThemeStore.readSaved()));
+    ThemeStore.show(Themes.get(StorageTools.read(ThemeStore.StorageKey)));
   }
 
   static set(key: string): void {
     const theme = Themes.get(key);
-    ThemeStore.save(theme.key);
+    StorageTools.save(ThemeStore.StorageKey, theme.key);
     ThemeStore.show(theme);
   }
 
@@ -37,22 +38,5 @@ export default class ThemeStore {
 
     ThemeStore.current = theme;
     ThemeStore.listeners.forEach((listener) => listener());
-  }
-
-  // A browser that blocks storage throws: the theme then lasts until the page is closed
-  private static readSaved(): string | null {
-    try {
-      return localStorage.getItem(ThemeStore.StorageKey);
-    } catch {
-      return null;
-    }
-  }
-
-  private static save(key: string): void {
-    try {
-      localStorage.setItem(ThemeStore.StorageKey, key);
-    } catch {
-      // Nothing to do: the page shows the theme anyway
-    }
   }
 }
