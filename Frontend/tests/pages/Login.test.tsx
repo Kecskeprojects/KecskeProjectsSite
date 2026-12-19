@@ -4,16 +4,22 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Route } from "react-router-dom";
 import Constants from "../../src/enum/Constants";
+import LoginScene from "../../src/layout/LoginScene";
 import Login from "../../src/pages/Login";
 import LogTools from "../../src/tools/LogTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { catchNotifications } from "../common/Notifications";
-import { loggedInUser, renderAt } from "../common/Rendering";
+import { renderAt } from "../common/Rendering";
 import { answerEveryRequestWith, requests } from "../mocks/AxiosMock";
 
+// In the scene, as in App: it is what leaves for the home page after a login
 const routes = (
   <>
-    <Route path="/login" element={<Login />} />
+    <Route element={<LoginScene />}>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<p>Register page</p>} />
+      <Route path="/reset-password" element={<p>Reset page</p>} />
+    </Route>
     <Route path="/" element={<p>Home page</p>} />
   </>
 );
@@ -23,17 +29,21 @@ beforeEach(catchNotifications);
 afterEach(cleanup);
 
 async function logIn(userName: string, password: string): Promise<void> {
-  await userEvent.type(screen.getByLabelText("Username"), userName);
+  await userEvent.type(screen.getByLabelText("User name"), userName);
   await userEvent.type(screen.getByLabelText("Password"), password);
-  await userEvent.click(screen.getByRole("button", { name: "Login" }));
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
 describe("Login", () => {
-  it("sends an account that is logged in already to the home page", () => {
-    renderAt("/login", routes, loggedInUser());
+  it.each([
+    ["New here? Create an account", "Register page"],
+    ["Forgot password", "Reset page"],
+  ])("leads with %s to the %s", async (link, page) => {
+    renderAt("/login", routes);
 
-    expect(screen.getByText("Home page")).toBeDefined();
-    expect(screen.getByTestId("location").textContent).toBe("/");
+    await userEvent.click(screen.getByRole("link", { name: link }));
+
+    expect(screen.getByText(page)).toBeDefined();
   });
 
   // BaseService sends a request that got a 401 here with the flag; without the flag removed, a refresh would say it again
@@ -42,7 +52,7 @@ describe("Login", () => {
 
     await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/login"));
     expect(LogTools.setInfoNotification).toHaveBeenCalledOnce();
-    expect(LogTools.setInfoNotification).toHaveBeenCalledWith("Your session has expired. Please log in again.");
+    expect(LogTools.setInfoNotification).toHaveBeenCalledWith("Your session has expired. Please sign in again.");
   });
 
   it("says nothing about an expired login on a plain visit", () => {

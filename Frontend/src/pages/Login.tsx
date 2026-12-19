@@ -1,10 +1,11 @@
 import { useContext, useEffect, type JSX } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import EditWindowBase from "../components/window/EditWindowBase";
 import LoginWindowDescription from "../components/window/WindowDescriptions/LoginWindowDescription";
+import Constants from "../enum/Constants";
 import UserData from "../models/UserData";
-import { UserContext } from "../utilities/Contexts";
 import LogTools from "../tools/LogTools";
+import { UserContext } from "../utilities/Contexts";
 
 export default function Login(): JSX.Element {
   const context = useContext(UserContext);
@@ -13,7 +14,7 @@ export default function Login(): JSX.Element {
   useEffect(() => {
     // Check if user was redirected due to session expiration
     if (searchParams.get("expired") === "true") {
-      LogTools.setInfoNotification("Your session has expired. Please log in again.");
+      LogTools.setInfoNotification("Your session has expired. Please sign in again.");
 
       // Remove the flag so a page refresh doesn't show the message again
       setSearchParams(
@@ -26,25 +27,20 @@ export default function Login(): JSX.Element {
     }
   }, [searchParams, setSearchParams]);
 
+  // Once the user is set, LoginScene leaves for the home page
   function handleLoginResponse(content: unknown): void {
     if (content instanceof UserData && context.setUser) {
       context.setUser(content);
     }
   }
 
-  if (context.user?.AccountId) {
-    return <Navigate to="/" />;
-  }
-
   return (
-    <div>
-      <div className="tear"></div>
-      <div className="ripple"></div>
-      <EditWindowBase
-        responseHandler={handleLoginResponse}
-        windowDescriptionClass={LoginWindowDescription}
-        key={"loginWindow"}
-      />
-    </div>
+    <>
+      <EditWindowBase responseHandler={handleLoginResponse} windowDescriptionClass={LoginWindowDescription} />
+      <nav className="login-links">
+        <Link to={Constants.RegisterRoute}>New here? Create an account</Link>
+        <Link to={Constants.ResetPasswordRoute}>Forgot password</Link>
+      </nav>
+    </>
   );
 }

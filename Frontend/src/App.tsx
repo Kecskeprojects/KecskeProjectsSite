@@ -6,11 +6,14 @@ import RoleChecker from "./auth/RoleChecker";
 import Notification from "./components/Notification";
 import Constants from "./enum/Constants";
 import Layout from "./layout/Layout";
+import LoginScene from "./layout/LoginScene";
 import UserContextModel from "./models/UserContextModel";
 import UserData from "./models/UserData";
 import DirectoryTest from "./pages/DirectoryTest";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
+import ResetPassword from "./pages/ResetPassword";
 import Security from "./pages/Security";
 import AccountService from "./services/AccountService";
 import LogTools from "./tools/LogTools";
@@ -62,7 +65,11 @@ export default function App(): JSX.Element {
       <BrowserRouter>
         <Routes>
           <Route element={<Notification />}>
-            <Route path={Constants.LoginRoute} element={<Login />} />
+            <Route element={<LoginScene />}>
+              <Route path={Constants.LoginRoute} element={<Login />} />
+              <Route path={Constants.RegisterRoute} element={<Register />} />
+              <Route path={Constants.ResetPasswordRoute} element={<ResetPassword />} />
+            </Route>
             {GetLoggedInOnlyRoutes()}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

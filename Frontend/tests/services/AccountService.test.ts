@@ -80,7 +80,7 @@ describe("Login", () => {
   });
 });
 
-describe("Register and Logout", () => {
+describe("Register, ResetPassword and Logout", () => {
   it("posts the registration form and returns the answer with the secret key", async () => {
     answerEveryRequestWith(200, { content: "0b1c2d3e-0000-4000-8000-000000000000" });
     const form = loginForm();
@@ -90,6 +90,18 @@ describe("Register and Logout", () => {
     expect(requests[0].url).toBe(`${backendUrl}/Account/Register`);
     expect(requests[0].data).toBe(form);
     expect(response.content).toBe("0b1c2d3e-0000-4000-8000-000000000000");
+  });
+
+  it("puts the reset form and returns the message", async () => {
+    answerEveryRequestWith(200, { message: "Your password has been reset!" });
+    const form = loginForm();
+
+    const response = await AccountService.ResetPassword(form);
+
+    expect(requests[0].url).toBe(`${backendUrl}/Account/ResetPassword`);
+    expect(requests[0].method).toBe("put");
+    expect(requests[0].data).toBe(form);
+    expect(response.message).toBe("Your password has been reset!");
   });
 
   it("posts the logout and returns the message", async () => {

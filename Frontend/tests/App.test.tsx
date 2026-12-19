@@ -46,7 +46,7 @@ describe("App", () => {
   it("asks the backend once who is logged in, for a visitor who isn't logged in", async () => {
     openApp("/");
 
-    await screen.findByRole("heading", { name: "Login" });
+    await screen.findByRole("heading", { name: "Welcome back" });
     await expectOneUserStateRequest();
   });
 
@@ -60,8 +60,18 @@ describe("App", () => {
   it("shows a visitor who isn't logged in the login page", async () => {
     openApp("/");
 
-    expect(await screen.findByRole("heading", { name: "Login" })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeDefined();
     expect(window.location.pathname).toBe("/login");
+  });
+
+  it.each([
+    ["/register", "Join the library"],
+    ["/reset-password", "Forgot your password?"],
+  ])("opens %s without a login", async (path, title) => {
+    openApp(path);
+
+    expect(await screen.findByRole("heading", { name: title })).toBeDefined();
+    expect(window.location.pathname).toBe(path);
   });
 
   it("shows an admin the Security page", async () => {

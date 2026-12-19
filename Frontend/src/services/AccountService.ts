@@ -10,7 +10,7 @@ export default class AccountService {
     return new UserData(data.content);
   }
 
-  // this: void, because LoginWindowDescription passes it on unbound
+  // this: void here and below, because the window descriptions pass them on unbound
   static async Login(this: void, LoginData: FormData): Promise<UserData> {
     const data = await BaseService.Post<IAccountJson>(
       Constants.LoginEndpoint,
@@ -24,7 +24,12 @@ export default class AccountService {
     return BaseService.Post("/Account/Logout");
   }
 
-  static async Register(RegisterData: FormData): Promise<ResponseObject<string>> {
+  // The answer holds the account's secret key
+  static async Register(this: void, RegisterData: FormData): Promise<ResponseObject<string>> {
     return BaseService.Post<string>("/Account/Register", null, RegisterData);
+  }
+
+  static async ResetPassword(this: void, ResetPasswordData: FormData): Promise<ResponseObject> {
+    return BaseService.Put("/Account/ResetPassword", null, ResetPasswordData);
   }
 }
