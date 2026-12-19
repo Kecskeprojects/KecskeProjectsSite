@@ -16,9 +16,10 @@ export default function Notification(): JSX.Element {
     return () => popover?.hidePopover();
   }, []);
 
-  // A dialog opened since lies above the popover. Opened again, the popover is on top, and its toasts start over
+  // A dialog or the sidebar's drawer, opened since, lies above the popover. Opened again, the popover is on top, and its
+  // toasts start over
   useEffect(() => {
-    if (newestId !== undefined && document.querySelector("dialog[open]")) {
+    if (newestId !== undefined && document.querySelector("dialog[open], [popover=auto]:popover-open")) {
       toasts.current?.hidePopover();
       toasts.current?.showPopover();
     }

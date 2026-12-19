@@ -7,9 +7,11 @@ import { backendUrl, setUpFakeBackend } from "./common/FakeBackend";
 import { clearNotifications } from "./common/Notifications";
 import { answerEveryRequestWith, requests } from "./mocks/AxiosMock";
 import { setUpFakePopovers } from "./mocks/PopoverMock";
+import { setUpFakeScrolling } from "./mocks/ScrollMock";
 
 setUpFakeBackend();
 setUpFakePopovers();
+setUpFakeScrolling();
 
 afterEach(() => {
   cleanup();
@@ -39,7 +41,8 @@ const familyMember = { accountId: 2, userName: "anna", roles: ["Family"] };
 async function expectOneUserStateRequest(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 100));
 
-  expect(requests.map((request) => request.url)).toEqual([`${backendUrl}${Constants.GetUserStateEndpoint}`]);
+  const userStateUrl = `${backendUrl}${Constants.GetUserStateEndpoint}`;
+  expect(requests.filter((request) => request.url === userStateUrl)).toHaveLength(1);
 }
 
 describe("App", () => {

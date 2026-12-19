@@ -40,7 +40,7 @@ export default function App(): JSX.Element {
   function GetAdminOnlyRoutes() {
     return (
       <Route element={<RoleChecker roles={["Admin"]} />}>
-        <Route path="security" element={<Security />} />
+        <Route path={Constants.SecurityRoute} element={<Security />} />
       </Route>
     );
   }

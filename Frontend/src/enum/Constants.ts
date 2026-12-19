@@ -5,6 +5,13 @@ export default class Constants {
   static RegisterRoute = "/register";
   static ResetPasswordRoute = "/reset-password";
   static FileBaseRoute = "/files";
+  static SecurityRoute = "/security";
+  // The sidebar's id, by which its buttons open it
+  static SidebarId = "sidebar";
+  // Folders per level of the sidebar's tree, until "Show all"
+  static SidebarFolderLimit = 6;
+  // Where the device remembers that the sidebar is folded
+  static SidebarFoldedKey = "sidebar-folded";
   // The limits the backend checks (CredentialsData, ResetPasswordData)
   static MaxUserNameLength = 200;
   static MinPasswordLength = 6;

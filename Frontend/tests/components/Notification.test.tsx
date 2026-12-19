@@ -137,7 +137,7 @@ describe("Notification", () => {
       return element;
     }
 
-    it("is open all the time, and opened only once without a dialog", () => {
+    it("is open all the time, and opened only once without anything above it", () => {
       expect(isPopoverOpen(toasts())).toBe(true);
 
       raiseError("First");
