@@ -4,18 +4,18 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ## 1. Security (from the review of 2026-11-30)
 
-- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, the file browser with a video, Security) with the DevTools console open; with no CSP messages there, rename the header to `Content-Security-Policy` and deploy again. Checked locally 2026-12-01 with the policy enforced, on a build that calls the development backend's address: the login page, Bootstrap from jsDelivr, the API call, and an image and a video from the backend's origin pass, while an inline script and another origin's image and video are blocked. The pages behind the login weren't covered. Since 2026-12-19 the page loads nothing from jsDelivr and the policy no longer allows it. The live headers, from any machine:
+- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, register, reset a password, the file browser with a video, Security) with the DevTools console open; with no CSP messages there, rename the header to `Content-Security-Policy` and deploy again. Checked locally 2026-12-01 with the policy enforced, on a build that calls the development backend's address: the login page, Bootstrap from jsDelivr, the API call, and an image and a video from the backend's origin pass, while an inline script and another origin's image and video are blocked. The pages behind the login weren't covered. Since 2026-12-19 the page loads nothing from jsDelivr and the policy no longer allows it. The live headers, from any machine:
   ```powershell
   (Invoke-WebRequest -Uri "https://www.kecske-projects.hu/" -Method Head -UseBasicParsing).Headers
   ```
-- **Password rules (needs a decision first).** `CredentialsData` allows 6–100 characters; the review suggested at least 12 with upper and lower case, a digit and a symbol. `LoginData` derives from `CredentialsData` too (checked 2026-11-30), so stricter rules there would also refuse logins with existing shorter passwords: put them on `RegisterData` and `ResetPasswordData`, where a password is set, as validation attributes (a custom one for the kinds of characters). `[ApiController]` then refuses a bad password before the action runs, and `Program.InvalidModelStateResponse` sends the message, which the frontend shows. The frontend repeats the rules as the password field's `validation` callback in the register and reset windows (section 2). Optional: a strength meter, a list of common passwords, a Have I Been Pwned check.
-- **Input validation in the frontend** (a former code TODO in `Frontend/src/components/input/InputBase.tsx`). No form has a `validation` callback yet; a field's callback follows typing since 2026-11-27. Match the backend's limits (`CredentialsData`: user name 1–200 characters, password 6–100 or the new rules; the TODO suggested a 50-character name), file names at most 255, and a reasonable `maxlength` on every text field: HTML5 attributes (`required`, `maxlength`, `pattern`) first, then validation that shows errors before submit. The login, register and reset windows get the HTML5 attributes in section 2's step 2. The backend checks anyway; this is for the user. Two of the review's points don't apply as written (2026-11-30): accounts have no e-mail address, and there is no file size limit to check before an upload: a file goes in chunks of `EnvironmentTools.getFileSizeLimit()`, each under the backend's request limit.
+- **Password rules (needs a decision first).** `CredentialsData` allows 6–100 characters; the review suggested at least 12 with upper and lower case, a digit and a symbol. `LoginData` derives from `CredentialsData` too (checked 2026-11-30), so stricter rules there would also refuse logins with existing shorter passwords: put them on `RegisterData` and `ResetPasswordData`, where a password is set, as validation attributes (a custom one for the kinds of characters). `[ApiController]` then refuses a bad password before the action runs, and `Program.InvalidModelStateResponse` sends the message, which the frontend shows. The frontend repeats the rules in the register and reset windows: the shortest length in `Constants.MinPasswordLength`, the rest as the password field's `validation` callback. Optional: a strength meter, a list of common passwords, a Have I Been Pwned check.
+- **Input validation in the frontend** (a former code TODO in `Frontend/src/components/input/InputBase.tsx`). No form has a `validation` callback yet; a field's callback follows typing since 2026-11-27. Match the backend's limits (`CredentialsData`: user name 1–200 characters, password 6–100 or the new rules; the TODO suggested a 50-character name), file names at most 255, and a reasonable `maxlength` on every text field: HTML5 attributes (`required`, `maxlength`, `pattern`) first, then validation that shows errors before submit. The login, register and reset windows have the HTML5 attributes since 2026-12-19 (the lengths are in `Constants.ts`). The backend checks anyway; this is for the user. Two of the review's points don't apply as written (2026-11-30): accounts have no e-mail address, and there is no file size limit to check before an upload: a file goes in chunks of `EnvironmentTools.getFileSizeLimit()`, each under the backend's request limit.
 
 ## 2. The Lobby redesign (planned with the owner 2026-12-17)
 
 The React frontend is to be rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). `Frontend/UI-Test/v3/README.md` has the design brief, the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox) and *Carrying it to React* (CSS layout, components, fonts, themes). This section is the implementation plan; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
 
-Work page by page: the first steps (up to 3) are frontend only, and each later one brings a page together with the backend endpoints it needs and their tests. Every step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
+Work page by page: step 3 is frontend only, and each later one brings a page together with the backend endpoints it needs and their tests. Every step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
 
 ### Where the React app differs from the mockup
 
@@ -111,7 +111,7 @@ Work page by page: the first steps (up to 3) are frontend only, and each later o
 
 ### Preparation
 
-What a later step needs before it starts. Steps 2 and 3 need nothing.
+What a later step needs before it starts. Step 3 needs nothing.
 
 - **Schema, scripts only** (before step 4):
   - shared folders replace `FileDirectory` and `FileDirectoryRole`
@@ -126,17 +126,8 @@ What a later step needs before it starts. Steps 2 and 3 need nothing.
 
 ### Steps
 
-The visual part comes first (reordered 2026-12-19): steps 2 and 3 need no backend or schema change, because `GetCategories` and `GetDirectoryList` already give the sidebar its categories and folders. Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add `components.css`, `shell.css` and the page files to `src/css/`, and `App.css`, `Login.css` and `Notification.css` each go once their rules are replaced.
+The visual part comes first (reordered 2026-12-19): step 3 needs no backend or schema change, because `GetCategories` and `GetDirectoryList` already give the sidebar its categories and folders. Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add `shell.css` and the page files to `src/css/`, put what several pages use in `components.css`, and `App.css` goes once its rules are replaced.
 
-2. **Login scene.** The drop, rings, aurora and glass card, with sign in, register and reset; the endpoints exist.
-   - `/login`, `/register` and `/reset-password` share one layout route with the scene, and only the card's content changes, so the intro doesn't play again on each switch.
-   - With `prefers-reduced-motion` the card shows at once. The mockup has nothing for it.
-   - Components: the button, the icon button, the floating-label field and the toggle inside `InputBase`, and the secret key with *Copy*, which register shows once.
-   - `Icon` over react-icons: Lucide (`lu`) is the set closest to the mockup's line icons.
-   - The mockup's toggles (`.toggle`, and later `.role-toggle`) hide their checkbox with `display: none`, which takes it out of the keyboard's reach. Hide it visually instead, with the focus outline on the switch.
-   - `EditWindowBase` gets its submit button inside the form: the form's `id` is the window's title today, and an `id` can't have spaces.
-   - The fields get `required`, `maxlength` and `autocomplete`, with the backend's current limits (section 1).
-   - The notifications become stacked toasts in a manual popover, so they show above an open dialog. It is shown again for each new message, which moves it above whatever opened since. `NotificationStore` then removes a message by its id, not only the first.
 3. **The frame around every page.**
    - `useLayoutMode()`, with the 640 and 1100 constants.
    - The sidebar in three forms: wide, rail and drawer (a `<dialog>`), and the top bar on phones. The drawer brings the `Dialog` component: `showModal()` in an effect, with `onCancel` and `onClose` setting the state. `onClose` checks that the dialog is really closed, because React's double mount in development can deliver the `close` event of the first mount late.
@@ -146,7 +137,7 @@ The visual part comes first (reordered 2026-12-19): steps 2 and 3 need no backen
    - Until their backend exists: letter tiles for the categories, no item counts, no dot for waiting accounts, and an avatar that isn't a link.
    - `Home`, `DirectoryTest` and `Security` stay as they are inside the frame.
    - The rewrite rule in `frontend-web.config` (*Routes*).
-   - Test fakes in `tests/common/`: the installed jsdom (31) has no `showModal()`, no popovers (needed from step 2) and no `matchMedia` (checked 2026-12-17).
+   - Test fakes in `tests/common/`: the installed jsdom (31) has no `showModal()` and no `matchMedia` (checked 2026-12-17). The popover fake is there (`tests/mocks/PopoverMock.ts`); the theme list needs `beforetoggle` from it too.
 4. **Shared folders.**
    - Backend: an access check that walks the rows on the path, and a categories endpoint with roles and item counts.
    - Frontend: the sidebar moves to that endpoint and shows the counts.
@@ -175,7 +166,7 @@ The visual part comes first (reordered 2026-12-19): steps 2 and 3 need no backen
    - Frontend: the two tabs.
 10. **User accounts.**
     - Backend: registration stores its address (accounts from before have none, so *Reject and block* isn't offered for them), list the roles, approve with roles, reject, reject and block, set roles, the waiting count (the sidebar's dot), and the accounts by offset with the Waiting, Approved, Rejected and Admins filters.
-    - Frontend: the list and the selected account's details side by side, status tags, role toggles, and a new secret key shown once.
+    - Frontend: the list and the selected account's details side by side, status tags, role toggles, and a new secret key shown once (`SecretKey`). The mockup's `.role-toggle` hides its checkbox with `display: none`, which takes it out of the keyboard's reach: hide it visually instead, as `.toggle` in `components.css` does.
 11. **Shared folders page, as mocked up.**
     - Backend: list the drive's folders with their rows, share and unshare a first-level folder, restrict a subfolder, set roles, and point a missing row at a new path or delete it.
 12. **Profile.**
@@ -238,7 +229,7 @@ A version of 16 or higher with the site's database at level 160 or higher needs 
 
 A page that compares OTP's investment funds side by side: past yields, risk, and how the two relate. OTP publishes all of it, but one fund at a time. It refreshes once a week, with a button to update by hand.
 
-It is independent of the redesign up to the page itself. The page waits for section 2's steps 2 and 3 (the first components and the frame), or it would be built twice. Remove a step from here once it is done.
+It is independent of the redesign up to the page itself. The page waits for section 2's step 3 (the frame), or it would be built twice. Remove a step from here once it is done.
 
 ### Decisions
 
@@ -317,7 +308,7 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
 3. The figures, checked against OTP's on a few funds of different types.
 4. The weekly update, the endpoints and their tests.
 5. The fees.
-6. The mockup, then the page (after section 2's steps 2 and 3).
+6. The mockup, then the page (after section 2's step 3).
 
 **On the live server**, before the first update: it must reach all three sources. The first should print the risk level, 3, and the other two 200.
 ```powershell
