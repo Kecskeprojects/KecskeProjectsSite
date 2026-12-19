@@ -4,9 +4,11 @@ import type IInputDefinition from "../../../interface/IInputTypeDefinition";
 export default class FileInput implements IInputDefinition {
   name: string;
   typeText: string;
+  fieldClass: string;
 
   constructor() {
     this.name = InputTypesEnum.File;
     this.typeText = InputTypesEnum.File;
+    this.fieldClass = "file-field";
   }
 }

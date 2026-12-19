@@ -6,10 +6,12 @@ export default class CheckboxInput implements IInputDefinition {
   name: string;
   typeText: string;
   value: string;
+  fieldClass: string;
 
   constructor() {
     this.name = InputTypesEnum.Checkbox;
     this.typeText = InputTypesEnum.Checkbox;
     this.value = "true";
+    this.fieldClass = "toggle";
   }
 }

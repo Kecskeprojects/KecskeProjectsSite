@@ -96,22 +96,26 @@ describe("InputBase", () => {
     expect(input.autocomplete).toBe("new-password");
   });
 
-  // The CSS moves the label by the input before it, and tells an empty field by its placeholder
-  it.each([InputTypesEnum.Text, InputTypesEnum.Password])(
-    "puts the label of the %s type after the input",
-    (inputType) => {
-      renderField({ inputType });
+  // The CSS styles the label by the state of the input before it, and the class says how
+  it.each([
+    [InputTypesEnum.Text, "field"],
+    [InputTypesEnum.Password, "field"],
+    [InputTypesEnum.Checkbox, "toggle"],
+    [InputTypesEnum.File, "file-field"],
+    [InputTypesEnum.MultiFile, "file-field"],
+  ])("puts the label of the %s type after the input, in a %s", (inputType, fieldClass) => {
+    renderField({ inputType });
 
-      const input = screen.getByLabelText<HTMLInputElement>("Name");
-      expect(input.nextElementSibling).toBe(screen.getByText("Name"));
-      expect(input.placeholder).toBe(" ");
-    },
-  );
+    const input = screen.getByLabelText("Name");
+    expect(input.nextElementSibling).toBe(screen.getByText("Name"));
+    expect(input.parentElement?.className).toBe(fieldClass);
+  });
 
-  it("puts a file field's label before it, because the browser's own button fills the field", () => {
-    renderField({ inputType: InputTypesEnum.File });
+  // The CSS tells an empty text field by its placeholder
+  it("gives a text field a placeholder that shows nothing", () => {
+    renderField();
 
-    expect(screen.getByLabelText("Name").previousElementSibling).toBe(screen.getByText("Name"));
+    expect(screen.getByLabelText<HTMLInputElement>("Name").placeholder).toBe(" ");
   });
 
   // Hidden from the keyboard, the checkbox couldn't be ticked without a mouse
