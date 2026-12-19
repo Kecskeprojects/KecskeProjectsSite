@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useMemo,
   useState,
   type JSX,
   type SubmitEvent,
@@ -13,20 +12,12 @@ import InputTypesEnum from "../enum/InputTypesEnum";
 import type DirectoryData from "../models/DirectoryData";
 import FileData from "../models/FileData";
 import FileService from "../services/FileService";
+import FileRouteTools from "../tools/FileRouteTools";
 import LogTools from "../tools/LogTools";
 
 export default function DirectoryTest(): JSX.Element {
   const location = useLocation();
-  const targetPath = useMemo(() => {
-    const rawPath = location.pathname;
-    const basePath = `${Constants.FileBaseRoute}/`;
-    if (!rawPath.startsWith(basePath)) {
-      return undefined;
-    }
-
-    const sanitizedPath = rawPath.substring(basePath.length);
-    return sanitizedPath.length ? sanitizedPath : undefined;
-  }, [location.pathname]);
+  const targetPath = FileRouteTools.getFolderPath(location.pathname);
 
   const [files, setFiles] = useState<Array<FileData>>([]);
   const [directories, setDirectories] = useState<Array<DirectoryData>>([]);
@@ -64,7 +55,7 @@ export default function DirectoryTest(): JSX.Element {
     }
 
     const parentPath = segments.slice(0, -1).join("/");
-    return `${Constants.FileBaseRoute}/${parentPath}`;
+    return FileRouteTools.getAddress(parentPath);
   }
 
   function handleUpload(e: SubmitEvent<HTMLFormElement>): void {
@@ -110,7 +101,7 @@ export default function DirectoryTest(): JSX.Element {
         {directories.length === 0 ? <div>No subdirectories</div> : null}
         {directories.map((directory, index) => (
           <div key={`directory-${index}`}>
-            <Link to={`${Constants.FileBaseRoute}/${directory.SubPath}`}>
+            <Link to={FileRouteTools.getAddress(directory.SubPath)}>
               {directory.Name}
             </Link>
           </div>
