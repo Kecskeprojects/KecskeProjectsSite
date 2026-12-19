@@ -6,9 +6,12 @@ Run them in the Frontend folder, from PowerShell or any other shell.
     npm test -- <filters> <flags>
 "npx vitest ..." calls Vitest directly, for the commands npm test doesn't cover (watch mode, related, list).
 
-The tests live in Frontend/tests/, which mirrors src/. They run in Node, not in a browser. The component tests
-(*.test.tsx) start with the line "// @vitest-environment jsdom", which gives them a browser-like page (jsdom) to render
-React components in; a new component test needs that line first.
+The tests live in Frontend/tests/, which mirrors src/. They run as two projects (vitest.config.ts):
+    node       Most of them, in Node. The component tests (*.test.tsx) start with the line
+               "// @vitest-environment jsdom", which gives them a browser-like page (jsdom) to render React components
+               in; a new component test needs that line first.
+    browser    The *.browser.test.tsx files, in the Chrome installed on this PC, without a window. For what jsdom can't
+               show: the window's width, the Tab key, where a click lands. Without Chrome these fail.
 
 
 Running the tests
@@ -25,7 +28,10 @@ npm test -- tests/tools/FileTools.test.ts
     One file. A filter is matched against the file paths, so part of a name or a folder is enough:
         npm test -- FileTools          every test file whose path contains "FileTools"
         npm test -- tests/services     every test file in that folder
-        npm test -- .tsx               the component tests only
+        npm test -- .tsx               the component tests only, the browser ones included
+
+npm test -- --project node
+    One project only: node or browser.
 
 npm test -- -t "Upload"
     Only the tests whose full name (the describe texts and the it text) matches the pattern.
@@ -105,7 +111,9 @@ Finding problems
     Runs the test files one after another instead of in parallel workers.
 --testTimeout=20000
     Allows a test 20 seconds instead of 5. 0 means no limit.
---inspectBrk --no-file-parallelism
+--project browser --browser.headless=false
+    Shows the browser tests in a Chrome window.
+--project node --inspectBrk --no-file-parallelism
     Stops before the tests start, so a debugger can attach: chrome://inspect in Chrome, or
     "Attach to Node Process" in VS Code.
 --clearCache
