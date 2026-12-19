@@ -31,6 +31,16 @@ class WindowWithoutButtonText extends TestWindow {
   buttonText = undefined;
 }
 
+class WindowWithLead extends TestWindow {
+  lead = "What this window is for.";
+}
+
+class WindowWithRequiredName extends TestWindow {
+  inputArray: Array<IInputForEdit> = [
+    { label: "Name", name: "name", inputType: InputTypesEnum.Text, isRequired: true },
+  ];
+}
+
 // Fields whose callbacks read what has been entered in the others
 class WindowWithDependentFields extends TestWindow {
   inputArray: Array<IInputForEdit> = [
@@ -63,7 +73,6 @@ function renderWindow(windowDescriptionClass: new () => TestWindow = TestWindow)
   render(<EditWindowBase windowDescriptionClass={windowDescriptionClass} responseHandler={responseHandler} />);
 }
 
-// The button sits outside the form and submits it through its form attribute
 async function submit(): Promise<FormData> {
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(serviceFunction).toHaveBeenCalledOnce());
@@ -89,6 +98,44 @@ describe("EditWindowBase", () => {
     renderWindow(WindowWithoutButtonText);
 
     expect(screen.getByRole("button", { name: "Submit" })).toBeDefined();
+  });
+
+  it("shows the description's lead under the title", () => {
+    renderWindow(WindowWithLead);
+
+    expect(screen.getByRole("heading").nextElementSibling?.textContent).toBe("What this window is for.");
+  });
+
+  it("sends the form on Enter", async () => {
+    serviceFunction.mockResolvedValue(new UserData(undefined));
+    renderWindow();
+
+    await userEvent.type(screen.getByLabelText("Name"), "kecske{Enter}");
+
+    await waitFor(() => expect(serviceFunction).toHaveBeenCalledOnce());
+  });
+
+  it("sends nothing while a required field is empty", async () => {
+    renderWindow(WindowWithRequiredName);
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(serviceFunction).not.toHaveBeenCalled();
+  });
+
+  // A double click would register twice, and the second answer would be "Username already exists."
+  it("turns the button off until the answer comes", async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>();
+    serviceFunction.mockReturnValue(promise);
+    renderWindow();
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+
+    await userEvent.dblClick(button);
+    expect(serviceFunction).toHaveBeenCalledOnce();
+    expect(button.disabled).toBe(true);
+
+    resolve(new UserData(undefined));
+    await waitFor(() => expect(button.disabled).toBe(false));
   });
 
   it("sends what was typed, and a ticked checkbox as true", async () => {
@@ -131,6 +178,7 @@ describe("EditWindowBase", () => {
 
     await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Something broke."));
     expect(responseHandler).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(false));
   });
 
   describe("the backend's answer", () => {

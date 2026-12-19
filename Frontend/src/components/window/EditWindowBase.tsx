@@ -5,6 +5,8 @@ import type IInputForEdit from "../../interface/IInputForEdit";
 import type IWindowDescription from "../../interface/IWindowDescription";
 import ResponseObject from "../../models/ResponseObject";
 import LogTools from "../../tools/LogTools";
+import StyleTools from "../../tools/StyleTools";
+import Button from "../Button";
 import InputBase from "../input/InputBase";
 
 export default function EditWindowBase<
@@ -13,12 +15,15 @@ export default function EditWindowBase<
   const windowDescription = new props.windowDescriptionClass();
   // The values entered so far, as state, so the fields' callbacks see them while typing
   const [editedItem, setEditedItem] = useState<Record<string, string>>({});
+  // Until the answer comes the button is off, so a double click doesn't send the form twice
+  const [isSending, setIsSending] = useState<boolean>(false);
 
   function submitHandler(e: React.SubmitEvent<HTMLFormElement>): void {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     LogTools.DebugLog("Edited Item:", formData);
 
+    setIsSending(true);
     windowDescription
       .serviceFunction(formData)
       .then((res) => {
@@ -33,7 +38,8 @@ export default function EditWindowBase<
 
         props.responseHandler(res);
       })
-      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
+      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error))
+      .finally(() => setIsSending(false));
   }
 
   function inputUpdatedHandler(key: string, value: string): void {
@@ -51,21 +57,18 @@ export default function EditWindowBase<
     );
   }
 
-  const classNames =
-    "editwindow-base" +
-    (windowDescription.className ? ` ${windowDescription.className}` : "");
-
   return (
-    <div className={classNames}>
+    <div className={StyleTools.joinClasses("editwindow-base", windowDescription.className)}>
       <h1>{windowDescription.title}</h1>
-      <form id={windowDescription.title} onSubmit={submitHandler}>
+      {windowDescription.lead ? <p className="lead">{windowDescription.lead}</p> : <></>}
+      <form onSubmit={submitHandler}>
         {windowDescription.inputArray.map((input, ind) => {
           return renderInput(input, ind);
         })}
+        <Button type="submit" variant="glow" isWide disabled={isSending}>
+          {windowDescription.buttonText ?? "Submit"}
+        </Button>
       </form>
-      <button type="submit" form={windowDescription.title}>
-        {windowDescription.buttonText ?? "Submit"}
-      </button>
     </div>
   );
 }

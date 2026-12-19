@@ -1,5 +1,218 @@
 /* What the pages are built from. A page's own rules are in the file named after it */
 
+/* ---- Surfaces and marks ---- */
+
+.glass {
+  border: 1px solid var(--line);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(120deg, var(--text), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.wordmark span {
+  margin-left: 6px;
+  font-size: 0.7em;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* ---- Buttons ---- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s,
+    background 0.2s;
+}
+
+.button.glow {
+  border: 0;
+  background: linear-gradient(120deg, var(--accent), var(--accent-2));
+  color: var(--on-accent);
+  box-shadow: var(--shadow-glow);
+}
+
+.button.wide {
+  width: 100%;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* Only where a pointer hovers: on a phone a tap would leave these on */
+@media (hover: hover) {
+  .button:enabled:hover {
+    background: var(--hover-strong);
+  }
+
+  .button.glow:enabled:hover {
+    background: linear-gradient(120deg, var(--accent), var(--accent-2));
+    box-shadow: 0 12px 34px -8px var(--glow);
+    transform: translateY(-1px);
+  }
+
+  .icon-button:hover {
+    background: var(--hover-strong);
+    color: var(--text);
+  }
+}
+
+/* ---- Fields ---- */
+
+.field {
+  position: relative;
+}
+
+.field input {
+  width: 100%;
+  padding-top: 14px;
+}
+
+.field label {
+  position: absolute;
+  top: 9px;
+  left: 15px;
+  color: var(--muted);
+  font-size: var(--text-field);
+  pointer-events: none;
+  transition: all 0.15s;
+}
+
+/* The label moves up while the field is in use or holds something */
+.field input:focus + label,
+.field input:autofill + label,
+.field input:not(:placeholder-shown) + label {
+  top: 3px;
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+/* ---- Toggle ---- */
+
+.toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* The checkbox lies unseen over the switch, so the keyboard and screen readers still reach it */
+.toggle input {
+  position: absolute;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.toggle-switch {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  transition: background 0.2s;
+}
+
+.toggle-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: left 0.2s;
+}
+
+.toggle input:checked + .toggle-switch {
+  background: var(--accent);
+}
+
+.toggle input:checked + .toggle-switch::after {
+  left: 19px;
+  background: var(--on-accent);
+}
+
+.toggle input:focus-visible + .toggle-switch {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Edit window: a title and a form ---- */
+
+.editwindow-base h1 {
+  font-size: var(--text-xl);
+}
+
+.editwindow-base form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: 18px;
+}
+
+.lead {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+}
+
 /* ---- Toasts ---- */
 
 /* A popover, so it lies above everything else on the page */

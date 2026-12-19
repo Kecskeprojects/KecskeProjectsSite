@@ -20,6 +20,12 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
     ? props.validation(props.name, props.editedItem)
     : undefined;
 
+  const type = InputTypeDefinitions.getType(
+    isDisabled ? InputTypesEnum.Disabled : props.inputType,
+  );
+  const isCheckbox = type?.typeText === InputTypesEnum.Checkbox;
+  const isFile = type?.typeText === InputTypesEnum.File;
+
   function innerUpdatedHandler(e: React.InputEvent<HTMLInputElement>) {
     e.preventDefault();
 
@@ -31,15 +37,12 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
   }
 
   function renderInput(): JSX.Element {
-    const type = InputTypeDefinitions.getType(
-      isDisabled ? InputTypesEnum.Disabled : props.inputType,
-    );
-
     if (!type) {
       return <></>;
     }
 
-    // The label's htmlFor points at the id, so clicking the label focuses the input
+    // The label's htmlFor points at the id, so clicking the label focuses the input. The placeholder is never seen: the
+    // CSS tells an empty text field by it
     return (
       <input
         onInput={innerUpdatedHandler}
@@ -49,15 +52,46 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
         disabled={type.disabled}
         multiple={type.multiple}
         value={type.value}
+        placeholder={isCheckbox || isFile ? undefined : " "}
+        required={props.isRequired}
+        minLength={props.minLength}
+        maxLength={props.maxLength}
+        autoComplete={props.autoComplete}
       />
     );
   }
 
+  function renderInputWithLabel(): JSX.Element {
+    if (isCheckbox) {
+      return (
+        <label className="toggle" htmlFor={props.name}>
+          {renderInput()}
+          <span className="toggle-switch"></span>
+          {props.label}
+        </label>
+      );
+    }
+
+    const label = <label htmlFor={props.name}>{props.label}</label>;
+
+    // A text field's label lies inside it, and comes after the input so the CSS can move it out of the text's way
+    return type && !isFile ? (
+      <div className="field">
+        {renderInput()}
+        {label}
+      </div>
+    ) : (
+      <>
+        {label}
+        {renderInput()}
+      </>
+    );
+  }
+
   return (
-    <div className={props.className ? ` ${props.className}` : ""}>
-      <label htmlFor={props.name}>{props.label}</label>
-      {renderInput()}
-      {validationMessage ? <span>{validationMessage}</span> : <></>}
+    <div className={props.className}>
+      {renderInputWithLabel()}
+      {validationMessage ? <span className="field-error">{validationMessage}</span> : <></>}
     </div>
   );
 }

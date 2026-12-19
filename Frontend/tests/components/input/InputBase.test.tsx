@@ -83,7 +83,45 @@ describe("InputBase", () => {
 
     const input = screen.getByLabelText<HTMLInputElement>("Name");
     expect(input.disabled).toBe(true);
-    expect(input.parentElement?.classList).toContain("wide");
+    expect(input.closest(".wide")).not.toBeNull();
+  });
+
+  it("passes the browser's checks and the password manager's hint to the input", () => {
+    renderField({ isRequired: true, minLength: 6, maxLength: 100, autoComplete: "new-password" });
+
+    const input = screen.getByLabelText<HTMLInputElement>("Name");
+    expect(input.required).toBe(true);
+    expect(input.minLength).toBe(6);
+    expect(input.maxLength).toBe(100);
+    expect(input.autocomplete).toBe("new-password");
+  });
+
+  // The CSS moves the label by the input before it, and tells an empty field by its placeholder
+  it.each([InputTypesEnum.Text, InputTypesEnum.Password])(
+    "puts the label of the %s type after the input",
+    (inputType) => {
+      renderField({ inputType });
+
+      const input = screen.getByLabelText<HTMLInputElement>("Name");
+      expect(input.nextElementSibling).toBe(screen.getByText("Name"));
+      expect(input.placeholder).toBe(" ");
+    },
+  );
+
+  it("puts a file field's label before it, because the browser's own button fills the field", () => {
+    renderField({ inputType: InputTypesEnum.File });
+
+    expect(screen.getByLabelText("Name").previousElementSibling).toBe(screen.getByText("Name"));
+  });
+
+  // Hidden from the keyboard, the checkbox couldn't be ticked without a mouse
+  it("ticks a checkbox from the keyboard", async () => {
+    renderField({ inputType: InputTypesEnum.Checkbox });
+
+    await userEvent.tab();
+    await userEvent.keyboard(" ");
+
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Name" }).checked).toBe(true);
   });
 
   it("shows the validation message under the field", () => {
