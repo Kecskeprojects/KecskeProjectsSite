@@ -2,7 +2,6 @@ import { useContext, useEffect, type JSX } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import EditWindowBase from "../components/window/EditWindowBase";
 import LoginWindowDescription from "../components/window/WindowDescriptions/LoginWindowDescription";
-import "../css/Login.css";
 import UserData from "../models/UserData";
 import { UserContext } from "../utilities/Contexts";
 import LogTools from "../tools/LogTools";

@@ -110,7 +110,6 @@ The page uses only CSS variables for color. `applyTheme()` (`theater-common.js`)
 - **Themes:** `Themes.ts`, see *Themes*.
 - **Icons:** an `Icon` component over react-icons, so the set and the sizes change in one place.
 - **Not to port:** the mockups redraw the whole page on every change, and work around it: `drawerOpening` (so the drawer slides in only once), the `isConnected` check on an old drawer's `close`, and scrolling the current item back into view. The `data-action` switch becomes `onClick` handlers, and `Kit.esc` isn't needed: React escapes text.
-- **Drop Bootstrap:** `Frontend/src/` uses none of its classes or `data-bs-` attributes (checked 2026-12-13), yet `index.html` loads its CSS and JS from jsDelivr. Remove the two tags with their `integrity` hashes, jsDelivr from the CSP in `frontend-web.config` (the `Build` repository), the Bootstrap line in `CLAUDE.md` and the decision about bundling it in `Docs/decisions.md`.
 - **Fonts the devices have:** the owner decided against serving the site's own font files (2026-12-13: not sustainable). The mockups' fonts (Bahnschrift, Segoe UI Variable, Cascadia Mono) are Windows-only, so the stacks name fonts each platform has, or close look-alikes; where a platform has nothing close, the owner decides before the design changes. The stacks are the mockups' `--font-*` variables (*Next round*).
 
 ## Next round

@@ -1,7 +1,7 @@
 .tear {
   border-radius: 80% 0 55% 50% / 55% 0 80% 50%;
-  background-color: var(--primary-foreground-color);
-  border: 3px solid var(--primary-foreground-color);
+  background-color: var(--accent-2);
+  border: 3px solid var(--accent-2);
   transform: rotate(-45deg);
   position: absolute;
 
@@ -17,7 +17,7 @@
 .ripple {
   margin: auto;
   margin-top: calc(50vh - 8px);
-  background-color: var(--primary-foreground-color);
+  background-color: var(--accent-2);
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -46,9 +46,9 @@
   z-index: 2;
   animation: loginappear 4s forwards;
   animation-delay: 2.6s;
-  background-color: var(--secondary-background-color);
+  background-color: var(--panel);
   overflow: hidden;
-  border: 3px solid var(--border-color);
+  border: 3px solid var(--line);
 
   top: 50vh;
   left: 50vw;

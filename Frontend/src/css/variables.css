@@ -1,0 +1,178 @@
+/* Every custom property of the site: the sizes, the fonts and the themes. No other file declares one */
+
+/* ---- Sizes and fonts ---- */
+
+:root {
+  /* Corners */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* Text */
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-base: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 30px;
+  --text-3xl: 36px;
+  --text-display: 44px;
+  /* An iPhone zooms the page into a field with smaller text */
+  --text-field: 16px;
+
+  /* Gaps */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+
+  /* Fonts each platform has: DIN on Windows and iPhone, Roboto on Android */
+  --font-display: Bahnschrift, "DIN Alternate", system-ui, sans-serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: Consolas, ui-monospace, Menlo, monospace;
+}
+
+/* ---- Worked out from a theme's eight colors ---- */
+
+:root,
+[data-theme] {
+  color-scheme: dark;
+
+  /* Panels and lines */
+  --glass: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--panel), var(--text) 5%) 64%,
+    transparent
+  );
+  --glass-strong: color-mix(in srgb, var(--panel) 96%, transparent);
+  --surface: color-mix(in srgb, var(--panel) 88%, transparent);
+  --field: color-mix(in srgb, var(--bg) 50%, transparent);
+  --line: color-mix(in srgb, var(--text) 10%, transparent);
+
+  /* Tints over a panel */
+  --subtle: color-mix(in srgb, var(--text) 5%, transparent);
+  --hover: color-mix(in srgb, var(--text) 7%, transparent);
+  --hover-strong: color-mix(in srgb, var(--text) 10%, transparent);
+  --tint: color-mix(in srgb, var(--accent) 16%, transparent);
+  --selected: color-mix(in srgb, var(--accent) 22%, transparent);
+
+  /* Meanings */
+  --danger: #f87171;
+  --success: #34d399;
+  --warning: #fbbf24;
+
+  /* Light and shadows */
+  --glow: color-mix(in srgb, var(--accent) 36%, transparent);
+  --shadow-sm: 0 6px 18px -8px rgb(0 0 0 / 60%);
+  --shadow-md: 0 20px 50px -12px rgb(0 0 0 / 60%);
+  --shadow-lg: 0 30px 80px -20px rgb(0 0 0 / 70%);
+  --shadow-glow: 0 8px 26px -8px var(--glow);
+}
+
+/* What differs in the light themes (ThemeStore sets data-scheme) */
+[data-scheme="light"] {
+  color-scheme: light;
+  --glass: color-mix(in srgb, var(--panel) 74%, transparent);
+  --glow: color-mix(in srgb, var(--accent) 22%, transparent);
+  --danger: #dc2626;
+  --success: #059669;
+  --warning: #b45309;
+}
+
+/* ---- The themes: eight colors each, listed in Themes.ts too ---- */
+
+:root,
+[data-theme="midnight"] {
+  --bg: #090b14;
+  --bg-2: #12152b;
+  --panel: #10132a;
+  --text: #eef0f8;
+  --muted: #9aa3bf;
+  --accent: #8b5cf6;
+  --accent-2: #22d3ee;
+  --on-accent: #ffffff;
+}
+
+[data-theme="noir"] {
+  --bg: #0a0907;
+  --bg-2: #17130d;
+  --panel: #13100b;
+  --text: #f4eee3;
+  --muted: #a89f8d;
+  --accent: #e0b04c;
+  --accent-2: #f7d891;
+  --on-accent: #1a1406;
+}
+
+[data-theme="aurora"] {
+  --bg: #051311;
+  --bg-2: #0b2420;
+  --panel: #081c19;
+  --text: #e8fbf6;
+  --muted: #8fb8ae;
+  --accent: #2dd4bf;
+  --accent-2: #f472b6;
+  --on-accent: #032620;
+}
+
+[data-theme="ember"] {
+  --bg: #110907;
+  --bg-2: #22110c;
+  --panel: #1a0d09;
+  --text: #fbeee8;
+  --muted: #b9968a;
+  --accent: #f97316;
+  --accent-2: #ef4444;
+  --on-accent: #ffffff;
+}
+
+[data-theme="forest"] {
+  --bg: #07110a;
+  --bg-2: #0e2114;
+  --panel: #0a1a0f;
+  --text: #eaf7ec;
+  --muted: #93b39a;
+  --accent: #84cc16;
+  --accent-2: #22c55e;
+  --on-accent: #0c1f05;
+}
+
+[data-theme="ocean"] {
+  --bg: #050d18;
+  --bg-2: #0a1b30;
+  --panel: #081526;
+  --text: #eaf4ff;
+  --muted: #8ea7c4;
+  --accent: #3b82f6;
+  --accent-2: #06b6d4;
+  --on-accent: #ffffff;
+}
+
+[data-theme="daylight"] {
+  --bg: #f6f4f0;
+  --bg-2: #e9e4dc;
+  --panel: #ffffff;
+  --text: #1c1a17;
+  --muted: #6f6a61;
+  --accent: #6d28d9;
+  --accent-2: #db2777;
+  --on-accent: #ffffff;
+}
+
+[data-theme="paper"] {
+  --bg: #faf7f0;
+  --bg-2: #efe8d9;
+  --panel: #fffdf8;
+  --text: #2a241a;
+  --muted: #7a705f;
+  --accent: #0f766e;
+  --accent-2: #ca8a04;
+  --on-accent: #ffffff;
+}

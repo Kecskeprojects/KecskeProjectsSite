@@ -2,7 +2,13 @@
   text-align: center;
 }
 
+/* Base links look like text; the old pages have nothing else to mark them */
+.App a {
+  color: var(--accent-2);
+}
+
 .animate-spin {
+  color: var(--accent);
   animation: spin 3s infinite linear;
   margin: auto;
 }
@@ -11,6 +17,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  text-align: center;
 }
 
 .editwindow-base input {

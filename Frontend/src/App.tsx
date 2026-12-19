@@ -4,7 +4,6 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import LoginChecker from "./auth/LoginChecker";
 import RoleChecker from "./auth/RoleChecker";
 import Notification from "./components/Notification";
-import "./css/App.css";
 import Constants from "./enum/Constants";
 import Layout from "./layout/Layout";
 import UserContextModel from "./models/UserContextModel";
@@ -32,9 +31,7 @@ export default function App(): JSX.Element {
   }, []);
 
   if (loading) {
-    return (
-      <ImSpinner2 className="animate-spin" size={"50vh"} color="rgb(0,0,0)" />
-    );
+    return <ImSpinner2 className="animate-spin" size={"50vh"} />;
   }
 
   function GetAdminOnlyRoutes() {

@@ -1,6 +1,5 @@
 import { useSyncExternalStore, type JSX } from "react";
 import { Outlet } from "react-router-dom";
-import "../css/Notification.css";
 import NotificationStore from "../utilities/NotificationStore";
 
 // Shows the waiting notifications one at a time, above the page: each until its fade-out animation ends

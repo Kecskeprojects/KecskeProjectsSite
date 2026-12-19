@@ -4,7 +4,10 @@
   top: -10vh;
   left: 35vw;
   right: 35vw;
+  border: 2px solid var(--line);
   border-radius: 30px;
+  background-color: var(--glass-strong);
+  text-align: center;
   z-index: 5;
 }
 
@@ -17,15 +20,15 @@
 }
 
 .error-notification {
-  background-color: red;
+  border-color: var(--danger);
 }
 
 .success-notification {
-  background-color: greenyellow;
+  border-color: var(--success);
 }
 
 .info-notification {
-  background-color: lightskyblue;
+  border-color: var(--accent-2);
 }
 
 @keyframes moveDown {

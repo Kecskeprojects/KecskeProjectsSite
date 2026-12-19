@@ -4,7 +4,7 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ## 1. Security (from the review of 2026-11-30)
 
-- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, the file browser with a video, Security) with the DevTools console open; with no CSP messages there, rename the header to `Content-Security-Policy` and deploy again. Checked locally 2026-12-01 with the policy enforced, on a build that calls the development backend's address: the login page, Bootstrap from jsDelivr, the API call, and an image and a video from the backend's origin pass, while an inline script and another origin's image and video are blocked. The pages behind the login weren't covered. The live headers, from any machine:
+- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, the file browser with a video, Security) with the DevTools console open; with no CSP messages there, rename the header to `Content-Security-Policy` and deploy again. Checked locally 2026-12-01 with the policy enforced, on a build that calls the development backend's address: the login page, Bootstrap from jsDelivr, the API call, and an image and a video from the backend's origin pass, while an inline script and another origin's image and video are blocked. The pages behind the login weren't covered. Since 2026-12-19 the page loads nothing from jsDelivr and the policy no longer allows it. The live headers, from any machine:
   ```powershell
   (Invoke-WebRequest -Uri "https://www.kecske-projects.hu/" -Method Head -UseBasicParsing).Headers
   ```
@@ -15,7 +15,7 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 The React frontend is to be rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). `Frontend/UI-Test/v3/README.md` has the design brief, the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox) and *Carrying it to React* (CSS layout, components, fonts, themes). This section is the implementation plan; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
 
-Work page by page: the first three steps are frontend only, and each later one brings a page together with the backend endpoints it needs and their tests. Every step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
+Work page by page: the first steps (up to 3) are frontend only, and each later one brings a page together with the backend endpoints it needs and their tests. Every step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
 
 ### Where the React app differs from the mockup
 
@@ -111,7 +111,7 @@ Work page by page: the first three steps are frontend only, and each later one b
 
 ### Preparation
 
-What a later step needs before it starts. Steps 1 to 3 need nothing.
+What a later step needs before it starts. Steps 2 and 3 need nothing.
 
 - **Schema, scripts only** (before step 4):
   - shared folders replace `FileDirectory` and `FileDirectoryRole`
@@ -126,15 +126,8 @@ What a later step needs before it starts. Steps 1 to 3 need nothing.
 
 ### Steps
 
-The visual part comes first (reordered 2026-12-19): steps 1 to 3 need no backend or schema change, because `GetCategories` and `GetDirectoryList` already give the sidebar its categories and folders. Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it.
+The visual part comes first (reordered 2026-12-19): steps 2 and 3 need no backend or schema change, because `GetCategories` and `GetDirectoryList` already give the sidebar its categories and folders. Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add `components.css`, `shell.css` and the page files to `src/css/`, and `App.css`, `Login.css` and `Notification.css` each go once their rules are replaced.
 
-1. **Base: Bootstrap out, themes in.**
-   - Drop Bootstrap: the two tags and their `integrity` hashes in `index.html`, jsDelivr in the CSP (`frontend-web.config` in `Build`), the Bootstrap line in `CLAUDE.md` and the Bootstrap entry in `decisions.md`.
-   - CSS tooling: a `[*.css]` section in `.editorconfig`, and Prettier for the CSS only in `npm run lint`, so badly formatted CSS stops the build.
-   - `variables.css` declares every custom property: the size steps, the fonts, the colors worked out from a theme's eight, and every `[data-theme]` block. They come from `theater-base.css`, rewritten in the readable layout (*Carrying it to React*). `base.css` has the reset and the element defaults.
-   - The later steps add `components.css`, `shell.css` and the page files. Each of the current four CSS files goes once its rules are replaced.
-   - Only `main.tsx` imports the CSS; `index.html` links `index.css` a second time today.
-   - `Themes.ts` and a theme store, with a test that each theme has its block with all eight colors. The test reads `variables.css` from disk (`node:fs`, with the `node` types in `tsconfig.test.json`), because Vitest gives an empty string for an imported CSS file, with `?raw` too (checked 2026-12-19).
 2. **Login scene.** The drop, rings, aurora and glass card, with sign in, register and reset; the endpoints exist.
    - `/login`, `/register` and `/reset-password` share one layout route with the scene, and only the card's content changes, so the intro doesn't play again on each switch.
    - With `prefers-reduced-motion` the card shows at once. The mockup has nothing for it.
@@ -245,7 +238,7 @@ A version of 16 or higher with the site's database at level 160 or higher needs 
 
 A page that compares OTP's investment funds side by side: past yields, risk, and how the two relate. OTP publishes all of it, but one fund at a time. It refreshes once a week, with a button to update by hand.
 
-It is independent of the redesign up to the page itself. The page waits for section 2's steps 1 to 3 (the base, the first components and the frame), or it would be built twice. Remove a step from here once it is done.
+It is independent of the redesign up to the page itself. The page waits for section 2's steps 2 and 3 (the first components and the frame), or it would be built twice. Remove a step from here once it is done.
 
 ### Decisions
 
@@ -324,7 +317,7 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
 3. The figures, checked against OTP's on a few funds of different types.
 4. The weekly update, the endpoints and their tests.
 5. The fees.
-6. The mockup, then the page (after section 2's steps 1 to 3).
+6. The mockup, then the page (after section 2's steps 2 and 3).
 
 **On the live server**, before the first update: it must reach all three sources. The first should print the risk level, 3, and the other two 200.
 ```powershell
