@@ -7,6 +7,7 @@ import LogTools from "../../src/tools/LogTools";
 import { setUpFakeBackend } from "../common/FakeBackend";
 import { renderFrame } from "../common/Frame";
 import { clearNotifications } from "../common/Notifications";
+import { loggedInUser } from "../common/Rendering";
 
 // The frame in a real browser with the site's CSS, which picks its form by the window's width
 setUpFakeBackend();
@@ -110,6 +111,19 @@ describe("the forms of the frame", () => {
     await waitFor(() => expect(place(sidebar())).toEqual([0, 80]));
     expect(shownPieces()).toEqual([".sidebar", ".fold-button"]);
     expect(place(content())[0]).toBe(80);
+  });
+
+  // A phone on its side: what doesn't fit scrolls, and doesn't lie over the buttons below
+  it.each([812, wideWindow])("keeps its parts apart in a low window of %i pixels", async (width) => {
+    await page.viewport(width, 360);
+    await renderFrame("/files", loggedInUser("Admin"));
+    const footTop = find(".side-foot").getBoundingClientRect().top;
+
+    for (const name of ["Categories", "Security"]) {
+      const item = screen.getByTitle(name);
+      item.scrollIntoView({ block: "nearest" });
+      expect(item.getBoundingClientRect().bottom).toBeLessThanOrEqual(footTop);
+    }
   });
 
   it("shows the file directories of the open category, but not in the rail", async () => {

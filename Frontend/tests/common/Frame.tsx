@@ -6,7 +6,7 @@ import { answerLibrary, category } from "./Library";
 import { loggedInUser, renderAt } from "./Rendering";
 
 // The frame and the toasts, as in App, once the one category has arrived. Each page has something to find it by
-export async function renderFrame(path = "/files"): Promise<void> {
+export async function renderFrame(path = "/files", user = loggedInUser()): Promise<void> {
   answerLibrary([category("Videos", 12)], { Videos: ["2023", "2024"] });
   renderAt(
     path,
@@ -16,7 +16,7 @@ export async function renderFrame(path = "/files"): Promise<void> {
         <Route path="files/*" element={<p>File page</p>} />
       </Route>
     </Route>,
-    loggedInUser(),
+    user,
   );
   // Also where the sidebar is hidden
   await screen.findByRole("link", { name: /^Videos/, hidden: true });

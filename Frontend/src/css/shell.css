@@ -474,6 +474,18 @@
   }
 }
 
+/* A phone on its side: there isn't room for the library and the Manage part, so they scroll together. The margin is
+   .side-scroll's again */
+@media (height < 480px) {
+  .side-nav {
+    margin-left: -14px;
+    padding-left: 14px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+}
+
 /* ---- Hover, only where a pointer hovers ---- */
 
 @media (hover: hover) {
