@@ -1,59 +1,42 @@
 import type { AxiosProgressEvent } from "axios";
-import type IFileDirectoryJson from "../interface/IFileDirectoryJson";
 import type IFileJson from "../interface/IFileJson";
-import FileDirectoryData from "../models/FileDirectoryData";
+import type IFileDirectoryJson from "../interface/IFileDirectoryJson";
 import FileData from "../models/FileData";
+import FileDirectoryData from "../models/FileDirectoryData";
+import ResponseObject from "../models/ResponseObject";
 import BackendServiceTools from "../tools/BackendServiceTools";
 import ConvertTools from "../tools/ConvertTools";
-import EnvironmentTools from "../tools/EnvironmentTools";
 import FileTools from "../tools/FileTools";
+import SortTools from "../tools/SortTools";
 import BaseService from "./BaseService";
 
 export default class FileService {
-  static GetSingleFileEndpoint(
-    targetPath?: string,
-    identifier?: string,
-  ): string {
-    if (!identifier) {
-      throw new Error("File identifier is required");
-    }
-
-    const route = BackendServiceTools.BuildWithTargetPath(
-      "/File/GetSingle",
-      targetPath,
-      identifier,
-    );
-
-    return `${EnvironmentTools.getBackendRoute()}${route}`;
+  // The categories the account can open, by name. Nothing when the request failed
+  static async GetCategories(): Promise<Array<FileDirectoryData> | undefined> {
+    const { content } = await BaseService.Get<Array<IFileDirectoryJson>>("/File/GetCategories");
+    return content && SortTools.sortByName(ConvertTools.ConvertListToType(FileDirectoryData, content));
   }
 
-  static async GetFiles(targetPath?: string): Promise<Array<FileData>> {
-    const route = BackendServiceTools.BuildWithTargetPath(
-      "/File/GetFileList",
-      targetPath,
-    );
-
-    const rawDataList = await BaseService.Get<Array<IFileJson>>(route);
-    return ConvertTools.ConvertListToType(FileData, rawDataList.content);
+  // Those inside the one with this path, in no order. Nothing when the request failed
+  static async GetFileDirectories(path: string): Promise<Array<FileDirectoryData> | undefined> {
+    const route = BackendServiceTools.BuildWithTargetPath("/File/GetFileDirectoryList", path);
+    const { content } = await BaseService.Get<Array<IFileDirectoryJson>>(route);
+    return content && ConvertTools.ConvertListToType(FileDirectoryData, content);
   }
 
-  static async GetFileDirectories(
-    targetPath?: string,
-  ): Promise<Array<FileDirectoryData>> {
-    const route = BackendServiceTools.BuildWithTargetPath(
-      "/File/GetFileDirectoryList",
-      targetPath,
-    );
-
-    const rawDataList = await BaseService.Get<Array<IFileDirectoryJson>>(route);
-    return ConvertTools.ConvertListToType(FileDirectoryData, rawDataList.content);
+  // The files in a file directory, in no order. Nothing when the request failed
+  static async GetFiles(path: string): Promise<Array<FileData> | undefined> {
+    const route = BackendServiceTools.BuildWithTargetPath("/File/GetFileList", path);
+    const { content } = await BaseService.Get<Array<IFileJson>>(route);
+    return content && ConvertTools.ConvertListToType(FileData, content);
   }
 
+  // The answer's error names the file that failed; BaseService has already shown the reason
   static async Upload(
     fileData: FormData,
     targetPath?: string,
     onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
-  ): Promise<string | undefined> {
+  ): Promise<ResponseObject | undefined> {
     const files = FileTools.getFileData(fileData);
     if (!files || files.length === 0) {
       return;
@@ -79,15 +62,14 @@ export default class FileService {
           onUploadProgress,
         );
 
-        // BaseService has already shown the backend's error message
         if (response.error) {
-          return `Error during the upload of ${file.name}!`;
+          return new ResponseObject({ error: `Error during the upload of ${file.name}!` });
         }
 
         offset += blob.size;
       }
     }
 
-    return "File uploaded successfully!";
+    return new ResponseObject({ message: files.length === 1 ? "File uploaded!" : `${files.length} files uploaded!` });
   }
 }

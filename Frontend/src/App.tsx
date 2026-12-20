@@ -9,8 +9,8 @@ import Layout from "./layout/Layout";
 import LoginScene from "./layout/LoginScene";
 import UserContextModel from "./models/UserContextModel";
 import UserData from "./models/UserData";
-import DirectoryTest from "./pages/DirectoryTest";
-import Home from "./pages/Home";
+import Categories from "./pages/Categories";
+import FileDirectory from "./pages/FileDirectory";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
@@ -49,11 +49,9 @@ export default function App(): JSX.Element {
     return (
       <Route element={<LoginChecker />}>
         <Route path="/" element={<Layout />}>
-          <Route index element={<Home />} />
-          <Route
-            path={`${Constants.FileBaseRoute}/*`}
-            element={<DirectoryTest />}
-          />
+          <Route index element={<Navigate to={Constants.FileBaseRoute} replace />} />
+          <Route path={Constants.FileBaseRoute} element={<Categories />} />
+          <Route path={`${Constants.FileBaseRoute}/*`} element={<FileDirectory />} />
           {GetAdminOnlyRoutes()}
         </Route>
       </Route>

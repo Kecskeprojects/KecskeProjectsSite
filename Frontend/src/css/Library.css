@@ -1,0 +1,72 @@
+/* The banner of the categories and of a file directory. It follows the width of .content, not the window's */
+
+/* ---- Banner ---- */
+
+.hero-banner {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-5);
+  min-height: 220px;
+  padding: 28px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 35%, var(--bg)),
+    color-mix(in srgb, var(--accent-2) 25%, var(--bg))
+  );
+}
+
+.hero-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A long name without spaces would be wider than the page */
+.hero-text h1 {
+  margin: 4px 0;
+  font-size: var(--text-display);
+  overflow-wrap: anywhere;
+}
+
+.hero-text p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.crumbs {
+  color: var(--muted);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+/* ---- With a pointer that hovers ---- */
+
+@media (hover: hover) {
+  .crumbs a:hover {
+    color: var(--text);
+  }
+}
+
+/* ---- By the page's width ---- */
+
+@container page (width < 600px) {
+  .hero-banner {
+    flex-wrap: wrap;
+    min-height: 170px;
+    padding: 18px;
+    border-radius: var(--radius-lg);
+  }
+
+  .hero-text {
+    flex-basis: 100%;
+  }
+
+  .hero-text h1 {
+    font-size: var(--text-2xl);
+  }
+
+  .hero-actions,
+  .hero-actions .button {
+    width: 100%;
+  }
+}

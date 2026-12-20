@@ -1,16 +1,13 @@
-import { useEffect, useRef, useState, type JSX } from "react";
-import { useLocation } from "react-router-dom";
+import { useContext, useEffect, useRef, type JSX } from "react";
+import { useLocation, useMatch } from "react-router-dom";
 import ComponentRoleChecker from "../../auth/ComponentRoleChecker";
 import Constants from "../../enum/Constants";
 import RoleEnum from "../../enum/RoleEnum";
 import type ISidebarProps from "../../interface/ISidebarProps";
-import type CategoryData from "../../models/CategoryData";
-import FileDirectoryService from "../../services/FileDirectoryService";
-import LogTools from "../../tools/LogTools";
+import { CategoryContext } from "../../utilities/Contexts";
 import HomeLink from "../HomeLink";
 import Icon from "../Icon";
 import IconButton from "../IconButton";
-import LetterTile from "../LetterTile";
 import AccountRow from "./AccountRow";
 import SidebarFileDirectory from "./SidebarFileDirectory";
 import SidebarItem from "./SidebarItem";
@@ -20,14 +17,9 @@ import ThemeMenu from "./ThemeMenu";
 // the sidebar opened as a popover, so the browser closes it on Esc and on a click beside it
 export default function Sidebar(props: ISidebarProps): JSX.Element {
   const { pathname, key: locationKey } = useLocation();
-  const [categories, setCategories] = useState<Array<CategoryData>>([]);
+  const isAtCategories = useMatch(Constants.FileBaseRoute) !== null;
+  const categories = useContext(CategoryContext);
   const sidebar = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    FileDirectoryService.GetCategories()
-      .then((data) => setCategories(data))
-      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
-  }, []);
 
   // A followed link closes the drawer
   useEffect(() => sidebar.current?.hidePopover(), [locationKey]);
@@ -72,14 +64,14 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
     return (
       <div className="side-scroll">
         <div className="side-label">Library</div>
-        <SidebarItem address="/" label="Everything" picture={<Icon name="home" />} isCurrent={pathname === "/"} />
-        {categories.map((category) => (
-          <SidebarFileDirectory
-            key={category.Path}
-            path={category.Path}
-            name={category.Name}
-            picture={<LetterTile className="side-art" name={category.Name} />}
-          />
+        <SidebarItem
+          address={Constants.FileBaseRoute}
+          label="Categories"
+          picture={<Icon name="home" />}
+          isCurrent={isAtCategories}
+        />
+        {categories?.map((category) => (
+          <SidebarFileDirectory key={category.Path} fileDirectory={category} />
         ))}
       </div>
     );

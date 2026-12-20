@@ -1,6 +1,9 @@
 import Constants from "../enum/Constants";
+import BackendServiceTools from "./BackendServiceTools";
+import EnvironmentTools from "./EnvironmentTools";
 
-// Between a file directory's path ("Videos/Summer 2024") and its address on the site ("/files/Videos/Summer%202024")
+// Between a file directory's path ("Videos/Summer 2024") and its address on the site ("/files/Videos/Summer%202024"), and
+// the address of a file on the backend
 export default class FileRouteTools {
   // The file directory an address shows, or nothing on any other page
   static getFileDirectoryPath(address: string): string | undefined {
@@ -22,6 +25,11 @@ export default class FileRouteTools {
   static getAddress(fileDirectoryPath: string): string {
     const segments = fileDirectoryPath.split("/").map((segment) => encodeURIComponent(segment));
     return `${Constants.FileBaseRoute}/${segments.join("/")}`;
+  }
+
+  static getDownloadAddress(fileDirectoryPath: string, identifier: string): string {
+    const route = BackendServiceTools.BuildWithTargetPath("/File/GetSingle", fileDirectoryPath, identifier);
+    return `${EnvironmentTools.getBackendRoute()}${route}`;
   }
 
   // Whether the current path is this one, or somewhere inside it

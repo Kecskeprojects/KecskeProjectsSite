@@ -1,15 +1,62 @@
+import SortEnum from "../enum/SortEnum";
 import type IFileDirectoryJson from "../interface/IFileDirectoryJson";
+import type IListItem from "../interface/IListItem";
+import type IListItemView from "../interface/IListItemView";
+import FileRouteTools from "../tools/FileRouteTools";
+import FormatTools from "../tools/FormatTools";
 
-export default class FileDirectoryData {
+export default class FileDirectoryData implements IListItem {
   Name: string;
   CreatedAtUtc: Date;
-  SubPath: string;
+  // Such as "Videos/2024"
+  Path: string;
+  // Who it is shared with, if it is shared itself. Empty also when that is everyone
+  Roles: Array<string>;
+  ItemCount: number;
+  // Before the files
+  SortGroup = 0;
 
   constructor(data: IFileDirectoryJson) {
     this.Name = data.name;
     // The backend sends an ISO string in UTC (ending in "Z")
     this.CreatedAtUtc = new Date(data.createdAtUtc);
-    // The backend declares it nullable (string?), though it fills it for every file directory
-    this.SubPath = data.subPath ?? "";
+    this.Path = data.path;
+    this.Roles = data.roles;
+    this.ItemCount = data.itemCount;
+  }
+
+  get Key(): string {
+    return this.Path;
+  }
+
+  // The ones on the first level are the categories
+  get IsCategory(): boolean {
+    return !this.Path.includes("/");
+  }
+
+  getSortValue(sort: string): string | number {
+    switch (sort) {
+      case SortEnum.Newest:
+        return this.CreatedAtUtc.getTime();
+      case SortEnum.Size:
+        // Not known
+        return 0;
+      default:
+        return this.Name;
+    }
+  }
+
+  getRow(): IListItemView {
+    return {
+      details: [FormatTools.itemCount(this.ItemCount)],
+      // A category has its letter, as in the sidebar
+      icon: this.IsCategory ? undefined : "fileDirectory",
+      address: FileRouteTools.getAddress(this.Path),
+      className: "file-directory",
+    };
+  }
+
+  getCard(): IListItemView {
+    return this.getRow();
   }
 }

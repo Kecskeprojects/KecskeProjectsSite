@@ -1,13 +1,11 @@
-// A file in a listing, as the backend sends it
+// A file in a file directory, as the backend sends it
 export default interface IFileJson {
-  // Declared nullable by the backend (string?), though it is filled for every file
-  extension: string | null;
   name: string;
-  sizeInMb: number;
-  sizeInGb: number;
+  extension: string;
+  sizeInBytes: number;
   // An ISO date in UTC, ending in "Z"
   createdAtUtc: string;
   identifier: string;
-  // Declared nullable by the backend (string?), though it is filled for every one
-  subPath: string | null;
+  // The path of the file directory it is in
+  fileDirectoryPath: string;
 }

@@ -69,7 +69,7 @@ describe("error responses", () => {
   it("show the error of a 401 and go to the login page", async () => {
     answerWith(401, { error: "You are not logged in!" });
 
-    const body = await BaseService.Get("/FileDirectory/GetCategories");
+    const body = await BaseService.Get("/File/GetCategories");
 
     expect(LogTools.setErrorNotification).toHaveBeenCalledWith("You are not logged in!");
     expect(replaceLocation).toHaveBeenCalledWith(`${Constants.LoginRoute}?expired=true`);
@@ -112,7 +112,7 @@ describe("failures without a response", () => {
   it("tell the user and return the error when the backend doesn't answer", async () => {
     answer(() => "no response");
 
-    const body = await BaseService.Get("/FileDirectory/GetCategories");
+    const body = await BaseService.Get("/File/GetCategories");
 
     expect(LogTools.setErrorNotification).toHaveBeenCalledWith(BaseService.NoResponseError);
     expect(body).toEqual({ error: BaseService.NoResponseError });
@@ -124,7 +124,7 @@ describe("failures without a response", () => {
       throw Error("Backend route parameter is incorrect!");
     });
 
-    const body = await BaseService.Get("/FileDirectory/GetCategories");
+    const body = await BaseService.Get("/File/GetCategories");
 
     expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Unexpected error before request!");
     expect(body).toEqual({ error: "Unexpected error before request!" });

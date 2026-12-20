@@ -6,8 +6,8 @@ import type FileDirectoryData from "../../models/FileDirectoryData";
 import FileService from "../../services/FileService";
 import FileRouteTools from "../../tools/FileRouteTools";
 import LogTools from "../../tools/LogTools";
+import SortTools from "../../tools/SortTools";
 import StyleTools from "../../tools/StyleTools";
-import Icon from "../Icon";
 import SidebarFileDirectory from "./SidebarFileDirectory";
 
 // What one file directory holds, by name. SidebarFileDirectory puts the next such list below the one that is open
@@ -19,7 +19,7 @@ export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryLis
   // Kept as long as the list is on the page, so going back up doesn't load it again
   useEffect(() => {
     FileService.GetFileDirectories(props.path)
-      .then((data) => setFileDirectories(data))
+      .then((data) => setFileDirectories(SortTools.sortByName(data ?? [])))
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
   }, [props.path]);
 
@@ -30,7 +30,7 @@ export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryLis
     }
 
     const firstOnes = fileDirectories.slice(0, Constants.SidebarFileDirectoryLimit);
-    const openOne = fileDirectories.find((item) => FileRouteTools.isOnCurrentPath(item.SubPath, currentPath));
+    const openOne = fileDirectories.find((item) => FileRouteTools.isOnCurrentPath(item.Path, currentPath));
     if (!openOne || firstOnes.includes(openOne)) {
       return firstOnes;
     }
@@ -57,12 +57,7 @@ export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryLis
   return (
     <div className={StyleTools.joinClasses("side-tree", showsAll && "long")}>
       {getShownFileDirectories().map((fileDirectory) => (
-        <SidebarFileDirectory
-          key={fileDirectory.SubPath}
-          path={fileDirectory.SubPath}
-          name={fileDirectory.Name}
-          picture={<Icon name="fileDirectory" />}
-        />
+        <SidebarFileDirectory key={fileDirectory.Path} fileDirectory={fileDirectory} />
       ))}
       {renderShowAllButton()}
     </div>

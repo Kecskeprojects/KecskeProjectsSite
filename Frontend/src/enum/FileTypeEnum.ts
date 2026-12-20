@@ -1,8 +1,10 @@
+// The values are shown to the user; a file of type Other is named by its extension instead
 const FileTypeEnum = {
   Video: "Video",
   Image: "Image",
-  Other: "Other",
-  Unknown: "Unknown",
+  Audio: "Audio",
+  Text: "Text",
+  Other: "File",
 };
 
 export default FileTypeEnum;

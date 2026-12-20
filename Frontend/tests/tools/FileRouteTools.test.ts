@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import FileRouteTools from "../../src/tools/FileRouteTools";
+import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
+
+setUpFakeBackend();
 
 describe("getFileDirectoryPath", () => {
   it.each([
@@ -27,6 +30,15 @@ describe("getAddress", () => {
 
     expect(new URL(address, "https://example.com").pathname).toBe(address);
     expect(FileRouteTools.getFileDirectoryPath(address)).toBe(fileDirectoryPath);
+  });
+});
+
+describe("getDownloadAddress", () => {
+  // The file directories, then the file's identifier
+  it("gives the file's address on the backend", () => {
+    expect(FileRouteTools.getDownloadAddress("Videos/Summer 2024", "abc123")).toBe(
+      `${backendUrl}/File/GetSingle/Videos/Summer%202024/abc123`,
+    );
   });
 });
 

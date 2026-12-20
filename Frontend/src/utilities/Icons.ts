@@ -4,18 +4,24 @@ import {
   LuCopy,
   LuDownload,
   LuFile,
+  LuFileText,
+  LuFilm,
   LuFolder,
   LuHouse,
+  LuImage,
   LuLayoutGrid,
   LuList,
   LuLogOut,
   LuMenu,
+  LuMusic,
   LuShieldCheck,
+  LuUpload,
   LuX,
 } from "react-icons/lu";
 
 // The site's icons by what they mean, so the set changes in one place. Lucide is drawn like the mockup's icons
 const Icons = {
+  audio: LuMusic,
   back: LuChevronLeft,
   close: LuX,
   copy: LuCopy,
@@ -25,12 +31,16 @@ const Icons = {
   fileDirectory: LuFolder,
   grid: LuLayoutGrid,
   home: LuHouse,
+  image: LuImage,
   list: LuList,
   menu: LuMenu,
   more: LuChevronRight,
   security: LuShieldCheck,
   signOut: LuLogOut,
+  text: LuFileText,
   unfold: LuChevronRight,
+  upload: LuUpload,
+  video: LuFilm,
 };
 
 export default Icons;

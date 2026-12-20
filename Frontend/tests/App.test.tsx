@@ -6,12 +6,14 @@ import Constants from "../src/enum/Constants";
 import { backendUrl, setUpFakeBackend } from "./common/FakeBackend";
 import { clearNotifications } from "./common/Notifications";
 import { answerEveryRequestWith, requests } from "./mocks/AxiosMock";
+import { setUpFakeIntersections } from "./mocks/IntersectionMock";
 import { setUpFakePopovers } from "./mocks/PopoverMock";
 import { setUpFakeScrolling } from "./mocks/ScrollMock";
 
 setUpFakeBackend();
 setUpFakePopovers();
 setUpFakeScrolling();
+setUpFakeIntersections();
 
 afterEach(() => {
   cleanup();
@@ -56,7 +58,7 @@ describe("App", () => {
   it("asks the backend once who is logged in, for a logged-in account", async () => {
     openApp("/", familyMember);
 
-    await screen.findByText("Home Page");
+    await screen.findByRole("heading", { name: "Categories" });
     await expectOneUserStateRequest();
   });
 
@@ -84,25 +86,25 @@ describe("App", () => {
     expect(window.location.pathname).toBe("/security");
   });
 
-  it("sends an account without the Admin role from the Security page to the home page", async () => {
+  it("sends an account without the Admin role from the Security page to the library", async () => {
     openApp("/security", familyMember);
 
-    expect(await screen.findByText("Home Page")).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Categories" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Add My IP" })).toBeNull();
-    expect(window.location.pathname).toBe("/");
+    expect(window.location.pathname).toBe("/files");
   });
 
-  it("sends an address that matches no page to the home page", async () => {
+  it("sends an address that matches no page to the library", async () => {
     openApp("/no/such/page", familyMember);
 
-    expect(await screen.findByText("Home Page")).toBeDefined();
-    expect(window.location.pathname).toBe("/");
+    expect(await screen.findByRole("heading", { name: "Categories" })).toBeDefined();
+    expect(window.location.pathname).toBe("/files");
   });
 
-  it("sends a logged-in account from the login page to the home page", async () => {
+  it("sends a logged-in account from the login page to the library", async () => {
     openApp("/login", familyMember);
 
-    expect(await screen.findByText("Home Page")).toBeDefined();
-    expect(window.location.pathname).toBe("/");
+    expect(await screen.findByRole("heading", { name: "Categories" })).toBeDefined();
+    expect(window.location.pathname).toBe("/files");
   });
 });

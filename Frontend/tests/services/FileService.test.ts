@@ -1,10 +1,12 @@
 import type { InternalAxiosRequestConfig } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import FileTypeEnum from "../../src/enum/FileTypeEnum";
+import FileData from "../../src/models/FileData";
+import FileDirectoryData from "../../src/models/FileDirectoryData";
 import FileService from "../../src/services/FileService";
 import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import FileTools from "../../src/tools/FileTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
+import { answerLibrary, category, file, fileDirectory, requestedFileLists, requestedFileDirectoryLists } from "../common/Library";
 import { catchNotifications } from "../common/Notifications";
 import { answer, answerEveryRequestWith, requests } from "../mocks/AxiosMock";
 
@@ -40,43 +42,41 @@ function sent(config: InternalAxiosRequestConfig) {
   };
 }
 
-describe("GetSingleFileEndpoint", () => {
-  // The download and video URL: the file directories, then the file's identifier, without a double slash after the action
-  it("builds the backend URL of the file", () => {
-    expect(FileService.GetSingleFileEndpoint("Videos/2024", "abc123")).toBe(
-      `${backendUrl}/File/GetSingle/Videos/2024/abc123`,
-    );
+describe("GetCategories", () => {
+  it("lists the categories by name", async () => {
+    answerLibrary([category("Zene", 3), category("Videók"), category("Áprilisi képek")]);
+
+    const categories = await FileService.GetCategories();
+
+    expect(requests.map((request) => request.url)).toEqual([`${backendUrl}/File/GetCategories`]);
+    expect(categories?.map((x) => x.Name)).toEqual(["Áprilisi képek", "Videók", "Zene"]);
+    expect(categories?.[2]).toEqual(new FileDirectoryData(category("Zene", 3)));
   });
 
-  it("needs an identifier", () => {
-    expect(() => FileService.GetSingleFileEndpoint("Videos", undefined)).toThrow();
+  // An empty list would say that nothing is shared
+  it("gives nothing when the request fails", async () => {
+    answerEveryRequestWith(403, { error: "No access!" });
+
+    expect(await FileService.GetCategories()).toBeUndefined();
   });
 });
 
-describe("GetFiles and GetFileDirectories", () => {
-  it("ask for the file directory's files and build the models", async () => {
-    answerEveryRequestWith(200, { content: [{ name: "a.mp4", extension: ".mp4", subPath: "Videos/2024" }] });
+describe("GetFileDirectories and GetFiles", () => {
+  it("ask for what is in the file directory, and build the models", async () => {
+    const path = "Videók/2024";
+    answerLibrary([], { [path]: ["Summer", file(path, "a.mp4"), file(path, "b.mp4")] });
 
-    const files = await FileService.GetFiles("Videos/2024");
-
-    expect(requests[0].url).toBe(`${backendUrl}/File/GetFileList/Videos/2024`);
-    expect(files.map((file) => file.Type)).toEqual([FileTypeEnum.Video]);
+    expect(await FileService.GetFileDirectories(path)).toEqual([new FileDirectoryData(fileDirectory("Videók/2024/Summer"))]);
+    expect(await FileService.GetFiles(path)).toEqual([file(path, "a.mp4"), file(path, "b.mp4")].map((x) => new FileData(x)));
+    expect([requestedFileDirectoryLists(), requestedFileLists()]).toEqual([[path], [path]]);
   });
 
-  it("ask for the file directory's file directories and build the models", async () => {
-    answerEveryRequestWith(200, { content: [{ name: "2024", subPath: "Videos/2024" }] });
-
-    const fileDirectories = await FileService.GetFileDirectories("Videos");
-
-    expect(requests[0].url).toBe(`${backendUrl}/File/GetFileDirectoryList/Videos`);
-    expect(fileDirectories.map((fileDirectory) => fileDirectory.SubPath)).toEqual(["Videos/2024"]);
-  });
-
-  it("give an empty list when the backend refuses", async () => {
+  // An empty list would say that the file directory is empty
+  it("give nothing when the backend refuses", async () => {
     answerEveryRequestWith(403, { error: "You do not have permission to access this directory." });
 
-    expect(await FileService.GetFiles("Videos")).toEqual([]);
-    expect(await FileService.GetFileDirectories("Videos")).toEqual([]);
+    expect(await FileService.GetFileDirectories("Videos")).toBeUndefined();
+    expect(await FileService.GetFiles("Videos")).toBeUndefined();
   });
 });
 
@@ -87,7 +87,7 @@ describe("Upload", () => {
 
     const result = await FileService.Upload(formWith(fileOfSize(5, "a.bin")), "Videos");
 
-    expect(result).toBe("File uploaded successfully!");
+    expect(result?.message).toBe("File uploaded!");
     expect(requests.map((request) => request.url)).toEqual([
       `${backendUrl}/File/Upload/Videos?offset=0&totalSize=5`,
     ]);
@@ -113,7 +113,7 @@ describe("Upload", () => {
 
     const result = await FileService.Upload(formWith(fileOfSize(5, "a.bin"), fileOfSize(15, "b.bin")), "Videos");
 
-    expect(result).toBe("File uploaded successfully!");
+    expect(result?.message).toBe("2 files uploaded!");
     expect(requests.map(sent)).toEqual([
       { offset: "0", totalSize: "5", fileName: "a.bin", chunkSize: 5 },
       { offset: "0", totalSize: "15", fileName: "b.bin", chunkSize: 10 },
@@ -130,7 +130,7 @@ describe("Upload", () => {
 
     const result = await FileService.Upload(formWith(fileOfSize(25, "a.bin"), fileOfSize(5, "b.bin")), "Videos");
 
-    expect(result).toBe("Error during the upload of a.bin!");
+    expect(result?.error).toBe("Error during the upload of a.bin!");
     expect(requests).toHaveLength(2);
   });
 
@@ -139,7 +139,7 @@ describe("Upload", () => {
 
     const result = await FileService.Upload(formWith(fileOfSize(5, "a.bin")), "Videos");
 
-    expect(result).toBe("Error during the upload of a.bin!");
+    expect(result?.error).toBe("Error during the upload of a.bin!");
     expect(requests).toHaveLength(1);
   });
 

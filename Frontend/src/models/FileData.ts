@@ -1,43 +1,73 @@
 import FileTypeEnum from "../enum/FileTypeEnum";
+import SortEnum from "../enum/SortEnum";
 import type IFileJson from "../interface/IFileJson";
+import type IListItem from "../interface/IListItem";
+import type IListItemView from "../interface/IListItemView";
+import FileRouteTools from "../tools/FileRouteTools";
+import FileTools from "../tools/FileTools";
+import FormatTools from "../tools/FormatTools";
+import FileTypeIcons from "../utilities/FileTypeIcons";
 
-export default class FileData {
-  Extension: string;
+export default class FileData implements IListItem {
   Name: string;
-  SizeInMb: number;
-  SizeInGb: number;
+  Extension: string;
+  // One of FileTypeEnum
+  Type: string;
+  SizeInBytes: number;
   CreatedAtUtc: Date;
   Identifier: string;
-  SubPath: string;
-  Type: string;
+  // The path of the file directory it is in
+  FileDirectoryPath: string;
+  // After the file directories
+  SortGroup = 1;
 
   constructor(data: IFileJson) {
     this.Name = data.name;
-    this.SizeInMb = data.sizeInMb;
-    this.SizeInGb = data.sizeInGb;
+    this.Extension = data.extension;
+    this.Type = FileTools.getType(data.extension);
+    this.SizeInBytes = data.sizeInBytes;
     // The backend sends an ISO string in UTC (ending in "Z")
     this.CreatedAtUtc = new Date(data.createdAtUtc);
     this.Identifier = data.identifier;
-    // The backend declares these nullable (string?), though it fills both for every file
-    this.Extension = data.extension ?? "";
-    this.SubPath = data.subPath ?? "";
+    this.FileDirectoryPath = data.fileDirectoryPath;
+  }
 
-    // Phones and cameras often name files in upper case (".MP4", ".JPG")
-    switch (data.extension?.toLowerCase()) {
-      case ".mp4":
-      case ".mkv":
-        this.Type = FileTypeEnum.Video;
-        break;
-      case ".png":
-      case ".jpg":
-        this.Type = FileTypeEnum.Image;
-        break;
-      case ".txt":
-        this.Type = FileTypeEnum.Other;
-        break;
+  get Key(): string {
+    return this.Identifier;
+  }
+
+  // A file of no known type goes by its extension, such as "ZIP"
+  get TypeName(): string {
+    const isNamedByExtension = this.Type === FileTypeEnum.Other && this.Extension.length > 1;
+    return isNamedByExtension ? this.Extension.substring(1).toUpperCase() : this.Type;
+  }
+
+  getSortValue(sort: string): string | number {
+    switch (sort) {
+      case SortEnum.Newest:
+        return this.CreatedAtUtc.getTime();
+      case SortEnum.Size:
+        return this.SizeInBytes;
       default:
-        this.Type = FileTypeEnum.Unknown;
-        break;
+        return this.Name;
     }
+  }
+
+  getRow(): IListItemView {
+    return {
+      details: [this.TypeName, FormatTools.size(this.SizeInBytes), FormatTools.date(this.CreatedAtUtc)],
+      detailsTitle: `Added ${FormatTools.dateTime(this.CreatedAtUtc)}`,
+      icon: FileTypeIcons[this.Type],
+      iconCaption: this.Extension,
+      downloadAddress: FileRouteTools.getDownloadAddress(this.FileDirectoryPath, this.Identifier),
+    };
+  }
+
+  // A card is narrow, and its picture already shows the type
+  getCard(): IListItemView {
+    return {
+      ...this.getRow(),
+      details: [FormatTools.size(this.SizeInBytes), FormatTools.date(this.CreatedAtUtc)],
+    };
   }
 }

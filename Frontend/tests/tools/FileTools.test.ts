@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import FileTypeEnum from "../../src/enum/FileTypeEnum";
 import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import FileTools from "../../src/tools/FileTools";
 
@@ -9,6 +10,20 @@ function fileOfSize(size: number, name = "video.mp4"): File {
   const bytes = Uint8Array.from({ length: size }, (_, index) => index);
   return new File([bytes], name, { type: "video/mp4" });
 }
+
+describe("getType", () => {
+  it.each([
+    [".mp4", FileTypeEnum.Video],
+    [".MKV", FileTypeEnum.Video],
+    [".JPG", FileTypeEnum.Image],
+    [".flac", FileTypeEnum.Audio],
+    [".srt", FileTypeEnum.Text],
+    [".zip", FileTypeEnum.Other],
+    ["", FileTypeEnum.Other],
+  ])("takes a file ending in '%s' for %s", (extension, type) => {
+    expect(FileTools.getType(extension)).toBe(type);
+  });
+});
 
 describe("getBlobChunksByLimit", () => {
   afterEach(() => {

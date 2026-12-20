@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import Constants from "../../src/enum/Constants";
+import Layout from "../../src/layout/Layout";
 import { setUpFakeBackend } from "../common/FakeBackend";
 import { renderFrame } from "../common/Frame";
+import { answerLibrary, category } from "../common/Library";
+import { loggedInUser, renderAt } from "../common/Rendering";
 import { setUpVisibleSidebar } from "../common/Sidebar";
 import { isPopoverOpen, setUpFakePopovers } from "../mocks/PopoverMock";
 import { setUpFakeScrolling } from "../mocks/ScrollMock";
@@ -41,17 +45,34 @@ describe("Layout", () => {
     await renderFrame();
 
     expect(within(content()).getByRole("link", { name: "A card" })).toBeDefined();
-    expect(within(sidebar()).getByRole("link", { name: "Everything" })).toBeDefined();
+    expect(within(sidebar()).getByRole("link", { name: "Categories" })).toBeDefined();
   });
 
-  it("starts a followed link at the top of the page", async () => {
+  it("starts every page at its top", async () => {
     await renderFrame();
-    expect(window.scrollTo).not.toHaveBeenCalled();
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
 
-    await userEvent.click(screen.getByRole("link", { name: "Videos" }));
+    await userEvent.click(screen.getByRole("link", { name: /^Videos/ }));
 
     expect(screen.getByText("File page")).toBeDefined();
-    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+    expect(window.scrollTo).toHaveBeenCalledTimes(2);
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0);
+  });
+
+  // The page would otherwise show the last file directory's list until its own is loaded
+  it("makes the page anew for another file directory", async () => {
+    answerLibrary([category("Videos")], { Videos: ["2023", "2024"] });
+    renderAt(
+      "/files/Videos/2023",
+      <Route path="/" element={<Layout />}>
+        <Route path="files/*" element={<input aria-label="Page" />} />
+      </Route>,
+      loggedInUser(),
+    );
+    const firstPage = screen.getByLabelText("Page");
+
+    await userEvent.click(await screen.findByTitle("2024"));
+    expect(screen.getByLabelText("Page")).not.toBe(firstPage);
   });
 
   it("folds the sidebar, and remembers it on this device", async () => {
@@ -83,7 +104,7 @@ describe("Layout", () => {
   it("closes the drawer when a link in it is followed, also to the page it is on", async () => {
     await renderFrame();
 
-    for (const name of ["Videos", "Videos"]) {
+    for (const name of [/^Videos/, /^Videos/]) {
       await userEvent.click(button("Menu"));
       expect(isPopoverOpen(sidebar())).toBe(true);
 

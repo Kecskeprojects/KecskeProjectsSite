@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import SidebarFileDirectoryList from "../../../src/components/sidebar/SidebarFileDirectoryList";
 import LogTools from "../../../src/tools/LogTools";
 import { setUpFakeBackend } from "../../common/FakeBackend";
-import { answerLibrary, requestedFileDirectoryLists } from "../../common/Library";
+import { answerLibrary, fileDirectory, requestedFileLists, requestedFileDirectoryLists } from "../../common/Library";
 import { catchNotifications } from "../../common/Notifications";
 import { renderAt } from "../../common/Rendering";
 import { answerEveryRequestWith } from "../../mocks/AxiosMock";
@@ -26,12 +26,13 @@ function renderListAt(address: string, fileDirectoriesByPath: Record<string, Arr
   renderAt(address, fileDirectoryList);
 }
 
+// By its title: the link's text has the number of items as well
 async function findFileDirectory(name: string): Promise<HTMLElement> {
-  return screen.findByRole("link", { name });
+  return screen.findByTitle(name);
 }
 
-function listedFileDirectories(): Array<string | null> {
-  return screen.getAllByRole("link").map((link) => link.textContent);
+function listedFileDirectories(): Array<string> {
+  return screen.getAllByRole("link").map((link) => link.title);
 }
 
 const eightYears = ["2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024"];
@@ -45,6 +46,15 @@ describe("SidebarFileDirectoryList", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("lists the file directories by name", async () => {
+    answerLibrary([], { Videos: [fileDirectory("Videos/Part 10"), fileDirectory("Videos/2024", 37), fileDirectory("Videos/Part 2")] });
+    renderAt("/files/Videos", fileDirectoryList);
+
+    await findFileDirectory("2024");
+    expect(listedFileDirectories()).toEqual(["2024", "Part 2", "Part 10"]);
+    expect(requestedFileLists()).toEqual([]);
+  });
+
   it("opens the levels on the way to the current file directory, which it marks", async () => {
     renderListAt("/files/Videos/2024/Summer%20trip", {
       Videos: ["2023", "2024"],
@@ -56,7 +66,7 @@ describe("SidebarFileDirectoryList", () => {
     expect(listedFileDirectories()).toEqual(["2023", "2024", "Spring", "Summer trip"]);
     expect(current.getAttribute("aria-current")).toBe("page");
     expect(current.getAttribute("href")).toBe("/files/Videos/2024/Summer%20trip");
-    expect(screen.getByRole("link", { name: "2024" }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByTitle("2024").getAttribute("aria-current")).toBeNull();
   });
 
   it("keeps a level while it is open, and loads it again after another file directory was", async () => {
@@ -78,7 +88,7 @@ describe("SidebarFileDirectoryList", () => {
     await waitFor(() => expect(requestedFileDirectoryLists()).toEqual(["Videos", "Videos/2024", "Videos/2024/Spring"]));
 
     await user.click(await findFileDirectory("2024"));
-    await user.click(await findFileDirectory("Up"));
+    await user.click(screen.getByRole("link", { name: "Up" }));
     expect(requestedFileDirectoryLists()).toHaveLength(3);
 
     await user.click(await findFileDirectory("2024"));
@@ -102,6 +112,13 @@ describe("SidebarFileDirectoryList", () => {
 
     await findFileDirectory("2024");
     expect(listedFileDirectories()).toEqual(["2017", "2018", "2019", "2020", "2021", "2024"]);
+  });
+
+  it("doesn't list a file directory that isn't there, whatever the address says", async () => {
+    renderListAt("/files/Videos/nothing", { Videos: ["2023", "2024"] });
+
+    await findFileDirectory("2024");
+    expect(listedFileDirectories()).toEqual(["2023", "2024"]);
   });
 
   it("has no button for six file directories or fewer", async () => {

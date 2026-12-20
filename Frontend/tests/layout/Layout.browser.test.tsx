@@ -177,7 +177,7 @@ describe("the drawer", () => {
     LogTools.setErrorNotification("Something broke.");
 
     const toast = await screen.findByText("Something broke.");
-    const [left] = place(toast);
+    const left = place(toast)[0];
     expect(left).toBeLessThan(300);
     await waitFor(() => {
       expect(document.elementFromPoint(left + 5, toast.getBoundingClientRect().top + 20)).toBe(toast);
@@ -216,7 +216,7 @@ describe("the Tab key", () => {
     expect(await tabThrough(7)).toEqual([
       "Kecske Projects",
       "Fold the sidebar",
-      "Everything",
+      "Categories",
       "Videos",
       "Theme: Midnight",
       "Sign out",
@@ -229,7 +229,7 @@ describe("the Tab key", () => {
     await click("Open the full sidebar");
     await waitFor(() => expect(isDrawerOpen()).toBe(true));
 
-    expect(await tabThrough(4)).toEqual(["Everything", "Videos", "Theme: Midnight", "Sign out"]);
+    expect(await tabThrough(4)).toEqual(["Categories", "Videos", "Theme: Midnight", "Sign out"]);
     expect(await tabThrough(3)).not.toContain("A card");
   });
 });

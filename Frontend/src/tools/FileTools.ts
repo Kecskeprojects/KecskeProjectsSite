@@ -1,6 +1,14 @@
+import FileTypeEnum from "../enum/FileTypeEnum";
+import FileTypes from "../utilities/FileTypes";
 import EnvironmentTools from "./EnvironmentTools";
 
 export default class FileTools {
+  // One of FileTypeEnum. Phones and cameras often name files in upper case (".MP4", ".JPG")
+  static getType(extension: string): string {
+    const type = Object.keys(FileTypes).find((key) => FileTypes[key].includes(extension.toLowerCase()));
+    return type ?? FileTypeEnum.Other;
+  }
+
   static getBlobChunksByLimit(file: File): Array<Blob> {
     const gbLimit = EnvironmentTools.getFileSizeLimit();
     const byteLimit = FileTools.getGBInBytes(gbLimit);

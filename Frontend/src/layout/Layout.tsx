@@ -1,52 +1,64 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { NavigationType, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "../components/sidebar/Sidebar";
 import Constants from "../enum/Constants";
+import type FileDirectoryData from "../models/FileDirectoryData";
+import FileService from "../services/FileService";
+import LogTools from "../tools/LogTools";
 import StorageTools from "../tools/StorageTools";
 import StyleTools from "../tools/StyleTools";
+import { CategoryContext } from "../utilities/Contexts";
 import TopBar from "./TopBar";
 
 // The frame around every page behind the login. The CSS decides by the window's width what of it shows, and in what form
 export default function Layout(): JSX.Element {
   const { pathname } = useLocation();
-  const navigationType = useNavigationType();
   const content = useRef<HTMLElement>(null);
   const [isFolded, setIsFolded] = useState<boolean>(() => StorageTools.read(Constants.SidebarFoldedKey) === "true");
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
+  const [categories, setCategories] = useState<Array<FileDirectoryData>>();
 
-  // A followed link starts at the top of its page; for Back, the browser restores the place
+  // For the sidebar and the pages alike
   useEffect(() => {
-    if (navigationType !== NavigationType.Pop) {
-      window.scrollTo(0, 0);
-    }
-  }, [pathname, navigationType]);
+    FileService.GetCategories()
+      .then((data) => setCategories(data))
+      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
+  }, []);
+
+  // Every page starts at its top. Not in short form: some browsers return a promise, which React would take for a cleanup
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   function toggleFold(): void {
     setIsFolded(!isFolded);
     StorageTools.save(Constants.SidebarFoldedKey, String(!isFolded));
   }
 
-  // While the drawer is open, the page can't be clicked or reached with Tab
+  // While the drawer is open, the page can't be clicked or reached with Tab. The key makes a page anew for each address,
+  // so a file directory's page never starts with the last one's list
   return (
-    <div className={StyleTools.joinClasses("layout", isFolded && "folded")}>
-      <button
-        type="button"
-        className="button glow skip-button"
-        inert={isDrawerOpen}
-        onClick={() => content.current?.focus()}
-      >
-        Skip to the page
-      </button>
-      <TopBar />
-      <Sidebar
-        isFolded={isFolded}
-        onFoldClick={toggleFold}
-        isDrawerOpen={isDrawerOpen}
-        onDrawerToggle={setIsDrawerOpen}
-      />
-      <main ref={content} className="content" tabIndex={-1} inert={isDrawerOpen}>
-        <Outlet />
-      </main>
-    </div>
+    <CategoryContext.Provider value={categories}>
+      <div className={StyleTools.joinClasses("layout", isFolded && "folded")}>
+        <button
+          type="button"
+          className="button glow skip-button"
+          inert={isDrawerOpen}
+          onClick={() => content.current?.focus()}
+        >
+          Skip to the page
+        </button>
+        <TopBar />
+        <Sidebar
+          isFolded={isFolded}
+          onFoldClick={toggleFold}
+          isDrawerOpen={isDrawerOpen}
+          onDrawerToggle={setIsDrawerOpen}
+        />
+        <main ref={content} className="content" tabIndex={-1} inert={isDrawerOpen}>
+          <Outlet key={pathname} />
+        </main>
+      </div>
+    </CategoryContext.Provider>
   );
 }

@@ -1,8 +1,5 @@
-import type { ReactNode } from "react";
+import type FileDirectoryData from "../models/FileDirectoryData";
 
 export default interface ISidebarFileDirectoryProps {
-  path: string;
-  name: string;
-  // An icon or a letter tile
-  picture: ReactNode;
+  fileDirectory: FileDirectoryData;
 }

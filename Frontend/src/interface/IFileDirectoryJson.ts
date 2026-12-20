@@ -1,8 +1,10 @@
-// A file directory in a listing, as the backend sends it
+// A category or any other file directory, as the backend sends it
 export default interface IFileDirectoryJson {
   name: string;
   // An ISO date in UTC, ending in "Z"
   createdAtUtc: string;
-  // Declared nullable by the backend (string?), though it is filled for every one
-  subPath: string | null;
+  path: string;
+  // Empty also when it is open to every account
+  roles: Array<string>;
+  itemCount: number;
 }

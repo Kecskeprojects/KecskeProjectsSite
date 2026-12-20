@@ -12,6 +12,9 @@ if (!rootElement) {
 
 ThemeStore.apply();
 
+// Otherwise the browser scrolls to where the page was left, after Back and after a reload
+window.history.scrollRestoration = "manual";
+
 createRoot(rootElement).render(
   <StrictMode>
     <App />
