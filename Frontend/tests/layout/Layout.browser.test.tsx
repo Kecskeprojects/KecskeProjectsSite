@@ -55,7 +55,15 @@ function isDrawerOpen(): boolean {
 
 // The frame's pieces that show at this width
 function shownPieces(): Array<string> {
-  const pieces = [".topbar", ".sidebar", ".fold-button", ".drawer-button", ".side-head .wordmark", ".side-item .label"];
+  const pieces = [
+    ".topbar",
+    ".sidebar",
+    ".fold-button",
+    ".drawer-button",
+    ".side-head .wordmark",
+    ".side-item .label",
+    ".side-item .count",
+  ];
   return pieces.filter((selector) => shows(selector));
 }
 
@@ -82,7 +90,7 @@ async function tabThrough(count: number): Promise<Array<string>> {
 
 describe("the forms of the frame", () => {
   it.each([
-    [1101, [".sidebar", ".fold-button", ".side-head .wordmark", ".side-item .label"], 272],
+    [1101, [".sidebar", ".fold-button", ".side-head .wordmark", ".side-item .label", ".side-item .count"], 272],
     [1100, [".sidebar", ".drawer-button"], 80],
     [641, [".sidebar", ".drawer-button"], 80],
     [640, [".topbar"], 0],
@@ -106,7 +114,7 @@ describe("the forms of the frame", () => {
 
   it("shows the file directories of the open category, but not in the rail", async () => {
     await renderFrameAt(wideWindow);
-    await page.getByRole("link", { name: "Videos" }).click();
+    await page.getByRole("link", { name: "Videos 12" }).click();
     await waitFor(() => expect(shows(".side-tree")).toBe(true));
 
     await page.viewport(tablet, 700);

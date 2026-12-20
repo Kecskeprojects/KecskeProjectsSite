@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { JSX } from "react";
 import { Route } from "react-router-dom";
@@ -59,11 +59,16 @@ function renderSidebarAt(
 }
 
 describe("Sidebar", () => {
-  it("links to every category", () => {
+  it("links to every category, with the number of items in it", () => {
     renderSidebarAt("/files");
 
-    expect(screen.getByRole("link", { name: /^Music/ }).getAttribute("href")).toBe("/files/Music");
-    expect(screen.getByRole("link", { name: /^Family videos/ }).getAttribute("href")).toBe("/files/Family%20videos");
+    const music = screen.getByRole("link", { name: /^Music/ });
+    expect(music.getAttribute("href")).toBe("/files/Music");
+    expect(within(music).getByText("30")).toBeDefined();
+
+    const familyVideos = screen.getByRole("link", { name: /^Family videos/ });
+    expect(familyVideos.getAttribute("href")).toBe("/files/Family%20videos");
+    expect(within(familyVideos).getByText("4")).toBeDefined();
   });
 
   it.each([

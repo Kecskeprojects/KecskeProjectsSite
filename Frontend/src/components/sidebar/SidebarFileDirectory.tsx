@@ -19,6 +19,7 @@ export default function SidebarFileDirectory({ fileDirectory }: ISidebarFileDire
         address={FileRouteTools.getAddress(path)}
         label={name}
         picture={fileDirectory.IsCategory ? <LetterTile className="side-art" name={name} /> : <Icon name="fileDirectory" />}
+        count={fileDirectory.ItemCount}
         isCurrent={path === currentPath}
         isOnCurrentPath={isOnCurrentPath}
       />

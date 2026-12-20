@@ -25,6 +25,7 @@ export default function SidebarItem(props: ISidebarItemProps): JSX.Element {
     >
       {props.picture}
       <span className="label">{props.label}</span>
+      {props.count === undefined ? <></> : <span className="count">{props.count}</span>}
     </Link>
   );
 }

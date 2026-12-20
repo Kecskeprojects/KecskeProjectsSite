@@ -190,6 +190,13 @@
   margin: 0 4px;
 }
 
+.side-item .count {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 .side-art {
   width: 28px;
   height: 28px;
@@ -365,6 +372,7 @@
   .side-nav .side-label,
   .side-tree,
   .side-item .label,
+  .side-item .count,
   .theme-button .label,
   .theme-button .icon,
   .me .label {

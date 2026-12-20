@@ -46,11 +46,11 @@ describe("SidebarFileDirectoryList", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("lists the file directories by name", async () => {
+  it("lists the file directories by name, with the number of items in each", async () => {
     answerLibrary([], { Videos: [fileDirectory("Videos/Part 10"), fileDirectory("Videos/2024", 37), fileDirectory("Videos/Part 2")] });
     renderAt("/files/Videos", fileDirectoryList);
 
-    await findFileDirectory("2024");
+    expect((await findFileDirectory("2024")).textContent).toBe("202437");
     expect(listedFileDirectories()).toEqual(["2024", "Part 2", "Part 10"]);
     expect(requestedFileLists()).toEqual([]);
   });
