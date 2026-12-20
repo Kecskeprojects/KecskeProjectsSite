@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { JSX } from "react";
 import { Route } from "react-router-dom";
@@ -73,7 +73,7 @@ describe("Sidebar", () => {
 
     const link = await screen.findByRole("link", { name: label });
     expect(screen.getByRole("link", { current: "page" })).toBe(link);
-    expect(scrolledToElements).toEqual([link]);
+    await waitFor(() => expect(scrolledToElements).toEqual([link]));
   });
 
   it("shows the folders of the category being browsed only", async () => {
