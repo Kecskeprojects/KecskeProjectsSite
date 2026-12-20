@@ -1,12 +1,17 @@
 # Decisions and code facts
 
-Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-17.
+Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-20.
 
 ## Code facts
 
 - **The models and the context are public (2026-12-01).** `Scaffold-DbContext -f` writes them as `public partial class`, which a partial file can't change, so internal ones would need custom EF scaffolding templates (T4). The Discord bot keeps its models public too. The repository and the services are internal, so the backend reaches the data only through the services' public interfaces.
 - **The frontend's coverage counts the React Compiler's memo checks as branches (decided 2026-12-01).** Measured: backend 93.5% of lines and 89.8% of branches without the generated OpenAPI code (2026-11-27), frontend 83.3% and 67.5% (2026-11-30). Without the memo checks the frontend would be at 84.2% and 84.5%, but the report keeps counting them.
 - **ASP.NET Core 11's automatic CSRF check changes nothing here (probed 2026-12-08).** It is on by default, but it only blocks requests to endpoints that require antiforgery validation, and none does: `Register`, `Login` and `ResetPassword` read `[FromForm]` without it. A throwaway pipeline test sent the login form with `Sec-Fetch-Site` missing, `same-origin`, `same-site` and `cross-site`, and with `Origin` the frontend or another site: every request got 200. The protection stays the `SameSite=Strict` cookie (the CSRF token entry under "Decided against"). ([anti-request-forgery](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery))
+- **A file directory's whole list is sent at once, for now (the owner, 2026-12-20).** This reverses a decision of 2026-12-17: the frontend wasn't to get all the data at once, to spare the server, the frontend and the database. Sending parts of 48 was built first, and took 44 new files: offsets, versions, an order and a cache on the server, and a list with holes in the frontend. The files don't come from the database, and the numbers are small:
+  - 1,300 files are 243 KB of JSON (47 KB compressed), 5,000 are 936 KB (180 KB). Reading 5,000 files and the counts of 100 file directories took under 0.1 seconds on the dev PC; the server's drive wasn't measured.
+  - Drawing is the slow part: 1,300 rows at once took 1 to 2 seconds in Chrome slowed down six times, like a phone. So `List` still draws only what is near the screen.
+  - Reconsider with file directories of tens of thousands of items. The order would then go to the backend instead of to `SortTools`.
+- **The folders of the site's files are called `FileDirectory` everywhere (the owner, 2026-12-20).** Only the table was, while the code said folder, directory and file directory for the same thing. *Folder* stays in the pages' texts, and *directory* in .NET's own names (`DirectoryInfo`), the log's folder and the tests' `TemporaryDirectory`.
 
 ## Decided against
 
@@ -27,11 +32,12 @@ Choices made on purpose, and facts about the code that explain why something loo
 - **Converting videos to MP4 on the server.** Many files carry several audio and subtitle tracks, and serving those to `<video>` would take an MP4 per combination. A player library plays the files as they are.
 - **Commenting out the player not in use.** Commented-out code isn't type-checked, linted or tested, so it breaks unnoticed when a library changes. Both adapters stay built, and a constant picks one.
 - **Indexing the files in the database.** Files also arrive by hand over RDP, so an index would go stale or need a background job checking all the time. The file system is the source of truth for listings.
-- **Sending whole folders and paging in the browser.** Paging is there to spare the server, the frontend and the database.
-- **Pages with a pager.** The folder page is one list of folders and files, and the viewer's *Next* would stop at a page's end. Sections load while scrolling instead.
-- **TanStack Virtual for the scrolling lists.** The React Compiler lists its `useVirtualizer` as known incompatible (its functions can't be memoized safely), so every component using it would need its own lint exception. With fixed row heights our own hook is short.
-- **A thumbnail folder in every folder.** One hidden `.thumbnails` folder at the base folder's root is as fast, a lookup by name either way, and doesn't clutter the folders seen over RDP.
-- **The blurred picture in the folder banner.** The owner hadn't noticed it. Without it, one thumbnail size is enough.
+- **The order, the layout and the place in a list in the address or the history (the owner, 2026-12-20).** It was built: the order and the layout as `?sort=name&layout=grid`, carried on by every link to a file directory, and the list's length in the browser history's entry, so that Back returned to the same place. All of it took a hook and two tool classes of its own. The device remembers the order and the layout instead, which keeps them after a reload but not in a shared link, and every page starts at its top.
+- **A component for each kind of list (the owner, 2026-12-20).** Files, accounts and addresses would each have had their own rows, cards and toolbar. There is one `List`, and the data types describe themselves to it (`IListItem`).
+- **Pages with a pager.** A file directory's page is one list of file directories and files, and the viewer's *Next* would stop at a page's end. One list scrolls instead.
+- **TanStack Virtual for the scrolling lists.** The React Compiler lists its `useVirtualizer` as known incompatible (its functions can't be memoized safely), so every component using it would need its own lint exception. With fixed row heights our own component is short.
+- **A thumbnail folder in every file directory.** One hidden `.thumbnails` folder at the root of the base file directory is as fast, a lookup by name either way, and doesn't clutter what is seen over RDP.
+- **The blurred picture in the banner.** The owner hadn't noticed it. Without it, one thumbnail size is enough.
 - **Bundling ffmpeg with the app.** Current builds are over GitHub's 100 MB file limit. A config key names the folder, and the owner puts the executables there.
 - **A roles page.** Only *Admin* is in code; the other roles are database rows that rarely change.
 - **Deleting declined registrations.** A rejected account stays, so its registration address can be blocked.

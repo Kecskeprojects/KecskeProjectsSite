@@ -1,10 +1,10 @@
 # Improvement notes
 
-Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-19.
+Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-20.
 
 ## 1. Security (from the review of 2026-11-30)
 
-- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, register, reset a password, the file browser with a video, Security) with the DevTools console open; with no CSP messages there, rename the header to `Content-Security-Policy` and deploy again. Checked locally 2026-12-01 with the policy enforced, on a build that calls the development backend's address: the login page, Bootstrap from jsDelivr, the API call, and an image and a video from the backend's origin pass, while an inline script and another origin's image and video are blocked. The pages behind the login weren't covered. Since 2026-12-19 the page loads nothing from jsDelivr and the policy no longer allows it. The live headers, from any machine:
+- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, register, reset a password, a folder with an upload and a download, Security) with the DevTools console open; with no CSP messages there, rename the header to `Content-Security-Policy` and deploy again. Checked locally 2026-12-01 with the policy enforced, on a build that calls the development backend's address: the login page, Bootstrap from jsDelivr, the API call, and an image and a video from the backend's origin pass, while an inline script and another origin's image and video are blocked. The pages behind the login weren't covered. Since 2026-12-19 the page loads nothing from jsDelivr and the policy no longer allows it. The live headers, from any machine:
   ```powershell
   (Invoke-WebRequest -Uri "https://www.kecske-projects.hu/" -Method Head -UseBasicParsing).Headers
   ```
@@ -19,54 +19,43 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 ### Where the React app differs from the mockup
 
-- **No pages and no pager.** Lists load in sections while scrolling (*Decisions*).
-- **The folder banner** keeps its gradient, crumbs, name, item count and *Upload*, but not the blurred picture behind them.
+- **No pages and no pager.** A list is one long page, which draws what is near the screen (*Decisions*).
+- **The banner** of a file directory keeps its gradient, crumbs, name, item count and *Upload*, but not the blurred picture behind them.
 - **People** is called *User accounts*, in the sidebar and in the route.
 - **Whitelist** becomes *Firewall*, with two tabs: the whitelist and a blocklist.
-- **Categories** are the first-level shared folders (*Decisions*), and a *Shared folders* page is added (mocked up first).
+- **The order and the layout** of a list are kept on the device, not in the address.
+- **Categories** are the first-level file directories with a row (*Decisions*), and a page to manage the rows is added (mocked up first, its title on the screen included).
 - **The viewer** plays video and audio through a player library, under our own controls.
 - *Design notes* isn't ported.
 
 ### Routes
 
 - `/login`, `/register`, `/reset-password`.
-- `/files/*`: `/files` is *Everything* (the categories), and `/` redirects there.
-- Admin only: `/user-accounts`, `/firewall/whitelist`, `/firewall/blocklist`, `/shared-folders`.
+- `/files/*`: `/files` is *Categories*, and `/` redirects there.
+- Admin only: `/user-accounts`, `/firewall/whitelist`, `/firewall/blocklist`, `/file-directories`.
 - `/profile?section=account|security|appearance`.
 - IIS must send these paths to `index.html` (a rewrite in `frontend-web.config`, in `Build`): check that a deep link such as `/user-accounts` opens.
 
 ### Decisions
 
-**Shared folders replace `FileDirectory`.** The base folder will be a whole drive, holding folders that have nothing to do with the site. `RelativePath` and `DisplayName` are ambiguous, so they go.
-- A row holds a folder's path relative to the base folder (`/` separators) and its roles through a link table (for example `SharedFolder` and `SharedFolderRole`; the names are settled in the scripts). The folder's own name is shown.
-- A first-level folder is visible only if it has a row: those are the categories. A row without roles is open to every logged-in user.
-- A deeper folder may have a row too. Rows narrow access: an account must pass every row on the path. A folder without a row inherits its parent's access.
-- Admin sees every folder under a row, whatever its roles.
-- Rows are keyed by path, so renaming a restricted folder by hand lifts its restriction. The *Shared folders* page lists rows whose folder is gone, to point them at the new name or delete them.
-- Roles stay database rows: only *Admin* is in code (`RoleEnum.ts`, `[Authorize(Roles = "Admin")]`). There is no roles page; the pages offer the roles that exist.
+**File directories and their rows.** The base file directory will be a whole drive, with much that has nothing to do with the site.
+- A `FileDirectory` row holds a `Path` relative to the base file directory (`/` separators) and its roles through `FileDirectoryRole`. Its own name on the disk is shown.
+- On the first level, only what has a row is visible: those are the categories. A row without roles is open to every logged-in user.
+- A deeper file directory may have a row too. Rows narrow access: an account must pass every row on the path. Without a row, it is as open as the one it is in.
+- Admin sees everything under a row, whatever its roles.
+- Rows are keyed by path, so renaming a restricted folder by hand lifts its restriction. The page for them lists the rows whose folder is gone, to point them at the new name or delete them.
+- Roles stay database rows: only *Admin* is in code (`RoleEnum.ts`, `RoleConstants`). There is no roles page; the pages offer the roles that exist.
 
-**Lists load in sections while scrolling.**
-- A list learns its full length from the first answer, loads sections of 48 entries (whole grid rows at 2, 3, 4 or 6 columns) as they come near the screen, and drops those a few screens away.
-- Placeholders of the right height keep the scrollbar honest, so list rows and grid rows have fixed heights in each layout.
-- It is our own hook, not a library (`decisions.md`).
-- The position is kept in the browser history's state, so coming back from a subfolder or the viewer returns to it.
-- Used by the file list, the sidebar tree's *Show all* and the user accounts list.
-- Find-in-page and screen readers only see the loaded sections. A name filter on the listing would cover that later.
-
-**Folder listings stay on the file system.**
-- One endpoint replaces `GetFileList` and `GetDirectoryList`: `offset`, `count` and `sort` (newest, name, size) in; folders first, then files; the total; and a version.
-- The server caches each folder's sorted listing in memory, keyed by the folder's last-write time, which changes when an entry is added, removed or renamed in it. The cache also gets a short lifetime, because a file still being copied in doesn't change its folder's time.
-- Each answer carries the version. When it changes, the frontend reloads the sections it has loaded.
-- Subfolders an account can't see are filtered out per account, after the shared cache.
-- Names sort in English, the same on every device (`StringComparer.Create` with the `en` culture).
-- SQL lists (the user accounts) get offsets in `GenericRepository`: the items and the total. This replaces the former "Pagination for `GetListAsync`" item (a former code TODO in `DatabaseORM/Repository/GenericRepository.cs`, wanted since 2026-11-26).
+**Lists are sent whole, and drawn while scrolling** (built, `CLAUDE.md` describes it, `decisions.md` has the reasons). What later steps still need:
+- The lists of accounts, addresses and file directory rows are a `List` too: their data types implement `IListItem`.
+- Whether the accounts come whole, as `GetUsers` sends them now, or in parts is decided in step 10. Parts need offsets in `GenericRepository`, the items and the total. This replaces the former "Pagination for `GetListAsync`" item (a former code TODO in `DatabaseORM/Repository/GenericRepository.cs`, wanted since 2026-11-26).
 
 **Thumbnails and media facts come from ffmpeg.**
 - ffmpeg and ffprobe run from a folder named by a new config key. The owner puts them there, on the server and on the dev PC; they aren't bundled with the app. Source: https://www.gyan.dev/ffmpeg/builds/ (`ffmpeg-release-essentials.zip`, 9.1 of 2026-11-20, with a `.sha256` next to it). It is the Windows build page ffmpeg.org links to, and the Discord bot's 6.1 came from there.
 - ffmpeg makes the thumbnails of videos and images, in one size (rows, cards, the sidebar's category picture, *Up next*). ffprobe gives the video lengths, photo sizes and tracks.
 - Both sit behind an interface in `SystemServices/`, so tests never start a process. Building the arguments and reading ffprobe's JSON are static methods with tests.
-- Thumbnails are cached in one hidden `.thumbnails` folder at the root of the base folder. It is no shared folder, so it is never listed or served. Each thumbnail is named by the file's identifier and last-write time, so a changed file gets a new one.
-- They are made in the background: uploads and listings (a section's files without one) feed a queue, with a cap on how many ffmpeg processes run at once. Until a thumbnail is ready, the frontend shows the type tile, or the letter tile for a category. A cleanup service removes the entries whose file is gone.
+- Thumbnails are cached in one hidden `.thumbnails` folder at the root of the base file directory. It has no row, so it is never listed or served. Each thumbnail is named by the file's identifier and last-write time, so a changed file gets a new one.
+- They are made in the background: uploads and the pictures asked for feed a queue (the page only asks for those near the screen), with a cap on how many ffmpeg processes run at once. Until a thumbnail is ready, the frontend shows the type tile, or the letter tile for a category. A cleanup service removes the entries whose file is gone.
 - Whether ffmpeg is fast enough is measured first (*Preparation*).
 
 **The player: Movi Player and libmedia's AVPlayer, behind one interface.** Most files are MKV and MP4, many with several audio and subtitle tracks, which `<video>` can't switch, so a player library plays video and audio. Both candidates read the file with FFmpeg compiled to WebAssembly and decode through WebCodecs. Compared 2026-12-17:
@@ -89,8 +78,8 @@ Work page by page: each step brings a page together with the backend endpoints i
 - **Other files:** images use `<img>`, falling back to the type tile where the browser can't show the format (HEIC outside Safari). Text shows its first part. Anything else shows the type tile and *Download*.
 
 **Accounts.**
-- A status (Waiting, Approved, Rejected) replaces `IsRegistrationApproved`.
-- Registration stores the address it came from, in a column wide enough for IPv6. The IPv4-mapping code in `SecurityController.AddAddressToRule` moves into a shared tool.
+- `RegistrationStatus` replaces `IsRegistrationApproved`: 0 waiting, 1 approved, 2 rejected, so the old column's 0 and 1 keep their meaning.
+- Registration stores the address it came from (`RegistrationIpAddress`), in a column wide enough for IPv6. The IPv4-mapping code in `SecurityController.AddAddressToRule` moves into a shared tool.
 - A declined registration isn't deleted. *Reject* keeps the account as Rejected; *Reject and block* also blocks its registration address.
 
 **The blocklist.**
@@ -98,13 +87,13 @@ Work page by page: each step brings a page together with the backend endpoints i
 - The rule is created on the first block and deleted when its last address is removed. An empty address list would mean *any address* and block everyone.
 - Blocks don't expire: they are against malicious registrations, which in the owner's experience mostly come from Asia. An admin removes a block on the Firewall page, and can add addresses there by hand.
 - Blocking the caller's own current address is refused, because it would cut the admin off from the site and from RDP.
-- A new table holds the address (unique), who blocked it, when, and the rejected account it came from, if any. The change runs inside the static `SemaphoreSlim` in `FirewallApiService`, like the whitelist's.
+- The `BlockedIpAddress` table holds the address (unique), who blocked it, when, and the rejected account it came from, if any. The change runs inside the static `SemaphoreSlim` in `FirewallApiService`, like the whitelist's.
 - Running the backend locally edits this PC's firewall, as the whitelist already does.
 
 **Smaller points.**
 - The theme is kept per device in `localStorage` and applied at the top of `main.tsx`; the CSP forbids inline scripts. The rail's folded state is kept in `localStorage` too.
 - The two Firewall tabs share one page component. The whitelist adds the countdown, the caller's address and "still connected"; the blocklist adds a link to the rejected account.
-- Removing an entry (an address, a shared-folder row) is a `DELETE` request: `BaseService.Delete` was kept for it, and `ConfigureCors` needs the method back.
+- Removing an entry (an address, a file directory's row) is a `DELETE` request: `BaseService.Delete` was kept for it, and `ConfigureCors` needs the method back.
 - A new secret key's button is disabled while its request runs (the double-click case in `known-issues.md`).
 - New admin actions in `AccountController` opt out of its rate limit with `[DisableRateLimiting]`; a password change keeps it.
 
@@ -112,56 +101,43 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 What a step needs before it starts.
 
-- **Schema, scripts only** (before step 4):
-  - shared folders replace `FileDirectory` and `FileDirectoryRole`
-  - the account status and registration address
-  - the blocklist table.
-- **A section resource** in `Communication/` with its frontend model (before step 5), and **offsets for SQL lists** in `GenericRepository`, the items and the total (before step 10).
+- **Offsets for SQL lists** in `GenericRepository`, the items and the total (before step 10, if the accounts are to come in parts).
 - **The ffmpeg folder config key** and the media service in `SystemServices/` (before step 6). Time thumbnails and ffprobe on real files from the drive.
 - **For both players** (before step 7): `'wasm-unsafe-eval'` in the CSP's `script-src`, and IIS serving `.wasm` as `application/wasm` (a `mimeMap` in `frontend-web.config` if IIS doesn't already know it).
 - **A Vite proxy for `/api` in development** (before step 7). Movi can't send cookies to another origin; in production the backend is on the same site.
-- **The *Shared folders* page in the Lobby mockup** (before step 11). The folders of the drive (shared, restricted or missing, marked) beside the selected one's details (roles, share or unshare, point a missing row at a new name), laid out like *People*.
+- **The page for the file directories' rows in the Lobby mockup** (before step 11). The folders of the drive (shared, restricted or missing, marked) beside the selected one's details (roles, share or unshare, point a missing row at a new name), laid out like *People*.
 - **Bring `Frontend/UI-Test/v3/README.md` up to date** (any time) with *Where the React app differs from the mockup*. Its list of endpoints the backend lacks is partly out of date: `GetUsers` already returns the registration date and the last sign-in, and `AddAddressToRule` takes any address.
 
 ### Steps
 
-Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, put what several pages use in `components.css`, and `App.css` goes once its rules are replaced (the `App` class on `Layout`'s `<main>` with it).
+Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, and put what several pages use in `components.css`. `Security.css` goes with the old Security page (step 9).
 
-4. **Shared folders.**
-   - Backend: an access check that walks the rows on the path, and a categories endpoint with roles and item counts.
-   - Frontend: the sidebar moves to that endpoint and shows the counts.
-5. **File page.** It replaces `Home` and `DirectoryTest`, which have next to no tests because they were always going to be rebuilt.
-   - Backend: the listing endpoint and its cache. The sidebar's tree moves to it too: until then the page and the sidebar each ask for the current folder's folders.
-   - The banner, crumbs, sort pills and the list or grid switch, all in the URL, with a search-param helper that changes one key and keeps the rest.
-   - The scrolling-sections hook, rows and cards, download, and the empty state.
-   - `FormatTools`: sizes, dates and times, always in English.
-   - *Everything* lists the categories at `/files`, where the sidebar's link then leads (now `/`).
 6. **Thumbnails and media facts.**
    - The queue, the cache, a thumbnail endpoint and the cleanup service.
-   - Listings carry lengths and sizes once known, and tiles turn into pictures as thumbnails are ready.
-7. **Viewer.**
-   - A theater-mode `<dialog>` with the details, *Download*, previous and next (reaching into the next section), *Up next*, the arrow keys and Esc.
+   - Listings carry lengths and sizes once known, and tiles (in `ListItem`, and the categories' `LetterTile`) turn into pictures as thumbnails are ready.
+7. **Viewer.** Until then, the file page only downloads files.
+   - A file's row or card opens it: `FileData.getRow` and `getCard` give no `address` yet, only the download button's.
+   - A theater-mode `<dialog>` with the details, *Download*, previous and next (the whole list is there, but `List` sorts it inside, so it has to hand out the order shown), *Up next*, the arrow keys and Esc.
    - The first dialog, so it brings the shared component. Found while the sidebar's drawer was one (2026-12-19):
      - A click beside it closes it only if the press started there too: text selected in it and let go outside sends a click beside it. `closedby="any"` would do it all, but Safari doesn't have it yet (26.5).
      - React's double mount in development closes and opens it again, and the first `close` event arrives when it is open.
      - Toasts already lie above an open dialog (`Notification`). Test it in the browser project: jsdom has no modal dialogs.
    - The player interface, our controls with their tests (against a fake engine), both adapters and the constant.
    - Then the device test with both players on real files: several audio and subtitle tracks, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
-8. **Uploads.**
+8. **Uploads.** They replace `UploadButton`, which uploads the files picked in the file picker one after the other, with only a message at the end. An upload goes on while the user looks at another page of the site, but nothing there shows it.
    - An upload store outside React, like `NotificationStore`, so uploads go on when the user changes page.
    - `FileService.Upload` reports progress per chunk, and a failed chunk is retried.
-   - The dialog with a drop target and a file picker, and dropping files anywhere on a folder page (only a drag that carries files counts). A file picker's `cancel` event bubbles up to the dialog, which must not close on it.
-   - The progress pill with its meter, and a refresh when an upload is done.
+   - The dialog with a drop target and a file picker, and dropping files anywhere on a file directory's page (only a drag that carries files counts). A file picker's `cancel` event bubbles up to the dialog, which must not close on it.
+   - The progress pill with its meter, and a refresh when an upload is done, the sidebar's counts included: now only the file directory's own list is loaded again.
    - A finished upload queues its thumbnail.
-   - The hard-coded `testFolder` goes.
 9. **Firewall page.**
    - Backend: list the whitelist (who added each address, time left, still connected) and the caller's own address, remove a whitelisted address (it may reuse the expiry path), and add, list and remove blocked addresses with the block rule.
    - Frontend: the two tabs.
 10. **User accounts.**
-    - Backend: registration stores its address (accounts from before have none, so *Reject and block* isn't offered for them), list the roles, approve with roles, reject, reject and block, set roles, the waiting count (the sidebar's dot), and the accounts by offset with the Waiting, Approved, Rejected and Admins filters.
+    - Backend: registration stores its address (accounts from before have none, so *Reject and block* isn't offered for them), list the roles, approve with roles, reject, reject and block, set roles, the waiting count (the sidebar's dot), and the accounts with the Waiting, Approved, Rejected and Admins filters.
     - Frontend: the list and the selected account's details side by side, status tags, role toggles, and a new secret key shown once (`SecretKey`). The mockup's `.role-toggle` hides its checkbox with `display: none`, which takes it out of the keyboard's reach: hide it visually instead, as `.toggle` in `components.css` does.
-11. **Shared folders page, as mocked up.**
-    - Backend: list the drive's folders with their rows, share and unshare a first-level folder, restrict a subfolder, set roles, and point a missing row at a new path or delete it.
+11. **The page for the file directories' rows, as mocked up.**
+    - Backend: list the drive's folders with their rows, share and unshare one on the first level, restrict a deeper one, set roles, and point a missing row at a new path or delete it.
 12. **Profile.**
     - Backend: the account's own details (created, last sign-in), a password change (current and new password), and a new secret key for oneself.
     - Frontend: *Account*, *Security* and *Appearance* (the theme cards), and the sidebar's avatar becomes the link to it.
@@ -170,22 +146,26 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 ### After the work
 
-- **Remove what is left of the old code:** `Home`, `DirectoryTest`, `Security` and their tests.
+- **Remove what is left of the old code:** the old `Security` page with its test, and `Security.css`.
 - **Docs:**
   - rewrite the frontend part of `CLAUDE.md` (pages, CSS files, themes, stores, hooks, the player constant), keeping it under 300 lines
   - move what this section decided into `decisions.md` and remove what is done here
   - mark the v3 README as ported.
 - **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it.
 - **What the live server must have.** Each step that brings one of these gives the check to run on the server:
+  - the schema of 2026-12-20 (file directories, account status, blocklist), published together with the backend that uses it:
+    - Make a backup first. The refactor log renames the old columns, so the rows with their roles and the approvals are kept (tried 2026-12-20 on a LocalDB database with the old schema).
+    - `DisplayName` is dropped, so with *Block incremental deployment if data loss might occur* on, the publish stops before changing anything while there are `FileDirectory` rows. Turn it off, or take that check out of the generated script.
+    - Check: log in as an admin, and every category is in the sidebar, now under its folder's own name. One that is missing has no folder with the name in its row's `Path`.
   - deep links reach `index.html`, also for a folder with `img` or `api` in its name (the rule was changed and tried on IIS Express 2026-12-19, not on the server yet)
   - `.wasm` is served as `application/wasm`
   - ffmpeg and ffprobe run from the configured folder under the app pool's identity
-  - the app pool can write `.thumbnails` at the base folder's root
+  - the app pool can write `.thumbnails` at the root of the base file directory
   - the block rule exists only while it holds addresses.
-- **Real devices:** an iPhone, an Android phone and Windows, in Chrome and Firefox, and `fonts.html` on each.
+- **Real devices:** an iPhone, an Android phone and Windows, in Chrome and Firefox, and `fonts.html` on each. In a long list, scroll fast and check that the rows keep up.
 - **Replace the images** (a former code TODO in `Frontend/index.html`): the Open Graph image and the icons (`public/img/logo192.png`, `logo512.png`) are still Create React App's default React logo. `theme-color` could follow the theme.
 - **A coverage run**, updating the numbers in `decisions.md` if they changed.
-- **Later:** a name filter for listings, choosing the player per file, and the Console look as an easter egg (v4, `Frontend/UI-Test/v3/README.md`).
+- **Later:** a name filter inside `List` (the owner, 2026-12-20: useful, and for now in the frontend only), choosing the player per file, and the Console look as an easter egg (v4, `Frontend/UI-Test/v3/README.md`).
 
 ## 3. Deployment and CI/CD (not started)
 
