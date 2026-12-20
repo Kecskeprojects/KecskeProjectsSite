@@ -41,7 +41,7 @@ function sent(config: InternalAxiosRequestConfig) {
 }
 
 describe("GetSingleFileEndpoint", () => {
-  // The download and video URL: the folders, then the file's identifier, without a double slash after the action
+  // The download and video URL: the file directories, then the file's identifier, without a double slash after the action
   it("builds the backend URL of the file", () => {
     expect(FileService.GetSingleFileEndpoint("Videos/2024", "abc123")).toBe(
       `${backendUrl}/File/GetSingle/Videos/2024/abc123`,
@@ -53,30 +53,30 @@ describe("GetSingleFileEndpoint", () => {
   });
 });
 
-describe("GetFileData and GetDirectoryData", () => {
-  it("ask for the folder's files and build the models", async () => {
+describe("GetFiles and GetFileDirectories", () => {
+  it("ask for the file directory's files and build the models", async () => {
     answerEveryRequestWith(200, { content: [{ name: "a.mp4", extension: ".mp4", subPath: "Videos/2024" }] });
 
-    const files = await FileService.GetFileData("Videos/2024");
+    const files = await FileService.GetFiles("Videos/2024");
 
     expect(requests[0].url).toBe(`${backendUrl}/File/GetFileList/Videos/2024`);
     expect(files.map((file) => file.Type)).toEqual([FileTypeEnum.Video]);
   });
 
-  it("ask for the folder's folders and build the models", async () => {
+  it("ask for the file directory's file directories and build the models", async () => {
     answerEveryRequestWith(200, { content: [{ name: "2024", subPath: "Videos/2024" }] });
 
-    const folders = await FileService.GetDirectoryData("Videos");
+    const fileDirectories = await FileService.GetFileDirectories("Videos");
 
-    expect(requests[0].url).toBe(`${backendUrl}/File/GetDirectoryList/Videos`);
-    expect(folders.map((folder) => folder.SubPath)).toEqual(["Videos/2024"]);
+    expect(requests[0].url).toBe(`${backendUrl}/File/GetFileDirectoryList/Videos`);
+    expect(fileDirectories.map((fileDirectory) => fileDirectory.SubPath)).toEqual(["Videos/2024"]);
   });
 
   it("give an empty list when the backend refuses", async () => {
     answerEveryRequestWith(403, { error: "You do not have permission to access this directory." });
 
-    expect(await FileService.GetFileData("Videos")).toEqual([]);
-    expect(await FileService.GetDirectoryData("Videos")).toEqual([]);
+    expect(await FileService.GetFiles("Videos")).toEqual([]);
+    expect(await FileService.GetFileDirectories("Videos")).toEqual([]);
   });
 });
 

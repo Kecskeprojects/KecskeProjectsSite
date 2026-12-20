@@ -9,7 +9,7 @@ import InputBase from "../components/input/InputBase";
 import Constants from "../enum/Constants";
 import FileTypeEnum from "../enum/FileTypeEnum";
 import InputTypesEnum from "../enum/InputTypesEnum";
-import type DirectoryData from "../models/DirectoryData";
+import type FileDirectoryData from "../models/FileDirectoryData";
 import FileData from "../models/FileData";
 import FileService from "../services/FileService";
 import FileRouteTools from "../tools/FileRouteTools";
@@ -17,10 +17,10 @@ import LogTools from "../tools/LogTools";
 
 export default function DirectoryTest(): JSX.Element {
   const location = useLocation();
-  const targetPath = FileRouteTools.getFolderPath(location.pathname);
+  const targetPath = FileRouteTools.getFileDirectoryPath(location.pathname);
 
   const [files, setFiles] = useState<Array<FileData>>([]);
-  const [directories, setDirectories] = useState<Array<DirectoryData>>([]);
+  const [directories, setDirectories] = useState<Array<FileDirectoryData>>([]);
   const [refreshToggle, setRefreshToggle] = useState<boolean>(false);
 
   useEffect(() => {
@@ -29,11 +29,11 @@ export default function DirectoryTest(): JSX.Element {
       return;
     }
 
-    FileService.GetDirectoryData(targetPath)
+    FileService.GetFileDirectories(targetPath)
       .then((data) => setDirectories(data))
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
 
-    FileService.GetFileData(targetPath)
+    FileService.GetFiles(targetPath)
       .then((data) => setFiles(data))
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
 

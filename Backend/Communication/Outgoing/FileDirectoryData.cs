@@ -1,6 +1,6 @@
 ﻿namespace Backend.Communication.Outgoing;
 
-public class DirectoryData
+public class FileDirectoryData
 {
     public string Name { get; set; } = null!;
     public DateTime CreatedAtUtc { get; set; }

@@ -14,7 +14,7 @@ public class FileStorageService(
     IConfiguration configuration,
     IFileDirectoryService fileDirectoryService)
 {
-    public async Task<List<FileData>> GetFilesInDirectory(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
+    public async Task<List<FileData>> GetFiles(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
     {
         string fullTargetDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
         string? baseDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
@@ -35,7 +35,7 @@ public class FileStorageService(
             .ToList();
     }
 
-    public async Task<List<DirectoryData>> GetDirectoriesInDirectory(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
+    public async Task<List<FileDirectoryData>> GetFileDirectories(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
     {
         string fullTargetDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
         string? baseDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
@@ -43,7 +43,7 @@ public class FileStorageService(
         return new DirectoryInfo(fullTargetDirectoryPath)
             .EnumerateDirectories()
             .Where(FileTools.IsVisible)
-            .Select(directoryInfo => new DirectoryData
+            .Select(directoryInfo => new FileDirectoryData
             {
                 Name = directoryInfo.Name,
                 CreatedAtUtc = directoryInfo.CreationTime.ToUniversalTime(),
@@ -77,7 +77,7 @@ public class FileStorageService(
         Stream contentStream,
         CancellationToken cancellationToken)
     {
-        string fullTargetDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
+        string fullTargetFileDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
 
         MultipartReader reader = new(boundary, contentStream);
         MultipartSection? section;
@@ -97,7 +97,7 @@ public class FileStorageService(
                     throw new ApiException(StatusCodes.Status400BadRequest, "Send one file per request.");
                 }
 
-                isComplete = await HandleFileReadAsync(fullTargetDirectoryPath, offset, totalSize, section, fileName, cancellationToken);
+                isComplete = await HandleFileReadAsync(fullTargetFileDirectoryPath, offset, totalSize, section, fileName, cancellationToken);
             }
             else if (contentDisposition != null && contentDisposition.IsFormDisposition())
             {
@@ -111,11 +111,11 @@ public class FileStorageService(
 
     private async Task<string> GetFullPath(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
     {
-        string? baseDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
+        string? baseFileDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
         bool directoryAccessAllowed =
             await fileDirectoryService.AccountHasAccessToDirectoryAsync(loggedInAccount, targetPathDetails.RootDirectory);
 
-        string fullPath = FileTools.GetFullPathIfValid(directoryAccessAllowed, baseDirectory, targetPathDetails);
+        string fullPath = FileTools.GetFullPathIfValid(directoryAccessAllowed, baseFileDirectory, targetPathDetails);
         return fullPath;
     }
 
@@ -132,8 +132,8 @@ public class FileStorageService(
             throw new ApiException(StatusCodes.Status400BadRequest, "File name must be earlier in the form data than the file content!");
         }
 
-        // The file name comes from the client, so it must not be able to point outside the target directory
-        string filePath = FileTools.GetFilePathInDirectory(fullPath, fileName);
+        // The file name comes from the client, so it must not be able to point outside the target file directory
+        string filePath = FileTools.GetFilePathInFileDirectory(fullPath, fileName);
 
         logger.LogInformation($"Receiving '{fileName}' from byte {offset} of {totalSize}.");
         bool isComplete = await FileUploadTools.WriteUploadChunkAsync(filePath, offset, totalSize, section.Body, cancellationToken);

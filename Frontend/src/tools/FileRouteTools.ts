@@ -1,32 +1,32 @@
 import Constants from "../enum/Constants";
 
-// Between a folder's path ("Videos/Summer 2024") and its address on the site ("/files/Videos/Summer%202024")
+// Between a file directory's path ("Videos/Summer 2024") and its address on the site ("/files/Videos/Summer%202024")
 export default class FileRouteTools {
-  // The folder an address shows, or nothing on any other page
-  static getFolderPath(address: string): string | undefined {
+  // The file directory an address shows, or nothing on any other page
+  static getFileDirectoryPath(address: string): string | undefined {
     const baseAddress = `${Constants.FileBaseRoute}/`;
     if (!address.startsWith(baseAddress)) {
       return undefined;
     }
 
-    const folderPath = address
+    const fileDirectoryPath = address
       .substring(baseAddress.length)
       .split("/")
       .filter((segment) => segment.length > 0)
       .map((segment) => FileRouteTools.decode(segment))
       .join("/");
 
-    return folderPath.length > 0 ? folderPath : undefined;
+    return fileDirectoryPath.length > 0 ? fileDirectoryPath : undefined;
   }
 
-  static getAddress(folderPath: string): string {
-    const segments = folderPath.split("/").map((segment) => encodeURIComponent(segment));
+  static getAddress(fileDirectoryPath: string): string {
+    const segments = fileDirectoryPath.split("/").map((segment) => encodeURIComponent(segment));
     return `${Constants.FileBaseRoute}/${segments.join("/")}`;
   }
 
-  // Whether the current folder is this one, or somewhere inside it
-  static isOnCurrentPath(folderPath: string, currentPath: string | undefined): boolean {
-    return currentPath === folderPath || (currentPath?.startsWith(`${folderPath}/`) ?? false);
+  // Whether the current path is this one, or somewhere inside it
+  static isOnCurrentPath(fileDirectoryPath: string, currentPath: string | undefined): boolean {
+    return currentPath === fileDirectoryPath || (currentPath?.startsWith(`${fileDirectoryPath}/`) ?? false);
   }
 
   // An address typed by hand can hold a % that encodes nothing: it stays as it is

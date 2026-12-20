@@ -11,7 +11,7 @@ public class FileStorageTargetPathDetailsTests
         FileStorageTargetPathDetails details = new("Videos/2024/Summer");
 
         Assert.Equal("Videos", details.RootDirectory);
-        Assert.Equal(Path.Combine("Videos", "2024", "Summer"), details.RelativeDirectory);
+        Assert.Equal(Path.Combine("Videos", "2024", "Summer"), details.RelativeFileDirectory);
         Assert.Null(details.FileClientHash);
     }
 
@@ -21,7 +21,7 @@ public class FileStorageTargetPathDetailsTests
         FileStorageTargetPathDetails details = new("Videos/2024/abc123", isFile: true);
 
         Assert.Equal("Videos", details.RootDirectory);
-        Assert.Equal(Path.Combine("Videos", "2024"), details.RelativeDirectory);
+        Assert.Equal(Path.Combine("Videos", "2024"), details.RelativeFileDirectory);
         Assert.Equal("abc123", details.FileClientHash);
     }
 
@@ -35,7 +35,7 @@ public class FileStorageTargetPathDetailsTests
         FileStorageTargetPathDetails details = new(targetPath);
 
         Assert.Equal("Videos", details.RootDirectory);
-        Assert.Equal(Path.Combine("Videos", "2024"), details.RelativeDirectory);
+        Assert.Equal(Path.Combine("Videos", "2024"), details.RelativeFileDirectory);
     }
 
     [Theory]
@@ -43,7 +43,7 @@ public class FileStorageTargetPathDetailsTests
     [InlineData("")]
     [InlineData("/")]
     [InlineData("//")]
-    public void Constructor_NoFolder_Throws400(string? targetPath)
+    public void Constructor_NoFileDirectory_Throws400(string? targetPath)
     {
         ApiException exception = Assert.Throws<ApiException>(() => new FileStorageTargetPathDetails(targetPath));
 

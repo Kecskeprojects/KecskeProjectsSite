@@ -34,15 +34,15 @@ public class PartialUploadCleanupService(
     {
         try
         {
-            string? baseDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
-            if (string.IsNullOrWhiteSpace(baseDirectory) || !Directory.Exists(baseDirectory))
+            string? baseFileDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
+            if (string.IsNullOrWhiteSpace(baseFileDirectory) || !Directory.Exists(baseFileDirectory))
             {
-                logger.LogWarning("The base file folder '{BaseDirectory}' doesn't exist, so no partial uploads were cleaned up.", baseDirectory);
+                logger.LogWarning("The base file directory '{BaseFileDirectory}' doesn't exist, so no partial uploads were cleaned up.", baseFileDirectory);
                 return;
             }
 
             DateTime lastWriteBeforeUtc = (timeProvider.GetUtcNow() - UploadConstants.AbandonedPartialUploadAge).UtcDateTime;
-            _ = FileUploadTools.DeleteAbandonedPartialUploads(logger, baseDirectory, lastWriteBeforeUtc);
+            _ = FileUploadTools.DeleteAbandonedPartialUploads(logger, baseFileDirectory, lastWriteBeforeUtc);
         }
         catch (Exception exception)
         {

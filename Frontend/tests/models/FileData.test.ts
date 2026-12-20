@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import FileTypeEnum from "../../src/enum/FileTypeEnum";
-import type IFileDataJson from "../../src/interface/IFileDataJson";
+import type IFileJson from "../../src/interface/IFileJson";
 import FileData from "../../src/models/FileData";
 
 // A file as the backend sends it, with the given fields replaced
-function fileJson(fields: Partial<IFileDataJson>): IFileDataJson {
+function fileJson(fields: Partial<IFileJson>): IFileJson {
   return {
     name: "a.txt",
     extension: ".txt",

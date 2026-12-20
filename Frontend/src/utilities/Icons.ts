@@ -16,7 +16,7 @@ const Icons = {
   close: LuX,
   copy: LuCopy,
   fold: LuChevronLeft,
-  folder: LuFolder,
+  fileDirectory: LuFolder,
   home: LuHouse,
   menu: LuMenu,
   more: LuChevronRight,

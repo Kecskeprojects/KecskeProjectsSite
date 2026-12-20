@@ -12,7 +12,7 @@ import Icon from "../Icon";
 import IconButton from "../IconButton";
 import LetterTile from "../LetterTile";
 import AccountRow from "./AccountRow";
-import FolderItem from "./FolderItem";
+import SidebarFileDirectory from "./SidebarFileDirectory";
 import SidebarItem from "./SidebarItem";
 import ThemeMenu from "./ThemeMenu";
 
@@ -74,7 +74,7 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
         <div className="side-label">Library</div>
         <SidebarItem address="/" label="Everything" picture={<Icon name="home" />} isCurrent={pathname === "/"} />
         {categories.map((category) => (
-          <FolderItem
+          <SidebarFileDirectory
             key={category.Path}
             path={category.Path}
             name={category.Name}

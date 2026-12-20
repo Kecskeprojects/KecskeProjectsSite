@@ -27,7 +27,7 @@ public class FileListingTests
     }
 
     [Fact]
-    public async Task GetFileList_FolderTheAccountMayOpen_ListsItsFiles()
+    public async Task GetFileList_FileDirectoryTheAccountMayOpen_ListsItsFiles()
     {
         await using TestBackend backend = await StartAsync();
         string video = backend.Files.PathOf("Videos", "a.mp4");
@@ -46,21 +46,21 @@ public class FileListingTests
     }
 
     [Fact]
-    public async Task GetDirectoryList_FolderTheAccountMayOpen_ListsItsFolders()
+    public async Task GetFileDirectoryList_FileDirectoryTheAccountMayOpen_ListsItsFileDirectories()
     {
         await using TestBackend backend = await StartAsync();
-        _ = backend.Files.CreateFolder("Videos", "2024");
+        _ = backend.Files.CreateFileDirectory("Videos", "2024");
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
-        using HttpResponseMessage response = await client.GetAsync("/api/File/GetDirectoryList/Videos", TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileDirectoryList/Videos", TestContext.Current.CancellationToken);
 
-        JsonElement folder = Assert.Single((await JsonResponses.ContentOf(response)).EnumerateArray());
-        Assert.Equal("2024", folder.GetProperty("name").GetString());
-        Assert.Equal("Videos/2024", folder.GetProperty("subPath").GetString());
+        JsonElement fileDirectory = Assert.Single((await JsonResponses.ContentOf(response)).EnumerateArray());
+        Assert.Equal("2024", fileDirectory.GetProperty("name").GetString());
+        Assert.Equal("Videos/2024", fileDirectory.GetProperty("subPath").GetString());
     }
 
     [Fact]
-    public async Task GetFileList_MissingFolder_Answers404()
+    public async Task GetFileList_MissingFileDirectory_Answers404()
     {
         await using TestBackend backend = await StartAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);

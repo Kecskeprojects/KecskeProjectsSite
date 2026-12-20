@@ -22,19 +22,19 @@ public class FileController(
     public async Task<IActionResult> GetFileList(string? targetPath)
     {
         FileStorageTargetPathDetails targetPathDetails = new(targetPath);
-        List<FileData> fileDataList = await service.GetFilesInDirectory(LoggedInAccount!, targetPathDetails);
+        List<FileData> files = await service.GetFiles(LoggedInAccount!, targetPathDetails);
 
-        return ContentResult(fileDataList);
+        return ContentResult(files);
     }
 
     [Authorize]
     [HttpGet("{*targetPath}")]
-    public async Task<IActionResult> GetDirectoryList(string? targetPath)
+    public async Task<IActionResult> GetFileDirectoryList(string? targetPath)
     {
         FileStorageTargetPathDetails targetPathDetails = new(targetPath);
-        List<DirectoryData> directoryDataList = await service.GetDirectoriesInDirectory(LoggedInAccount!, targetPathDetails);
+        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(LoggedInAccount!, targetPathDetails);
 
-        return ContentResult(directoryDataList);
+        return ContentResult(fileDirectories);
     }
 
     [Authorize]

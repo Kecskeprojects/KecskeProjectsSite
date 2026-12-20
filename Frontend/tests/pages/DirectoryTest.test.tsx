@@ -4,7 +4,7 @@ import { Route } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import DirectoryTest from "../../src/pages/DirectoryTest";
 import { setUpFakeBackend } from "../common/FakeBackend";
-import { answerLibrary, requestedFolders } from "../common/Library";
+import { answerLibrary, requestedFileDirectoryLists } from "../common/Library";
 import { loggedInUser, renderAt } from "../common/Rendering";
 
 setUpFakeBackend();
@@ -25,6 +25,6 @@ describe("DirectoryTest", () => {
     const link = await screen.findByRole("link", { name: "1. nap" });
     expect(link.getAttribute("href")).toBe("/files/Vide%C3%B3k/Summer%202024/1.%20nap");
     expect(screen.getByRole("link", { name: "Back" }).getAttribute("href")).toBe("/files/Vide%C3%B3k");
-    expect(requestedFolders()).toEqual(["Videók/Summer 2024"]);
+    expect(requestedFileDirectoryLists()).toEqual(["Videók/Summer 2024"]);
   });
 });

@@ -37,12 +37,12 @@ public sealed class FileToolsTests : IDisposable
     }
 
     [Fact]
-    public void IsVisible_HiddenFolder_ReturnsFalse()
+    public void IsVisible_HiddenFileDirectory_ReturnsFalse()
     {
-        DirectoryInfo folder = new(directory.CreateFolder(".thumbnails"));
-        folder.Attributes |= FileAttributes.Hidden;
+        DirectoryInfo fileDirectory = new(directory.CreateFileDirectory(".thumbnails"));
+        fileDirectory.Attributes |= FileAttributes.Hidden;
 
-        Assert.False(FileTools.IsVisible(folder));
+        Assert.False(FileTools.IsVisible(fileDirectory));
     }
 
     [Fact]
@@ -54,29 +54,29 @@ public sealed class FileToolsTests : IDisposable
 
     #region GetFullPathIfValid
     [Fact]
-    public void GetFullPathIfValid_FolderInsideTheCategory_ReturnsItsFullPath()
+    public void GetFullPathIfValid_FileDirectoryInsideTheCategory_ReturnsItsFullPath()
     {
-        string folder = directory.CreateFolder("Videos", "2024");
+        string fileDirectory = directory.CreateFileDirectory("Videos", "2024");
 
         string fullPath = FileTools.GetFullPathIfValid(true, directory.FullPath, new FileStorageTargetPathDetails("Videos/2024"));
 
-        Assert.Equal(folder, fullPath);
+        Assert.Equal(fileDirectory, fullPath);
     }
 
     [Fact]
-    public void GetFullPathIfValid_CategoryFolderItself_ReturnsItsFullPath()
+    public void GetFullPathIfValid_CategoryFileDirectoryItself_ReturnsItsFullPath()
     {
-        string folder = directory.CreateFolder("Videos");
+        string fileDirectory = directory.CreateFileDirectory("Videos");
 
         string fullPath = FileTools.GetFullPathIfValid(true, directory.FullPath, new FileStorageTargetPathDetails("Videos"));
 
-        Assert.Equal(folder, fullPath);
+        Assert.Equal(fileDirectory, fullPath);
     }
 
     [Fact]
     public void GetFullPathIfValid_NoAccess_Throws403()
     {
-        _ = directory.CreateFolder("Videos");
+        _ = directory.CreateFileDirectory("Videos");
 
         ApiException exception = Assert.Throws<ApiException>(
             () => FileTools.GetFullPathIfValid(false, directory.FullPath, new FileStorageTargetPathDetails("Videos")));
@@ -85,9 +85,9 @@ public sealed class FileToolsTests : IDisposable
     }
 
     [Fact]
-    public void GetFullPathIfValid_MissingFolder_Throws404()
+    public void GetFullPathIfValid_MissingFileDirectory_Throws404()
     {
-        _ = directory.CreateFolder("Videos");
+        _ = directory.CreateFileDirectory("Videos");
 
         ApiException exception = Assert.Throws<ApiException>(
             () => FileTools.GetFullPathIfValid(true, directory.FullPath, new FileStorageTargetPathDetails("Videos/2024")));
@@ -102,9 +102,9 @@ public sealed class FileToolsTests : IDisposable
     [InlineData("Videos/2024/../../Music")]
     public void GetFullPathIfValid_PathLeavingTheCategory_Throws404(string targetPath)
     {
-        _ = directory.CreateFolder("Videos", "2024");
-        _ = directory.CreateFolder("Music");
-        _ = directory.CreateFolder("VideosOld");
+        _ = directory.CreateFileDirectory("Videos", "2024");
+        _ = directory.CreateFileDirectory("Music");
+        _ = directory.CreateFileDirectory("VideosOld");
 
         ApiException exception = Assert.Throws<ApiException>(
             () => FileTools.GetFullPathIfValid(true, directory.FullPath, new FileStorageTargetPathDetails(targetPath)));
@@ -113,14 +113,14 @@ public sealed class FileToolsTests : IDisposable
     }
 
     [Fact]
-    public void GetFullPathIfValid_PathLeavingTheBaseFolder_Throws404()
+    public void GetFullPathIfValid_PathLeavingTheBaseFileDirectory_Throws404()
     {
-        string baseDirectory = directory.CreateFolder("Files");
-        _ = directory.CreateFolder("Files", "Videos");
-        _ = directory.CreateFolder("Outside");
+        string baseFileDirectory = directory.CreateFileDirectory("Files");
+        _ = directory.CreateFileDirectory("Files", "Videos");
+        _ = directory.CreateFileDirectory("Outside");
 
         ApiException exception = Assert.Throws<ApiException>(
-            () => FileTools.GetFullPathIfValid(true, baseDirectory, new FileStorageTargetPathDetails("Videos/../../Outside")));
+            () => FileTools.GetFullPathIfValid(true, baseFileDirectory, new FileStorageTargetPathDetails("Videos/../../Outside")));
 
         Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
     }
@@ -128,33 +128,33 @@ public sealed class FileToolsTests : IDisposable
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    public void GetFullPathIfValid_NoBaseFolderConfigured_ThrowsInvalidOperation(string? baseDirectory)
+    public void GetFullPathIfValid_NoBaseFileDirectoryConfigured_ThrowsInvalidOperation(string? baseFileDirectory)
     {
         _ = Assert.Throws<InvalidOperationException>(
-            () => FileTools.GetFullPathIfValid(true, baseDirectory, new FileStorageTargetPathDetails("Videos")));
+            () => FileTools.GetFullPathIfValid(true, baseFileDirectory, new FileStorageTargetPathDetails("Videos")));
     }
 
     [Fact]
-    public void GetFullPathIfValid_BaseFolderMissing_ThrowsInvalidOperation()
+    public void GetFullPathIfValid_BaseFileDirectoryMissing_ThrowsInvalidOperation()
     {
         _ = Assert.Throws<InvalidOperationException>(
             () => FileTools.GetFullPathIfValid(true, directory.PathOf("missing"), new FileStorageTargetPathDetails("Videos")));
     }
     #endregion
 
-    #region GetFilePathInDirectory
+    #region GetFilePathInFileDirectory
     [Theory]
     [InlineData("video.mp4")]
     [InlineData("holiday video (2024).mp4")]
     [InlineData("..hidden start.txt")]
-    public void GetFilePathInDirectory_PlainFileName_ReturnsThePathInTheFolder(string fileName)
+    public void GetFilePathInFileDirectory_PlainFileName_ReturnsThePathInTheFileDirectory(string fileName)
     {
-        string filePath = FileTools.GetFilePathInDirectory(directory.FullPath, fileName);
+        string filePath = FileTools.GetFilePathInFileDirectory(directory.FullPath, fileName);
 
         Assert.Equal(directory.PathOf(fileName), filePath);
     }
 
-    // The name comes from the client, so anything that could point outside the folder is rejected
+    // The name comes from the client, so anything that could point outside the file directory is rejected
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -172,9 +172,9 @@ public sealed class FileToolsTests : IDisposable
     [InlineData("a|b.txt")]
     [InlineData("a*b.txt")]
     [InlineData("a?b.txt")]
-    public void GetFilePathInDirectory_NotAPlainFileName_Throws400(string? fileName)
+    public void GetFilePathInFileDirectory_NotAPlainFileName_Throws400(string? fileName)
     {
-        ApiException exception = Assert.Throws<ApiException>(() => FileTools.GetFilePathInDirectory(directory.FullPath, fileName));
+        ApiException exception = Assert.Throws<ApiException>(() => FileTools.GetFilePathInFileDirectory(directory.FullPath, fileName));
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
     }

@@ -1,5 +1,5 @@
 // A file in a listing, as the backend sends it
-export default interface IFileDataJson {
+export default interface IFileJson {
   // Declared nullable by the backend (string?), though it is filled for every file
   extension: string | null;
   name: string;

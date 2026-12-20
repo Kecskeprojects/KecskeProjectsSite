@@ -8,8 +8,8 @@ export default class Constants {
   static SecurityRoute = "/security";
   // The sidebar's id, by which its buttons open it
   static SidebarId = "sidebar";
-  // Folders per level of the sidebar's tree, until "Show all"
-  static SidebarFolderLimit = 6;
+  // File directories per level of the sidebar's tree, until "Show all"
+  static SidebarFileDirectoryLimit = 6;
   // Where the device remembers that the sidebar is folded
   static SidebarFoldedKey = "sidebar-folded";
   // The limits the backend checks (CredentialsData, ResetPasswordData)

@@ -1,5 +1,5 @@
 import FileTypeEnum from "../enum/FileTypeEnum";
-import type IFileDataJson from "../interface/IFileDataJson";
+import type IFileJson from "../interface/IFileJson";
 
 export default class FileData {
   Extension: string;
@@ -11,7 +11,7 @@ export default class FileData {
   SubPath: string;
   Type: string;
 
-  constructor(data: IFileDataJson) {
+  constructor(data: IFileJson) {
     this.Name = data.name;
     this.SizeInMb = data.sizeInMb;
     this.SizeInGb = data.sizeInGb;

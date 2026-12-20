@@ -104,7 +104,7 @@ describe("the forms of the frame", () => {
     expect(place(content())[0]).toBe(80);
   });
 
-  it("shows the folders of the open category, but not in the rail", async () => {
+  it("shows the file directories of the open category, but not in the rail", async () => {
     await renderFrameAt(wideWindow);
     await page.getByRole("link", { name: "Videos" }).click();
     await waitFor(() => expect(shows(".side-tree")).toBe(true));
@@ -184,7 +184,7 @@ describe("the drawer", () => {
     });
   });
 
-  it("opens with the current folder in sight", async () => {
+  it("opens with the current file directory in sight", async () => {
     await renderFrameAt(phone, "/files/Videos/2024");
     // Too low for the whole list
     await page.viewport(phone, 320);

@@ -1,7 +1,7 @@
 import type { AxiosProgressEvent } from "axios";
-import type IDirectoryDataJson from "../interface/IDirectoryDataJson";
-import type IFileDataJson from "../interface/IFileDataJson";
-import DirectoryData from "../models/DirectoryData";
+import type IFileDirectoryJson from "../interface/IFileDirectoryJson";
+import type IFileJson from "../interface/IFileJson";
+import FileDirectoryData from "../models/FileDirectoryData";
 import FileData from "../models/FileData";
 import BackendServiceTools from "../tools/BackendServiceTools";
 import ConvertTools from "../tools/ConvertTools";
@@ -27,26 +27,26 @@ export default class FileService {
     return `${EnvironmentTools.getBackendRoute()}${route}`;
   }
 
-  static async GetFileData(targetPath?: string): Promise<Array<FileData>> {
+  static async GetFiles(targetPath?: string): Promise<Array<FileData>> {
     const route = BackendServiceTools.BuildWithTargetPath(
       "/File/GetFileList",
       targetPath,
     );
 
-    const rawDataList = await BaseService.Get<Array<IFileDataJson>>(route);
+    const rawDataList = await BaseService.Get<Array<IFileJson>>(route);
     return ConvertTools.ConvertListToType(FileData, rawDataList.content);
   }
 
-  static async GetDirectoryData(
+  static async GetFileDirectories(
     targetPath?: string,
-  ): Promise<Array<DirectoryData>> {
+  ): Promise<Array<FileDirectoryData>> {
     const route = BackendServiceTools.BuildWithTargetPath(
-      "/File/GetDirectoryList",
+      "/File/GetFileDirectoryList",
       targetPath,
     );
 
-    const rawDataList = await BaseService.Get<Array<IDirectoryDataJson>>(route);
-    return ConvertTools.ConvertListToType(DirectoryData, rawDataList.content);
+    const rawDataList = await BaseService.Get<Array<IFileDirectoryJson>>(route);
+    return ConvertTools.ConvertListToType(FileDirectoryData, rawDataList.content);
   }
 
   static async Upload(

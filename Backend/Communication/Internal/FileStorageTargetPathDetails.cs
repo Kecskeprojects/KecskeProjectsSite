@@ -22,7 +22,7 @@ public class FileStorageTargetPathDetails
 
         if (!isFile)
         {
-            RelativeDirectory = string.Join(Path.DirectorySeparatorChar.ToString(), parts);
+            RelativeFileDirectory = string.Join(Path.DirectorySeparatorChar.ToString(), parts);
             return;
         }
 
@@ -31,12 +31,12 @@ public class FileStorageTargetPathDetails
             throw new ApiException(StatusCodes.Status400BadRequest, "The target path must contain at least two parts: the folder and the client file hash.");
         }
 
-        RelativeDirectory = string.Join(Path.DirectorySeparatorChar.ToString(), parts.Take(parts.Count() - 1));
+        RelativeFileDirectory = string.Join(Path.DirectorySeparatorChar.ToString(), parts.Take(parts.Count() - 1));
         FileClientHash = parts.Last();
     }
 
     public string TargetPath { get; private set; }
     public string RootDirectory { get; private set; }
-    public string RelativeDirectory { get; private set; }
+    public string RelativeFileDirectory { get; private set; }
     public string? FileClientHash { get; private set; }
 }

@@ -31,8 +31,8 @@ public sealed class FileStorageServiceTests : IDisposable
 
     public FileStorageServiceTests()
     {
-        _ = directory.CreateFolder("Videos");
-        _ = directory.CreateFolder("Open");
+        _ = directory.CreateFileDirectory("Videos");
+        _ = directory.CreateFileDirectory("Open");
 
         IGenericRepository<FileDirectory> repository = Substitute.For<IGenericRepository<FileDirectory>>();
         FileDirectory videos = new() { FileDirectoryId = 1, RelativePath = "Videos", DisplayName = "Videos" };
@@ -51,16 +51,16 @@ public sealed class FileStorageServiceTests : IDisposable
         directory.Dispose();
     }
 
-    #region GetFilesInDirectory
+    #region GetFiles
     [Fact]
-    public async Task GetFilesInDirectory_CategoryFolder_ListsItsVisibleFilesOnly()
+    public async Task GetFiles_CategoryFileDirectory_ListsItsVisibleFilesOnly()
     {
         string video = WriteFile(5, "Videos", "a.mp4");
         HideFile(WriteFile(1, "Videos", "hidden.mp4"), FileAttributes.Hidden);
         HideFile(WriteFile(1, "Videos", "desktop.ini"), FileAttributes.System);
-        _ = directory.CreateFolder("Videos", "2024");
+        _ = directory.CreateFileDirectory("Videos", "2024");
 
-        List<FileData> files = await service.GetFilesInDirectory(admin, new FileStorageTargetPathDetails("Videos"));
+        List<FileData> files = await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos"));
 
         FileData file = Assert.Single(files);
         Assert.Equal("a.mp4", file.Name);
@@ -71,18 +71,18 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFilesInDirectory_SubFolder_GivesTheSlashSeparatedSubPath()
+    public async Task GetFiles_SubFileDirectory_GivesTheSlashSeparatedSubPath()
     {
-        _ = directory.CreateFolder("Videos", "2024", "Summer");
+        _ = directory.CreateFileDirectory("Videos", "2024", "Summer");
         _ = WriteFile(1, "Videos", "2024", "Summer", "a.mp4");
 
-        List<FileData> files = await service.GetFilesInDirectory(admin, new FileStorageTargetPathDetails("Videos/2024/Summer"));
+        List<FileData> files = await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos/2024/Summer"));
 
         Assert.Equal("Videos/2024/Summer", Assert.Single(files).SubPath);
     }
 
     [Fact]
-    public async Task GetFilesInDirectory_LargeFile_GivesItsSizeInMbAndGb()
+    public async Task GetFiles_LargeFile_GivesItsSizeInMbAndGb()
     {
         string path = directory.PathOf("Videos", "big.bin");
         using (FileStream stream = File.Create(path))
@@ -90,43 +90,43 @@ public sealed class FileStorageServiceTests : IDisposable
             stream.SetLength(3 * 1024 * 1024 / 2); // 1.5 MB, sparse enough to be quick
         }
 
-        FileData file = Assert.Single(await service.GetFilesInDirectory(admin, new FileStorageTargetPathDetails("Videos")));
+        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
 
         Assert.Equal(1.5m, file.SizeInMb);
         Assert.Equal(0.001m, file.SizeInGb);
     }
 
     [Fact]
-    public async Task GetFilesInDirectory_NoRoleForTheCategory_Throws403()
+    public async Task GetFiles_NoRoleForTheCategory_Throws403()
     {
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFilesInDirectory(guest, new FileStorageTargetPathDetails("Videos")));
+            () => service.GetFiles(guest, new FileStorageTargetPathDetails("Videos")));
 
         Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
     }
 
     [Fact]
-    public async Task GetFilesInDirectory_CategoryWithoutRoles_IsOpenToEveryAccount()
+    public async Task GetFiles_CategoryWithoutRoles_IsOpenToEveryAccount()
     {
         _ = WriteFile(1, "Open", "readme.txt");
 
-        _ = Assert.Single(await service.GetFilesInDirectory(guest, new FileStorageTargetPathDetails("Open")));
+        _ = Assert.Single(await service.GetFiles(guest, new FileStorageTargetPathDetails("Open")));
     }
     #endregion
 
-    #region GetDirectoriesInDirectory
+    #region GetFileDirectories
     [Fact]
-    public async Task GetDirectoriesInDirectory_CategoryFolder_ListsItsVisibleFoldersOnly()
+    public async Task GetFileDirectories_CategoryFileDirectory_ListsItsVisibleFileDirectoriesOnly()
     {
-        _ = directory.CreateFolder("Videos", "2024");
-        DirectoryInfo hidden = new(directory.CreateFolder("Videos", ".thumbnails"));
+        _ = directory.CreateFileDirectory("Videos", "2024");
+        DirectoryInfo hidden = new(directory.CreateFileDirectory("Videos", ".thumbnails"));
         hidden.Attributes |= FileAttributes.Hidden;
 
-        List<DirectoryData> folders = await service.GetDirectoriesInDirectory(admin, new FileStorageTargetPathDetails("Videos"));
+        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
 
-        DirectoryData folder = Assert.Single(folders);
-        Assert.Equal("2024", folder.Name);
-        Assert.Equal("Videos/2024", folder.SubPath);
+        FileDirectoryData fileDirectory = Assert.Single(fileDirectories);
+        Assert.Equal("2024", fileDirectory.Name);
+        Assert.Equal("Videos/2024", fileDirectory.SubPath);
     }
     #endregion
 
@@ -232,7 +232,7 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedUploadAsync(admin, "Videos", FileNameField("a.bin")));
     }
 
-    // The file name comes from the client, so it must not point outside the folder
+    // The file name comes from the client, so it must not point outside the file directory
     [Fact]
     public async Task SaveViaMultipartReaderAsync_FileNameWithAPath_Throws400AndWritesNothingOutside()
     {
@@ -264,9 +264,9 @@ public sealed class FileStorageServiceTests : IDisposable
         File.SetAttributes(path, File.GetAttributes(path) | attribute);
     }
 
-    private static FileStorageTargetPathDetails DownloadPath(string folder, string hash)
+    private static FileStorageTargetPathDetails DownloadPath(string fileDirectory, string hash)
     {
-        return new FileStorageTargetPathDetails($"{folder}/{hash}", isFile: true);
+        return new FileStorageTargetPathDetails($"{fileDirectory}/{hash}", isFile: true);
     }
 
     private static string FileNameField(string fileName)
@@ -281,14 +281,14 @@ public sealed class FileStorageServiceTests : IDisposable
         return $"Content-Disposition: form-data; name=\"file\"; filename=\"blob\"\r\nContent-Type: application/octet-stream\r\n\r\n{content}";
     }
 
-    private async Task<bool> UploadAsync(LoggedInAccount account, string folder, long offset, long totalSize, params string[] parts)
+    private async Task<bool> UploadAsync(LoggedInAccount account, string fileDirectory, long offset, long totalSize, params string[] parts)
     {
         string body = string.Concat(parts.Select(part => $"--{Boundary}\r\n{part}\r\n")) + $"--{Boundary}--\r\n";
         await using MemoryStream content = new(System.Text.Encoding.Latin1.GetBytes(body));
 
         return await service.SaveViaMultipartReaderAsync(
             account,
-            new FileStorageTargetPathDetails(folder),
+            new FileStorageTargetPathDetails(fileDirectory),
             offset,
             totalSize,
             Boundary,
@@ -296,9 +296,9 @@ public sealed class FileStorageServiceTests : IDisposable
             TestContext.Current.CancellationToken);
     }
 
-    private async Task<int> StatusOfFailedUploadAsync(LoggedInAccount account, string folder, params string[] parts)
+    private async Task<int> StatusOfFailedUploadAsync(LoggedInAccount account, string fileDirectory, params string[] parts)
     {
-        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => UploadAsync(account, folder, 0, 3, parts));
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => UploadAsync(account, fileDirectory, 0, 3, parts));
         return exception.StatusCode;
     }
 }

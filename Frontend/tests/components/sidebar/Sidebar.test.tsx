@@ -76,7 +76,7 @@ describe("Sidebar", () => {
     await waitFor(() => expect(scrolledToElements).toEqual([link]));
   });
 
-  it("shows the folders of the category being browsed only", async () => {
+  it("shows the file directories of the category being browsed only", async () => {
     await renderSidebarAt("/files/videos");
     expect(await screen.findByRole("link", { name: "2024" })).toBeDefined();
 

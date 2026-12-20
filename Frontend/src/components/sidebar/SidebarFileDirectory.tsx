@@ -1,13 +1,13 @@
 import type { JSX } from "react";
 import { useLocation } from "react-router-dom";
-import type IFolderItemProps from "../../interface/IFolderItemProps";
+import type ISidebarFileDirectoryProps from "../../interface/ISidebarFileDirectoryProps";
 import FileRouteTools from "../../tools/FileRouteTools";
-import FolderTree from "./FolderTree";
+import SidebarFileDirectoryList from "./SidebarFileDirectoryList";
 import SidebarItem from "./SidebarItem";
 
-// A category or a folder. While the current folder is this one or inside it, its own folders are listed below
-export default function FolderItem(props: IFolderItemProps): JSX.Element {
-  const currentPath = FileRouteTools.getFolderPath(useLocation().pathname);
+// One in the sidebar's tree. While the current page is this one or inside it, what it holds is listed below
+export default function SidebarFileDirectory(props: ISidebarFileDirectoryProps): JSX.Element {
+  const currentPath = FileRouteTools.getFileDirectoryPath(useLocation().pathname);
   const isOnCurrentPath = FileRouteTools.isOnCurrentPath(props.path, currentPath);
 
   return (
@@ -19,7 +19,7 @@ export default function FolderItem(props: IFolderItemProps): JSX.Element {
         isCurrent={props.path === currentPath}
         isOnCurrentPath={isOnCurrentPath}
       />
-      {isOnCurrentPath ? <FolderTree path={props.path} /> : <></>}
+      {isOnCurrentPath ? <SidebarFileDirectoryList path={props.path} /> : <></>}
     </>
   );
 }

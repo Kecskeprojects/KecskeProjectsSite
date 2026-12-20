@@ -54,12 +54,12 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
         await WaitUntilAsync(() => !File.Exists(youngerFile), "a run after the younger file was abandoned long enough");
     }
 
-    // A base folder that is missing (a drive not mounted yet) is logged, and the next run looks again
+    // A base file directory that is missing (a drive not mounted yet) is logged, and the next run looks again
     [Fact]
     public async Task BaseFolderMissingAtFirst_IsCleanedOnceItExists()
     {
-        string baseFolder = directory.PathOf("not-there-yet");
-        await StartServiceAsync(baseFolder);
+        string baseFileDirectory = directory.PathOf("not-there-yet");
+        await StartServiceAsync(baseFileDirectory);
         await Task.Delay(200, TestContext.Current.CancellationToken);
 
         string partialFile = directory.CreateFile(FileAttributes.Hidden, NowUtc.AddDays(-2), "not-there-yet", "Videos", "a.bin.partial");
@@ -68,10 +68,10 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
         await WaitUntilAsync(() => !File.Exists(partialFile), "the next run to delete the partial file");
     }
 
-    private async Task StartServiceAsync(string baseFolder)
+    private async Task StartServiceAsync(string baseFileDirectory)
     {
         IConfiguration configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = baseFolder })
+            .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = baseFileDirectory })
             .Build();
         service = new PartialUploadCleanupService(NullLogger<PartialUploadCleanupService>.Instance, configuration, clock);
         await service.StartAsync(TestContext.Current.CancellationToken);

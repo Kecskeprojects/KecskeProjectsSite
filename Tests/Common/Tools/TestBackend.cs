@@ -61,7 +61,7 @@ public sealed class TestBackend : IAsyncDisposable
         RdpConnections = rdpConnections;
     }
 
-    // The base folder of the shared files
+    // The base file directory of the shared files
     public TemporaryDirectory Files { get; }
 
     public List<Account> Accounts { get; }
@@ -136,14 +136,14 @@ public sealed class TestBackend : IAsyncDisposable
         IGenericRepository<Account> accountRepository = Substitute.For<IGenericRepository<Account>>();
         List<Account> accounts = accountRepository.HasRows();
         accountRepository.FindsRowsBy(accounts, account => account.AccountId);
-        IGenericRepository<FileDirectory> directoryRepository = Substitute.For<IGenericRepository<FileDirectory>>();
-        List<FileDirectory> fileDirectories = directoryRepository.HasRows();
+        IGenericRepository<FileDirectory> fileDirectoryRepository = Substitute.For<IGenericRepository<FileDirectory>>();
+        List<FileDirectory> fileDirectories = fileDirectoryRepository.HasRows();
         IGenericRepository<PermittedIpAddress> ipAddressRepository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
         List<PermittedIpAddress> permittedIpAddresses = ipAddressRepository.HasRows();
 
         _ = builder.Services.RemoveAll(typeof(IGenericRepository<>));
         _ = builder.Services.AddSingleton(accountRepository);
-        _ = builder.Services.AddSingleton(directoryRepository);
+        _ = builder.Services.AddSingleton(fileDirectoryRepository);
         _ = builder.Services.AddSingleton(ipAddressRepository);
 
         IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
@@ -231,7 +231,7 @@ public sealed class TestBackend : IAsyncDisposable
     // A category folder in the base folder, and its FileDirectory row with the given roles (none: open to every account)
     public void AddCategory(string relativePath, params string[] roleNames)
     {
-        _ = Files.CreateFolder(relativePath);
+        _ = Files.CreateFileDirectory(relativePath);
 
         FileDirectory category = new() { FileDirectoryId = FileDirectories.Count + 1, RelativePath = relativePath, DisplayName = $"{relativePath} display name" };
         foreach (string roleName in roleNames)

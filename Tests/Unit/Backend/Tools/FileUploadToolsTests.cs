@@ -134,7 +134,7 @@ public sealed class FileUploadToolsTests : IDisposable
     }
 
     [Fact]
-    public void DeleteAbandonedPartialUploads_HiddenPartialFileWrittenBeforeTheCutoff_IsDeletedInAnySubfolder()
+    public void DeleteAbandonedPartialUploads_HiddenPartialFileWrittenBeforeTheCutoff_IsDeletedAtAnyDepth()
     {
         string partialFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddMinutes(-1), "Videos", "2024", "a.bin.partial");
 

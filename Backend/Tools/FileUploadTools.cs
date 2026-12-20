@@ -35,9 +35,9 @@ public static class FileUploadTools
     }
 
     /// <summary>
-    /// Deletes the hidden partial files under the folder last written before the given time; returns how many
+    /// Deletes the hidden partial files under the file directory last written before the given time; returns how many
     /// </summary>
-    public static int DeleteAbandonedPartialUploads(ILogger logger, string baseDirectory, DateTime lastWriteBeforeUtc)
+    public static int DeleteAbandonedPartialUploads(ILogger logger, string fileDirectory, DateTime lastWriteBeforeUtc)
     {
         // Partial files are hidden, so only system files are skipped; simple matching ignores 8.3 short names
         EnumerationOptions options = new()
@@ -49,7 +49,7 @@ public static class FileUploadTools
         };
 
         int deleted = 0;
-        IEnumerable<FileInfo> partialFiles = new DirectoryInfo(baseDirectory).EnumerateFiles("*" + UploadConstants.PartialUploadSuffix, options);
+        IEnumerable<FileInfo> partialFiles = new DirectoryInfo(fileDirectory).EnumerateFiles("*" + UploadConstants.PartialUploadSuffix, options);
         foreach (FileInfo file in partialFiles)
         {
             if (!file.Attributes.HasFlag(FileAttributes.Hidden) || file.LastWriteTimeUtc >= lastWriteBeforeUtc)

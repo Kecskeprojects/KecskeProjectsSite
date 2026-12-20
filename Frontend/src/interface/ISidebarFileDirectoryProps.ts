@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export default interface IFolderItemProps {
+export default interface ISidebarFileDirectoryProps {
   path: string;
   name: string;
   // An icon or a letter tile

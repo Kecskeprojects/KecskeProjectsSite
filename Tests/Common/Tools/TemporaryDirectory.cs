@@ -19,7 +19,7 @@ public sealed class TemporaryDirectory : IDisposable
         return Path.Combine([FullPath, .. parts]);
     }
 
-    public string CreateFolder(params string[] parts)
+    public string CreateFileDirectory(params string[] parts)
     {
         return Directory.CreateDirectory(PathOf(parts)).FullName;
     }

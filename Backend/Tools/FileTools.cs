@@ -5,7 +5,7 @@ namespace Backend.Tools;
 public static class FileTools
 {
     /// <summary>
-    /// False for hidden and system files and folders: the listing skips them, and they can't be downloaded
+    /// False for hidden and system files and file directories: the listing skips them, and they can't be downloaded
     /// </summary>
     public static bool IsVisible(FileSystemInfo entry)
     {
@@ -15,34 +15,34 @@ public static class FileTools
     }
 
     public static string GetFullPathIfValid(
-        bool directoryAccessAllowed,
-        string? baseDirectory,
+        bool fileDirectoryAccessAllowed,
+        string? baseFileDirectory,
         FileStorageTargetPathDetails targetPathDetails)
     {
-        if (!directoryAccessAllowed)
+        if (!fileDirectoryAccessAllowed)
         {
             throw new ApiException(StatusCodes.Status403Forbidden, "You do not have permission to access this directory.");
         }
 
-        if (string.IsNullOrWhiteSpace(baseDirectory) || !Directory.Exists(baseDirectory))
+        if (string.IsNullOrWhiteSpace(baseFileDirectory) || !Directory.Exists(baseFileDirectory))
         {
             throw new InvalidOperationException("Base location for files is not configured.");
         }
 
-        string fullCategoryDirectoryPath = Path.GetFullPath(Path.Combine(baseDirectory, targetPathDetails.RootDirectory));
-        string fullTargetDirectoryPath = Path.GetFullPath(Path.Combine(baseDirectory, targetPathDetails.RelativeDirectory));
+        string fullCategoryDirectoryPath = Path.GetFullPath(Path.Combine(baseFileDirectory, targetPathDetails.RootDirectory));
+        string fullTargetFileDirectoryPath = Path.GetFullPath(Path.Combine(baseFileDirectory, targetPathDetails.RelativeFileDirectory));
 
-        return !IsSameOrInsideDirectory(fullCategoryDirectoryPath, fullTargetDirectoryPath) || !Directory.Exists(fullTargetDirectoryPath)
+        return !IsSameOrInsideDirectory(fullCategoryDirectoryPath, fullTargetFileDirectoryPath) || !Directory.Exists(fullTargetFileDirectoryPath)
             ? throw new ApiException(StatusCodes.Status404NotFound, "This file or directory does not exist.")
-            : fullTargetDirectoryPath;
+            : fullTargetFileDirectoryPath;
     }
 
     /// <summary>
-    /// Returns the full path of a file with the given name directly inside the given directory.
+    /// Returns the full path of a file with the given name directly inside the given file directory.
     /// The name comes from the client, so anything that isn't a plain file name
     /// (separators, "..", drive letters, invalid characters) is rejected.
     /// </summary>
-    public static string GetFilePathInDirectory(string directoryPath, string? fileName)
+    public static string GetFilePathInFileDirectory(string fileDirectoryPath, string? fileName)
     {
         if (string.IsNullOrWhiteSpace(fileName)
             || fileName is "." or ".."
@@ -52,11 +52,11 @@ public static class FileTools
             throw new ApiException(StatusCodes.Status400BadRequest, "The file name is not valid.");
         }
 
-        string fullDirectoryPath = Path.GetFullPath(directoryPath);
-        string fullFilePath = Path.GetFullPath(Path.Combine(fullDirectoryPath, fileName));
+        string fullFileDirectoryPath = Path.GetFullPath(fileDirectoryPath);
+        string fullFilePath = Path.GetFullPath(Path.Combine(fullFileDirectoryPath, fileName));
 
-        string? parentDirectoryPath = Path.GetDirectoryName(fullFilePath);
-        return parentDirectoryPath is null || !IsSameDirectory(parentDirectoryPath, fullDirectoryPath)
+        string? parentFileDirectoryPath = Path.GetDirectoryName(fullFilePath);
+        return parentFileDirectoryPath is null || !IsSameFileDirectory(parentFileDirectoryPath, fullFileDirectoryPath)
             ? throw new ApiException(StatusCodes.Status400BadRequest, "The file name is not valid.")
             : fullFilePath;
     }
@@ -92,7 +92,7 @@ public static class FileTools
             && !relativePath.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
     }
 
-    private static bool IsSameDirectory(string firstPath, string secondPath)
+    private static bool IsSameFileDirectory(string firstPath, string secondPath)
     {
         return string.Equals(
             Path.TrimEndingDirectorySeparator(firstPath),
