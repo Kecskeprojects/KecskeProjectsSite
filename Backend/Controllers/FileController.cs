@@ -18,13 +18,12 @@ public class FileController(
     ) : ApiControllerBase<FileStorageService>(logger, fileStorageService)
 {
     [Authorize]
-    [HttpGet("{*targetPath}")]
-    public async Task<IActionResult> GetFileList(string? targetPath)
+    [HttpGet]
+    public async Task<IActionResult> GetCategories()
     {
-        FileStorageTargetPathDetails targetPathDetails = new(targetPath);
-        List<FileData> files = await service.GetFiles(LoggedInAccount!, targetPathDetails);
+        List<FileDirectoryData> categories = await service.GetFileDirectories(LoggedInAccount!);
 
-        return ContentResult(files);
+        return ContentResult(categories);
     }
 
     [Authorize]
@@ -35,6 +34,16 @@ public class FileController(
         List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(LoggedInAccount!, targetPathDetails);
 
         return ContentResult(fileDirectories);
+    }
+
+    [Authorize]
+    [HttpGet("{*targetPath}")]
+    public async Task<IActionResult> GetFileList(string? targetPath)
+    {
+        FileStorageTargetPathDetails targetPathDetails = new(targetPath);
+        List<FileData> files = await service.GetFiles(LoggedInAccount!, targetPathDetails);
+
+        return ContentResult(files);
     }
 
     [Authorize]

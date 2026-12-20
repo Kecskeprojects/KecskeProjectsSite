@@ -1,6 +1,7 @@
 ﻿using Backend.ApiServices;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
+using DatabaseORM.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
@@ -15,7 +16,7 @@ public class SecurityController(
     FirewallApiService firewallApiService
     ) : ApiControllerBase<FirewallApiService>(logger, firewallApiService)
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = RoleConstants.Admin)]
     [HttpPost]
     public async Task<IActionResult> AddAddressToRule([FromQuery] string? address)
     {

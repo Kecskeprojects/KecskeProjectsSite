@@ -8,8 +8,8 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// POST Upload/{folders}?offset=...&totalSize=... with one chunk of one file per request, as FileService.Upload sends it:
-// a multipart body with the "fileName" field before the file part
+// POST Upload/{path}?offset=...&totalSize=... with one chunk of one file per request, as FileService.Upload sends it: a
+// multipart body with the "fileName" field before the file part
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileUploadTests
 {
@@ -117,7 +117,7 @@ public class FileUploadTests
     private static async Task<TestBackend> StartWithVideosAsync()
     {
         TestBackend backend = await TestBackend.StartAsync();
-        backend.AddCategory("Videos", "Admin");
+        backend.ShareFileDirectory("Videos", "Admin");
         _ = await backend.AddAccountAsync("kecske", Password, "Admin");
         return backend;
     }

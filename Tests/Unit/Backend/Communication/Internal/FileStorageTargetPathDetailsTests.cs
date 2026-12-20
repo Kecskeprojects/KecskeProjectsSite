@@ -6,11 +6,11 @@ namespace Tests.Unit.Backend.Communication.Internal;
 public class FileStorageTargetPathDetailsTests
 {
     [Fact]
-    public void Constructor_FolderPath_SplitsCategoryAndFolders()
+    public void Constructor_FileDirectoryPath_GivesItWithBothSeparators()
     {
         FileStorageTargetPathDetails details = new("Videos/2024/Summer");
 
-        Assert.Equal("Videos", details.RootDirectory);
+        Assert.Equal("Videos/2024/Summer", details.FileDirectoryPath);
         Assert.Equal(Path.Combine("Videos", "2024", "Summer"), details.RelativeFileDirectory);
         Assert.Null(details.FileClientHash);
     }
@@ -20,7 +20,7 @@ public class FileStorageTargetPathDetailsTests
     {
         FileStorageTargetPathDetails details = new("Videos/2024/abc123", isFile: true);
 
-        Assert.Equal("Videos", details.RootDirectory);
+        Assert.Equal("Videos/2024", details.FileDirectoryPath);
         Assert.Equal(Path.Combine("Videos", "2024"), details.RelativeFileDirectory);
         Assert.Equal("abc123", details.FileClientHash);
     }
@@ -34,7 +34,7 @@ public class FileStorageTargetPathDetailsTests
     {
         FileStorageTargetPathDetails details = new(targetPath);
 
-        Assert.Equal("Videos", details.RootDirectory);
+        Assert.Equal("Videos/2024", details.FileDirectoryPath);
         Assert.Equal(Path.Combine("Videos", "2024"), details.RelativeFileDirectory);
     }
 

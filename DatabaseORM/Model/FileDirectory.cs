@@ -7,9 +7,7 @@ public partial class FileDirectory
 {
     public int FileDirectoryId { get; set; }
 
-    public string RelativePath { get; set; } = null!;
-
-    public string DisplayName { get; set; } = null!;
+    public string Path { get; set; } = null!;
 
     public DateTime CreatedOnUtc { get; set; }
 

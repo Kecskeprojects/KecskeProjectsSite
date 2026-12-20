@@ -2,31 +2,38 @@
 using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
 using Backend.Tools;
+using DatabaseORM.Communication.Internal;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
-using DatabaseORM.Interface.Repository;
-using DatabaseORM.Model;
-using DatabaseORM.Service;
+using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Tests.Common.Tools;
-using Tests.Mocks.Database;
 
 namespace Tests.Unit.Backend.ApiServices;
 
-// The base folder is a temp folder with two categories: "Videos" for the Admin role, and "Open" with no roles (open to
-// every logged-in account). The upload tests send the multipart body a browser's FormData sends: the "fileName" field,
-// then the file part, with quoted names
+// The base file directory is a temp one with the categories "Videos" for Friends, with "Videos/Private" in it for Family,
+// and "Open" with no roles (open to every logged-in account). The upload tests send the multipart body a browser's FormData
+// sends: the "fileName" field, then the file part, with quoted names
 public sealed class FileStorageServiceTests : IDisposable
 {
     private const string Boundary = "test-boundary";
 
     private static readonly LoggedInAccount admin = new() { AccountId = 1, UserName = "kecske", Roles = ["Admin"] };
+    private static readonly LoggedInAccount friend = new() { AccountId = 3, UserName = "zoli", Roles = ["Friends"] };
     private static readonly LoggedInAccount guest = new() { AccountId = 2, UserName = "anna", Roles = [] };
 
     private readonly TemporaryDirectory directory = new();
+    private readonly List<FileDirectoryResource> fileDirectories =
+    [
+        new() { Path = "Videos", Roles = ["Friends"] },
+        new() { Path = "Videos/Private", Roles = ["Family"] },
+        new() { Path = "Open" },
+    ];
     private readonly FileStorageService service;
 
     public FileStorageServiceTests()
@@ -34,22 +41,145 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Videos");
         _ = directory.CreateFileDirectory("Open");
 
-        IGenericRepository<FileDirectory> repository = Substitute.For<IGenericRepository<FileDirectory>>();
-        FileDirectory videos = new() { FileDirectoryId = 1, RelativePath = "Videos", DisplayName = "Videos" };
-        videos.Roles.Add(new Role { Name = "Admin" });
-        _ = repository.HasRows(videos, new FileDirectory { FileDirectoryId = 2, RelativePath = "Open", DisplayName = "Open" });
+        IFileDirectoryService fileDirectoryService = Substitute.For<IFileDirectoryService>();
+        _ = fileDirectoryService.GetAccessAsync(Arg.Any<LoggedInAccount>())
+            .Returns(call => new FileDirectoryAccess(call.Arg<LoggedInAccount>(), fileDirectories));
 
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath })
             .Build();
 
-        service = new FileStorageService(NullLogger<FileStorageService>.Instance, configuration, new FileDirectoryService(repository));
+        service = new FileStorageService(NullLogger<FileStorageService>.Instance, configuration, fileDirectoryService);
     }
 
     public void Dispose()
     {
         directory.Dispose();
     }
+
+    #region GetFileDirectories, without a path: the categories
+    [Fact]
+    public async Task GetFileDirectories_WithoutAPath_ListsTheCategoriesAndCountsWhatTheAccountCanSee()
+    {
+        _ = WriteFile(1, "Videos", "a.mp4");
+        _ = WriteFile(1, "Videos", "b.mp4");
+        HideFile(WriteFile(1, "Videos", "c.mp4.partial"), FileAttributes.Hidden);
+        _ = directory.CreateFileDirectory("Videos", "2024", "Not counted");
+        _ = directory.CreateFileDirectory("Videos", "Private");
+
+        // Two files and "2024"; "Private" only for those who can open it
+        Assert.Equal([("Open", 0), ("Videos", 3)], await CountsAsync(friend));
+        Assert.Equal([("Open", 0), ("Videos", 4)], await CountsAsync(admin));
+        Assert.Equal([("Open", 0)], await CountsAsync(guest));
+    }
+
+    [Fact]
+    public async Task GetFileDirectories_FileDirectoryWithRoles_NamesThem()
+    {
+        _ = directory.CreateFileDirectory("Videos", "2024");
+        _ = directory.CreateFileDirectory("Videos", "Private");
+
+        List<FileDirectoryData> categories = await service.GetFileDirectories(admin);
+        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
+
+        Assert.Equal([("Open", ""), ("Videos", "Friends")], categories.Select(category => (category.Path, string.Join(", ", category.Roles))));
+        Assert.Equal([("Videos/2024", ""), ("Videos/Private", "Family")], fileDirectories.Select(fileDirectory => (fileDirectory.Path, string.Join(", ", fileDirectory.Roles))));
+    }
+
+    // The base file directory can be a whole drive, which holds much that has nothing to do with the site
+    [Fact]
+    public async Task GetFileDirectories_WithoutAPath_LeavesOutTheFileDirectoriesThatArentShared()
+    {
+        _ = directory.CreateFileDirectory("Not shared");
+
+        Assert.Equal(["Open", "Videos"], (await service.GetFileDirectories(admin)).Select(category => category.Name));
+    }
+
+    // Deleted or renamed by hand, or hidden: its row is still there
+    [Fact]
+    public async Task GetFileDirectories_CategoryMissingOrHidden_IsLeftOut()
+    {
+        fileDirectories.Add(new FileDirectoryResource { Path = "Deleted" });
+        DirectoryInfo open = new(directory.PathOf("Open"));
+        open.Attributes |= FileAttributes.Hidden;
+
+        Assert.Equal(["Videos"], (await service.GetFileDirectories(friend)).Select(category => category.Name));
+    }
+
+    private async Task<IEnumerable<(string Name, int ItemCount)>> CountsAsync(LoggedInAccount account)
+    {
+        return (await service.GetFileDirectories(account)).Select(category => (category.Name, category.ItemCount));
+    }
+    #endregion
+
+    #region GetFileDirectories, with a path
+    [Fact]
+    public async Task GetFileDirectories_CategoryFileDirectory_ListsItsVisibleFileDirectoriesOnly()
+    {
+        _ = WriteFile(1, "Videos", "a.mp4");
+        _ = directory.CreateFileDirectory("Videos", "2024", "Summer");
+        _ = WriteFile(1, "Videos", "2024", "b.mp4");
+        HideFile(WriteFile(1, "Videos", "2024", "c.mp4.partial"), FileAttributes.Hidden);
+        HideFile(directory.CreateFileDirectory("Videos", ".thumbnails"), FileAttributes.Hidden);
+
+        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
+
+        FileDirectoryData fileDirectory = Assert.Single(fileDirectories);
+        Assert.Equal("2024", fileDirectory.Name);
+        Assert.Equal("Videos/2024", fileDirectory.Path);
+        Assert.Equal(2, fileDirectory.ItemCount);
+        Assert.Equal(DateTimeKind.Utc, fileDirectory.CreatedAtUtc.Kind);
+    }
+
+    [Fact]
+    public async Task GetFileDirectories_RestrictedFileDirectory_IsListedAndCountedOnlyForThoseWhoCanOpenIt()
+    {
+        _ = directory.CreateFileDirectory("Videos", "2024", "Private");
+        _ = directory.CreateFileDirectory("Videos", "Private");
+        fileDirectories.Add(new FileDirectoryResource { Path = "Videos/2024/Private", Roles = ["Family"] });
+
+        List<FileDirectoryData> forFriend = await service.GetFileDirectories(friend, new FileStorageTargetPathDetails("Videos"));
+        List<FileDirectoryData> forAdmin = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
+
+        Assert.Equal([("2024", 0)], forFriend.Select(fileDirectory => (fileDirectory.Name, fileDirectory.ItemCount)));
+        Assert.Equal([("2024", 1), ("Private", 0)], forAdmin.Select(fileDirectory => (fileDirectory.Name, fileDirectory.ItemCount)));
+    }
+
+    // The site's account may not read everything on a drive, and one such file directory must not fail the whole list
+    [Fact]
+    public async Task GetFileDirectories_FileDirectoryTheServerMayNotRead_CountsItAsEmpty()
+    {
+        _ = directory.CreateFileDirectory("Videos", "2024", "Summer");
+        DirectoryInfo closed = new(directory.PathOf("Videos", "2024"));
+        DirectorySecurity security = closed.GetAccessControl();
+        FileSystemAccessRule noListing = new(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        security.AddAccessRule(noListing);
+        closed.SetAccessControl(security);
+
+        try
+        {
+            _ = Assert.Throws<UnauthorizedAccessException>(closed.GetDirectories);
+            List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
+            Assert.Equal([("2024", 0)], fileDirectories.Select(fileDirectory => (fileDirectory.Name, fileDirectory.ItemCount)));
+        }
+        finally
+        {
+            _ = security.RemoveAccessRule(noListing);
+            closed.SetAccessControl(security);
+        }
+    }
+
+    [Fact]
+    public async Task GetFileDirectories_RestrictedFileDirectoryOnThePath_Throws403()
+    {
+        _ = directory.CreateFileDirectory("Videos", "Private", "2024");
+
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(
+            () => service.GetFileDirectories(friend, new FileStorageTargetPathDetails("Videos/Private")));
+
+        Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
+    }
+    #endregion
 
     #region GetFiles
     [Fact]
@@ -71,7 +201,7 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFiles_SubFileDirectory_GivesTheSlashSeparatedSubPath()
+    public async Task GetFiles_FileDirectoryInsideTheCategory_GivesItsPathWithSlashes()
     {
         _ = directory.CreateFileDirectory("Videos", "2024", "Summer");
         _ = WriteFile(1, "Videos", "2024", "Summer", "a.mp4");
@@ -105,28 +235,57 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
     }
 
+    // The restriction lies deeper than the category, so the whole path has to be checked
+    [Theory]
+    [InlineData("Videos/Private")]
+    [InlineData("videos/private")]
+    [InlineData("Videos/Private/2024")]
+    public async Task GetFiles_RestrictedFileDirectoryOnThePath_Throws403(string fileDirectory)
+    {
+        _ = directory.CreateFileDirectory("Videos", "Private", "2024");
+
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(
+            () => service.GetFiles(friend, new FileStorageTargetPathDetails(fileDirectory)));
+
+        Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
+        Assert.Empty(await service.GetFiles(admin, new FileStorageTargetPathDetails(fileDirectory)));
+    }
+
+    // These pass the access check as another file directory, and Windows would open "Private" for them
+    [Theory]
+    [InlineData("Videos/Private.")]
+    [InlineData("Videos/2024/../Private")]
+    [InlineData("Open/../Videos/Private")]
+    [InlineData("Videos/Private::$INDEX_ALLOCATION")]
+    public async Task GetFiles_AnotherSpellingOfARestrictedFileDirectory_Throws404(string fileDirectory)
+    {
+        _ = directory.CreateFileDirectory("Videos", "2024");
+        _ = directory.CreateFileDirectory("Videos", "Private");
+
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(
+            () => service.GetFiles(friend, new FileStorageTargetPathDetails(fileDirectory)));
+
+        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+    }
+
+    // The base file directory can be a whole drive: what isn't shared stays closed, to an admin too
+    [Fact]
+    public async Task GetFiles_FileDirectoryThatIsntShared_Throws403()
+    {
+        _ = directory.CreateFileDirectory("Not shared");
+
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(
+            () => service.GetFiles(admin, new FileStorageTargetPathDetails("Not shared")));
+
+        Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
+    }
+
     [Fact]
     public async Task GetFiles_CategoryWithoutRoles_IsOpenToEveryAccount()
     {
         _ = WriteFile(1, "Open", "readme.txt");
 
         _ = Assert.Single(await service.GetFiles(guest, new FileStorageTargetPathDetails("Open")));
-    }
-    #endregion
-
-    #region GetFileDirectories
-    [Fact]
-    public async Task GetFileDirectories_CategoryFileDirectory_ListsItsVisibleFileDirectoriesOnly()
-    {
-        _ = directory.CreateFileDirectory("Videos", "2024");
-        DirectoryInfo hidden = new(directory.CreateFileDirectory("Videos", ".thumbnails"));
-        hidden.Attributes |= FileAttributes.Hidden;
-
-        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
-
-        FileDirectoryData fileDirectory = Assert.Single(fileDirectories);
-        Assert.Equal("2024", fileDirectory.Name);
-        Assert.Equal("Videos/2024", fileDirectory.SubPath);
     }
     #endregion
 
@@ -159,6 +318,17 @@ public sealed class FileStorageServiceTests : IDisposable
         HideFile(hiddenFile, FileAttributes.Hidden);
 
         Assert.Null(await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(hiddenFile))));
+    }
+
+    [Fact]
+    public async Task GetFileRoute_FileInARestrictedFileDirectory_Throws403()
+    {
+        _ = directory.CreateFileDirectory("Videos", "Private");
+        string hash = EncryptionTools.GetMD5HashHexString(WriteFile(5, "Videos", "Private", "a.mp4"));
+
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => service.GetFileRoute(friend, DownloadPath("Videos/Private", hash)));
+
+        Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
     }
 
     [Fact]
@@ -249,6 +419,17 @@ public sealed class FileStorageServiceTests : IDisposable
             StatusCodes.Status403Forbidden,
             await StatusOfFailedUploadAsync(guest, "Videos", FileNameField("a.bin"), FilePart([1, 2, 3])));
         Assert.Empty(Directory.EnumerateFileSystemEntries(directory.PathOf("Videos")));
+    }
+
+    [Fact]
+    public async Task SaveViaMultipartReaderAsync_RestrictedFileDirectory_Throws403AndWritesNothing()
+    {
+        string restricted = directory.CreateFileDirectory("Videos", "Private");
+
+        Assert.Equal(
+            StatusCodes.Status403Forbidden,
+            await StatusOfFailedUploadAsync(friend, "Videos/Private", FileNameField("a.bin"), FilePart([1, 2, 3])));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(restricted));
     }
     #endregion
 

@@ -5,5 +5,5 @@
     [CreatedOnUtc] DATETIME NOT NULL CONSTRAINT [DF_FileDirectoryRole_CreatedOnUtc] DEFAULT GETUTCDATE(), 
     CONSTRAINT [FK_FileDirectoryRole_FileDirectory] FOREIGN KEY ([FileDirectoryId]) REFERENCES [FileDirectory]([FileDirectoryId]),
     CONSTRAINT [FK_FileDirectoryRole_Role] FOREIGN KEY ([RoleId]) REFERENCES [Role]([RoleId]),
-    CONSTRAINT [PK_FileDirectoryRole_RoleId_FileDirectory] PRIMARY KEY ([RoleId], [FileDirectoryId])
+    CONSTRAINT [PK_FileDirectoryRole_RoleId_FileDirectoryId] PRIMARY KEY ([RoleId], [FileDirectoryId])
 )

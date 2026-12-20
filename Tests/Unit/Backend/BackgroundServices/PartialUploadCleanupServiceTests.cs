@@ -1,19 +1,24 @@
 ﻿using Backend.BackgroundServices;
 using Backend.Constants;
 using DatabaseORM.Constants;
+using DatabaseORM.Interface.Service;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using NSubstitute;
 using Tests.Common.Tools;
 
 namespace Tests.Unit.Backend.BackgroundServices;
 
-// The service as the app runs it, from StartAsync to StopAsync, on a temp base folder. The clock is a FakeTimeProvider,
-// whose timer fires when the test moves it; a run's deletions show on the disk, so the tests wait for the files
+// The service as the app runs it, from StartAsync to StopAsync, on a temp base file directory with the category "Videos"; the
+// category "Missing" isn't on the disk. The clock is a FakeTimeProvider, whose timer fires when the test moves it; a run's
+// deletions show on the disk, so the tests wait for the files
 public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
 {
     private readonly TemporaryDirectory directory = new();
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
+    private ServiceProvider? services;
     private PartialUploadCleanupService? service;
 
     private DateTime NowUtc => clock.GetUtcNow().UtcDateTime;
@@ -24,6 +29,11 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
         {
             await service.StopAsync(CancellationToken.None);
             service.Dispose();
+        }
+
+        if (services is not null)
+        {
+            await services.DisposeAsync();
         }
 
         directory.Dispose();
@@ -54,9 +64,25 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
         await WaitUntilAsync(() => !File.Exists(youngerFile), "a run after the younger file was abandoned long enough");
     }
 
+    // The base file directory can be a whole drive, with hidden .partial files that other programs made
+    [Fact]
+    public async Task PartialFileOutsideTheFileDirectories_IsKept()
+    {
+        string otherFile = directory.CreateFile(FileAttributes.Hidden, NowUtc.AddDays(-2), "a.bin.partial");
+        string otherFileDirectoryFile = directory.CreateFile(FileAttributes.Hidden, NowUtc.AddDays(-2), "Another program", "a.bin.partial");
+        string partialFile = directory.CreateFile(FileAttributes.Hidden, NowUtc.AddDays(-2), "Videos", "2024", "a.bin.partial");
+
+        await StartServiceAsync(directory.FullPath);
+        await WaitUntilAsync(() => !File.Exists(partialFile), "the first run");
+        await service!.StopAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(File.Exists(otherFile));
+        Assert.True(File.Exists(otherFileDirectoryFile));
+    }
+
     // A base file directory that is missing (a drive not mounted yet) is logged, and the next run looks again
     [Fact]
-    public async Task BaseFolderMissingAtFirst_IsCleanedOnceItExists()
+    public async Task BaseFileDirectoryMissingAtFirst_IsCleanedOnceItExists()
     {
         string baseFileDirectory = directory.PathOf("not-there-yet");
         await StartServiceAsync(baseFileDirectory);
@@ -73,7 +99,15 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = baseFileDirectory })
             .Build();
-        service = new PartialUploadCleanupService(NullLogger<PartialUploadCleanupService>.Instance, configuration, clock);
+        IFileDirectoryService fileDirectories = Substitute.For<IFileDirectoryService>();
+        _ = fileDirectories.GetCategoryPathsAsync().Returns(["Missing", "Videos"]);
+        services = new ServiceCollection().AddScoped(_ => fileDirectories).BuildServiceProvider();
+
+        service = new PartialUploadCleanupService(
+            services.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<PartialUploadCleanupService>.Instance,
+            configuration,
+            clock);
         await service.StartAsync(TestContext.Current.CancellationToken);
     }
 

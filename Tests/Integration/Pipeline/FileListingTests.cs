@@ -5,7 +5,7 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// The file browser's requests: the categories an account may open, and the files and folders in one
+// The file browser's requests: the categories an account may open, and the file directories and files in one
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileListingTests
 {
@@ -15,15 +15,32 @@ public class FileListingTests
     public async Task GetCategories_AccountWithARole_ListsItsCategoriesAndTheOpenOnes()
     {
         await using TestBackend backend = await StartAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        _ = backend.Files.CreateFileDirectory("Family", "2024");
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
 
-        using HttpResponseMessage response = await client.GetAsync("/api/FileDirectory/GetCategories", TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync("/api/File/GetCategories", TestContext.Current.CancellationToken);
 
-        List<string?> paths = (await JsonResponses.ContentOf(response)).EnumerateArray()
-            .Select(category => category.GetProperty("relativePath").GetString())
-            .ToList();
-        string?[] expectedPaths = ["Videos", "Public"];
-        Assert.Equal(expectedPaths, paths);
+        List<JsonElement> categories = (await JsonResponses.ContentOf(response)).EnumerateArray().ToList();
+        Assert.Equal(["Family", "Public"], categories.Select(category => category.GetProperty("path").GetString()));
+        Assert.Equal([1, 0], categories.Select(category => category.GetProperty("itemCount").GetInt32()));
+        Assert.Equal(["""["Family"]""", "[]"], categories.Select(category => category.GetProperty("roles").GetRawText()));
+    }
+
+    // The whole way, from the rows to the answers: the file directory isn't in the list, and its own address is refused
+    [Fact]
+    public async Task RestrictedFileDirectoryInAnOpenCategory_IsNeitherListedNorOpened()
+    {
+        await using TestBackend backend = await StartAsync();
+        backend.ShareFileDirectory("Public/Private", "Admin");
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+
+        using HttpResponseMessage list = await client.GetAsync("/api/File/GetFileDirectoryList/Public", TestContext.Current.CancellationToken);
+        using HttpResponseMessage fileDirectory = await client.GetAsync("/api/File/GetFileList/Public/Private", TestContext.Current.CancellationToken);
+        using HttpResponseMessage otherSpelling = await client.GetAsync("/api/File/GetFileList/Public/Private.", TestContext.Current.CancellationToken);
+
+        Assert.Empty((await JsonResponses.ContentOf(list)).EnumerateArray());
+        Assert.Equal(HttpStatusCode.Forbidden, fileDirectory.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, otherSpelling.StatusCode);
     }
 
     [Fact]
@@ -49,14 +66,16 @@ public class FileListingTests
     public async Task GetFileDirectoryList_FileDirectoryTheAccountMayOpen_ListsItsFileDirectories()
     {
         await using TestBackend backend = await StartAsync();
-        _ = backend.Files.CreateFileDirectory("Videos", "2024");
+        _ = backend.Files.CreateFileDirectory("Videos", "2024", "Summer");
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileDirectoryList/Videos", TestContext.Current.CancellationToken);
 
         JsonElement fileDirectory = Assert.Single((await JsonResponses.ContentOf(response)).EnumerateArray());
         Assert.Equal("2024", fileDirectory.GetProperty("name").GetString());
-        Assert.Equal("Videos/2024", fileDirectory.GetProperty("subPath").GetString());
+        Assert.Equal("Videos/2024", fileDirectory.GetProperty("path").GetString());
+        Assert.Equal(1, fileDirectory.GetProperty("itemCount").GetInt32());
+        Assert.EndsWith("Z", fileDirectory.GetProperty("createdAtUtc").GetString());
     }
 
     [Fact]
@@ -71,14 +90,15 @@ public class FileListingTests
         Assert.Equal("This file or directory does not exist.", await JsonResponses.ErrorOf(response));
     }
 
-    // "Videos" for Admin, "Family" for Family and "Public" for everyone; the admin account "kecske"
+    // "Videos" for Admin, "Family" for Family and "Public" for everyone; "kecske" is an admin and "anna" is in the family
     private static async Task<TestBackend> StartAsync()
     {
         TestBackend backend = await TestBackend.StartAsync();
-        backend.AddCategory("Videos", "Admin");
-        backend.AddCategory("Family", "Family");
-        backend.AddCategory("Public");
+        backend.ShareFileDirectory("Videos", "Admin");
+        backend.ShareFileDirectory("Family", "Family");
+        backend.ShareFileDirectory("Public");
         _ = await backend.AddAccountAsync("kecske", Password, "Admin");
+        _ = await backend.AddAccountAsync("anna", Password, "Family");
         return backend;
     }
 }

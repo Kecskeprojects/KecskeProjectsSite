@@ -1,9 +1,13 @@
 ﻿using Backend.Communication.Internal;
+using DatabaseORM.Communication.Internal;
 
 namespace Backend.Tools;
 
 public static class FileTools
 {
+    // A file directory the server may not open counts as empty, instead of failing the list it is in
+    private static readonly EnumerationOptions accessibleEntries = new() { AttributesToSkip = FileAttributes.None, IgnoreInaccessible = true };
+
     /// <summary>
     /// False for hidden and system files and file directories: the listing skips them, and they can't be downloaded
     /// </summary>
@@ -14,6 +18,49 @@ public static class FileTools
             && !entry.Attributes.HasFlag(FileAttributes.System);
     }
 
+    public static IEnumerable<FileInfo> GetVisibleFiles(DirectoryInfo fileDirectory)
+    {
+        return fileDirectory.EnumerateFiles("*", accessibleEntries).Where(IsVisible);
+    }
+
+    /// <summary>
+    /// Those directly inside a file directory that the account can open. The base one has no path
+    /// </summary>
+    public static IEnumerable<DirectoryInfo> GetOpenFileDirectories(FileDirectoryAccess access, DirectoryInfo fileDirectory, string? fileDirectoryPath)
+    {
+        return fileDirectory.EnumerateDirectories("*", accessibleEntries)
+            .Where(childFileDirectory => IsVisible(childFileDirectory) && access.CanOpen(JoinFileDirectoryPath(fileDirectoryPath, childFileDirectory.Name)));
+    }
+
+    /// <summary>
+    /// How many files and file directories the account can see directly inside one
+    /// </summary>
+    public static int CountItems(FileDirectoryAccess access, DirectoryInfo fileDirectory, string fileDirectoryPath)
+    {
+        return GetVisibleFiles(fileDirectory).Count() + GetOpenFileDirectories(access, fileDirectory, fileDirectoryPath).Count();
+    }
+
+    /// <summary>
+    /// The path of a file directory inside another, as the frontend writes it. The base one has no path
+    /// </summary>
+    public static string JoinFileDirectoryPath(string? fileDirectoryPath, string name)
+    {
+        return fileDirectoryPath is null ? name : $"{fileDirectoryPath}/{name}";
+    }
+
+    /// <exception cref="InvalidOperationException">The base file directory isn't configured, or doesn't exist.</exception>
+    public static string GetFullBaseFileDirectoryPath(string? baseFileDirectory)
+    {
+        return string.IsNullOrWhiteSpace(baseFileDirectory) || !Directory.Exists(baseFileDirectory)
+            ? throw new InvalidOperationException("Base location for files is not configured.")
+            : Path.GetFullPath(baseFileDirectory);
+    }
+
+    /// <summary>
+    /// Returns the full path of the requested file directory, which must be asked for by its own name.
+    /// Windows opens a file directory by other spellings too ("x\..\Videos", "Videos.", "VIDEOS~1", "Videos::$INDEX_ALLOCATION"),
+    /// and the access was checked by name, so another spelling could lead around it.
+    /// </summary>
     public static string GetFullPathIfValid(
         bool fileDirectoryAccessAllowed,
         string? baseFileDirectory,
@@ -24,15 +71,14 @@ public static class FileTools
             throw new ApiException(StatusCodes.Status403Forbidden, "You do not have permission to access this directory.");
         }
 
-        if (string.IsNullOrWhiteSpace(baseFileDirectory) || !Directory.Exists(baseFileDirectory))
-        {
-            throw new InvalidOperationException("Base location for files is not configured.");
-        }
+        string requestedPath = Path.Combine(GetFullBaseFileDirectoryPath(baseFileDirectory), targetPathDetails.RelativeFileDirectory);
 
-        string fullCategoryDirectoryPath = Path.GetFullPath(Path.Combine(baseFileDirectory, targetPathDetails.RootDirectory));
-        string fullTargetFileDirectoryPath = Path.GetFullPath(Path.Combine(baseFileDirectory, targetPathDetails.RelativeFileDirectory));
+        // Resolving a path spells the file directory out, except after a colon, which no file directory has in its name
+        string fullTargetFileDirectoryPath = Path.GetFullPath(requestedPath);
+        bool isOwnName = !targetPathDetails.RelativeFileDirectory.Contains(':')
+            && requestedPath.Equals(fullTargetFileDirectoryPath, StringComparison.OrdinalIgnoreCase);
 
-        return !IsSameOrInsideDirectory(fullCategoryDirectoryPath, fullTargetFileDirectoryPath) || !Directory.Exists(fullTargetFileDirectoryPath)
+        return !isOwnName || !Directory.Exists(fullTargetFileDirectoryPath)
             ? throw new ApiException(StatusCodes.Status404NotFound, "This file or directory does not exist.")
             : fullTargetFileDirectoryPath;
     }
@@ -59,37 +105,6 @@ public static class FileTools
         return parentFileDirectoryPath is null || !IsSameFileDirectory(parentFileDirectoryPath, fullFileDirectoryPath)
             ? throw new ApiException(StatusCodes.Status400BadRequest, "The file name is not valid.")
             : fullFilePath;
-    }
-
-    /// <summary>
-    /// The path the frontend uses for a directory: the category folder followed by the
-    /// folders below it, separated by "/" (e.g. "Videos/2024/Summer")
-    /// </summary>
-    public static string GetClientSubPath(string? baseDirectory, string categoryDirectory, string? directoryPath)
-    {
-        string relativePath = GetPathRelativeToCategoryDirectory(baseDirectory, categoryDirectory, directoryPath);
-
-        // Path.GetRelativePath returns "." for the category folder itself
-        return relativePath == "."
-            ? categoryDirectory
-            : $"{categoryDirectory}/{relativePath.Replace(Path.DirectorySeparatorChar, '/')}";
-    }
-
-    public static string GetPathRelativeToCategoryDirectory(string? baseDirectory, string categoryDirectory, string? comparedPath)
-    {
-        string fullCategoryDirectoryPath = Path.GetFullPath(Path.Combine(baseDirectory ?? "", categoryDirectory));
-        string relativePath = Path.GetRelativePath(fullCategoryDirectoryPath, comparedPath ?? "");
-        return relativePath;
-    }
-
-    public static bool IsSameOrInsideDirectory(string fullParentPath, string fullPath)
-    {
-        string relativePath = Path.GetRelativePath(fullParentPath, fullPath);
-
-        // A path on another drive comes back rooted, a path outside the parent starts with ".."
-        return !Path.IsPathRooted(relativePath)
-            && relativePath != ".."
-            && !relativePath.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
     }
 
     private static bool IsSameFileDirectory(string firstPath, string secondPath)

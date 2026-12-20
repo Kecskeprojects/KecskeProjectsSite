@@ -1,4 +1,5 @@
-﻿using DatabaseORM.Communication.Resource;
+﻿using DatabaseORM.Communication.Internal;
+using DatabaseORM.Communication.Resource;
 using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,7 +7,7 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Database;
 
-// FileDirectoryService on SQL Server: the access check (roles.Any with the account's role list, or no roles) translated to SQL
+// FileDirectoryService on SQL Server: the rows come with their roles, through the join table
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : IClassFixture<LocalDatabase>, IAsyncLifetime
 {
@@ -14,14 +15,14 @@ public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : 
     {
         await database.ResetAsync();
 
-        Role admin = new() { Name = "Admin" };
+        Role friends = new() { Name = "Friends" };
         Role family = new() { Name = "Family" };
-        FileDirectory videos = new() { RelativePath = "Videos", DisplayName = "Videos" };
-        videos.Roles.Add(admin);
+        FileDirectory videos = new() { Path = "Videos" };
+        videos.Roles.Add(friends);
         videos.Roles.Add(family);
-        FileDirectory music = new() { RelativePath = "Music", DisplayName = "Music" };
-        music.Roles.Add(family);
-        await database.AddAsync(videos, music, new FileDirectory { RelativePath = "Public", DisplayName = "Public" });
+        FileDirectory restricted = new() { Path = "Videos/Private" };
+        restricted.Roles.Add(family);
+        await database.AddAsync(videos, restricted, new FileDirectory { Path = "Public" });
     }
 
     public ValueTask DisposeAsync()
@@ -30,47 +31,36 @@ public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : 
     }
 
     [Theory]
-    [InlineData("Videos", "Admin", true)]
-    [InlineData("Music", "Admin", false)]
-    [InlineData("Public", "Admin", true)]
-    [InlineData("Missing", "Admin", false)]
-    // The collation is case-insensitive, for the category and the role names
-    [InlineData("videos", "admin", true)]
-    public async Task AccountHasAccessToDirectoryAsync_RoleAndCategory_NeedsOneOfItsRolesOrNone(string category, string role, bool expected)
+    [InlineData("Videos", "Friends", true)]
+    [InlineData("Videos/Private", "Friends", false)]
+    [InlineData("Videos/Private", "Family", true)]
+    [InlineData("Public", "Uploader", true)]
+    [InlineData("Videos", "Uploader", false)]
+    public async Task GetAccessAsync_FileDirectoryAndRole_LoadsTheRoles(string fileDirectoryPath, string role, bool expected)
     {
-        await using AsyncServiceScope scope = database.NewScope();
+        FileDirectoryAccess access = await GetAccessAsync(role);
 
-        Assert.Equal(expected, await Service(scope).AccountHasAccessToDirectoryAsync(AccountWith(role), category));
+        Assert.Equal(expected, access.CanOpen(fileDirectoryPath));
     }
 
     [Fact]
-    public async Task AccountHasAccessToDirectoryAsync_AccountWithoutRoles_GetsOnlyTheOpenCategory()
+    public async Task GetCategoryPathsAsync_FileDirectoriesOnTwoLevels_ReturnsTheFirstLevel()
     {
         await using AsyncServiceScope scope = database.NewScope();
-        IFileDirectoryService service = Service(scope);
 
-        Assert.False(await service.AccountHasAccessToDirectoryAsync(AccountWith(), "Videos"));
-        Assert.True(await service.AccountHasAccessToDirectoryAsync(AccountWith(), "Public"));
+        List<string> paths = await Service(scope).GetCategoryPathsAsync();
+
+        Assert.Equal(["Public", "Videos"], paths.Order(StringComparer.Ordinal));
     }
 
-    [Fact]
-    public async Task GetAccountAccessibleDirectoriesAsync_AccountWithARole_ReturnsItsCategoriesAndTheOpenOne()
+    private async Task<FileDirectoryAccess> GetAccessAsync(string role)
     {
         await using AsyncServiceScope scope = database.NewScope();
-
-        List<FileDirectoryResource> categories = await Service(scope).GetAccountAccessibleDirectoriesAsync(AccountWith("Family"));
-
-        string?[] expectedPaths = ["Music", "Public", "Videos"];
-        Assert.Equal(expectedPaths, categories.Select(category => category.RelativePath).Order(StringComparer.Ordinal));
+        return await Service(scope).GetAccessAsync(new LoggedInAccount { AccountId = 1, UserName = "kecske", Roles = [role] });
     }
 
     private static IFileDirectoryService Service(AsyncServiceScope scope)
     {
         return scope.ServiceProvider.GetRequiredService<IFileDirectoryService>();
-    }
-
-    private static LoggedInAccount AccountWith(params string[] roles)
-    {
-        return new LoggedInAccount { AccountId = 1, UserName = "kecske", Roles = roles.ToList() };
     }
 }

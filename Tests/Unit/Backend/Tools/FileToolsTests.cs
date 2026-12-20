@@ -52,6 +52,16 @@ public sealed class FileToolsTests : IDisposable
     }
     #endregion
 
+    #region JoinFileDirectoryPath
+    [Theory]
+    [InlineData(null, "Videos", "Videos")]
+    [InlineData("Videos/2024", "Summer", "Videos/2024/Summer")]
+    public void JoinFileDirectoryPath_FileDirectoryInAnotherOne_JoinsThemWithASlash(string? fileDirectoryPath, string name, string expected)
+    {
+        Assert.Equal(expected, FileTools.JoinFileDirectoryPath(fileDirectoryPath, name));
+    }
+    #endregion
+
     #region GetFullPathIfValid
     [Fact]
     public void GetFullPathIfValid_FileDirectoryInsideTheCategory_ReturnsItsFullPath()
@@ -95,17 +105,65 @@ public sealed class FileToolsTests : IDisposable
         Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
     }
 
-    // Each target exists, so only the check that the path stays inside the category can reject it
+    // Windows opens "Videos/Private" for each of these, but the access was checked for what was asked
     [Theory]
-    [InlineData("Videos/../Music")]
-    [InlineData("Videos/../VideosOld")]
-    [InlineData("Videos/2024/../../Music")]
-    public void GetFullPathIfValid_PathLeavingTheCategory_Throws404(string targetPath)
+    [InlineData("Videos/2024/../Private")]
+    [InlineData("Music/../Videos/Private")]
+    [InlineData("Videos/./Private")]
+    [InlineData("Videos/Private.")]
+    [InlineData("Videos/Private...")]
+    [InlineData("Videos/Private ")]
+    [InlineData("Videos/Private./Deeper")]
+    [InlineData("Videos/Private::$INDEX_ALLOCATION")]
+    [InlineData("Videos/Private:$I30:$INDEX_ALLOCATION")]
+    [InlineData("Videos/Private::$INDEX_ALLOCATION/Deeper")]
+    public void GetFullPathIfValid_AnotherSpellingOfAFileDirectory_Throws404(string targetPath)
     {
         _ = directory.CreateFileDirectory("Videos", "2024");
+        _ = directory.CreateFileDirectory("Videos", "Private", "Deeper");
         _ = directory.CreateFileDirectory("Music");
-        _ = directory.CreateFileDirectory("VideosOld");
+        FileStorageTargetPathDetails details = new(targetPath);
+        Assert.True(Directory.Exists(Path.Combine(directory.FullPath, details.RelativeFileDirectory)));
 
+        ApiException exception = Assert.Throws<ApiException>(() => FileTools.GetFullPathIfValid(true, directory.FullPath, details));
+
+        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+    }
+
+    // A new file directory doesn't always get a short name, so this uses one every Windows has. Some have no short names
+    [Fact]
+    public void GetFullPathIfValid_ShortNameOfAFileDirectory_Throws404()
+    {
+        string driveRoot = Path.GetPathRoot(Environment.SystemDirectory)!;
+        Assert.SkipUnless(Directory.Exists(Path.Combine(driveRoot, "PROGRA~1")), "This drive has no short names.");
+
+        ApiException exception = Assert.Throws<ApiException>(
+            () => FileTools.GetFullPathIfValid(true, driveRoot, new FileStorageTargetPathDetails("PROGRA~1")));
+
+        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+        _ = FileTools.GetFullPathIfValid(true, driveRoot, new FileStorageTargetPathDetails("Program Files"));
+    }
+
+    [Theory]
+    [InlineData("videos/PRIVATE")]
+    [InlineData("Videos/v1.2 (~1) #&%")]
+    public void GetFullPathIfValid_AnotherCaseOrUnusualName_ReturnsItsFullPath(string targetPath)
+    {
+        _ = directory.CreateFileDirectory("Videos", "Private");
+        _ = directory.CreateFileDirectory("Videos", "v1.2 (~1) #&%");
+
+        string fullPath = FileTools.GetFullPathIfValid(true, directory.FullPath, new FileStorageTargetPathDetails(targetPath));
+
+        Assert.Equal(directory.PathOf(targetPath.Split('/')), fullPath);
+    }
+
+    // A drive or another computer instead of a path inside the base file directory
+    [Theory]
+    [InlineData("C:/Windows")]
+    [InlineData("C:")]
+    [InlineData("//localhost/C$/Windows")]
+    public void GetFullPathIfValid_PathOfItsOwn_Throws404(string targetPath)
+    {
         ApiException exception = Assert.Throws<ApiException>(
             () => FileTools.GetFullPathIfValid(true, directory.FullPath, new FileStorageTargetPathDetails(targetPath)));
 
@@ -177,39 +235,6 @@ public sealed class FileToolsTests : IDisposable
         ApiException exception = Assert.Throws<ApiException>(() => FileTools.GetFilePathInFileDirectory(directory.FullPath, fileName));
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
-    }
-    #endregion
-
-    #region IsSameOrInsideDirectory
-    [Theory]
-    [InlineData(@"C:\Files\Videos")]
-    [InlineData(@"C:\Files\Videos\2024")]
-    [InlineData(@"C:\Files\Videos\2024\Summer")]
-    [InlineData(@"C:\Files\Videos\..hidden")]
-    public void IsSameOrInsideDirectory_SameOrInside_ReturnsTrue(string fullPath)
-    {
-        Assert.True(FileTools.IsSameOrInsideDirectory(@"C:\Files\Videos", fullPath));
-    }
-
-    [Theory]
-    [InlineData(@"C:\Files")]
-    [InlineData(@"C:\Files\Music")]
-    [InlineData(@"C:\Files\VideosOld")]
-    [InlineData(@"D:\Files\Videos")]
-    public void IsSameOrInsideDirectory_OutsideOrOnAnotherDrive_ReturnsFalse(string fullPath)
-    {
-        Assert.False(FileTools.IsSameOrInsideDirectory(@"C:\Files\Videos", fullPath));
-    }
-    #endregion
-
-    #region GetClientSubPath
-    [Theory]
-    [InlineData(@"C:\Files\Videos", "Videos")]
-    [InlineData(@"C:\Files\Videos\2024\Summer", "Videos/2024/Summer")]
-    [InlineData(@"C:\Files\Videos\v1.2", "Videos/v1.2")]
-    public void GetClientSubPath_FolderInTheCategory_ReturnsTheCategoryAndSlashSeparatedFolders(string directoryPath, string expected)
-    {
-        Assert.Equal(expected, FileTools.GetClientSubPath(@"C:\Files", "Videos", directoryPath));
     }
     #endregion
 }

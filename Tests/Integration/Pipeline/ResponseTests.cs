@@ -27,7 +27,7 @@ public class ResponseTests
     [Theory]
     [InlineData("/")]
     [InlineData("/api/Nothing/Here")]
-    [InlineData("/api/FileDirectory/GetCategories")]
+    [InlineData("/api/File/GetCategories")]
     public async Task AnyRequest_GetsTheSecurityHeaders(string path)
     {
         await using TestBackend backend = await TestBackend.StartAsync();

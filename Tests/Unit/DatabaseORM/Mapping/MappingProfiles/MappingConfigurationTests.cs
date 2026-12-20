@@ -28,7 +28,7 @@ public class MappingConfigurationTests
         MappingConfiguration.RegisterMappings(new TypeAdapterConfig { RequireDestinationMemberSource = true });
     }
 
-    // Proves the check above can fail: a directory has none of a resource's account members
+    // Proves the check above can fail: a shared file directory has none of a resource's account members
     [Fact]
     public void RequireDestinationMemberSource_MemberWithoutASource_ThrowsOnCompile()
     {
@@ -72,15 +72,26 @@ public class MappingConfigurationTests
     }
 
     [Fact]
-    public void Map_FileDirectoryToResource_CopiesTheFields()
+    public void Map_FileDirectoryToResource_TakesThePathAndRoleNames()
     {
-        FileDirectory directory = new() { FileDirectoryId = 3, RelativePath = "Videos", DisplayName = "Videók" };
+        FileDirectory fileDirectory = new() { FileDirectoryId = 3, Path = "Videos/2024" };
+        fileDirectory.Roles.Add(new Role { Name = "Family" });
 
-        FileDirectoryResource resource = directory.Adapt<FileDirectoryResource>(config);
+        FileDirectoryResource resource = fileDirectory.Adapt<FileDirectoryResource>(config);
 
-        Assert.Equal(3, resource.FileDirectoryId);
-        Assert.Equal("Videos", resource.RelativePath);
-        Assert.Equal("Videók", resource.DisplayName);
+        Assert.Equal("Videos/2024", resource.Path);
+        Assert.Equal("Family", Assert.Single(resource.Roles));
+    }
+
+    [Theory]
+    [InlineData(@"Videos\Private")]
+    [InlineData("Videos/Private/")]
+    [InlineData(@"\Videos\Private\")]
+    public void Map_FileDirectoryWithOtherSeparators_GivesThePathAsItIsCompared(string path)
+    {
+        FileDirectoryResource resource = new FileDirectory { Path = path }.Adapt<FileDirectoryResource>(config);
+
+        Assert.Equal("Videos/Private", resource.Path);
     }
 
     private static Account NewAccount(params string[] roleNames)

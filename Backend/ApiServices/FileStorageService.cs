@@ -1,6 +1,7 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
 using Backend.Tools;
+using DatabaseORM.Communication.Internal;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Service;
@@ -14,14 +15,37 @@ public class FileStorageService(
     IConfiguration configuration,
     IFileDirectoryService fileDirectoryService)
 {
+    /// <summary>
+    /// What is open to the account inside a file directory. Without a path, the categories
+    /// </summary>
+    public async Task<List<FileDirectoryData>> GetFileDirectories(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails? targetPathDetails = null)
+    {
+        FileDirectoryAccess access = await fileDirectoryService.GetAccessAsync(loggedInAccount);
+        DirectoryInfo fileDirectory = new(GetFullPath(access, targetPathDetails));
+
+        List<FileDirectoryData> fileDirectories = [];
+        foreach (DirectoryInfo childFileDirectory in FileTools.GetOpenFileDirectories(access, fileDirectory, targetPathDetails?.FileDirectoryPath))
+        {
+            string fileDirectoryPath = FileTools.JoinFileDirectoryPath(targetPathDetails?.FileDirectoryPath, childFileDirectory.Name);
+            fileDirectories.Add(new FileDirectoryData
+            {
+                Name = childFileDirectory.Name,
+                CreatedAtUtc = childFileDirectory.CreationTimeUtc,
+                Path = fileDirectoryPath,
+                Roles = access.GetRoles(fileDirectoryPath),
+                ItemCount = FileTools.CountItems(access, childFileDirectory, fileDirectoryPath)
+            });
+        }
+
+        return fileDirectories;
+    }
+
     public async Task<List<FileData>> GetFiles(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
     {
-        string fullTargetDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
-        string? baseDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
+        FileDirectoryAccess access = await fileDirectoryService.GetAccessAsync(loggedInAccount);
+        DirectoryInfo fileDirectory = new(GetFullPath(access, targetPathDetails));
 
-        return new DirectoryInfo(fullTargetDirectoryPath)
-            .EnumerateFiles()
-            .Where(FileTools.IsVisible)
+        return FileTools.GetVisibleFiles(fileDirectory)
             .Select(fileInfo => new FileData
             {
                 Extension = fileInfo.Extension,
@@ -30,36 +54,18 @@ public class FileStorageService(
                 SizeInGb = Math.Round(fileInfo.Length / (1024.0m * 1024.0m * 1024.0m), 3),
                 CreatedAtUtc = fileInfo.CreationTime.ToUniversalTime(),
                 Identifier = EncryptionTools.GetMD5HashHexString(fileInfo.FullName),
-                SubPath = FileTools.GetClientSubPath(baseDirectory, targetPathDetails.RootDirectory, fileInfo.DirectoryName)
-            })
-            .ToList();
-    }
-
-    public async Task<List<FileDirectoryData>> GetFileDirectories(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
-    {
-        string fullTargetDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
-        string? baseDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
-
-        return new DirectoryInfo(fullTargetDirectoryPath)
-            .EnumerateDirectories()
-            .Where(FileTools.IsVisible)
-            .Select(directoryInfo => new FileDirectoryData
-            {
-                Name = directoryInfo.Name,
-                CreatedAtUtc = directoryInfo.CreationTime.ToUniversalTime(),
-                SubPath = FileTools.GetClientSubPath(baseDirectory, targetPathDetails.RootDirectory, directoryInfo.FullName)
+                SubPath = targetPathDetails.FileDirectoryPath
             })
             .ToList();
     }
 
     public async Task<string?> GetFileRoute(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
     {
-        string fullTargetDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
+        FileDirectoryAccess access = await fileDirectoryService.GetAccessAsync(loggedInAccount);
+        DirectoryInfo fileDirectory = new(GetFullPath(access, targetPathDetails));
 
         // Files hidden from the listing (and unfinished uploads) must not be downloadable either
-        return new DirectoryInfo(fullTargetDirectoryPath)
-            .EnumerateFiles()
-            .Where(FileTools.IsVisible)
+        return FileTools.GetVisibleFiles(fileDirectory)
             .Select(fileInfo => fileInfo.FullName)
             .FirstOrDefault(fileRoute => targetPathDetails.FileClientHash?.Equals(EncryptionTools.GetMD5HashHexString(fileRoute), StringComparison.OrdinalIgnoreCase) == true);
     }
@@ -77,7 +83,8 @@ public class FileStorageService(
         Stream contentStream,
         CancellationToken cancellationToken)
     {
-        string fullTargetFileDirectoryPath = await GetFullPath(loggedInAccount, targetPathDetails);
+        FileDirectoryAccess access = await fileDirectoryService.GetAccessAsync(loggedInAccount);
+        string fullTargetFileDirectoryPath = GetFullPath(access, targetPathDetails);
 
         MultipartReader reader = new(boundary, contentStream);
         MultipartSection? section;
@@ -109,14 +116,13 @@ public class FileStorageService(
         return isComplete ?? throw new ApiException(StatusCodes.Status400BadRequest, "The request contains no file.");
     }
 
-    private async Task<string> GetFullPath(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
+    // The base file directory's without a path
+    private string GetFullPath(FileDirectoryAccess access, FileStorageTargetPathDetails? targetPathDetails)
     {
         string? baseFileDirectory = configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey);
-        bool directoryAccessAllowed =
-            await fileDirectoryService.AccountHasAccessToDirectoryAsync(loggedInAccount, targetPathDetails.RootDirectory);
-
-        string fullPath = FileTools.GetFullPathIfValid(directoryAccessAllowed, baseFileDirectory, targetPathDetails);
-        return fullPath;
+        return targetPathDetails is null
+            ? FileTools.GetFullBaseFileDirectoryPath(baseFileDirectory)
+            : FileTools.GetFullPathIfValid(access.CanOpen(targetPathDetails.FileDirectoryPath), baseFileDirectory, targetPathDetails);
     }
 
     private async Task<bool> HandleFileReadAsync(

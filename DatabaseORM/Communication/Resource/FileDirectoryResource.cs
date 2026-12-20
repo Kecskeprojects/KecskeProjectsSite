@@ -2,9 +2,10 @@
 
 public class FileDirectoryResource
 {
-    public int FileDirectoryId { get; set; }
+    /// <summary>
+    /// Relative to the base file directory, with "/" separators
+    /// </summary>
+    public string Path { get; set; } = null!;
 
-    public string? RelativePath { get; set; }
-
-    public string? DisplayName { get; set; }
+    public List<string> Roles { get; set; } = [];
 }

@@ -1,11 +1,14 @@
 ﻿using Backend.Constants;
 using Backend.Tools;
 using DatabaseORM.Constants;
+using DatabaseORM.Interface.Service;
 
 namespace Backend.BackgroundServices;
 
-// Deletes abandoned partial uploads under the base folder, at startup and then every hour
+// Deletes abandoned partial uploads in the categories, at startup and then every hour. The base file directory can belong to
+// other programs too, whose hidden .partial files aren't the site's to delete
 public class PartialUploadCleanupService(
+    IServiceScopeFactory scopeFactory,
     ILogger<PartialUploadCleanupService> logger,
     IConfiguration configuration,
     TimeProvider timeProvider
@@ -19,7 +22,7 @@ public class PartialUploadCleanupService(
         {
             do
             {
-                DeleteAbandonedUploads();
+                await DeleteAbandonedUploadsAsync();
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
         }
@@ -30,7 +33,7 @@ public class PartialUploadCleanupService(
     }
 
     // Catches every error, because an exception leaving ExecuteAsync would stop the whole application
-    private void DeleteAbandonedUploads()
+    private async Task DeleteAbandonedUploadsAsync()
     {
         try
         {
@@ -41,8 +44,16 @@ public class PartialUploadCleanupService(
                 return;
             }
 
+            // The scope disposes the DbContext it created, which has an async Dispose
+            await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+            IFileDirectoryService fileDirectoryService = scope.ServiceProvider.GetRequiredService<IFileDirectoryService>();
+            List<string> categoryPaths = await fileDirectoryService.GetCategoryPathsAsync();
+
             DateTime lastWriteBeforeUtc = (timeProvider.GetUtcNow() - UploadConstants.AbandonedPartialUploadAge).UtcDateTime;
-            _ = FileUploadTools.DeleteAbandonedPartialUploads(logger, baseFileDirectory, lastWriteBeforeUtc);
+            foreach (string categoryFileDirectory in categoryPaths.Select(path => Path.Combine(baseFileDirectory, path)).Where(Directory.Exists))
+            {
+                _ = FileUploadTools.DeleteAbandonedPartialUploads(logger, categoryFileDirectory, lastWriteBeforeUtc);
+            }
         }
         catch (Exception exception)
         {

@@ -11,7 +11,11 @@ public static class MappingConfiguration
     /// </summary>
     public static void RegisterMappings(TypeAdapterConfig config)
     {
-        config.NewConfig<FileDirectory, FileDirectoryResource>().Compile();
+        // The rows are typed by hand, and a path with other separators would restrict nothing
+        config.NewConfig<FileDirectory, FileDirectoryResource>()
+            .Map(dest => dest.Path, src => src.Path.Replace('\\', '/').Trim('/'))
+            .Map(dest => dest.Roles, src => src.Roles.Select(role => role.Name).ToList())
+            .Compile();
         config.NewConfig<Account, AccountResource>()
             .Map(dest => dest.Roles, src => src.Roles.Select(role => role.Name).ToList())
             .Compile();

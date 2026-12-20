@@ -1,4 +1,5 @@
-﻿using DatabaseORM.Communication.Resource;
+﻿using DatabaseORM.Communication.Internal;
+using DatabaseORM.Communication.Resource;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Mapping.MappingProfiles;
 using DatabaseORM.Model;
@@ -10,7 +11,8 @@ using Tests.Mocks.Database;
 
 namespace Tests.Unit.DatabaseORM.Service;
 
-// A category folder is open to an account with one of its roles, and to every logged-in account if it has no roles
+// Who may open what is FileDirectoryAccess's to say (FileDirectoryAccessTests); these check that it gets every row with its
+// roles, also the one whose path was typed with Windows' own separator
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileDirectoryServiceTests
 {
@@ -22,57 +24,37 @@ public class FileDirectoryServiceTests
 
         IGenericRepository<FileDirectory> repository = Substitute.For<IGenericRepository<FileDirectory>>();
         _ = repository.HasRows(
-            NewDirectory(1, "Videos", "Admin", "Family"),
-            NewDirectory(2, "Music", "Family"),
-            NewDirectory(3, "Public"));
+            NewFileDirectory("Videos", "Friends", "Family"),
+            NewFileDirectory(@"Videos\Private", "Family"),
+            NewFileDirectory("Public"));
         service = new FileDirectoryService(repository);
     }
 
-    [Theory]
-    [InlineData("Videos", "Admin", true)]
-    [InlineData("Videos", "Family", true)]
-    [InlineData("Music", "Admin", false)]
-    [InlineData("Public", "Admin", true)]
-    [InlineData("Missing", "Admin", false)]
-    public async Task AccountHasAccessToDirectoryAsync_AccountWithARole_NeedsOneOfTheDirectorysRolesOrNone(
-        string categoryDirectory,
-        string role,
-        bool expected)
+    [Fact]
+    public async Task GetAccessAsync_AccountWithARole_FollowsTheRowsAndTheirRoles()
     {
-        Assert.Equal(expected, await service.AccountHasAccessToDirectoryAsync(AccountWith(role), categoryDirectory));
-    }
+        FileDirectoryAccess access = await service.GetAccessAsync(new LoggedInAccount { AccountId = 1, UserName = "kecske", Roles = ["Friends"] });
 
-    [Theory]
-    [InlineData("Videos", false)]
-    [InlineData("Public", true)]
-    public async Task AccountHasAccessToDirectoryAsync_AccountWithoutRoles_GetsOnlyTheOpenDirectories(string categoryDirectory, bool expected)
-    {
-        Assert.Equal(expected, await service.AccountHasAccessToDirectoryAsync(AccountWith(), categoryDirectory));
+        Assert.True(access.CanOpen("Videos"));
+        Assert.True(access.CanOpen("Public"));
+        Assert.False(access.CanOpen("Videos/Private"));
+        Assert.Equal(["Friends", "Family"], access.GetRoles("Videos"));
     }
 
     [Fact]
-    public async Task GetAccountAccessibleDirectoriesAsync_AccountWithARole_ReturnsItsDirectoriesAndTheOpenOnes()
+    public async Task GetCategoryPathsAsync_FileDirectoriesOnTwoLevels_ReturnsTheFirstLevel()
     {
-        List<FileDirectoryResource> directories = await service.GetAccountAccessibleDirectoriesAsync(AccountWith("Admin"));
-
-        string?[] expectedPaths = ["Videos", "Public"];
-        Assert.Equal(expectedPaths, directories.Select(directory => directory.RelativePath));
-        Assert.Equal("Videos display name", directories[0].DisplayName);
+        Assert.Equal(["Videos", "Public"], await service.GetCategoryPathsAsync());
     }
 
-    private static LoggedInAccount AccountWith(params string[] roles)
+    private static FileDirectory NewFileDirectory(string path, params string[] roleNames)
     {
-        return new LoggedInAccount { AccountId = 1, UserName = "kecske", Roles = roles.ToList() };
-    }
-
-    private static FileDirectory NewDirectory(int id, string relativePath, params string[] roleNames)
-    {
-        FileDirectory directory = new() { FileDirectoryId = id, RelativePath = relativePath, DisplayName = $"{relativePath} display name" };
+        FileDirectory fileDirectory = new() { Path = path };
         foreach (string roleName in roleNames)
         {
-            directory.Roles.Add(new Role { Name = roleName });
+            fileDirectory.Roles.Add(new Role { Name = roleName });
         }
 
-        return directory;
+        return fileDirectory;
     }
 }

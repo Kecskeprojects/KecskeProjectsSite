@@ -1,9 +1,10 @@
-﻿using DatabaseORM.Communication.Resource;
+﻿using DatabaseORM.Communication.Internal;
+using DatabaseORM.Communication.Resource;
 
 namespace DatabaseORM.Interface.Service;
 
 public interface IFileDirectoryService
 {
-    Task<bool> AccountHasAccessToDirectoryAsync(LoggedInAccount loggedInAccount, string categoryDirectory);
-    Task<List<FileDirectoryResource>> GetAccountAccessibleDirectoriesAsync(LoggedInAccount loggedInAccount);
+    Task<FileDirectoryAccess> GetAccessAsync(LoggedInAccount loggedInAccount);
+    Task<List<string>> GetCategoryPathsAsync();
 }

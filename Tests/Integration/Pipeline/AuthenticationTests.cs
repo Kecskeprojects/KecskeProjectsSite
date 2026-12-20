@@ -21,7 +21,7 @@ public class AuthenticationTests
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.GetAsync("/api/FileDirectory/GetCategories", TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync("/api/File/GetCategories", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("You are not logged in!", await JsonResponses.ErrorOf(response));

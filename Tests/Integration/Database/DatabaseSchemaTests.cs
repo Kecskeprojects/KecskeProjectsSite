@@ -87,15 +87,15 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
     }
 
     [Fact]
-    public async Task FileDirectoryUpdated_DisplayNameChanged_SetsModifiedOnUtc()
+    public async Task FileDirectoryUpdated_PathChanged_SetsModifiedOnUtc()
     {
-        FileDirectory directory = new() { RelativePath = "Videos", DisplayName = "Videos", CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
-        await database.AddAsync(directory);
+        FileDirectory fileDirectory = new() { Path = "Videos", CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
+        await database.AddAsync(fileDirectory);
         DateTime beforeUpdateUtc = DateTime.UtcNow;
 
-        await UpdateAsync<FileDirectory>(directory.FileDirectoryId, row => row.DisplayName = "Family videos");
+        await UpdateAsync<FileDirectory>(fileDirectory.FileDirectoryId, row => row.Path = "Family videos");
 
-        AssertSetSince(beforeUpdateUtc, await ModifiedOnUtcAsync<FileDirectory>(directory.FileDirectoryId));
+        AssertSetSince(beforeUpdateUtc, await ModifiedOnUtcAsync<FileDirectory>(fileDirectory.FileDirectoryId));
     }
 
     // GETUTCDATE() reads this PC's clock, as DateTime.UtcNow does; datetime rounds to 1/300 of a second, hence the slack

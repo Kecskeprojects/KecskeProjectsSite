@@ -5,7 +5,7 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// GetSingle/{folders}/{hash} serves a file with range support, so a browser can stream a video and seek in it
+// GetSingle/{path}/{hash} serves a file with range support, so a browser can stream a video and seek in it
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileDownloadTests
 {
@@ -73,7 +73,7 @@ public class FileDownloadTests
     {
         TestBackend backend = await TestBackend.StartAsync();
 
-        backend.AddCategory("Videos", "Admin");
+        backend.ShareFileDirectory("Videos", "Admin");
         await File.WriteAllBytesAsync(backend.Files.PathOf("Videos", "a.mp4"), video, TestContext.Current.CancellationToken);
         _ = await backend.AddAccountAsync("kecske", Password, "Admin");
 

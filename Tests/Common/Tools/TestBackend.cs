@@ -228,18 +228,19 @@ public sealed class TestBackend : IAsyncDisposable
         return secretKey;
     }
 
-    // A category folder in the base folder, and its FileDirectory row with the given roles (none: open to every account)
-    public void AddCategory(string relativePath, params string[] roleNames)
+    // Makes the file directory of the path ("Videos" or "Videos/Private"), and its row with the given roles (none: open to every
+    // account)
+    public void ShareFileDirectory(string path, params string[] roleNames)
     {
-        _ = Files.CreateFileDirectory(relativePath);
+        _ = Files.CreateFileDirectory(path.Split('/'));
 
-        FileDirectory category = new() { FileDirectoryId = FileDirectories.Count + 1, RelativePath = relativePath, DisplayName = $"{relativePath} display name" };
+        FileDirectory fileDirectory = new() { FileDirectoryId = FileDirectories.Count + 1, Path = path };
         foreach (string roleName in roleNames)
         {
-            category.Roles.Add(new Role { Name = roleName });
+            fileDirectory.Roles.Add(new Role { Name = roleName });
         }
 
-        FileDirectories.Add(category);
+        FileDirectories.Add(fileDirectory);
     }
 
     public async ValueTask DisposeAsync()

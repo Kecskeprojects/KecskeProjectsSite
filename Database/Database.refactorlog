@@ -70,6 +70,20 @@
     <Property Name="ParentElementType" Value="SqlTable" />
     <Property Name="NewName" Value="FileDirectoryId" />
   </Operation>
+  <Operation Name="Rename Refactor" Key="40bf1bfe-671e-4740-ae1d-9f23367422f3" ChangeDateTime="12/19/2026 12:00:20">
+    <Property Name="ElementName" Value="[dbo].[FileDirectory].[RelativePath]" />
+    <Property Name="ElementType" Value="SqlSimpleColumn" />
+    <Property Name="ParentElementName" Value="[dbo].[FileDirectory]" />
+    <Property Name="ParentElementType" Value="SqlTable" />
+    <Property Name="NewName" Value="Path" />
+  </Operation>
+  <Operation Name="Rename Refactor" Key="621b756e-1d01-4246-91a0-65db9479f3d3" ChangeDateTime="12/19/2026 12:00:30">
+    <Property Name="ElementName" Value="[dbo].[UQ_FileDirectory_Name]" />
+    <Property Name="ElementType" Value="SqlUniqueConstraint" />
+    <Property Name="ParentElementName" Value="[dbo].[FileDirectory]" />
+    <Property Name="ParentElementType" Value="SqlTable" />
+    <Property Name="NewName" Value="UQ_FileDirectory_Path" />
+  </Operation>
   <Operation Name="Rename Refactor" Key="9c2b78d0-7c9d-4f4a-834c-34a41f273076" ChangeDateTime="12/19/2026 12:00:50">
     <Property Name="ElementName" Value="[dbo].[Account].[IsRegistrationApproved]" />
     <Property Name="ElementType" Value="SqlSimpleColumn" />

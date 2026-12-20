@@ -1,4 +1,5 @@
-﻿using DatabaseORM.Communication.Resource;
+﻿using DatabaseORM.Communication.Internal;
+using DatabaseORM.Communication.Resource;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
@@ -7,18 +8,23 @@ namespace DatabaseORM.Service;
 
 internal sealed class FileDirectoryService(IGenericRepository<FileDirectory> repository) : GenericService<FileDirectory>(repository), IFileDirectoryService
 {
-    public Task<bool> AccountHasAccessToDirectoryAsync(LoggedInAccount loggedInAccount, string categoryDirectory)
+    /// <summary>
+    /// What the account can open. It takes every row: there are only a few, and each one on a path counts.
+    /// </summary>
+    public async Task<FileDirectoryAccess> GetAccessAsync(LoggedInAccount loggedInAccount)
     {
-        return repository.ExistsAsync(ff => ff.RelativePath == categoryDirectory
-                                            && (ff.Roles.Any(x => loggedInAccount.Roles.Contains(x.Name))
-                                                || ff.Roles.Count == 0));
+        List<FileDirectory> fileDirectories = await repository.GetListAsync(includes: fileDirectory => fileDirectory.Roles);
+
+        return new FileDirectoryAccess(loggedInAccount, MapList<FileDirectory, FileDirectoryResource>(fileDirectories));
     }
 
-    public async Task<List<FileDirectoryResource>> GetAccountAccessibleDirectoriesAsync(LoggedInAccount loggedInAccount)
+    /// <summary>
+    /// The rows of the first level, whoever they are open to
+    /// </summary>
+    public async Task<List<string>> GetCategoryPathsAsync()
     {
-        List<FileDirectory> directories = await repository.GetListAsync(ff => ff.Roles.Any(x => loggedInAccount.Roles.Contains(x.Name))
-                                                                            || ff.Roles.Count == 0);
+        List<FileDirectory> fileDirectories = await repository.GetListAsync();
 
-        return MapList<FileDirectory, FileDirectoryResource>(directories);
+        return MapList<FileDirectory, FileDirectoryResource>(fileDirectories).Select(fileDirectory => fileDirectory.Path).Where(FileDirectoryAccess.IsCategory).ToList();
     }
 }

@@ -105,21 +105,20 @@ public partial class KecskeDatabaseContext : DbContext
 
             entity.ToTable("FileDirectory", tb => tb.HasTrigger("FileDirectoryUpdated"));
 
-            entity.HasIndex(e => e.RelativePath, "UQ_FileDirectory_Name").IsUnique();
+            entity.HasIndex(e => e.Path, "UQ_FileDirectory_Path").IsUnique();
 
             entity.Property(e => e.CreatedOnUtc)
                 .HasDefaultValueSql("(getutcdate())", "DF_FileDirectory_CreatedOnUtc")
                 .HasColumnType("datetime");
-            entity.Property(e => e.DisplayName).HasMaxLength(200);
             entity.Property(e => e.ModifiedOnUtc)
                 .HasDefaultValueSql("(getutcdate())", "DF_FileDirectory_ModifiedOnUtc")
                 .HasColumnType("datetime");
-            entity.Property(e => e.RelativePath).HasMaxLength(200);
+            entity.Property(e => e.Path).HasMaxLength(400);
         });
 
         modelBuilder.Entity<FileDirectoryRole>(entity =>
         {
-            entity.HasKey(e => new { e.RoleId, e.FileDirectoryId }).HasName("PK_FileDirectoryRole_RoleId_FileDirectory");
+            entity.HasKey(e => new { e.RoleId, e.FileDirectoryId }).HasName("PK_FileDirectoryRole_RoleId_FileDirectoryId");
 
             entity.ToTable("FileDirectoryRole");
 

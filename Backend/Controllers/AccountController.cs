@@ -4,6 +4,7 @@ using Backend.Constants;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
 using DatabaseORM.Communication.Resource;
+using DatabaseORM.Constants;
 using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -31,7 +32,7 @@ public class AccountController(
             : ErrorResult(StatusCodes.Status401Unauthorized, "You are not logged in!");
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = RoleConstants.Admin)]
     [HttpGet]
     [DisableRateLimiting]
     public async Task<IActionResult> GetUsers()
@@ -79,7 +80,7 @@ public class AccountController(
         return MessageResult("Your password has been reset!");
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = RoleConstants.Admin)]
     [HttpPut("{accountId}")]
     [DisableRateLimiting]
     public async Task<IActionResult> GenerateNewSecretKey([FromRoute] int accountId)
