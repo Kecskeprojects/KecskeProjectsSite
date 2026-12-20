@@ -44,7 +44,7 @@ export default function Layout(): JSX.Element {
         isDrawerOpen={isDrawerOpen}
         onDrawerToggle={setIsDrawerOpen}
       />
-      <main ref={content} className="content App" tabIndex={-1} inert={isDrawerOpen}>
+      <main ref={content} className="content" tabIndex={-1} inert={isDrawerOpen}>
         <Outlet />
       </main>
     </div>

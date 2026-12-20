@@ -29,7 +29,7 @@ export default function Security(): JSX.Element {
   }
 
   return (
-    <div>
+    <div className="security-page">
       <InputBase
         inputType={InputTypesEnum.Text}
         label="IP Address:"
