@@ -54,7 +54,7 @@ public class FileController(
         string? fileRoute = await service.GetFileRoute(LoggedInAccount!, targetPathDetails);
 
         return fileRoute is not null
-            ? PhysicalFile(fileRoute, "application/octet-stream", enableRangeProcessing: true)
+            ? PhysicalFile(fileRoute, "application/octet-stream", Path.GetFileName(fileRoute), enableRangeProcessing: true)
             : ErrorResult(StatusCodes.Status404NotFound, "File not found");
     }
 

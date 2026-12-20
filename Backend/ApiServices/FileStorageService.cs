@@ -48,13 +48,12 @@ public class FileStorageService(
         return FileTools.GetVisibleFiles(fileDirectory)
             .Select(fileInfo => new FileData
             {
-                Extension = fileInfo.Extension,
                 Name = fileInfo.Name,
-                SizeInMb = Math.Round(fileInfo.Length / (1024.0m * 1024.0m), 3),
-                SizeInGb = Math.Round(fileInfo.Length / (1024.0m * 1024.0m * 1024.0m), 3),
-                CreatedAtUtc = fileInfo.CreationTime.ToUniversalTime(),
+                Extension = fileInfo.Extension,
+                SizeInBytes = fileInfo.Length,
+                CreatedAtUtc = fileInfo.CreationTimeUtc,
                 Identifier = EncryptionTools.GetMD5HashHexString(fileInfo.FullName),
-                SubPath = targetPathDetails.FileDirectoryPath
+                FileDirectoryPath = targetPathDetails.FileDirectoryPath
             })
             .ToList();
     }

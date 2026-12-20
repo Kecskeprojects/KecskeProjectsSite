@@ -25,6 +25,21 @@ public class FileDownloadTests
         Assert.Equal(video, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
+    // Its address ends in the hash, which the browser would otherwise save it as
+    [Fact]
+    public async Task GetSingle_Download_NamesTheFile()
+    {
+        await using TestBackend backend = await StartWithAVideoAsync();
+        await File.WriteAllBytesAsync(backend.Files.PathOf("Videos", "Nyár 2024.mp4"), video, TestContext.Current.CancellationToken);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+
+        using HttpResponseMessage response = await client.GetAsync(SingleFileUrl(backend, "Nyár 2024.mp4"), TestContext.Current.CancellationToken);
+
+        ContentDispositionHeaderValue? disposition = response.Content.Headers.ContentDisposition;
+        Assert.Equal("attachment", disposition?.DispositionType);
+        Assert.Equal("Nyár 2024.mp4", disposition?.FileNameStar);
+    }
+
     [Fact]
     public async Task GetSingle_RangeRequest_Answers206WithThatPart()
     {

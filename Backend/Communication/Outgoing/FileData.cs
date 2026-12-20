@@ -2,11 +2,14 @@
 
 public class FileData
 {
-    public string? Extension { get; set; }
     public string Name { get; set; } = null!;
-    public decimal SizeInMb { get; set; }
-    public decimal SizeInGb { get; set; }
+    public string Extension { get; set; } = null!;
+    public long SizeInBytes { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public string Identifier { get; set; } = null!;
-    public string? SubPath { get; set; }
+
+    /// <summary>
+    /// The path of the file directory it is in
+    /// </summary>
+    public string FileDirectoryPath { get; set; } = null!;
 }

@@ -56,7 +56,8 @@ public class FileListingTests
         JsonElement file = Assert.Single((await JsonResponses.ContentOf(response)).EnumerateArray());
         Assert.Equal("a.mp4", file.GetProperty("name").GetString());
         Assert.Equal(".mp4", file.GetProperty("extension").GetString());
-        Assert.Equal("Videos", file.GetProperty("subPath").GetString());
+        Assert.Equal("Videos", file.GetProperty("fileDirectoryPath").GetString());
+        Assert.Equal(3, file.GetProperty("sizeInBytes").GetInt64());
         Assert.Equal(EncryptionTools.GetMD5HashHexString(video), file.GetProperty("identifier").GetString());
         // UTC, marked with a "Z", so the browser doesn't read it as local time
         Assert.EndsWith("Z", file.GetProperty("createdAtUtc").GetString());

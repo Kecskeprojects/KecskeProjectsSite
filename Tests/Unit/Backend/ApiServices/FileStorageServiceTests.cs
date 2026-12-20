@@ -185,7 +185,7 @@ public sealed class FileStorageServiceTests : IDisposable
     [Fact]
     public async Task GetFiles_CategoryFileDirectory_ListsItsVisibleFilesOnly()
     {
-        string video = WriteFile(5, "Videos", "a.mp4");
+        string video = WriteFile(1500, "Videos", "a.mp4");
         HideFile(WriteFile(1, "Videos", "hidden.mp4"), FileAttributes.Hidden);
         HideFile(WriteFile(1, "Videos", "desktop.ini"), FileAttributes.System);
         _ = directory.CreateFileDirectory("Videos", "2024");
@@ -195,8 +195,9 @@ public sealed class FileStorageServiceTests : IDisposable
         FileData file = Assert.Single(files);
         Assert.Equal("a.mp4", file.Name);
         Assert.Equal(".mp4", file.Extension);
+        Assert.Equal(1500, file.SizeInBytes);
         Assert.Equal(EncryptionTools.GetMD5HashHexString(video), file.Identifier);
-        Assert.Equal("Videos", file.SubPath);
+        Assert.Equal("Videos", file.FileDirectoryPath);
         Assert.Equal(DateTimeKind.Utc, file.CreatedAtUtc.Kind);
     }
 
@@ -208,22 +209,7 @@ public sealed class FileStorageServiceTests : IDisposable
 
         List<FileData> files = await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos/2024/Summer"));
 
-        Assert.Equal("Videos/2024/Summer", Assert.Single(files).SubPath);
-    }
-
-    [Fact]
-    public async Task GetFiles_LargeFile_GivesItsSizeInMbAndGb()
-    {
-        string path = directory.PathOf("Videos", "big.bin");
-        using (FileStream stream = File.Create(path))
-        {
-            stream.SetLength(3 * 1024 * 1024 / 2); // 1.5 MB, sparse enough to be quick
-        }
-
-        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
-
-        Assert.Equal(1.5m, file.SizeInMb);
-        Assert.Equal(0.001m, file.SizeInGb);
+        Assert.Equal("Videos/2024/Summer", Assert.Single(files).FileDirectoryPath);
     }
 
     [Fact]
