@@ -140,6 +140,42 @@
   }
 }
 
+/* ---- Pills: one choice of several ---- */
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pill {
+  padding: 7px 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pills.small .pill {
+  padding: 4px 11px;
+  font-size: var(--text-sm);
+}
+
+.pill[aria-pressed="true"] {
+  border-color: transparent;
+  background: linear-gradient(120deg, var(--accent), var(--accent-2)) border-box;
+  color: var(--on-accent);
+}
+
+@media (hover: hover) {
+  .pill:not([aria-pressed="true"]):hover {
+    color: var(--text);
+  }
+}
+
 /* ---- Spinner, until it is known who is logged in ---- */
 
 .spinner {

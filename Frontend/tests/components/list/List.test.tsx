@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Route } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import List from "../../../src/components/list/List";
+import type IListItem from "../../../src/interface/IListItem";
+import type IListItemView from "../../../src/interface/IListItemView";
+import type IListProps from "../../../src/interface/IListProps";
+import { renderAt } from "../../common/Rendering";
+import { setNear, setUpFakeIntersections, startAwayFromScreen } from "../../mocks/IntersectionMock";
+
+setUpFakeIntersections();
+
+beforeEach(() => localStorage.clear());
+
+afterEach(cleanup);
+
+// An item with the given name, whose row and card say which one they are
+function item(name: string, size = 0, view: Partial<IListItemView> = {}): IListItem {
+  return {
+    Key: name,
+    Name: name,
+    SortGroup: 0,
+    getSortValue: (sort) => (sort === "size" ? size : name),
+    getRow: () => ({ details: ["Row", `Size ${size}`], icon: "file", ...view }),
+    getCard: () => ({ details: ["Card"], icon: "file", ...view }),
+  };
+}
+
+const sortOptions = [
+  { name: "name", label: "Name" },
+  { name: "size", label: "Size", isDescending: true },
+];
+
+const twoItems = [item("b", 1), item("a", 2)];
+
+// Parts of 48, 48 and 4
+const hundredItems = Array.from({ length: 100 }, (_, index) => item(`Item ${index + 1}`));
+
+function renderList(props: Partial<IListProps>): void {
+  renderAt("/", <Route path="/" element={<List name="test" emptyText="Nothing here." {...props} />} />);
+}
+
+function button(name: string): HTMLElement {
+  return screen.getByRole("button", { name });
+}
+
+function isPressed(name: string): boolean {
+  return button(name).getAttribute("aria-pressed") === "true";
+}
+
+function listedNames(): Array<string | null> {
+  return screen.queryAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+}
+
+function parts(): Array<Element> {
+  return [...document.querySelectorAll(".list-part")];
+}
+
+// What each part has on the page: its items and its empty boxes
+function contents(): Array<[number, number]> {
+  return parts().map((part) => [part.querySelectorAll(".list-item").length, part.querySelectorAll(".placeholder").length]);
+}
+
+describe("the order", () => {
+  it("is the first one, until another is picked", async () => {
+    renderList({ items: twoItems, sortOptions });
+    expect(listedNames()).toEqual(["a", "b"]);
+    expect([isPressed("Name"), isPressed("Size")]).toEqual([true, false]);
+
+    await userEvent.click(button("Size"));
+
+    expect(listedNames()).toEqual(["a", "b"]);
+    expect([isPressed("Name"), isPressed("Size")]).toEqual([false, true]);
+  });
+
+  it("stays as the items come when there is none to pick", () => {
+    renderList({ items: twoItems });
+
+    expect(listedNames()).toEqual(["b", "a"]);
+    expect(screen.queryByRole("group", { name: "Order" })).toBeNull();
+  });
+});
+
+describe("the layout", () => {
+  it("is rows or cards, and each item shows what it has for it", async () => {
+    renderList({ items: [item("a", 2)] });
+    expect(document.querySelector(".item-list")).not.toBeNull();
+    expect(screen.getByText("Row · Size 2")).toBeDefined();
+    expect([isPressed("List"), isPressed("Grid")]).toEqual([true, false]);
+
+    await userEvent.click(button("Grid"));
+
+    expect(document.querySelector(".item-grid")).not.toBeNull();
+    expect(screen.getByText("Card")).toBeDefined();
+    expect([isPressed("List"), isPressed("Grid")]).toEqual([false, true]);
+  });
+});
+
+describe("what the device remembers", () => {
+  it("has the same order and layout again, in the lists of that name only", async () => {
+    renderList({ items: twoItems, sortOptions });
+    await userEvent.click(button("Size"));
+    await userEvent.click(button("Grid"));
+    cleanup();
+
+    renderList({ items: twoItems, sortOptions });
+    expect([isPressed("Size"), isPressed("Grid")]).toEqual([true, true]);
+    cleanup();
+
+    renderList({ name: "another", items: twoItems, sortOptions });
+    expect([isPressed("Size"), isPressed("Grid")]).toEqual([false, false]);
+  });
+
+  // Such as one from an older version of the site
+  it("leaves out an order that isn't there", () => {
+    localStorage.setItem("list-test-sort", "color");
+
+    renderList({ items: twoItems, sortOptions });
+
+    expect(isPressed("Name")).toBe(true);
+    expect(listedNames()).toEqual(["a", "b"]);
+  });
+});
+
+describe("an item", () => {
+  it("is a link as a whole when it leads to a page", () => {
+    renderList({ items: [item("Videos", 0, { address: "/files/Videos", className: "file-directory" })] });
+
+    const link = screen.getByRole("link", { name: /^Videos/ });
+    expect(link.getAttribute("href")).toBe("/files/Videos");
+    expect(link.className).toBe("list-item file-directory");
+  });
+
+  it("has a download button when there is something to download", () => {
+    renderList({ items: [item("a.zip", 0, { downloadAddress: "https://example.com/a", detailsTitle: "Added today" }), item("b")] });
+
+    const download = screen.getByRole("link");
+    expect(download.getAttribute("aria-label")).toBe("Download a.zip");
+    expect(download.getAttribute("href")).toBe("https://example.com/a");
+    expect(download.getAttribute("download")).toBe("a.zip");
+    expect(screen.getByTitle("Added today").textContent).toBe("Row · Size 0");
+  });
+
+  it("has its icon with a caption, or the first letter of its name", () => {
+    renderList({ items: [item("a.zip", 0, { iconCaption: ".zip" }), item("music", 0, { icon: undefined })] });
+
+    const pictures = [...document.querySelectorAll(".thumb")];
+    expect(pictures.map((picture) => picture.textContent)).toEqual([".zip", "M"]);
+    expect(pictures.map((picture) => picture.querySelector("svg") !== null)).toEqual([true, false]);
+  });
+});
+
+describe("the parts", () => {
+  it("have the items near the screen on the page, and boxes in place of the others", async () => {
+    startAwayFromScreen();
+    renderList({ items: hundredItems });
+    expect(contents()).toEqual([[0, 48], [0, 48], [0, 4]]);
+
+    await setNear(parts()[1], true);
+    expect(contents()).toEqual([[0, 48], [48, 0], [0, 4]]);
+    expect(screen.getByText("Item 49")).toBeDefined();
+
+    await setNear(parts()[2], true);
+    await setNear(parts()[1], false);
+    expect(contents()).toEqual([[0, 48], [0, 48], [4, 0]]);
+  });
+
+  it("have every item once, in order", async () => {
+    renderList({ items: hundredItems });
+
+    await screen.findByText("Item 100");
+    expect(listedNames()).toEqual(hundredItems.map((listItem) => listItem.Name));
+  });
+
+  it("are a few boxes until the items are loaded, and a text when there are none", () => {
+    renderList({});
+    expect(contents()).toEqual([[0, 4]]);
+    expect(screen.queryByText("Nothing here.")).toBeNull();
+    cleanup();
+
+    renderList({ items: [] });
+    expect(contents()).toEqual([]);
+    expect(screen.getByText("Nothing here.")).toBeDefined();
+  });
+});

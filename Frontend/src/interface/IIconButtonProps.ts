@@ -5,6 +5,8 @@ export default interface IIconButtonProps {
   // The tooltip, and the name a screen reader reads
   label: string;
   className?: string;
+  // Whether its choice is the current one, on a button that stands for a choice
+  isPressed?: boolean;
   // The id of a popover, which the browser opens and closes on a click
   popoverTarget?: string;
   onClick?: () => void;

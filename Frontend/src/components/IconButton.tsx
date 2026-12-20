@@ -10,6 +10,7 @@ export default function IconButton(props: IIconButtonProps): JSX.Element {
       className={StyleTools.joinClasses("icon-button", props.className)}
       title={props.label}
       aria-label={props.label}
+      aria-pressed={props.isPressed}
       popoverTarget={props.popoverTarget}
       onClick={props.onClick}
     >
