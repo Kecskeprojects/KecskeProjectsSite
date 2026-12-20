@@ -1,4 +1,5 @@
-﻿using DatabaseORM.Model;
+﻿using DatabaseORM.Enums;
+using DatabaseORM.Model;
 using System.Net;
 using System.Text.Json;
 using Tests.Common.Tools;
@@ -28,7 +29,7 @@ public class AccountTests
         Assert.True(Guid.TryParse(secretKey, out _));
         Account account = Assert.Single(backend.Accounts);
         Assert.Equal("kecske", account.UserName);
-        Assert.False(account.IsRegistrationApproved);
+        Assert.Equal((byte) RegistrationStatus.Waiting, account.RegistrationStatus);
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
 
         using HttpResponseMessage reset = await client.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", secretKey!, NewPassword), TestContext.Current.CancellationToken);

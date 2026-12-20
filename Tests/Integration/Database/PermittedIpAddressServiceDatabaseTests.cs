@@ -19,7 +19,7 @@ public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase databas
     {
         await database.ResetAsync();
 
-        Account account = new() { UserName = "kecske", Password = [1], SecretKey = [2], IsRegistrationApproved = true };
+        Account account = new() { UserName = "kecske", Password = [1], SecretKey = [2] };
         await database.AddAsync(account);
         accountId = account.AccountId;
     }

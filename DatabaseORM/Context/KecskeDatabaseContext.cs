@@ -16,6 +16,8 @@ public partial class KecskeDatabaseContext : DbContext
 
     public virtual DbSet<AccountRole> AccountRoles { get; set; }
 
+    public virtual DbSet<BlockedIpAddress> BlockedIpAddresses { get; set; }
+
     public virtual DbSet<FileDirectory> FileDirectories { get; set; }
 
     public virtual DbSet<FileDirectoryRole> FileDirectoryRoles { get; set; }
@@ -44,6 +46,9 @@ public partial class KecskeDatabaseContext : DbContext
                 .HasDefaultValueSql("(getutcdate())", "DF_Account_ModifiedOnUtc")
                 .HasColumnType("datetime");
             entity.Property(e => e.Password).HasMaxLength(84);
+            entity.Property(e => e.RegistrationIpAddress)
+                .HasMaxLength(45)
+                .IsUnicode(false);
             entity.Property(e => e.SecretKey).HasMaxLength(84);
             entity.Property(e => e.UserName).HasMaxLength(200);
         });
@@ -67,6 +72,31 @@ public partial class KecskeDatabaseContext : DbContext
                 .HasForeignKey(d => d.RoleId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_AccountRole_Server");
+        });
+
+        modelBuilder.Entity<BlockedIpAddress>(entity =>
+        {
+            entity.HasKey(e => e.BlockedIpAddressId).HasName("PK_BlockedIpAddress_BlockedIpAddressId");
+
+            entity.ToTable("BlockedIpAddress");
+
+            entity.HasIndex(e => e.IpAddress, "UQ_BlockedIpAddress_IpAddress").IsUnique();
+
+            entity.Property(e => e.CreatedOnUtc)
+                .HasDefaultValueSql("(getutcdate())", "DF_BlockedIpAddress_CreatedOnUtc")
+                .HasColumnType("datetime");
+            entity.Property(e => e.IpAddress)
+                .HasMaxLength(45)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.BlockedByAccount).WithMany(p => p.BlockedIpAddressBlockedByAccounts)
+                .HasForeignKey(d => d.BlockedByAccountId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_BlockedIpAddress_BlockedByAccountId");
+
+            entity.HasOne(d => d.RejectedAccount).WithMany(p => p.BlockedIpAddressRejectedAccounts)
+                .HasForeignKey(d => d.RejectedAccountId)
+                .HasConstraintName("FK_BlockedIpAddress_RejectedAccountId");
         });
 
         modelBuilder.Entity<FileDirectory>(entity =>

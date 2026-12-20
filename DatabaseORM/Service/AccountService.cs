@@ -1,5 +1,6 @@
 ﻿using DatabaseORM.Communication.Exceptions;
 using DatabaseORM.Communication.Resource;
+using DatabaseORM.Enums;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
@@ -19,7 +20,7 @@ internal sealed class AccountService(IGenericRepository<Account> repository) : G
         Account? account = await repository.FirstOrDefaultAsync(a => a.UserName == username, a => a.Roles);
 
         if (account is null
-            || !account.IsRegistrationApproved
+            || account.RegistrationStatus != (byte) RegistrationStatus.Approved
             || !PasswordHasherTools.VerifyPassword(account, password, account.Password))
         {
             return null;

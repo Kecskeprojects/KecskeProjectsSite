@@ -1,6 +1,7 @@
 ﻿using DatabaseORM.Communication.Exceptions;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Context;
+using DatabaseORM.Enums;
 using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
 using Microsoft.EntityFrameworkCore;
@@ -115,7 +116,7 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         await using AsyncServiceScope scope = database.NewScope();
         KecskeDatabaseContext context = LocalDatabase.Context(scope);
         Account account = await context.Accounts.SingleAsync(account => account.UserName == userName, TestContext.Current.CancellationToken);
-        account.IsRegistrationApproved = true;
+        account.RegistrationStatus = (byte) RegistrationStatus.Approved;
         foreach (string roleName in roleNames)
         {
             Role role = await context.Roles.SingleOrDefaultAsync(role => role.Name == roleName, TestContext.Current.CancellationToken)

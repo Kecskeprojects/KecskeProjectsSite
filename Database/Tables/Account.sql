@@ -4,7 +4,8 @@
     [Password] VARBINARY(84) NOT NULL, 
     [SecretKey] VARBINARY(84) NOT NULL, 
     [UserName] NVARCHAR(200) NOT NULL, 
-    [IsRegistrationApproved] BIT NOT NULL CONSTRAINT [DF_Account_IsRegistrationApproved] DEFAULT 0, 
+    [RegistrationStatus] TINYINT NOT NULL CONSTRAINT [DF_Account_RegistrationStatus] DEFAULT 0, -- 0: waiting, 1: approved, 2: rejected
+    [RegistrationIpAddress] VARCHAR(45) NULL, 
     [LastLoginOnUtc] DATETIME NULL, 
     [CreatedOnUtc] DATETIME NOT NULL CONSTRAINT [DF_Account_CreatedOnUtc] DEFAULT GETUTCDATE(), 
     [ModifiedOnUtc] DATETIME NOT NULL CONSTRAINT [DF_Account_ModifiedOnUtc] DEFAULT GETUTCDATE(), 

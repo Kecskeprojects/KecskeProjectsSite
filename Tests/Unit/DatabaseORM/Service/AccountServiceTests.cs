@@ -1,5 +1,6 @@
 ﻿using DatabaseORM.Communication.Exceptions;
 using DatabaseORM.Communication.Resource;
+using DatabaseORM.Enums;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Mapping.MappingProfiles;
 using DatabaseORM.Model;
@@ -42,7 +43,7 @@ public class AccountServiceTests
 
         Account account = Assert.Single(accounts);
         Assert.Equal(UserName, account.UserName);
-        Assert.False(account.IsRegistrationApproved);
+        Assert.Equal((byte) RegistrationStatus.Waiting, account.RegistrationStatus);
         Assert.True(Guid.TryParse(secretKey, out _));
         Assert.NotEqual(Encoding.UTF8.GetBytes(Password), account.Password);
         Assert.NotEqual(Encoding.UTF8.GetBytes(secretKey), account.SecretKey);
@@ -89,10 +90,13 @@ public class AccountServiceTests
     }
 
     // A new account can't log in until its registration is approved
-    [Fact]
-    public async Task ValidateLoginAsync_UnapprovedAccount_ReturnsNull()
+    [Theory]
+    [InlineData(RegistrationStatus.Waiting)]
+    [InlineData(RegistrationStatus.Rejected)]
+    public async Task ValidateLoginAsync_UnapprovedAccount_ReturnsNull(RegistrationStatus status)
     {
         _ = await service.RegisterAsync(UserName, Password);
+        Assert.Single(accounts).RegistrationStatus = (byte) status;
 
         Assert.Null(await service.ValidateLoginAsync(UserName, Password));
     }
@@ -203,7 +207,7 @@ public class AccountServiceTests
 
         Account account = Assert.Single(accounts);
         account.AccountId = AccountId;
-        account.IsRegistrationApproved = true;
+        account.RegistrationStatus = (byte) RegistrationStatus.Approved;
         foreach (string roleName in roleNames)
         {
             account.Roles.Add(new Role { Name = roleName });

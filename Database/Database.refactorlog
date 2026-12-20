@@ -70,4 +70,11 @@
     <Property Name="ParentElementType" Value="SqlTable" />
     <Property Name="NewName" Value="FileDirectoryId" />
   </Operation>
+  <Operation Name="Rename Refactor" Key="9c2b78d0-7c9d-4f4a-834c-34a41f273076" ChangeDateTime="12/19/2026 12:00:50">
+    <Property Name="ElementName" Value="[dbo].[Account].[IsRegistrationApproved]" />
+    <Property Name="ElementType" Value="SqlSimpleColumn" />
+    <Property Name="ParentElementName" Value="[dbo].[Account]" />
+    <Property Name="ParentElementType" Value="SqlTable" />
+    <Property Name="NewName" Value="RegistrationStatus" />
+  </Operation>
 </Operations>

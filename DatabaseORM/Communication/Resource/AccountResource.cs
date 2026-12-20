@@ -1,4 +1,6 @@
-﻿namespace DatabaseORM.Communication.Resource;
+﻿using DatabaseORM.Enums;
+
+namespace DatabaseORM.Communication.Resource;
 
 public class AccountResource
 {
@@ -6,7 +8,7 @@ public class AccountResource
 
     public string? UserName { get; set; }
 
-    public bool IsRegistrationApproved { get; set; }
+    public RegistrationStatus RegistrationStatus { get; set; }
 
     public DateTime? LastLoginOnUtc { get; set; }
 

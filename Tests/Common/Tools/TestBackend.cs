@@ -5,6 +5,7 @@ using Backend.Constants;
 using Backend.Interface.SystemServices;
 using Backend.Logging;
 using DatabaseORM.Constants;
+using DatabaseORM.Enums;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Model;
 using DatabaseORM.Service;
@@ -218,7 +219,7 @@ public sealed class TestBackend : IAsyncDisposable
 
         Account account = Accounts.Single(account => account.UserName == userName);
         account.AccountId = Accounts.Count;
-        account.IsRegistrationApproved = true;
+        account.RegistrationStatus = (byte) RegistrationStatus.Approved;
         foreach (string roleName in roleNames)
         {
             account.Roles.Add(new Role { Name = roleName });

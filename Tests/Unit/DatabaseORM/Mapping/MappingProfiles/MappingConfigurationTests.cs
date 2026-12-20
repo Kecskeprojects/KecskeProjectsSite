@@ -1,4 +1,5 @@
 ﻿using DatabaseORM.Communication.Resource;
+using DatabaseORM.Enums;
 using DatabaseORM.Mapping.MappingProfiles;
 using DatabaseORM.Model;
 using Mapster;
@@ -43,7 +44,7 @@ public class MappingConfigurationTests
 
         Assert.Equal(7, resource.AccountId);
         Assert.Equal("kecske", resource.UserName);
-        Assert.True(resource.IsRegistrationApproved);
+        Assert.Equal(RegistrationStatus.Approved, resource.RegistrationStatus);
         Assert.Equal(lastLoginOnUtc, resource.LastLoginOnUtc);
         Assert.Equal(createdOnUtc, resource.CreatedOnUtc);
         Assert.Equal(modifiedOnUtc, resource.ModifiedOnUtc);
@@ -90,7 +91,7 @@ public class MappingConfigurationTests
             UserName = "kecske",
             Password = [1, 2, 3],
             SecretKey = [4, 5, 6],
-            IsRegistrationApproved = true,
+            RegistrationStatus = (byte) RegistrationStatus.Approved,
             LastLoginOnUtc = lastLoginOnUtc,
             CreatedOnUtc = createdOnUtc,
             ModifiedOnUtc = modifiedOnUtc,
