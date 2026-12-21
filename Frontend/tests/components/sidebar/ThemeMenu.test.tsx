@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ThemeMenu from "../../../src/components/sidebar/ThemeMenu";
-import Themes from "../../../src/utilities/Themes";
+import Themes from "../../../src/enum/Themes";
 import ThemeStore from "../../../src/utilities/ThemeStore";
 import { isPopoverOpen, setUpFakePopovers } from "../../mocks/PopoverMock";
 

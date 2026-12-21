@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Themes from "../../src/utilities/Themes";
+import Themes from "../../src/enum/Themes";
 import ThemeStore from "../../src/utilities/ThemeStore";
 
 const page = document.documentElement;

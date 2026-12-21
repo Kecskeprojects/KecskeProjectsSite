@@ -1,4 +1,4 @@
-import SortOptions from "../enum/SortOptions";
+import SortOptions from "../enum/list/SortOptions";
 import type IFileDirectoryJson from "../interface/IFileDirectoryJson";
 import type IListItem from "../interface/IListItem";
 import type IListItemView from "../interface/IListItemView";

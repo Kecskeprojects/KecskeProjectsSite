@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import FileTypeEnum from "../../src/enum/FileTypeEnum";
+import FileTypeEnum from "../../src/enum/files/FileTypeEnum";
 import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import FileTools from "../../src/tools/FileTools";
 

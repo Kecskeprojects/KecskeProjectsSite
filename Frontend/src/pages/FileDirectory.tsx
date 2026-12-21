@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import PageBanner from "../components/files/PageBanner";
 import UploadButton from "../components/files/UploadButton";
 import List from "../components/list/List";
-import SortOptions from "../enum/SortOptions";
+import SortOptions from "../enum/list/SortOptions";
 import type FileData from "../models/FileData";
 import type FileDirectoryData from "../models/FileDirectoryData";
 import FileService from "../services/FileService";

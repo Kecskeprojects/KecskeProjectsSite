@@ -1,6 +1,6 @@
 import { useId, useRef, useSyncExternalStore, type JSX } from "react";
+import Themes from "../../enum/Themes";
 import type ITheme from "../../interface/ITheme";
-import Themes from "../../utilities/Themes";
 import ThemeStore from "../../utilities/ThemeStore";
 import Icon from "../Icon";
 import ThemeDot from "../ThemeDot";

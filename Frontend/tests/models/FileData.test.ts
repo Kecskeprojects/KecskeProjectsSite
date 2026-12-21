@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import FileTypeEnum from "../../src/enum/FileTypeEnum";
+import FileTypeEnum from "../../src/enum/files/FileTypeEnum";
 import FileData from "../../src/models/FileData";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { file } from "../common/Library";

@@ -1,7 +1,7 @@
 import { useState, type JSX } from "react";
 import Constants from "../../enum/Constants";
-import LayoutEnum from "../../enum/LayoutEnum";
-import SortDirectionEnum from "../../enum/SortDirectionEnum";
+import LayoutEnum from "../../enum/list/LayoutEnum";
+import SortDirectionEnum from "../../enum/list/SortDirectionEnum";
 import type IListProps from "../../interface/IListProps";
 import type ISortOption from "../../interface/ISortOption";
 import SortTools from "../../tools/SortTools";

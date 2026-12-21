@@ -1,6 +1,6 @@
+import Themes from "../enum/Themes";
 import type ITheme from "../interface/ITheme";
 import StorageTools from "../tools/StorageTools";
-import Themes from "./Themes";
 
 // The theme in use, outside React, so main.tsx can apply it before the first render. It is kept per device.
 // The methods React calls take this: void, so they can be passed on unbound

@@ -1,4 +1,4 @@
-import FileTypeEnum from "../enum/FileTypeEnum";
+import FileTypeEnum from "./FileTypeEnum";
 
 // The extensions of each type of file; every other one is FileTypeEnum.Other
 const FileTypes: Record<string, Array<string>> = {

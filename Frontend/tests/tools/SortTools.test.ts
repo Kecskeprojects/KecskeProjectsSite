@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import SortOptions from "../../src/enum/SortOptions";
+import SortOptions from "../../src/enum/list/SortOptions";
 import FileData from "../../src/models/FileData";
 import FileDirectoryData from "../../src/models/FileDirectoryData";
 import SortTools from "../../src/tools/SortTools";

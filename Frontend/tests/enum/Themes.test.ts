@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import Themes from "../../src/utilities/Themes";
+import Themes from "../../src/enum/Themes";
 
 // Read from disk, because Vitest replaces an imported CSS file with an empty string
 const css = readFileSync(new URL("../../src/css/variables.css", import.meta.url), "utf8");

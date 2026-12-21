@@ -1,5 +1,5 @@
-import FileTypeEnum from "../enum/FileTypeEnum";
-import FileTypes from "../utilities/FileTypes";
+import FileTypeEnum from "../enum/files/FileTypeEnum";
+import FileTypes from "../enum/files/FileTypes";
 import EnvironmentTools from "./EnvironmentTools";
 
 export default class FileTools {

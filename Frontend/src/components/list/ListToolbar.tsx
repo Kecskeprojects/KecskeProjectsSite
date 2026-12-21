@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import LayoutEnum from "../../enum/LayoutEnum";
+import LayoutEnum from "../../enum/list/LayoutEnum";
 import type IListToolbarProps from "../../interface/IListToolbarProps";
 import type ISortOption from "../../interface/ISortOption";
 import IconButton from "../IconButton";

@@ -1,12 +1,12 @@
-import FileTypeEnum from "../enum/FileTypeEnum";
-import SortOptions from "../enum/SortOptions";
+import FileTypeEnum from "../enum/files/FileTypeEnum";
+import FileTypeIcons from "../enum/files/FileTypeIcons";
+import SortOptions from "../enum/list/SortOptions";
 import type IFileJson from "../interface/IFileJson";
 import type IListItem from "../interface/IListItem";
 import type IListItemView from "../interface/IListItemView";
 import FileRouteTools from "../tools/FileRouteTools";
 import FileTools from "../tools/FileTools";
 import FormatTools from "../tools/FormatTools";
-import FileTypeIcons from "../utilities/FileTypeIcons";
 
 export default class FileData implements IListItem {
   Name: string;
