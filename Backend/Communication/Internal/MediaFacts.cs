@@ -1,8 +1,10 @@
 ﻿namespace Backend.Communication.Internal;
 
-// What ffprobe tells of a video or a picture
+// What ffprobe tells of a video or a picture, and whether ffmpeg made its thumbnail
 public class MediaFacts
 {
+    public bool HasThumbnail { get; set; }
+
     // A still picture has one too, which means nothing
     public double? LengthInSeconds { get; set; }
 

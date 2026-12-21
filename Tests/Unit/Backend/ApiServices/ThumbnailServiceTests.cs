@@ -1,5 +1,7 @@
 ﻿using Backend.ApiServices;
+using Backend.Communication.Internal;
 using Backend.Interface.SystemServices;
+using Backend.Tools;
 using DatabaseORM.Constants;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -21,11 +23,7 @@ public sealed class ThumbnailServiceTests : IDisposable
     public ThumbnailServiceTests()
     {
         _ = directory.CreateFileDirectory("Videos");
-        IConfiguration configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath })
-            .Build();
-
-        service = new ThumbnailService(NullLogger<ThumbnailService>.Instance, configuration, tools, Substitute.For<IHostApplicationLifetime>());
+        service = CreateService();
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -199,6 +197,76 @@ public sealed class ThumbnailServiceTests : IDisposable
 
         Assert.Empty(FfmpegCalls());
         Assert.False(Directory.Exists(directory.PathOf(".thumbnails")));
+    }
+
+    #region GetFacts
+    [Fact]
+    public void GetFacts_BeforeTheThumbnailIsAskedFor_IsNull()
+    {
+        Assert.Null(service.GetFacts(WriteFile("a.mp4")));
+    }
+
+    [Fact]
+    public async Task GetFacts_AfterTheThumbnail_HasWhatFfprobeFound()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+
+        MediaFacts? facts = service.GetFacts(video);
+
+        Assert.Equal(60, facts?.LengthInSeconds);
+        Assert.Equal(1920, facts?.Width);
+        Assert.Equal(1080, facts?.Height);
+        Assert.True(facts?.HasThumbnail);
+    }
+
+    [Fact]
+    public async Task GetFacts_FfmpegFailed_HasNoThumbnail()
+    {
+        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+
+        Assert.False(service.GetFacts(video)?.HasThumbnail);
+    }
+
+    [Fact]
+    public async Task GetFacts_AfterARestart_ReadsThemFromTheFolder()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+        using ThumbnailService restarted = CreateService();
+
+        Assert.Equal(60, restarted.GetFacts(video)?.LengthInSeconds);
+    }
+
+    // As after a crash in the middle of writing it
+    [Fact]
+    public async Task GetFacts_FactsFileUnreadable_IsNullAndTheJobRunsAgain()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = Directory.CreateDirectory(directory.PathOf(".thumbnails"));
+        await File.WriteAllTextAsync(directory.PathOf(".thumbnails", MediaTools.CacheName(video) + ".json"), "{ \"LengthIn", Token);
+
+        Assert.Null(service.GetFacts(video));
+        Assert.NotNull(await service.GetThumbnailAsync(video, Token));
+        Assert.Equal(60, service.GetFacts(video)?.LengthInSeconds);
+    }
+
+    [Fact]
+    public void GetFacts_NotAVideoOrAPicture_IsNull()
+    {
+        Assert.Null(service.GetFacts(WriteFile("notes.txt")));
+    }
+    #endregion
+
+    private ThumbnailService CreateService()
+    {
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath })
+            .Build();
+
+        return new ThumbnailService(NullLogger<ThumbnailService>.Instance, configuration, tools, Substitute.For<IHostApplicationLifetime>());
     }
 
     private FileInfo WriteFile(string name)

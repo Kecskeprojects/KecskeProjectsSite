@@ -1,6 +1,7 @@
 ﻿using Backend.Tools;
 using NSubstitute;
 using System.Net;
+using System.Text.Json;
 using Tests.Common.Tools;
 using Tests.Mocks.Media;
 
@@ -57,6 +58,22 @@ public class ThumbnailTests
             await unknown.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
             await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         _ = await backend.Ffmpeg.DidNotReceive().RunFfprobeAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetFileList_AfterTheThumbnail_SendsTheVideosLengthAndSize()
+    {
+        await using TestBackend backend = await StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        using HttpResponseMessage thumbnail = await client.GetAsync(ThumbnailUrl(backend, "a.mp4"), TestContext.Current.CancellationToken);
+
+        using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Videos", TestContext.Current.CancellationToken);
+
+        JsonElement file = (await JsonResponses.ContentOf(response))[0];
+        Assert.Equal(60, file.GetProperty("lengthInSeconds").GetDouble());
+        Assert.Equal(1920, file.GetProperty("width").GetInt32());
+        Assert.Equal(1080, file.GetProperty("height").GetInt32());
+        Assert.True(file.GetProperty("hasThumbnail").GetBoolean());
     }
 
     [Fact]

@@ -49,15 +49,7 @@ public class FileStorageService(
 
         return FileTools.GetFiles(fileDirectory)
             .Where(FileAccessTools.IsVisible)
-            .Select(fileInfo => new FileData
-            {
-                Name = fileInfo.Name,
-                Extension = fileInfo.Extension,
-                SizeInBytes = fileInfo.Length,
-                CreatedAtUtc = fileInfo.CreationTimeUtc,
-                Identifier = EncryptionTools.GetMD5HashHexString(fileInfo.FullName),
-                FileDirectoryPath = targetPathDetails.FileDirectoryPath
-            })
+            .Select(fileInfo => CreateFileData(fileInfo, targetPathDetails.FileDirectoryPath))
             .ToList();
     }
 
@@ -141,6 +133,25 @@ public class FileStorageService(
         return targetPathDetails is null
             ? fullBaseFileDirectoryPath
             : FileAccessTools.GetFullPathIfAccessible(loggedInAccount, rows, fullBaseFileDirectoryPath, targetPathDetails);
+    }
+
+    // A video's or a picture's facts are known once its thumbnail was asked for
+    private FileData CreateFileData(FileInfo fileInfo, string fileDirectoryPath)
+    {
+        MediaFacts? facts = thumbnailService.GetFacts(fileInfo);
+        return new FileData
+        {
+            Name = fileInfo.Name,
+            Extension = fileInfo.Extension,
+            SizeInBytes = fileInfo.Length,
+            CreatedAtUtc = fileInfo.CreationTimeUtc,
+            Identifier = EncryptionTools.GetMD5HashHexString(fileInfo.FullName),
+            FileDirectoryPath = fileDirectoryPath,
+            LengthInSeconds = MediaTools.IsVideo(fileInfo.Extension) ? facts?.LengthInSeconds : null,
+            Width = facts?.Width,
+            Height = facts?.Height,
+            HasThumbnail = facts?.HasThumbnail ?? thumbnailService.CanMakeThumbnail(fileInfo)
+        };
     }
 
     // The files and file directories directly inside one that the account can see

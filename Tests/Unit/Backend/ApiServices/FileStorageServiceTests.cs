@@ -14,6 +14,7 @@ using NSubstitute;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Tests.Common.Tools;
+using Tests.Mocks.Media;
 
 namespace Tests.Unit.Backend.ApiServices;
 
@@ -35,6 +36,7 @@ public sealed class FileStorageServiceTests : IDisposable
         new() { Path = "Videos/Private", Roles = ["Family"] },
         new() { Path = "Open" },
     ];
+    private readonly IMediaToolService tools = MediaToolFakes.MakingThumbnails();
     private readonly ThumbnailService thumbnailService;
     private readonly FileStorageService service;
 
@@ -50,9 +52,7 @@ public sealed class FileStorageServiceTests : IDisposable
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath })
             .Build();
 
-        // ffmpeg isn't available, so no thumbnails are made
-        thumbnailService = new ThumbnailService(
-            NullLogger<ThumbnailService>.Instance, configuration, Substitute.For<IMediaToolService>(), Substitute.For<IHostApplicationLifetime>());
+        thumbnailService = new ThumbnailService(NullLogger<ThumbnailService>.Instance, configuration, tools, Substitute.For<IHostApplicationLifetime>());
         service = new FileStorageService(NullLogger<FileStorageService>.Instance, configuration, fileDirectoryService, thumbnailService);
     }
 
@@ -204,6 +204,73 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.Equal(EncryptionTools.GetMD5HashHexString(video), file.Identifier);
         Assert.Equal("Videos", file.FileDirectoryPath);
         Assert.Equal(DateTimeKind.Utc, file.CreatedAtUtc.Kind);
+    }
+
+    [Fact]
+    public async Task GetFiles_VideoWhoseThumbnailWasntAskedFor_MayHaveOne()
+    {
+        _ = WriteFile(1, "Videos", "a.mp4");
+
+        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
+
+        Assert.True(file.HasThumbnail);
+        Assert.Null(file.LengthInSeconds);
+        Assert.Null(file.Width);
+    }
+
+    // MediaToolFakes' ffprobe describes a minute-long 1080p video
+    [Fact]
+    public async Task GetFiles_VideoWhoseThumbnailWasMade_HasItsLengthAndSize()
+    {
+        string video = WriteFile(1, "Videos", "a.mp4");
+        _ = await service.GetThumbnailPath(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video)), TestContext.Current.CancellationToken);
+
+        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
+
+        Assert.True(file.HasThumbnail);
+        Assert.Equal(60, file.LengthInSeconds);
+        Assert.Equal(1920, file.Width);
+        Assert.Equal(1080, file.Height);
+    }
+
+    // ffprobe gives a picture a length of 0.04 seconds
+    [Fact]
+    public async Task GetFiles_PictureWhoseThumbnailWasMade_HasNoLength()
+    {
+        string picture = WriteFile(1, "Videos", "a.jpg");
+        _ = await service.GetThumbnailPath(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(picture)), TestContext.Current.CancellationToken);
+
+        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
+
+        Assert.Null(file.LengthInSeconds);
+        Assert.Equal(1920, file.Width);
+    }
+
+    [Fact]
+    public async Task GetFiles_VideoFfmpegFailedOn_HasNoThumbnail()
+    {
+        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        string video = WriteFile(1, "Videos", "a.mp4");
+        _ = await Assert.ThrowsAsync<ApiException>(
+            () => service.GetThumbnailPath(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video)), TestContext.Current.CancellationToken));
+
+        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
+
+        Assert.False(file.HasThumbnail);
+        Assert.Equal(60, file.LengthInSeconds);
+    }
+
+    [Theory]
+    [InlineData("a.mp4", false)]
+    [InlineData("notes.txt", true)]
+    public async Task GetFiles_FfmpegUnavailableOrNotAVideo_HasNoThumbnail(string fileName, bool isAvailable)
+    {
+        _ = tools.IsAvailable.Returns(isAvailable);
+        _ = WriteFile(1, "Videos", fileName);
+
+        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
+
+        Assert.False(file.HasThumbnail);
     }
 
     [Fact]

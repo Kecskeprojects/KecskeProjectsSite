@@ -113,7 +113,8 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 6. **Thumbnails and media facts.**
    - The cleanup service (the queue, the cache and the thumbnail endpoint are built).
-   - Listings carry lengths and sizes once known, and tiles (in `ListItem`, and the categories' `LetterTile`) turn into pictures as thumbnails are ready.
+   - Tiles in `ListItem` turn into pictures as thumbnails are ready, and the details show a video's length and a picture's size: `GetFileList` sends them, and `HasThumbnail`, since 2026-12-21. The categories keep their letter tile for now; a picture of their own could be a `cover.jpg` the owner puts in the folder, or the newest video's, found in the file directories below.
+   - On the server, time the first listing of a large folder after a restart: it reads a small `.json` per video or picture from `.thumbnails`. If that disk makes it slow, the facts could go in one file per file directory.
 7. **Viewer.** Until then, the file page only downloads files.
    - A file's row or card opens it: `FileData.getRow` and `getCard` give no `address` yet, only the download button's.
    - A theater-mode `<dialog>` with the details, *Download*, previous and next (the whole list is there, but `List` sorts it inside, so it has to hand out the order shown), *Up next*, the arrow keys and Esc.

@@ -23,7 +23,23 @@ public sealed class ThumbnailService(
 
     // By the cache path, which the extensions above complete
     private readonly ConcurrentDictionary<string, Lazy<Task>> jobs = new();
+    private readonly ConcurrentDictionary<string, MediaFacts> knownFacts = new();
     private readonly SemaphoreSlim runningJobs = new(MediaConstants.MaxRunningThumbnailJobs);
+    private string? thumbnailDirectoryPath;
+
+    public bool CanMakeThumbnail(FileInfo file)
+    {
+        return mediaToolService.IsAvailable && MediaTools.HasThumbnail(file.Extension);
+    }
+
+    /// <summary>
+    /// What is known of a file without making anything
+    /// </summary>
+    /// <returns>Null until its thumbnail was asked for, and for a file that can't have one</returns>
+    public MediaFacts? GetFacts(FileInfo file)
+    {
+        return CanMakeThumbnail(file) ? ReadKnownFacts(GetCachePath(file)) : null;
+    }
 
     /// <summary>
     /// Makes it first if it isn't made yet
@@ -31,13 +47,13 @@ public sealed class ThumbnailService(
     /// <returns>Its full path, or null if the file has none: it isn't a video or a picture, ffmpeg isn't available, or it failed on it</returns>
     public async Task<string?> GetThumbnailAsync(FileInfo file, CancellationToken cancellationToken)
     {
-        if (!mediaToolService.IsAvailable || !MediaTools.HasThumbnail(file.Extension))
+        if (!CanMakeThumbnail(file))
         {
             return null;
         }
 
-        string cachePath = Path.Combine(GetThumbnailDirectoryPath(), MediaTools.CacheName(file));
-        if (!File.Exists(cachePath + FactsExtension))
+        string cachePath = GetCachePath(file);
+        if (ReadKnownFacts(cachePath) is null)
         {
             Lazy<Task> job = jobs.GetOrAdd(cachePath, _ => new Lazy<Task>(() => MakeAsync(file, cachePath)));
             await job.Value.WaitAsync(cancellationToken);
@@ -52,10 +68,45 @@ public sealed class ThumbnailService(
         runningJobs.Dispose();
     }
 
-    private string GetThumbnailDirectoryPath()
+    // The base file directory is looked up once, as a listing asks for every file
+    private string GetCachePath(FileInfo file)
     {
-        string baseFileDirectory = FileTools.GetFullBaseFileDirectoryPath(configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey));
-        return Path.Combine(baseFileDirectory, MediaConstants.ThumbnailDirectoryName);
+        thumbnailDirectoryPath ??= Path.Combine(
+            FileTools.GetFullBaseFileDirectoryPath(configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey)),
+            MediaConstants.ThumbnailDirectoryName);
+        return Path.Combine(thumbnailDirectoryPath, MediaTools.CacheName(file));
+    }
+
+    // Kept in memory once read; null if the job hasn't run, or its file can't be read, which the next job writes again
+    private MediaFacts? ReadKnownFacts(string cachePath)
+    {
+        if (knownFacts.TryGetValue(cachePath, out MediaFacts? facts))
+        {
+            return facts;
+        }
+
+        string factsPath = cachePath + FactsExtension;
+        if (!File.Exists(factsPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            facts = JsonSerializer.Deserialize<MediaFacts>(File.ReadAllText(factsPath));
+        }
+        catch (Exception exception) when (exception is JsonException or IOException)
+        {
+            logger.LogWarning(exception, "The media facts in '{FactsPath}' can't be read, so they are made again.", factsPath);
+            return null;
+        }
+
+        if (facts is not null)
+        {
+            knownFacts[cachePath] = facts;
+        }
+
+        return facts;
     }
 
     // Catches every error. A file ffmpeg can't read is remembered by a facts file without a thumbnail; a job that fails
@@ -69,17 +120,18 @@ public sealed class ThumbnailService(
             try
             {
                 // A request that came just before the last job ended started this one
-                if (File.Exists(cachePath + FactsExtension))
+                if (ReadKnownFacts(cachePath) is not null)
                 {
                     return;
                 }
 
                 CreateThumbnailDirectory(Path.GetDirectoryName(cachePath)!);
                 MediaFacts facts = await ReadFactsAsync(file, stopping);
-                await MakeThumbnailAsync(file, MediaTools.IsVideo(file.Extension) ? facts.LengthInSeconds : null, cachePath, stopping);
+                facts.HasThumbnail = await MakeThumbnailAsync(file, MediaTools.IsVideo(file.Extension) ? facts.LengthInSeconds : null, cachePath, stopping);
 
                 // Last, as it says the job is done
                 await File.WriteAllTextAsync(cachePath + FactsExtension, JsonSerializer.Serialize(facts), stopping);
+                knownFacts[cachePath] = facts;
             }
             finally
             {
@@ -126,7 +178,7 @@ public sealed class ThumbnailService(
     }
 
     // Written under another name first, so a half-written one is never served
-    private async Task MakeThumbnailAsync(FileInfo file, double? videoLengthInSeconds, string cachePath, CancellationToken cancellationToken)
+    private async Task<bool> MakeThumbnailAsync(FileInfo file, double? videoLengthInSeconds, string cachePath, CancellationToken cancellationToken)
     {
         string unfinishedPath = cachePath + UnfinishedExtension;
         try
@@ -137,18 +189,18 @@ public sealed class ThumbnailService(
         {
             logger.LogWarning(exception, "ffmpeg couldn't make a thumbnail of '{FilePath}'.", file.FullName);
             File.Delete(unfinishedPath);
-            return;
+            return false;
         }
 
         // ffmpeg exits without an error when it finds no frame to write
         if (new FileInfo(unfinishedPath) is { Exists: true, Length: > 0 })
         {
             File.Move(unfinishedPath, cachePath + ThumbnailExtension, true);
+            return true;
         }
-        else
-        {
-            File.Delete(unfinishedPath);
-            logger.LogWarning("ffmpeg wrote no thumbnail of '{FilePath}'.", file.FullName);
-        }
+
+        File.Delete(unfinishedPath);
+        logger.LogWarning("ffmpeg wrote no thumbnail of '{FilePath}'.", file.FullName);
+        return false;
     }
 }
