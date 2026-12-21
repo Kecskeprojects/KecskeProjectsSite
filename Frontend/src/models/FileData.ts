@@ -4,8 +4,8 @@ import SortOptions from "../enum/list/SortOptions";
 import type IFileJson from "../interface/json/IFileJson";
 import type IListItem from "../interface/list/IListItem";
 import type IListItemView from "../interface/list/IListItemView";
-import FileRouteTools from "../tools/FileRouteTools";
-import FileTools from "../tools/FileTools";
+import FileRouteTools from "../tools/files/FileRouteTools";
+import FileTools from "../tools/files/FileTools";
 import FormatTools from "../tools/FormatTools";
 
 export default class FileData implements IListItem {

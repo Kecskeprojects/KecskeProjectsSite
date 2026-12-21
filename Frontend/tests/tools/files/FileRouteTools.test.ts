@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import FileRouteTools from "../../src/tools/FileRouteTools";
-import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
+import FileRouteTools from "../../../src/tools/files/FileRouteTools";
+import { backendUrl, setUpFakeBackend } from "../../common/FakeBackend";
 
 setUpFakeBackend();
 

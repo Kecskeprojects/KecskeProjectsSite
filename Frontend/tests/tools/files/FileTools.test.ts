@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import FileTypeEnum from "../../src/enum/files/FileTypeEnum";
-import EnvironmentTools from "../../src/tools/EnvironmentTools";
-import FileTools from "../../src/tools/FileTools";
+import FileTypeEnum from "../../../src/enum/files/FileTypeEnum";
+import EnvironmentTools from "../../../src/tools/EnvironmentTools";
+import FileTools from "../../../src/tools/files/FileTools";
 
 // The chunk size comes from VITE_MAX_FILE_UPLOAD_SIZE_IN_GB; 10 bytes keeps the files small
 const chunkSizeInBytes = 10;

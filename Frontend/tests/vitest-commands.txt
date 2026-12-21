@@ -24,7 +24,7 @@ npx vitest
     Keys while it waits: a = run all, f = rerun the failed ones, p = filter by file name,
     t = filter by test name, h = help, q = quit.
 
-npm test -- tests/tools/FileTools.test.ts
+npm test -- tests/tools/files/FileTools.test.ts
     One file. A filter is matched against the file paths, so part of a name or a folder is enough:
         npm test -- FileTools          every test file whose path contains "FileTools"
         npm test -- tests/services     every test file in that folder
@@ -38,7 +38,7 @@ npm test -- -t "Upload"
     The pattern is a regular expression and case-sensitive. The other tests show as skipped.
         npm test -- FileService -t "Upload"     the Upload tests of FileService.test.ts only
 
-npx vitest related src/tools/FileTools.ts --run
+npx vitest related src/tools/files/FileTools.ts --run
     The tests that import the given source file, directly or through other files.
     Handy before committing a change to that file.
 

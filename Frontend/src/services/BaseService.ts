@@ -1,9 +1,9 @@
 import axios, { AxiosError, AxiosHeaders, type AxiosProgressEvent } from "axios";
 import Constants from "../enum/Constants";
 import ResponseObject from "../models/ResponseObject";
-import BackendServiceTools from "../tools/BackendServiceTools";
 import EnvironmentTools from "../tools/EnvironmentTools";
 import LogTools from "../tools/LogTools";
+import BackendServiceTools from "../tools/services/BackendServiceTools";
 
 // The query string's values by name (BackendServiceTools.BuildQuery leaves out the missing ones)
 type QueryItems = Record<string, unknown>;

@@ -4,7 +4,7 @@ import FileData from "../../src/models/FileData";
 import FileDirectoryData from "../../src/models/FileDirectoryData";
 import FileService from "../../src/services/FileService";
 import EnvironmentTools from "../../src/tools/EnvironmentTools";
-import FileTools from "../../src/tools/FileTools";
+import FileTools from "../../src/tools/files/FileTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { answerLibrary, category, file, fileDirectory, requestedFileLists, requestedFileDirectoryLists } from "../common/Library";
 import { catchNotifications } from "../common/Notifications";

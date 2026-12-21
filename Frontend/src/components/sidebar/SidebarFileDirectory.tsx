@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { useLocation } from "react-router-dom";
 import type ISidebarFileDirectoryProps from "../../interface/sidebar/ISidebarFileDirectoryProps";
-import FileRouteTools from "../../tools/FileRouteTools";
+import FileRouteTools from "../../tools/files/FileRouteTools";
 import Icon from "../Icon";
 import LetterTile from "../LetterTile";
 import SidebarFileDirectoryList from "./SidebarFileDirectoryList";

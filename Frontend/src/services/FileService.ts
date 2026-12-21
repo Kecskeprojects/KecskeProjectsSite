@@ -4,9 +4,9 @@ import type IFileJson from "../interface/json/IFileJson";
 import FileData from "../models/FileData";
 import FileDirectoryData from "../models/FileDirectoryData";
 import ResponseObject from "../models/ResponseObject";
-import BackendServiceTools from "../tools/BackendServiceTools";
-import ConvertTools from "../tools/ConvertTools";
-import FileTools from "../tools/FileTools";
+import FileTools from "../tools/files/FileTools";
+import BackendServiceTools from "../tools/services/BackendServiceTools";
+import ConvertTools from "../tools/services/ConvertTools";
 import SortTools from "../tools/SortTools";
 import BaseService from "./BaseService";
 

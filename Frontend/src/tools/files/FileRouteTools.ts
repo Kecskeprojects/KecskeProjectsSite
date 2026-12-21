@@ -1,6 +1,6 @@
-import Constants from "../enum/Constants";
-import BackendServiceTools from "./BackendServiceTools";
-import EnvironmentTools from "./EnvironmentTools";
+import Constants from "../../enum/Constants";
+import EnvironmentTools from "../EnvironmentTools";
+import BackendServiceTools from "../services/BackendServiceTools";
 
 // Between a file directory's path ("Videos/Summer 2024") and its address on the site ("/files/Videos/Summer%202024"), and
 // the address of a file on the backend

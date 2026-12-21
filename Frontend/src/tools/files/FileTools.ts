@@ -1,6 +1,6 @@
-import FileTypeEnum from "../enum/files/FileTypeEnum";
-import FileTypes from "../enum/files/FileTypes";
-import EnvironmentTools from "./EnvironmentTools";
+import FileTypeEnum from "../../enum/files/FileTypeEnum";
+import FileTypes from "../../enum/files/FileTypes";
+import EnvironmentTools from "../EnvironmentTools";
 
 export default class FileTools {
   // One of FileTypeEnum. Phones and cameras often name files in upper case (".MP4", ".JPG")

@@ -4,7 +4,7 @@ import Constants from "../../enum/Constants";
 import type ISidebarFileDirectoryListProps from "../../interface/sidebar/ISidebarFileDirectoryListProps";
 import type FileDirectoryData from "../../models/FileDirectoryData";
 import FileService from "../../services/FileService";
-import FileRouteTools from "../../tools/FileRouteTools";
+import FileRouteTools from "../../tools/files/FileRouteTools";
 import LogTools from "../../tools/LogTools";
 import SortTools from "../../tools/SortTools";
 import StyleTools from "../../tools/StyleTools";

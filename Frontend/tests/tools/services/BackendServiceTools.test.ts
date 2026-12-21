@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import BackendServiceTools from "../../src/tools/BackendServiceTools";
+import BackendServiceTools from "../../../src/tools/services/BackendServiceTools";
 
 describe("BuildQuery", () => {
   it("returns nothing without query items", () => {
