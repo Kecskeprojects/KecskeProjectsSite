@@ -42,7 +42,32 @@ public class FileUploadTests
         using HttpResponseMessage response = await client.PostAsync(UploadUrl(5, 10), Chunk("a.bin", bytes[5..]), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.StartsWith("The upload of 'a.bin' can't continue at byte 5", await JsonResponses.ErrorOf(response));
+        Assert.Equal(ConflictMessage("a.bin"), await JsonResponses.ErrorOf(response));
+    }
+
+    // The answer doesn't tell a file the account can see from one it can't; the log does
+    [Fact]
+    public async Task Upload_NameOfAHiddenFile_AnswersAsForAVisibleOneAndLogsWhichItIs()
+    {
+        await using TestBackend backend = await StartWithVideosAsync();
+        DateTime lastWriteUtc = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        _ = backend.Files.CreateFile(FileAttributes.Normal, lastWriteUtc, "Videos", "a.bin");
+        _ = backend.Files.CreateFile(FileAttributes.Hidden, lastWriteUtc, "Videos", "desktop.ini");
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        _ = backend.TakeLogEntries();
+
+        using HttpResponseMessage visible = await client.PostAsync(UploadUrl(0, 10), Chunk("a.bin", bytes), TestContext.Current.CancellationToken);
+        using HttpResponseMessage hidden = await client.PostAsync(UploadUrl(0, 10), Chunk("desktop.ini", bytes), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Conflict, visible.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, hidden.StatusCode);
+        Assert.Equal(ConflictMessage("a.bin"), await JsonResponses.ErrorOf(visible));
+        Assert.Equal(ConflictMessage("desktop.ini"), await JsonResponses.ErrorOf(hidden));
+        // TestServer also warns that it has no request size limit to lift
+        Assert.Collection(
+            backend.TakeLogEntries().Where(entry => entry.Content.Contains("A request was rejected", StringComparison.Ordinal)),
+            entry => Assert.Contains("Reason: a file has this name", entry.Content),
+            entry => Assert.Contains("Reason: a hidden or system file has this name", entry.Content));
     }
 
     [Fact]
@@ -120,6 +145,12 @@ public class FileUploadTests
         backend.ShareFileDirectory("Videos", "Admin");
         _ = await backend.AddAccountAsync("kecske", Password, "Admin");
         return backend;
+    }
+
+    // The one answer for every clash of an upload
+    private static string ConflictMessage(string fileName)
+    {
+        return $"'{fileName}' can't be saved here: its name may be taken, or its upload was interrupted. Try another name, or upload it again.";
     }
 
     private static string UploadUrl(long offset, long totalSize)

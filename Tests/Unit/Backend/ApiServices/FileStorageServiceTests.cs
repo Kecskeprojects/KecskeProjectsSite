@@ -374,6 +374,22 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.Equal(bytes, await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
     }
 
+    // Each account has its own partial file, so another account's upload of the same name neither continues nor replaces it
+    [Fact]
+    public async Task SaveViaMultipartReaderAsync_TwoAccountsUploadingTheSameName_KeepTheirOwnPartialFiles()
+    {
+        byte[] adminBytes = [1, 2, 3, 4, 5, 6];
+        byte[] friendBytes = [9, 8, 7, 6, 5, 4];
+
+        _ = await UploadAsync(admin, "Videos", 0, adminBytes.Length, FileNameField("a.bin"), FilePart(adminBytes[..3]));
+        _ = await UploadAsync(friend, "Videos", 0, friendBytes.Length, FileNameField("a.bin"), FilePart(friendBytes[..3]));
+        bool adminComplete = await UploadAsync(admin, "Videos", 3, adminBytes.Length, FileNameField("a.bin"), FilePart(adminBytes[3..]));
+
+        Assert.True(adminComplete);
+        Assert.Equal(adminBytes, await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
+        Assert.Equal(friendBytes[..3], await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin.3.partial"), TestContext.Current.CancellationToken));
+    }
+
     // A part without a Content-Disposition header is neither a field nor a file, and a field other than fileName is ignored
     [Fact]
     public async Task SaveViaMultipartReaderAsync_OtherParts_AreSkipped()

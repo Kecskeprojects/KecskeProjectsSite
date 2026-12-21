@@ -6,16 +6,17 @@ namespace Backend.Tools;
 public static class FileUploadTools
 {
     /// <summary>
-    /// Appends a chunk to the upload's hidden partial file, renamed once complete; a chunk at offset 0 starts over
+    /// Appends a chunk to the account's hidden partial file of the upload, renamed once complete; a chunk at offset 0 starts over
     /// </summary>
     /// <returns>True when the file is complete</returns>
-    /// <exception cref="ApiException">400 for an invalid offset or size, 409 for an existing file or a gap</exception>
-    public static async Task<bool> WriteUploadChunkAsync(string filePath, long offset, long totalSize, Stream content, CancellationToken cancellationToken)
+    /// <exception cref="ApiException">400 for an invalid offset or size, 409 if the name is taken or the chunk doesn't continue the upload</exception>
+    public static async Task<bool> WriteUploadChunkAsync(string filePath, int accountId, long offset, long totalSize, Stream content, CancellationToken cancellationToken)
     {
         string fileName = Path.GetFileName(filePath);
         ValidateUploadChunk(filePath, offset, totalSize);
 
-        FileInfo partialFile = new(filePath + UploadConstants.PartialUploadSuffix);
+        // Each account has its own, so nobody can continue, replace or measure another account's upload
+        FileInfo partialFile = new($"{filePath}.{accountId}{UploadConstants.PartialUploadSuffix}");
         FileMode mode = PreparePartialFile(partialFile, fileName, offset);
         long writtenLength = await WriteToPartialFileAsync(partialFile.FullName, mode, content, cancellationToken);
 
@@ -72,7 +73,7 @@ public static class FileUploadTools
         return deleted;
     }
 
-    /// <exception cref="ApiException">400 for an invalid offset or size, 409 if the file already exists</exception>
+    /// <exception cref="ApiException">400 for an invalid offset or size, 409 if anything has the name</exception>
     private static void ValidateUploadChunk(string filePath, long offset, long totalSize)
     {
         string fileName = Path.GetFileName(filePath);
@@ -81,9 +82,10 @@ public static class FileUploadTools
             throw new ApiException(StatusCodes.Status400BadRequest, $"The upload of '{fileName}' has an invalid position or size.");
         }
 
-        if (File.Exists(filePath))
+        // A file directory, or a file the account can't see, has a name too
+        if (Path.Exists(filePath))
         {
-            throw new ApiException(StatusCodes.Status409Conflict, $"File '{fileName}' already exists in this directory.");
+            throw ConflictException(fileName, $"{DescribeWhatHasTheName(filePath)} has this name");
         }
     }
 
@@ -96,7 +98,7 @@ public static class FileUploadTools
         if (partialFile.Exists && !partialFile.Attributes.HasFlag(FileAttributes.Hidden))
         {
             // A visible file of that name wasn't made by an upload, so it must not be replaced or appended to
-            throw new ApiException(StatusCodes.Status409Conflict, $"File '{partialFile.Name}' is in the way of this upload.");
+            throw ConflictException(fileName, $"a visible file has the name of the account's partial file, '{partialFile.Name}'");
         }
 
         if (offset == 0)
@@ -109,9 +111,7 @@ public static class FileUploadTools
         if (!partialFile.Exists || partialFile.Length != offset)
         {
             long receivedBytes = partialFile.Exists ? partialFile.Length : 0;
-            throw new ApiException(
-                StatusCodes.Status409Conflict,
-                $"The upload of '{fileName}' can't continue at byte {offset}, because {receivedBytes} bytes have arrived. Start the upload again.");
+            throw ConflictException(fileName, $"the chunk starts at byte {offset}, but {receivedBytes} bytes of the upload have arrived");
         }
 
         return FileMode.Append;
@@ -135,21 +135,41 @@ public static class FileUploadTools
     /// <summary>
     /// Gives a complete upload its real name and makes it visible
     /// </summary>
-    /// <exception cref="ApiException">409 if another upload of the same name finished first</exception>
+    /// <exception cref="ApiException">409 if something got the name during the upload, such as another upload</exception>
     private static void RenameFinishedUpload(string partialFilePath, string filePath)
     {
         try
         {
             File.Move(partialFilePath, filePath);
         }
-        catch (IOException) when (File.Exists(filePath))
+        catch (IOException) when (Path.Exists(filePath))
         {
-            throw new ApiException(StatusCodes.Status409Conflict, $"File '{Path.GetFileName(filePath)}' already exists in this directory.");
+            throw ConflictException(Path.GetFileName(filePath), $"{DescribeWhatHasTheName(filePath)} got this name during the upload");
         }
 
         // The rename keeps the attributes, so the finished file is still hidden until here
         FileAttributes attributes = File.GetAttributes(filePath);
         File.SetAttributes(filePath, attributes.WithoutFlag(FileAttributes.Hidden));
+    }
+
+    // One answer for every clash, so it doesn't tell what has the name; the log gets the reason
+    private static ApiException ConflictException(string fileName, string logReason)
+    {
+        return new ApiException(
+            StatusCodes.Status409Conflict,
+            $"'{fileName}' can't be saved here: its name may be taken, or its upload was interrupted. Try another name, or upload it again.",
+            logReason);
+    }
+
+    // What has the upload's name, for the log
+    private static string DescribeWhatHasTheName(string filePath)
+    {
+        if (Directory.Exists(filePath))
+        {
+            return "a file directory";
+        }
+
+        return FileAccessTools.IsVisible(new FileInfo(filePath)) ? "a file" : "a hidden or system file";
     }
 
     /// <summary>

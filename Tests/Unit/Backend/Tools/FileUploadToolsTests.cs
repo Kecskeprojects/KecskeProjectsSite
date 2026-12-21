@@ -11,6 +11,9 @@ public sealed class FileUploadToolsTests : IDisposable
     // A 13-byte file, uploaded in chunks of 5, 5 and 3 bytes
     private const int TotalSize = 13;
 
+    // The account uploading, unless a test says otherwise; its partial files end in ".1.partial"
+    private const int AccountId = 1;
+
     private static readonly byte[] wholeFile = Bytes(TotalSize, seed: 1);
 
     // The cleanup deletes partial files last written before this
@@ -28,7 +31,7 @@ public sealed class FileUploadToolsTests : IDisposable
     {
         bool isComplete = await WriteAsync("a.bin", 0, wholeFile[..5]);
 
-        FileInfo partialFile = new(directory.PathOf("a.bin.partial"));
+        FileInfo partialFile = new(directory.PathOf("a.bin.1.partial"));
         Assert.False(isComplete);
         Assert.True(partialFile.Exists);
         Assert.True(partialFile.Attributes.HasFlag(FileAttributes.Hidden));
@@ -47,7 +50,7 @@ public sealed class FileUploadToolsTests : IDisposable
         FileInfo file = new(directory.PathOf("a.bin"));
         Assert.Equal(wholeFile, await File.ReadAllBytesAsync(file.FullName, TestContext.Current.CancellationToken));
         Assert.True(FileAccessTools.IsVisible(file));
-        Assert.False(File.Exists(directory.PathOf("a.bin.partial")));
+        Assert.False(File.Exists(directory.PathOf("a.bin.1.partial")));
     }
 
     [Fact]
@@ -70,6 +73,29 @@ public sealed class FileUploadToolsTests : IDisposable
         Assert.Equal("keep me", await File.ReadAllTextAsync(existingFile, TestContext.Current.CancellationToken));
     }
 
+    // A file the account can't see, or a file directory, takes the name too, and the answer doesn't tell what has it
+    [Theory]
+    [InlineData(FileAttributes.Normal, "a file has this name")]
+    [InlineData(FileAttributes.Hidden, "a hidden or system file has this name")]
+    [InlineData(FileAttributes.System, "a hidden or system file has this name")]
+    [InlineData(FileAttributes.Directory, "a file directory has this name")]
+    public async Task WriteUploadChunkAsync_NameTaken_ThrowsTheSameConflictWhateverHasIt(FileAttributes whatHasTheName, string expectedLogReason)
+    {
+        if (whatHasTheName == FileAttributes.Directory)
+        {
+            _ = directory.CreateFileDirectory("a.bin");
+        }
+        else
+        {
+            _ = directory.CreateFile(whatHasTheName, cutoffUtc, "a.bin");
+        }
+
+        ApiException exception = await FailedWriteAsync("a.bin", 0, wholeFile[..5]);
+
+        AssertConflict(exception, expectedLogReason);
+        Assert.False(File.Exists(directory.PathOf("a.bin.1.partial")));
+    }
+
     [Fact]
     public async Task WriteUploadChunkAsync_SameChunkTwice_Throws409()
     {
@@ -77,7 +103,7 @@ public sealed class FileUploadToolsTests : IDisposable
         _ = await WriteAsync("a.bin", 5, wholeFile[5..10]);
 
         Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 5, wholeFile[5..10]));
-        Assert.Equal(10, new FileInfo(directory.PathOf("a.bin.partial")).Length);
+        Assert.Equal(10, new FileInfo(directory.PathOf("a.bin.1.partial")).Length);
     }
 
     [Fact]
@@ -85,7 +111,9 @@ public sealed class FileUploadToolsTests : IDisposable
     {
         _ = await WriteAsync("a.bin", 0, wholeFile[..5]);
 
-        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 10, wholeFile[10..]));
+        ApiException exception = await FailedWriteAsync("a.bin", 10, wholeFile[10..]);
+
+        AssertConflict(exception, "the chunk starts at byte 10, but 5 bytes of the upload have arrived");
     }
 
     [Fact]
@@ -103,24 +131,39 @@ public sealed class FileUploadToolsTests : IDisposable
         Assert.True(await WriteAsync("a.bin", 0, otherFile));
 
         Assert.Equal(otherFile, await File.ReadAllBytesAsync(directory.PathOf("a.bin"), TestContext.Current.CancellationToken));
-        Assert.False(File.Exists(directory.PathOf("a.bin.partial")));
+        Assert.False(File.Exists(directory.PathOf("a.bin.1.partial")));
+    }
+
+    // Each account has its own partial file, so nobody can continue, replace or measure another account's upload
+    [Fact]
+    public async Task WriteUploadChunkAsync_AnotherAccountsUploadOfTheSameName_IsLeftAlone()
+    {
+        _ = await WriteAsync("a.bin", 0, wholeFile[..5], accountId: 2);
+
+        ApiException continued = await FailedWriteAsync("a.bin", 5, wholeFile[5..10]);
+        bool isComplete = await WriteAsync("a.bin", 0, wholeFile[..3]);
+
+        AssertConflict(continued, "the chunk starts at byte 5, but 0 bytes of the upload have arrived");
+        Assert.False(isComplete);
+        Assert.Equal(5, new FileInfo(directory.PathOf("a.bin.2.partial")).Length);
+        Assert.Equal(3, new FileInfo(directory.PathOf("a.bin.1.partial")).Length);
     }
 
     [Fact]
     public async Task WriteUploadChunkAsync_MoreBytesThanTheStatedSize_Throws400AndDeletesThePartialFile()
     {
         Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedWriteAsync("a.bin", 0, wholeFile[..5], totalSize: 3));
-        Assert.False(File.Exists(directory.PathOf("a.bin.partial")));
+        Assert.False(File.Exists(directory.PathOf("a.bin.1.partial")));
     }
 
     // A visible file with the partial file's name wasn't made by an upload
     [Fact]
     public async Task WriteUploadChunkAsync_VisibleFileWithThePartialName_Throws409AndLeavesItAlone()
     {
-        string visibleFile = directory.PathOf("a.bin.partial");
+        string visibleFile = directory.PathOf("a.bin.1.partial");
         await File.WriteAllTextAsync(visibleFile, "keep me", TestContext.Current.CancellationToken);
 
-        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 0, wholeFile[..5]));
+        AssertConflict(await FailedWriteAsync("a.bin", 0, wholeFile[..5]), "a visible file has the name of the account's partial file, 'a.bin.1.partial'");
         Assert.Equal("keep me", await File.ReadAllTextAsync(visibleFile, TestContext.Current.CancellationToken));
     }
 
@@ -186,11 +229,12 @@ public sealed class FileUploadToolsTests : IDisposable
         Assert.False(File.Exists(otherFile));
     }
 
-    private async Task<bool> WriteAsync(string fileName, long offset, byte[] chunk, long totalSize = TotalSize)
+    private async Task<bool> WriteAsync(string fileName, long offset, byte[] chunk, long totalSize = TotalSize, int accountId = AccountId)
     {
         await using MemoryStream content = new(chunk);
         return await FileUploadTools.WriteUploadChunkAsync(
             directory.PathOf(fileName),
+            accountId,
             offset,
             totalSize,
             content,
@@ -199,8 +243,20 @@ public sealed class FileUploadToolsTests : IDisposable
 
     private async Task<int> StatusOfFailedWriteAsync(string fileName, long offset, byte[] chunk, long totalSize = TotalSize)
     {
-        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => WriteAsync(fileName, offset, chunk, totalSize));
-        return exception.StatusCode;
+        return (await FailedWriteAsync(fileName, offset, chunk, totalSize)).StatusCode;
+    }
+
+    private async Task<ApiException> FailedWriteAsync(string fileName, long offset, byte[] chunk, long totalSize = TotalSize)
+    {
+        return await Assert.ThrowsAsync<ApiException>(() => WriteAsync(fileName, offset, chunk, totalSize));
+    }
+
+    // One answer for every clash of an upload of "a.bin"; only the log reason tells them apart
+    private static void AssertConflict(ApiException exception, string expectedLogReason)
+    {
+        Assert.Equal(StatusCodes.Status409Conflict, exception.StatusCode);
+        Assert.Equal("'a.bin' can't be saved here: its name may be taken, or its upload was interrupted. Try another name, or upload it again.", exception.Message);
+        Assert.Equal(expectedLogReason, exception.LogReason);
     }
 
     private static byte[] Bytes(int count, byte seed)

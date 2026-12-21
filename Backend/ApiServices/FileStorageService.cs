@@ -110,7 +110,7 @@ public class FileStorageService(
                     throw new ApiException(StatusCodes.Status400BadRequest, "Send one file per request.");
                 }
 
-                isComplete = await HandleFileReadAsync(fullTargetFileDirectoryPath, offset, totalSize, section, fileName, cancellationToken);
+                isComplete = await HandleFileReadAsync(loggedInAccount.AccountId, fullTargetFileDirectoryPath, offset, totalSize, section, fileName, cancellationToken);
             }
             else if (contentDisposition != null && contentDisposition.IsFormDisposition())
             {
@@ -139,6 +139,7 @@ public class FileStorageService(
     }
 
     private async Task<bool> HandleFileReadAsync(
+        int accountId,
         string fullPath,
         long offset,
         long totalSize,
@@ -155,7 +156,7 @@ public class FileStorageService(
         string filePath = FileTools.GetFilePathInFileDirectory(fullPath, fileName);
 
         logger.LogInformation($"Receiving '{fileName}' from byte {offset} of {totalSize}.");
-        bool isComplete = await FileUploadTools.WriteUploadChunkAsync(filePath, offset, totalSize, section.Body, cancellationToken);
+        bool isComplete = await FileUploadTools.WriteUploadChunkAsync(filePath, accountId, offset, totalSize, section.Body, cancellationToken);
         if (isComplete)
         {
             logger.LogInformation($"Upload of '{fileName}' completed, {totalSize} bytes.");
