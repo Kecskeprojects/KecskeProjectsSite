@@ -1,12 +1,9 @@
-﻿using Backend.Communication.Internal;
-using Backend.Tools;
+﻿using Backend.Tools;
 using System.Globalization;
-using System.Text.Json;
 using Tests.Common.Tools;
 
 namespace Tests.Unit.Backend.Tools;
 
-// The JSON is shaped as ffprobe 9.1 writes it, with only the fields read here
 public class MediaToolsTests
 {
     private const string FilePath = @"C:\Files\Videos\A movie.mp4";
@@ -97,99 +94,8 @@ public class MediaToolsTests
     }
     #endregion
 
-    #region ReadFacts
-    [Fact]
-    public void ReadFacts_Video_ReadsItsLengthAndSize()
-    {
-        MediaFacts facts = MediaTools.ReadFacts(Probe(
-            /*lang=json,strict*/ """{ "codec_type": "video", "width": 1920, "height": 1080, "disposition": { "attached_pic": 0 } }""",
-            /*lang=json,strict*/ """{ "codec_type": "audio" }"""));
-
-        Assert.Equal(3933.933333, facts.LengthInSeconds);
-        Assert.Equal(1920, facts.Width);
-        Assert.Equal(1080, facts.Height);
-    }
-
-    [Fact]
-    public void ReadFacts_CoverBeforeTheVideo_ReadsTheVideosSize()
-    {
-        MediaFacts facts = MediaTools.ReadFacts(Probe(
-            /*lang=json,strict*/ """{ "codec_type": "video", "width": 600, "height": 600, "disposition": { "attached_pic": 1 } }""",
-            /*lang=json,strict*/ """{ "codec_type": "video", "width": 1280, "height": 720, "disposition": { "attached_pic": 0 } }"""));
-
-        Assert.Equal(1280, facts.Width);
-        Assert.Equal(720, facts.Height);
-    }
-
-    [Theory]
-    [InlineData(-90)]
-    [InlineData(90)]
-    [InlineData(270)]
-    public void ReadFacts_VideoTurnedSideways_SwapsItsSize(int rotation)
-    {
-        MediaFacts facts = MediaTools.ReadFacts(Probe(
-            "{ \"codec_type\": \"video\", \"width\": 1920, \"height\": 1080, \"side_data_list\": [ { \"side_data_type\": \"Display Matrix\", \"rotation\": " + rotation + " } ] }"));
-
-        Assert.Equal(1080, facts.Width);
-        Assert.Equal(1920, facts.Height);
-    }
-
-    [Fact]
-    public void ReadFacts_VideoTurnedUpsideDown_KeepsItsSize()
-    {
-        MediaFacts facts = MediaTools.ReadFacts(Probe(
-            /*lang=json,strict*/ """{ "codec_type": "video", "width": 1920, "height": 1080, "side_data_list": [ { "rotation": 180 } ] }"""));
-
-        Assert.Equal(1920, facts.Width);
-        Assert.Equal(1080, facts.Height);
-    }
-
-    [Fact]
-    public void ReadFacts_OnlyAudio_HasNoSize()
-    {
-        MediaFacts facts = MediaTools.ReadFacts(Probe(/*lang=json,strict*/ """{ "codec_type": "audio" }"""));
-
-        Assert.Equal(3933.933333, facts.LengthInSeconds);
-        Assert.Null(facts.Width);
-        Assert.Null(facts.Height);
-    }
-
-    [Theory]
-    [InlineData(/*lang=json,strict*/ "{}")]
-    [InlineData(/*lang=json,strict*/ """{ "streams": [], "format": {} }""")]
-    [InlineData(/*lang=json,strict*/ """{ "streams": [ { "codec_type": "video" } ], "format": { "duration": "N/A" } }""")]
-    public void ReadFacts_FactsMissing_LeavesThemOut(string probeJson)
-    {
-        MediaFacts facts = MediaTools.ReadFacts(probeJson);
-
-        Assert.Null(facts.LengthInSeconds);
-        Assert.Null(facts.Width);
-        Assert.Null(facts.Height);
-    }
-
-    [Fact]
-    public void ReadFacts_NotJson_Throws()
-    {
-        _ = Assert.ThrowsAny<JsonException>(() => MediaTools.ReadFacts("Invalid data found when processing input"));
-    }
-    #endregion
-
-    [Fact]
-    public void ProbeArguments_AnyFile_AsksForJsonOfTheFile()
-    {
-        List<string> arguments = MediaTools.ProbeArguments(FilePath);
-
-        Assert.Equal("json", ValueAfter(arguments, "-print_format"));
-        Assert.Equal(FilePath, arguments[^1]);
-    }
-
     private static string ValueAfter(List<string> arguments, string option)
     {
         return arguments[arguments.IndexOf(option) + 1];
-    }
-
-    private static string Probe(params string[] streams)
-    {
-        return $$"""{ "streams": [ {{string.Join(", ", streams)}} ], "format": { "format_name": "mov,mp4,m4a,3gp,3g2,mj2", "duration": "3933.933333" } }""";
     }
 }

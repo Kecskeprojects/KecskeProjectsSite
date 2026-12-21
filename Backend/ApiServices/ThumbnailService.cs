@@ -215,7 +215,7 @@ public sealed class ThumbnailService(
     {
         try
         {
-            return MediaTools.ReadFacts(await mediaToolService.RunFfprobeAsync(MediaTools.ProbeArguments(file.FullName), cancellationToken));
+            return FfprobeTools.ReadFacts(await mediaToolService.RunFfprobeAsync(FfprobeTools.ProbeArguments(file.FullName), cancellationToken));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
