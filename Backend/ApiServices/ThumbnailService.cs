@@ -17,11 +17,7 @@ public sealed class ThumbnailService(
     IHostApplicationLifetime lifetime
     ) : IDisposable
 {
-    private const string ThumbnailExtension = ".jpg";
-    private const string FactsExtension = ".json";
-    private const string UnfinishedExtension = ".tmp";
-
-    // By the cache path, which the extensions above complete
+    // By the cache path, which the extensions in MediaConstants complete
     private readonly ConcurrentDictionary<string, Lazy<Task>> jobs = new();
     private readonly ConcurrentDictionary<string, MediaFacts> knownFacts = new();
     private readonly SemaphoreSlim runningJobs = new(MediaConstants.MaxRunningThumbnailJobs);
@@ -59,7 +55,7 @@ public sealed class ThumbnailService(
             await job.Value.WaitAsync(cancellationToken);
         }
 
-        string thumbnailPath = cachePath + ThumbnailExtension;
+        string thumbnailPath = cachePath + MediaConstants.ThumbnailExtension;
         return File.Exists(thumbnailPath) ? thumbnailPath : null;
     }
 
@@ -136,7 +132,7 @@ public sealed class ThumbnailService(
             return facts;
         }
 
-        string factsPath = cachePath + FactsExtension;
+        string factsPath = cachePath + MediaConstants.MediaFactsExtension;
         if (!File.Exists(factsPath))
         {
             return null;
@@ -181,7 +177,7 @@ public sealed class ThumbnailService(
                 facts.HasThumbnail = await MakeThumbnailAsync(file, MediaTools.IsVideo(file.Extension) ? facts.LengthInSeconds : null, cachePath, stopping);
 
                 // Last, as it says the job is done
-                await File.WriteAllTextAsync(cachePath + FactsExtension, JsonSerializer.Serialize(facts), stopping);
+                await File.WriteAllTextAsync(cachePath + MediaConstants.MediaFactsExtension, JsonSerializer.Serialize(facts), stopping);
                 knownFacts[cachePath] = facts;
             }
             finally
@@ -231,7 +227,7 @@ public sealed class ThumbnailService(
     // Written under another name first, so a half-written one is never served
     private async Task<bool> MakeThumbnailAsync(FileInfo file, double? videoLengthInSeconds, string cachePath, CancellationToken cancellationToken)
     {
-        string unfinishedPath = cachePath + UnfinishedExtension;
+        string unfinishedPath = cachePath + MediaConstants.UnfinishedThumbnailExtension;
         try
         {
             await mediaToolService.RunFfmpegAsync(MediaTools.ThumbnailArguments(file.FullName, videoLengthInSeconds, unfinishedPath), cancellationToken);
@@ -246,7 +242,7 @@ public sealed class ThumbnailService(
         // ffmpeg exits without an error when it finds no frame to write
         if (new FileInfo(unfinishedPath) is { Exists: true, Length: > 0 })
         {
-            File.Move(unfinishedPath, cachePath + ThumbnailExtension, true);
+            File.Move(unfinishedPath, cachePath + MediaConstants.ThumbnailExtension, true);
             return true;
         }
 
