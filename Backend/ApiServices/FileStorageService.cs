@@ -12,7 +12,8 @@ namespace Backend.ApiServices;
 public class FileStorageService(
     ILogger<FileStorageService> logger,
     IConfiguration configuration,
-    IFileDirectoryService fileDirectoryService)
+    IFileDirectoryService fileDirectoryService,
+    ThumbnailService thumbnailService)
 {
     /// <summary>
     /// What the account can access inside a file directory. Without a path, the categories
@@ -74,6 +75,17 @@ public class FileStorageService(
         return FileAccessTools.IsVisible(file)
             ? file.FullName
             : throw FileAccessTools.NoAccessException("the file is hidden or a system one, such as an unfinished upload");
+    }
+
+    /// <summary>
+    /// A video's or a picture's thumbnail, made first if it isn't made yet
+    /// </summary>
+    /// <exception cref="ApiException">404 as GetFileRoute's, or if the file has no thumbnail</exception>
+    public async Task<string> GetThumbnailPath(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails, CancellationToken cancellationToken)
+    {
+        string filePath = await GetFileRoute(loggedInAccount, targetPathDetails);
+        return await thumbnailService.GetThumbnailAsync(new FileInfo(filePath), cancellationToken)
+            ?? throw new ApiException(StatusCodes.Status404NotFound, "This file has no thumbnail.");
     }
 
     /// <summary>

@@ -22,6 +22,7 @@ using NSubstitute;
 using System.Net;
 using Tests.Mocks.Database;
 using Tests.Mocks.Firewall;
+using Tests.Mocks.Media;
 
 namespace Tests.Common.Tools;
 
@@ -31,7 +32,8 @@ namespace Tests.Common.Tools;
 /// - the repositories answer from the lists below (RepositoryFakes), so no query reaches a database;
 /// - the hosted services are removed, so the firewall watcher never runs and no log file is written;
 /// - the firewall and the open RDP connections are substitutes (FirewallRules, RdpConnections), so an admin's
-///   whitelisting changes the two rules below instead of this PC's firewall.
+///   whitelisting changes the two rules below instead of this PC's firewall;
+/// - ffmpeg is a substitute too (Ffmpeg), which writes MediaToolFakes.Thumbnail for every file.
 /// The services map through Mapster's global settings, so a test class using this joins MapsterGlobalSettingsCollection.
 /// </summary>
 public sealed class TestBackend : IAsyncDisposable
@@ -49,7 +51,8 @@ public sealed class TestBackend : IAsyncDisposable
         List<FileDirectory> fileDirectories,
         List<PermittedIpAddress> permittedIpAddresses,
         IFirewallRuleService firewallRules,
-        IRdpConnectionService rdpConnections)
+        IRdpConnectionService rdpConnections,
+        IMediaToolService ffmpeg)
     {
         this.app = app;
         this.accountRepository = accountRepository;
@@ -59,6 +62,7 @@ public sealed class TestBackend : IAsyncDisposable
         PermittedIpAddresses = permittedIpAddresses;
         FirewallRules = firewallRules;
         RdpConnections = rdpConnections;
+        Ffmpeg = ffmpeg;
     }
 
     // The base file directory of the shared files
@@ -79,6 +83,9 @@ public sealed class TestBackend : IAsyncDisposable
 
     // No open RDP connections, unless a test says otherwise
     public IRdpConnectionService RdpConnections { get; }
+
+    // MediaToolFakes.MakingThumbnails
+    public IMediaToolService Ffmpeg { get; }
 
     // The routes the app answers, with their metadata, such as an action's attributes. TestServer has no request size
     // limit, so a test reads an action's limit here instead of sending a body over it
@@ -154,6 +161,10 @@ public sealed class TestBackend : IAsyncDisposable
         _ = builder.Services.AddSingleton(firewallRules);
         _ = builder.Services.AddSingleton(rdpConnections);
 
+        IMediaToolService ffmpeg = MediaToolFakes.MakingThumbnails();
+        _ = builder.Services.RemoveAll<IMediaToolService>();
+        _ = builder.Services.AddSingleton(ffmpeg);
+
         if (timeProvider is not null)
         {
             _ = builder.Services.RemoveAll<TimeProvider>();
@@ -174,7 +185,7 @@ public sealed class TestBackend : IAsyncDisposable
         Program.ConfigurePipeline(app);
         await app.StartAsync(TestContext.Current.CancellationToken);
 
-        TestBackend backend = new(app, files, accountRepository, accounts, fileDirectories, permittedIpAddresses, firewallRules, rdpConnections);
+        TestBackend backend = new(app, files, accountRepository, accounts, fileDirectories, permittedIpAddresses, firewallRules, rdpConnections, ffmpeg);
         firewallRules.ChangesRules(backend.TcpRule, backend.UdpRule);
         return backend;
     }

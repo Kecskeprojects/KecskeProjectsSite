@@ -1,12 +1,14 @@
 ﻿using Backend.ApiServices;
 using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
+using Backend.Interface.SystemServices;
 using Backend.Tools;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using System.Security.AccessControl;
@@ -33,6 +35,7 @@ public sealed class FileStorageServiceTests : IDisposable
         new() { Path = "Videos/Private", Roles = ["Family"] },
         new() { Path = "Open" },
     ];
+    private readonly ThumbnailService thumbnailService;
     private readonly FileStorageService service;
 
     public FileStorageServiceTests()
@@ -47,11 +50,15 @@ public sealed class FileStorageServiceTests : IDisposable
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath })
             .Build();
 
-        service = new FileStorageService(NullLogger<FileStorageService>.Instance, configuration, fileDirectoryService);
+        // ffmpeg isn't available, so no thumbnails are made
+        thumbnailService = new ThumbnailService(
+            NullLogger<ThumbnailService>.Instance, configuration, Substitute.For<IMediaToolService>(), Substitute.For<IHostApplicationLifetime>());
+        service = new FileStorageService(NullLogger<FileStorageService>.Instance, configuration, fileDirectoryService, thumbnailService);
     }
 
     public void Dispose()
     {
+        thumbnailService.Dispose();
         directory.Dispose();
     }
 

@@ -13,4 +13,24 @@ public static class MediaConstants
 
     // A video's thumbnail is the frame at this part of its length, past a dark opening
     public const double ThumbnailPosition = 0.1;
+
+    // Hidden, at the root of the base file directory, where no row makes it accessible
+    public const string ThumbnailDirectoryName = ".thumbnails";
+
+    // ffmpeg and ffprobe pairs at once; a pair takes up to half a second on the dev PC
+    public const int MaxRunningThumbnailJobs = 2;
+
+    // As the frontend's FileTypes
+    public static readonly HashSet<string> VideoExtensions =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
+        ".mp4", ".mkv", ".avi", ".mov", ".webm", ".m4v", ".wmv", ".mpg", ".mpeg", ".ts", ".m2ts", ".flv"
+    ];
+
+    // As the frontend's FileTypes, without .svg, which ffmpeg can't read
+    public static readonly HashSet<string> PictureExtensions =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
+        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".heic", ".bmp", ".tif", ".tiff"
+    ];
 }

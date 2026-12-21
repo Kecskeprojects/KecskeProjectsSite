@@ -5,9 +5,25 @@ using System.Text.Json;
 
 namespace Backend.Tools;
 
-// The arguments for ffmpeg and ffprobe, and what ffprobe's answer says
+// Which files have thumbnails, the arguments for ffmpeg and ffprobe, and what ffprobe's answer says
 public static class MediaTools
 {
+    public static bool HasThumbnail(string extension)
+    {
+        return IsVideo(extension) || MediaConstants.PictureExtensions.Contains(extension);
+    }
+
+    public static bool IsVideo(string extension)
+    {
+        return MediaConstants.VideoExtensions.Contains(extension);
+    }
+
+    // A file's thumbnail and facts are named by its identifier and last write time, so a changed file gets new ones
+    public static string CacheName(FileInfo file)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{EncryptionTools.GetMD5HashHexString(file.FullName)}-{file.LastWriteTimeUtc.Ticks}");
+    }
+
     // A file's format and streams, as JSON
     public static List<string> ProbeArguments(string filePath)
     {

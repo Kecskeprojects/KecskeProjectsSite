@@ -2,6 +2,7 @@
 using Backend.Tools;
 using System.Globalization;
 using System.Text.Json;
+using Tests.Common.Tools;
 
 namespace Tests.Unit.Backend.Tools;
 
@@ -10,6 +11,41 @@ public class MediaToolsTests
 {
     private const string FilePath = @"C:\Files\Videos\A movie.mp4";
     private const string ThumbnailPath = @"C:\Files\.thumbnails\abc.partial";
+
+    [Theory]
+    [InlineData(".mp4", true)]
+    [InlineData(".MKV", true)]
+    [InlineData(".jpg", true)]
+    [InlineData(".HEIC", true)]
+    [InlineData(".svg", false)]
+    [InlineData(".mp3", false)]
+    [InlineData(".txt", false)]
+    [InlineData("", false)]
+    public void HasThumbnail_Extension_IsTrueForVideosAndPictures(string extension, bool hasThumbnail)
+    {
+        Assert.Equal(hasThumbnail, MediaTools.HasThumbnail(extension));
+    }
+
+    [Fact]
+    public void CacheName_AnyFile_StartsWithItsIdentifier()
+    {
+        using TemporaryDirectory directory = new();
+        string path = directory.CreateFile(FileAttributes.Normal, new DateTime(2026, 12, 21, 10, 0, 0, DateTimeKind.Utc), "a.mp4");
+
+        Assert.StartsWith(EncryptionTools.GetMD5HashHexString(path) + "-", MediaTools.CacheName(new FileInfo(path)));
+    }
+
+    [Fact]
+    public void CacheName_FileChanged_Changes()
+    {
+        using TemporaryDirectory directory = new();
+        string path = directory.CreateFile(FileAttributes.Normal, new DateTime(2026, 12, 21, 10, 0, 0, DateTimeKind.Utc), "a.mp4");
+        string before = MediaTools.CacheName(new FileInfo(path));
+
+        File.SetLastWriteTimeUtc(path, new DateTime(2026, 12, 21, 10, 0, 1, DateTimeKind.Utc));
+
+        Assert.NotEqual(before, MediaTools.CacheName(new FileInfo(path)));
+    }
 
     #region ThumbnailArguments
     [Fact]

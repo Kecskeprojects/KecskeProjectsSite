@@ -56,6 +56,19 @@ public class FileController(
         return PhysicalFile(fileRoute, "application/octet-stream", Path.GetFileName(fileRoute), enableRangeProcessing: true);
     }
 
+    // The request waits while the thumbnail is made. The browser asks again each time, and the ETag, which changes with the
+    // file, makes the answer a 304 while it has the picture
+    [Authorize]
+    [HttpGet("{*targetPath}")]
+    public async Task<IActionResult> GetThumbnail(string? targetPath)
+    {
+        FileStorageTargetPathDetails targetPathDetails = new(targetPath, true);
+        string thumbnailPath = await service.GetThumbnailPath(LoggedInAccount!, targetPathDetails, HttpContext.RequestAborted);
+
+        Response.Headers.CacheControl = "private, no-cache";
+        return PhysicalFile(thumbnailPath, "image/jpeg", null, new EntityTagHeaderValue($"\"{Path.GetFileNameWithoutExtension(thumbnailPath)}\""));
+    }
+
     // The web.config's maxAllowedContentLength is the upload limit; ASP.NET Core's own would refuse over 30 MB
     [Authorize]
     [HttpPost("{*targetPath}")]

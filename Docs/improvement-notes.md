@@ -112,7 +112,7 @@ What a step needs before it starts.
 Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, and put what several pages use in `components.css`. `Security.css` goes with the old Security page (step 9).
 
 6. **Thumbnails and media facts.**
-   - The queue, the cache, a thumbnail endpoint and the cleanup service.
+   - The cleanup service (the queue, the cache and the thumbnail endpoint are built).
    - Listings carry lengths and sizes once known, and tiles (in `ListItem`, and the categories' `LetterTile`) turn into pictures as thumbnails are ready.
 7. **Viewer.** Until then, the file page only downloads files.
    - A file's row or card opens it: `FileData.getRow` and `getCard` give no `address` yet, only the download button's.
