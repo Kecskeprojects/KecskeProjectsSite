@@ -92,6 +92,7 @@ Backend keys (constants in `DatabaseORM/Constants/ConfigurationKeys.cs`):
 | `BaseFileDirectory` | Root of the shared files |
 | `RDPAccessExpirationMinutes` | How long a whitelisted IP stays in the firewall rule |
 | `LogPath` | Log folder, relative to the app folder if not absolute (default `log`) |
+| `FfmpegDirectory` | The folder holding `ffmpeg.exe` and `ffprobe.exe`, which aren't bundled. Without them there are no thumbnails or media facts, and `MediaToolService` logs a warning |
 | `Logging:FileLogger:MinLogLevel`, `EventId` | File logger settings (`EventId` 0 = all). A `MinLogLevel` that is no level's name falls back to `Warning`, and the provider logs that once |
 
 Production vs development: Production gets `SameSite=Strict` cookies (the CSRF protection), no Swagger, no EF sensitive-data logging, a 5-minute firewall cleanup interval (1 minute in dev), and firewall rule names without the `[DEBUG] ` prefix. In development Swagger UI is served with the OpenAPI document at `/openapi/v1.json`.

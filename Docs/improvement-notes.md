@@ -56,7 +56,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - Both sit behind an interface in `SystemServices/`, so tests never start a process. Building the arguments and reading ffprobe's JSON are static methods with tests.
 - Thumbnails are cached in one hidden `.thumbnails` folder at the root of the base file directory. It has no row, so it is never listed or served. Each thumbnail is named by the file's identifier and last-write time, so a changed file gets a new one.
 - They are made in the background: uploads and the pictures asked for feed a queue (the page only asks for those near the screen), with a cap on how many ffmpeg processes run at once. Until a thumbnail is ready, the frontend shows the type tile, or the letter tile for a category. A cleanup service removes the entries whose file is gone.
-- Whether ffmpeg is fast enough is measured first (*Preparation*).
+- Timed 2026-12-21 on the dev PC with ffmpeg 9.1: ffprobe takes 50–90 ms, a thumbnail 60–400 ms and 6–17 KB (a 1080p H.264 film of 5 GB, a 12 MP photo, a made-up 4K HEVC video).
 
 **The player: Movi Player and libmedia's AVPlayer, behind one interface.** Most files are MKV and MP4, many with several audio and subtitle tracks, which `<video>` can't switch, so a player library plays video and audio. Both candidates read the file with FFmpeg compiled to WebAssembly and decode through WebCodecs. Compared 2026-12-17:
 - **Movi Player** (`movi-player`, Apache-2.0, 0.4.1 of 2026-10-01, one author, https://moviplayer.com/docs/):
@@ -102,7 +102,6 @@ Work page by page: each step brings a page together with the backend endpoints i
 What a step needs before it starts.
 
 - **Offsets for SQL lists** in `GenericRepository`, the items and the total (before step 10, if the accounts are to come in parts).
-- **The ffmpeg folder config key** and the media service in `SystemServices/` (before step 6). Time thumbnails and ffprobe on real files from the drive.
 - **For both players** (before step 7): `'wasm-unsafe-eval'` in the CSP's `script-src`, and IIS serving `.wasm` as `application/wasm` (a `mimeMap` in `frontend-web.config` if IIS doesn't already know it).
 - **A Vite proxy for `/api` in development** (before step 7). Movi can't send cookies to another origin; in production the backend is on the same site.
 - **The page for the file directories' rows in the Lobby mockup** (before step 11). The folders of the drive (shared, restricted or missing, marked) beside the selected one's details (roles, share or unshare, point a missing row at a new name), laid out like *People*.
@@ -160,7 +159,7 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
     - Check: log in as an admin, and every category is in the sidebar, now under its folder's own name. One that is missing has no folder with the name in its row's `Path`.
   - deep links reach `index.html`, also for a folder with `img` or `api` in its name (the rule was changed and tried on IIS Express 2026-12-19, not on the server yet)
   - `.wasm` is served as `application/wasm`
-  - ffmpeg and ffprobe run from the configured folder under the app pool's identity
+  - ffmpeg and ffprobe run from the configured folder (`D:\Utilities\ffmpeg`, holding the two files themselves, not a `bin` folder below) under the app pool's identity
   - the app pool can write `.thumbnails` at the root of the base file directory
   - the block rule exists only while it holds addresses.
 - **Real devices:** an iPhone, an Android phone and Windows, in Chrome and Firefox, and `fonts.html` on each. In a long list, scroll fast and check that the rows keep up.

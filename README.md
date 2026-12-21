@@ -9,12 +9,14 @@ The server:
 - Windows x64 with IIS, the .NET 11 Hosting Bundle (the ASP.NET Core Module) and the URL Rewrite module. The backend's app pool must be 64-bit.
 - SQL Server with the schema from `Database/`, an SSDT project that is published from Visual Studio.
 - Rights for the backend's app pool to edit Windows Firewall rules, which the RDP whitelist changes.
+- `ffmpeg.exe` and `ffprobe.exe` (the essentials build from gyan.dev) in the folder `FfmpegDirectory` names, which the app pool can run.
 
 Development:
 
 - The .NET 11 SDK, Node.js (a version Vite 8 supports) and Visual Studio, which builds and publishes the SSDT project.
 - LocalDB (`(localdb)\MSSQLLocalDB`) for the database tests.
 - Admin rights to run the backend: it edits this PC's real firewall, with `[DEBUG]` rule names.
+- ffmpeg as on the server, in any folder; one unpacked into the repository as `ffmpeg*` is git-ignored.
 
 ## Configuration
 

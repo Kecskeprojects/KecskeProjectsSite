@@ -114,9 +114,10 @@ public static class Program
         _ = services.AddScoped<FileStorageService>();
         _ = services.AddScoped<FirewallApiService>();
 
-        //Firewall rules and RDP connections, behind interfaces so the tests can replace them
+        //Firewall rules, RDP connections and ffmpeg, behind interfaces so the tests can replace them
         _ = services.AddSingleton<IFirewallRuleService, FirewallRuleService>();
         _ = services.AddSingleton<IRdpConnectionService, RdpConnectionService>();
+        _ = services.AddSingleton<IMediaToolService, MediaToolService>();
 
         //Authentication
         _ = services
