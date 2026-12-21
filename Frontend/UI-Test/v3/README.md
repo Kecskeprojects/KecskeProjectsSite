@@ -59,7 +59,7 @@ Context for anyone, or any session, making mockups for the redesign. This is the
 
 - **Accounts:** a name and a password. Registering gives a secret key (a GUID), shown once, which is the only way to reset a forgotten password. An admin approves new accounts (today by a manual database update). "Remember me" keeps the login past the browser session; a login lasts 5 days and slides.
 - **Roles:** Admin, plus roles that open categories (the mockups use Friends and Family). The files live in categories, the top-level folders, each open to the roles it lists; a category without roles is open to every logged-in user.
-- **Files:** any type. Videos stream (range requests). Uploads go in chunks of about 92 MB, one request each, into a hidden `.partial` file until complete. The server keeps no thumbnails or video lengths today.
+- **Files:** any type. Videos stream (range requests). Uploads go in chunks of about 92 MB, one request each, into a hidden `.partial` file of the uploader's own until complete. A folder or file the account can't open answers like a missing one, so a page never shows it as locked. The server keeps no thumbnails or video lengths today.
 - **RDP whitelist:** admin-only. It puts an IPv4 address into the firewall rule for `RDPAccessExpirationMinutes` (60 in the mockups); expired addresses are removed unless an RDP connection from them is still open.
 - **Paging** is planned for the listings (`GetListAsync`); the mockups assume a page, a page size and the total.
 - **Endpoints the designs assume but the backend lacks:**

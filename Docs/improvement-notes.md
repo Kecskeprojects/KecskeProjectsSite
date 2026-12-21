@@ -127,6 +127,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 8. **Uploads.** They replace `UploadButton`, which uploads the files picked in the file picker one after the other, with only a message at the end. An upload goes on while the user looks at another page of the site, but nothing there shows it.
    - An upload store outside React, like `NotificationStore`, so uploads go on when the user changes page.
    - `FileService.Upload` reports progress per chunk, and a failed chunk is retried.
+   - One message for a failed file. Now `BaseService` shows the backend's reason and `UploadButton` adds *Error during the upload of …*, so a clash, whose 409 names the file since 2026-12-21, shows the name twice.
    - The dialog with a drop target and a file picker, and dropping files anywhere on a file directory's page (only a drag that carries files counts). A file picker's `cancel` event bubbles up to the dialog, which must not close on it.
    - The progress pill with its meter, and a refresh when an upload is done, the sidebar's counts included: now only the file directory's own list is loaded again.
    - A finished upload queues its thumbnail.

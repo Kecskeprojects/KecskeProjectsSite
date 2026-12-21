@@ -165,7 +165,7 @@ export default class BaseService {
       window.location.replace(`${Constants.LoginRoute}?expired=true`);
     }
 
-    // 403 Forbidden: the user is logged in but lacks access. The error notification above
+    // 403 Forbidden: the user is logged in but lacks the role. The error notification above
     // is enough, the user must not be logged out
   }
 }

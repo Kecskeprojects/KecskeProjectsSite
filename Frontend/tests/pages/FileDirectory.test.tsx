@@ -159,13 +159,14 @@ describe("Upload", () => {
   });
 
   it("names the file that failed, and shows those before it", async () => {
+    const clash = "'b.mp3' can't be saved here: its name may be taken, or its upload was interrupted. Try another name, or upload it again.";
     let count = 0;
     await pickFiles(() =>
-      count++ === 0 ? { status: 200, data: {} } : { status: 409, data: { error: "A file with this name already exists." } },
+      count++ === 0 ? { status: 200, data: {} } : { status: 409, data: { error: clash } },
     );
 
     await waitFor(() => expect(listedNames()).toEqual(["a.mp3"]));
-    expect(LogTools.setErrorNotification).toHaveBeenCalledWith("A file with this name already exists.");
+    expect(LogTools.setErrorNotification).toHaveBeenCalledWith(clash);
     expect(LogTools.setErrorNotification).toHaveBeenLastCalledWith("Error during the upload of b.mp3!");
     expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
   });
@@ -173,7 +174,7 @@ describe("Upload", () => {
   // The old list is still right, and better than none
   it("keeps the list when it can't be loaded again", async () => {
     await renderMusic(["Live"]);
-    answerEveryRequestWith(500, { error: "Something went wrong!" });
+    answerEveryRequestWith(500, { error: "An unexpected error occurred." });
 
     await userEvent.upload(screen.getByLabelText("Files to upload"), picked[0]);
 

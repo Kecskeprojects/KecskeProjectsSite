@@ -55,7 +55,7 @@ describe("GetCategories", () => {
 
   // An empty list would say that nothing is shared
   it("gives nothing when the request fails", async () => {
-    answerEveryRequestWith(403, { error: "No access!" });
+    answerEveryRequestWith(500, { error: "An unexpected error occurred." });
 
     expect(await FileService.GetCategories()).toBeUndefined();
   });
@@ -124,7 +124,7 @@ describe("Upload", () => {
   it("stops at a refused chunk and names the file", async () => {
     answer((_, index) =>
       index === 1
-        ? { status: 409, data: { error: "The upload of 'a.bin' can't continue at byte 10." } }
+        ? { status: 409, data: { error: "'a.bin' can't be saved here: its name may be taken, or its upload was interrupted. Try another name, or upload it again." } }
         : { status: 200, data: { message: "Part of the file received." } },
     );
 

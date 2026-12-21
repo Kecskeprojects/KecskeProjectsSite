@@ -135,11 +135,11 @@ describe("Sign out", () => {
   });
 
   it("stays on the page when the backend can't log out", async () => {
-    renderSidebarAt("/files", loggedInUser(), { status: 500, data: { error: "Something went wrong!" } });
+    renderSidebarAt("/files", loggedInUser(), { status: 500, data: { error: "An unexpected error occurred." } });
 
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
-    expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Something went wrong!");
+    expect(LogTools.setErrorNotification).toHaveBeenCalledWith("An unexpected error occurred.");
     expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeDefined();
   });

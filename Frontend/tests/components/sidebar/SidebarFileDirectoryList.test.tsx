@@ -130,10 +130,10 @@ describe("SidebarFileDirectoryList", () => {
   });
 
   it("shows the error when the file directories can't be loaded", async () => {
-    answerEveryRequestWith(500, { error: "Something went wrong!" });
+    answerEveryRequestWith(500, { error: "An unexpected error occurred." });
     renderAt("/files/Videos", fileDirectoryList);
 
-    await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Something went wrong!"));
+    await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledWith("An unexpected error occurred."));
     expect(screen.queryByRole("link")).toBeNull();
   });
 });
