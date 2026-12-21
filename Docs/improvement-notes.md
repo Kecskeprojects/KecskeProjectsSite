@@ -52,10 +52,10 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 **Thumbnails and media facts come from ffmpeg.**
 - ffmpeg and ffprobe run from a folder named by a new config key. The owner puts them there, on the server and on the dev PC; they aren't bundled with the app. Source: https://www.gyan.dev/ffmpeg/builds/ (`ffmpeg-release-essentials.zip`, 9.1 of 2026-11-20, with a `.sha256` next to it). It is the Windows build page ffmpeg.org links to, and the Discord bot's 6.1 came from there.
-- ffmpeg makes the thumbnails of videos and images, in one size (rows, cards, the sidebar's category picture, *Up next*). ffprobe gives the video lengths, photo sizes and tracks.
+- ffmpeg makes the thumbnails of videos and images, in one size (rows, cards, *Up next*). ffprobe gives the video lengths, photo sizes and tracks.
 - Both sit behind an interface in `SystemServices/`, so tests never start a process. Building the arguments and reading ffprobe's JSON are static methods with tests.
 - Thumbnails are cached in one hidden `.thumbnails` folder at the root of the base file directory. It has no row, so it is never listed or served. Each thumbnail is named by the file's identifier and last-write time, so a changed file gets a new one.
-- They are made in the background: uploads and the pictures asked for feed a queue (the page only asks for those near the screen), with a cap on how many ffmpeg processes run at once. Until a thumbnail is ready, the frontend shows the type tile, or the letter tile for a category. A cleanup service removes the entries whose file is gone.
+- They are made in the background: uploads and the pictures asked for feed a queue (the page only asks for those near the screen), with a cap on how many ffmpeg processes run at once. Until a thumbnail is ready, the frontend shows the type tile. A category keeps its letter tile (`decisions.md`). A cleanup service removes the entries whose file is gone.
 - Timed 2026-12-21 on the dev PC with ffmpeg 9.1: ffprobe takes 50–90 ms, a thumbnail 60–400 ms and 6–17 KB (a 1080p H.264 film of 5 GB, a 12 MP photo, a made-up 4K HEVC video).
 
 **The player: Movi Player and libmedia's AVPlayer, behind one interface.** Most files are MKV and MP4, many with several audio and subtitle tracks, which `<video>` can't switch, so a player library plays video and audio. Both candidates read the file with FFmpeg compiled to WebAssembly and decode through WebCodecs. Compared 2026-12-17:
@@ -112,7 +112,6 @@ What a step needs before it starts.
 Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, and put what several pages use in `components.css`. `Security.css` goes with the old Security page (step 9).
 
 6. **Thumbnails and media facts** (built 2026-12-21). What is left:
-   - A picture for the categories, which keep their letter tile (not decided): a `cover.jpg` the owner puts in the folder, or the newest video's, found in the file directories below.
    - On the server, time the first listing of a large folder after a restart: it reads a small `.json` per video or picture from `.thumbnails`. If that disk makes it slow, the facts could go in one file per file directory.
 7. **Viewer.** Until then, the file page only downloads files.
    - A file's row or card opens it: `FileData.getRow` and `getCard` give no `address` yet, only the download button's.

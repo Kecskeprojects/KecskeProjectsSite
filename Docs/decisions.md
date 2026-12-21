@@ -39,6 +39,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 - **Pages with a pager.** A file directory's page is one list of file directories and files, and the viewer's *Next* would stop at a page's end. One list scrolls instead.
 - **TanStack Virtual for the scrolling lists.** The React Compiler lists its `useVirtualizer` as known incompatible (its functions can't be memoized safely), so every component using it would need its own lint exception. With fixed row heights our own component is short.
 - **A thumbnail folder in every file directory.** One hidden `.thumbnails` folder at the root of the base file directory is as fast, a lookup by name either way, and doesn't clutter what is seen over RDP.
+- **A picture for each category (the owner, 2026-12-21).** It could have been a `cover.jpg` put in the category's folder, or the thumbnail of the newest video found in the file directories below. A category keeps the letter tile of its name, in the lists and in the sidebar.
 - **The blurred picture in the banner.** The owner hadn't noticed it. Without it, one thumbnail size is enough.
 - **Bundling ffmpeg with the app.** Current builds are over GitHub's 100 MB file limit. A config key names the folder, and the owner puts the executables there.
 - **A roles page.** Only *Admin* is in code; the other roles are database rows that rarely change.
