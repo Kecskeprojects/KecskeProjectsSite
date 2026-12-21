@@ -1,5 +1,6 @@
 ﻿using Backend.Constants;
 using Backend.Tools;
+using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Service;
 
@@ -47,7 +48,8 @@ public class PartialUploadCleanupService(
             // The scope disposes the DbContext it created, which has an async Dispose
             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
             IFileDirectoryService fileDirectoryService = scope.ServiceProvider.GetRequiredService<IFileDirectoryService>();
-            List<string> categoryPaths = await fileDirectoryService.GetCategoryPathsAsync();
+            List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
+            IEnumerable<string> categoryPaths = rows.Select(row => row.Path).Where(FileAccessTools.IsCategory);
 
             DateTime lastWriteBeforeUtc = (timeProvider.GetUtcNow() - UploadConstants.AbandonedPartialUploadAge).UtcDateTime;
             foreach (string categoryFileDirectory in categoryPaths.Select(path => Path.Combine(baseFileDirectory, path)).Where(Directory.Exists))

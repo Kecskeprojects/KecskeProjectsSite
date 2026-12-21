@@ -1,5 +1,4 @@
-﻿using DatabaseORM.Communication.Internal;
-using DatabaseORM.Communication.Resource;
+﻿using DatabaseORM.Communication.Resource;
 using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,33 +29,16 @@ public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : 
         return ValueTask.CompletedTask;
     }
 
-    [Theory]
-    [InlineData("Videos", "Friends", true)]
-    [InlineData("Videos/Private", "Friends", false)]
-    [InlineData("Videos/Private", "Family", true)]
-    [InlineData("Public", "Uploader", true)]
-    [InlineData("Videos", "Uploader", false)]
-    public async Task GetAccessAsync_FileDirectoryAndRole_LoadsTheRoles(string fileDirectoryPath, string role, bool expected)
-    {
-        FileDirectoryAccess access = await GetAccessAsync(role);
-
-        Assert.Equal(expected, access.CanOpen(fileDirectoryPath));
-    }
-
     [Fact]
-    public async Task GetCategoryPathsAsync_FileDirectoriesOnTwoLevels_ReturnsTheFirstLevel()
+    public async Task GetFileDirectoriesAsync_RowsWithRoles_LoadsTheirRoles()
     {
         await using AsyncServiceScope scope = database.NewScope();
 
-        List<string> paths = await Service(scope).GetCategoryPathsAsync();
+        List<FileDirectoryResource> rows = await Service(scope).GetFileDirectoriesAsync();
 
-        Assert.Equal(["Public", "Videos"], paths.Order(StringComparer.Ordinal));
-    }
-
-    private async Task<FileDirectoryAccess> GetAccessAsync(string role)
-    {
-        await using AsyncServiceScope scope = database.NewScope();
-        return await Service(scope).GetAccessAsync(new LoggedInAccount { AccountId = 1, UserName = "kecske", Roles = [role] });
+        Assert.Equal(
+            [("Public", ""), ("Videos", "Family, Friends"), ("Videos/Private", "Family")],
+            rows.Select(row => (row.Path, string.Join(", ", row.Roles.Order(StringComparer.Ordinal)))).OrderBy(row => row.Path, StringComparer.Ordinal));
     }
 
     private static IFileDirectoryService Service(AsyncServiceScope scope)

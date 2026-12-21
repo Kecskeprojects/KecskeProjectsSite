@@ -1,5 +1,4 @@
 ﻿using Backend.Communication.Internal;
-using DatabaseORM.Communication.Internal;
 
 namespace Backend.Tools;
 
@@ -9,35 +8,19 @@ public static class FileTools
     private static readonly EnumerationOptions accessibleEntries = new() { AttributesToSkip = FileAttributes.None, IgnoreInaccessible = true };
 
     /// <summary>
-    /// False for hidden and system files and file directories: the listing skips them, and they can't be downloaded
+    /// Every file directly inside a file directory, the hidden ones too
     /// </summary>
-    public static bool IsVisible(FileSystemInfo entry)
+    public static IEnumerable<FileInfo> GetFiles(DirectoryInfo fileDirectory)
     {
-        return entry.Exists
-            && !entry.Attributes.HasFlag(FileAttributes.Hidden)
-            && !entry.Attributes.HasFlag(FileAttributes.System);
-    }
-
-    public static IEnumerable<FileInfo> GetVisibleFiles(DirectoryInfo fileDirectory)
-    {
-        return fileDirectory.EnumerateFiles("*", accessibleEntries).Where(IsVisible);
+        return fileDirectory.EnumerateFiles("*", accessibleEntries);
     }
 
     /// <summary>
-    /// Those directly inside a file directory that the account can open. The base one has no path
+    /// Every file directory directly inside another, the hidden ones and those the account can't access too
     /// </summary>
-    public static IEnumerable<DirectoryInfo> GetOpenFileDirectories(FileDirectoryAccess access, DirectoryInfo fileDirectory, string? fileDirectoryPath)
+    public static IEnumerable<DirectoryInfo> GetFileDirectories(DirectoryInfo fileDirectory)
     {
-        return fileDirectory.EnumerateDirectories("*", accessibleEntries)
-            .Where(childFileDirectory => IsVisible(childFileDirectory) && access.CanOpen(JoinFileDirectoryPath(fileDirectoryPath, childFileDirectory.Name)));
-    }
-
-    /// <summary>
-    /// How many files and file directories the account can see directly inside one
-    /// </summary>
-    public static int CountItems(FileDirectoryAccess access, DirectoryInfo fileDirectory, string fileDirectoryPath)
-    {
-        return GetVisibleFiles(fileDirectory).Count() + GetOpenFileDirectories(access, fileDirectory, fileDirectoryPath).Count();
+        return fileDirectory.EnumerateDirectories("*", accessibleEntries);
     }
 
     /// <summary>
@@ -57,30 +40,20 @@ public static class FileTools
     }
 
     /// <summary>
-    /// Returns the full path of the requested file directory, which must be asked for by its own name.
-    /// Windows opens a file directory by other spellings too ("x\..\Videos", "Videos.", "VIDEOS~1", "Videos::$INDEX_ALLOCATION"),
-    /// and the access was checked by name, so another spelling could lead around it.
+    /// The full path of the file directory asked for, or null if there is none by that name. Windows opens a file directory by
+    /// other spellings too ("x\..\Videos", "Videos.", "VIDEOS~1", "Videos::$INDEX_ALLOCATION"), and the access is checked by
+    /// name, so another spelling counts as missing.
     /// </summary>
-    public static string GetFullPathIfValid(
-        bool fileDirectoryAccessAllowed,
-        string? baseFileDirectory,
-        FileStorageTargetPathDetails targetPathDetails)
+    public static string? GetFullPath(string fullBaseFileDirectoryPath, FileStorageTargetPathDetails targetPathDetails)
     {
-        if (!fileDirectoryAccessAllowed)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "You do not have permission to access this directory.");
-        }
-
-        string requestedPath = Path.Combine(GetFullBaseFileDirectoryPath(baseFileDirectory), targetPathDetails.RelativeFileDirectory);
+        string requestedPath = Path.Combine(fullBaseFileDirectoryPath, targetPathDetails.RelativeFileDirectory);
 
         // Resolving a path spells the file directory out, except after a colon, which no file directory has in its name
-        string fullTargetFileDirectoryPath = Path.GetFullPath(requestedPath);
+        string fullPath = Path.GetFullPath(requestedPath);
         bool isOwnName = !targetPathDetails.RelativeFileDirectory.Contains(':')
-            && requestedPath.Equals(fullTargetFileDirectoryPath, StringComparison.OrdinalIgnoreCase);
+            && requestedPath.Equals(fullPath, StringComparison.OrdinalIgnoreCase);
 
-        return !isOwnName || !Directory.Exists(fullTargetFileDirectoryPath)
-            ? throw new ApiException(StatusCodes.Status404NotFound, "This file or directory does not exist.")
-            : fullTargetFileDirectoryPath;
+        return isOwnName && Directory.Exists(fullPath) ? fullPath : null;
     }
 
     /// <summary>

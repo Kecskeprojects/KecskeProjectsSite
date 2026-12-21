@@ -12,6 +12,7 @@ Choices made on purpose, and facts about the code that explain why something loo
   - Drawing is the slow part: 1,300 rows at once took 1 to 2 seconds in Chrome slowed down six times, like a phone. So `List` still draws only what is near the screen.
   - Reconsider with file directories of tens of thousands of items. The order would then go to the backend instead of to `SortTools`.
 - **The folders of the site's files are called `FileDirectory` everywhere (the owner, 2026-12-20).** Only the table was, while the code said folder, directory and file directory for the same thing. *Folder* stays in the pages' texts, and *directory* in .NET's own names (`DirectoryInfo`), the log's folder and the tests' `TemporaryDirectory`.
+- **`FileData` and `FileDirectoryData` are built by hand, not by Mapster (the owner, 2026-12-21).** Only the name and the dates come from the `FileInfo` or `DirectoryInfo`; the path, the roles and the count come from the request and the rows. A mapping would need Mapster's runtime parameters (found by a text key, typed `object`) and would read the drive itself. So `FileStorageService` builds each in one object initializer, where the compiler checks every member.
 
 ## Decided against
 

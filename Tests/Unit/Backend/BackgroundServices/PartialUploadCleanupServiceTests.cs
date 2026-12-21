@@ -1,5 +1,6 @@
 ﻿using Backend.BackgroundServices;
 using Backend.Constants;
+using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Service;
 using Microsoft.Extensions.Configuration;
@@ -12,7 +13,7 @@ using Tests.Common.Tools;
 namespace Tests.Unit.Backend.BackgroundServices;
 
 // The service as the app runs it, from StartAsync to StopAsync, on a temp base file directory with the category "Videos"; the
-// category "Missing" isn't on the disk. The clock is a FakeTimeProvider, whose timer fires when the test moves it; a run's
+// category "Missing" isn't on the disk, and "Another program/Shared" has a row but no category above it. The clock is a FakeTimeProvider, whose timer fires when the test moves it; a run's
 // deletions show on the disk, so the tests wait for the files
 public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
 {
@@ -64,12 +65,14 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
         await WaitUntilAsync(() => !File.Exists(youngerFile), "a run after the younger file was abandoned long enough");
     }
 
-    // The base file directory can be a whole drive, with hidden .partial files that other programs made
+    // The base file directory can be a whole drive, with hidden .partial files that other programs made, also below a row that
+    // no category leads to
     [Fact]
     public async Task PartialFileOutsideTheFileDirectories_IsKept()
     {
         string otherFile = directory.CreateFile(FileAttributes.Hidden, NowUtc.AddDays(-2), "a.bin.partial");
         string otherFileDirectoryFile = directory.CreateFile(FileAttributes.Hidden, NowUtc.AddDays(-2), "Another program", "a.bin.partial");
+        string sharedFile = directory.CreateFile(FileAttributes.Hidden, NowUtc.AddDays(-2), "Another program", "Shared", "a.bin.partial");
         string partialFile = directory.CreateFile(FileAttributes.Hidden, NowUtc.AddDays(-2), "Videos", "2024", "a.bin.partial");
 
         await StartServiceAsync(directory.FullPath);
@@ -78,6 +81,7 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
 
         Assert.True(File.Exists(otherFile));
         Assert.True(File.Exists(otherFileDirectoryFile));
+        Assert.True(File.Exists(sharedFile));
     }
 
     // A base file directory that is missing (a drive not mounted yet) is logged, and the next run looks again
@@ -100,7 +104,8 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = baseFileDirectory })
             .Build();
         IFileDirectoryService fileDirectories = Substitute.For<IFileDirectoryService>();
-        _ = fileDirectories.GetCategoryPathsAsync().Returns(["Missing", "Videos"]);
+        List<FileDirectoryResource> rows = [new() { Path = "Missing" }, new() { Path = "Videos" }, new() { Path = "Another program/Shared" }];
+        _ = fileDirectories.GetFileDirectoriesAsync().Returns(rows);
         services = new ServiceCollection().AddScoped(_ => fileDirectories).BuildServiceProvider();
 
         service = new PartialUploadCleanupService(

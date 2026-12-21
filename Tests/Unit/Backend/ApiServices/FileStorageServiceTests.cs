@@ -2,7 +2,6 @@
 using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
 using Backend.Tools;
-using DatabaseORM.Communication.Internal;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Service;
@@ -17,7 +16,7 @@ using Tests.Common.Tools;
 namespace Tests.Unit.Backend.ApiServices;
 
 // The base file directory is a temp one with the categories "Videos" for Friends, with "Videos/Private" in it for Family,
-// and "Open" with no roles (open to every logged-in account). The upload tests send the multipart body a browser's FormData
+// and "Open" with no roles (accessible to every logged-in account). The upload tests send the multipart body a browser's FormData
 // sends: the "fileName" field, then the file part, with quoted names
 public sealed class FileStorageServiceTests : IDisposable
 {
@@ -28,7 +27,7 @@ public sealed class FileStorageServiceTests : IDisposable
     private static readonly LoggedInAccount guest = new() { AccountId = 2, UserName = "anna", Roles = [] };
 
     private readonly TemporaryDirectory directory = new();
-    private readonly List<FileDirectoryResource> fileDirectories =
+    private readonly List<FileDirectoryResource> rows =
     [
         new() { Path = "Videos", Roles = ["Friends"] },
         new() { Path = "Videos/Private", Roles = ["Family"] },
@@ -42,8 +41,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Open");
 
         IFileDirectoryService fileDirectoryService = Substitute.For<IFileDirectoryService>();
-        _ = fileDirectoryService.GetAccessAsync(Arg.Any<LoggedInAccount>())
-            .Returns(call => new FileDirectoryAccess(call.Arg<LoggedInAccount>(), fileDirectories));
+        _ = fileDirectoryService.GetFileDirectoriesAsync().Returns(rows);
 
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath })
@@ -67,7 +65,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Videos", "2024", "Not counted");
         _ = directory.CreateFileDirectory("Videos", "Private");
 
-        // Two files and "2024"; "Private" only for those who can open it
+        // Two files and "2024"; "Private" only for those who can access it
         Assert.Equal([("Open", 0), ("Videos", 3)], await CountsAsync(friend));
         Assert.Equal([("Open", 0), ("Videos", 4)], await CountsAsync(admin));
         Assert.Equal([("Open", 0)], await CountsAsync(guest));
@@ -99,7 +97,7 @@ public sealed class FileStorageServiceTests : IDisposable
     [Fact]
     public async Task GetFileDirectories_CategoryMissingOrHidden_IsLeftOut()
     {
-        fileDirectories.Add(new FileDirectoryResource { Path = "Deleted" });
+        rows.Add(new FileDirectoryResource { Path = "Deleted" });
         DirectoryInfo open = new(directory.PathOf("Open"));
         open.Attributes |= FileAttributes.Hidden;
 
@@ -132,11 +130,11 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFileDirectories_RestrictedFileDirectory_IsListedAndCountedOnlyForThoseWhoCanOpenIt()
+    public async Task GetFileDirectories_RestrictedFileDirectory_IsListedAndCountedOnlyForThoseWhoCanAccessIt()
     {
         _ = directory.CreateFileDirectory("Videos", "2024", "Private");
         _ = directory.CreateFileDirectory("Videos", "Private");
-        fileDirectories.Add(new FileDirectoryResource { Path = "Videos/2024/Private", Roles = ["Family"] });
+        rows.Add(new FileDirectoryResource { Path = "Videos/2024/Private", Roles = ["Family"] });
 
         List<FileDirectoryData> forFriend = await service.GetFileDirectories(friend, new FileStorageTargetPathDetails("Videos"));
         List<FileDirectoryData> forAdmin = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
@@ -267,7 +265,7 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFiles_CategoryWithoutRoles_IsOpenToEveryAccount()
+    public async Task GetFiles_CategoryWithoutRoles_IsAccessibleToEveryAccount()
     {
         _ = WriteFile(1, "Open", "readme.txt");
 

@@ -1,5 +1,4 @@
-﻿using DatabaseORM.Communication.Internal;
-using DatabaseORM.Communication.Resource;
+﻿using DatabaseORM.Communication.Resource;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Mapping.MappingProfiles;
 using DatabaseORM.Model;
@@ -11,8 +10,8 @@ using Tests.Mocks.Database;
 
 namespace Tests.Unit.DatabaseORM.Service;
 
-// Who may open what is FileDirectoryAccess's to say (FileDirectoryAccessTests); these check that it gets every row with its
-// roles, also the one whose path was typed with Windows' own separator
+// Every row comes with its roles, also the one whose path was typed with Windows' own separator. What an account can access
+// from them is FileAccessTools' to say
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileDirectoryServiceTests
 {
@@ -31,20 +30,13 @@ public class FileDirectoryServiceTests
     }
 
     [Fact]
-    public async Task GetAccessAsync_AccountWithARole_FollowsTheRowsAndTheirRoles()
+    public async Task GetFileDirectoriesAsync_RowsWithRoles_ReturnsEachWithItsRolesAndSlashes()
     {
-        FileDirectoryAccess access = await service.GetAccessAsync(new LoggedInAccount { AccountId = 1, UserName = "kecske", Roles = ["Friends"] });
+        List<FileDirectoryResource> rows = await service.GetFileDirectoriesAsync();
 
-        Assert.True(access.CanOpen("Videos"));
-        Assert.True(access.CanOpen("Public"));
-        Assert.False(access.CanOpen("Videos/Private"));
-        Assert.Equal(["Friends", "Family"], access.GetRoles("Videos"));
-    }
-
-    [Fact]
-    public async Task GetCategoryPathsAsync_FileDirectoriesOnTwoLevels_ReturnsTheFirstLevel()
-    {
-        Assert.Equal(["Videos", "Public"], await service.GetCategoryPathsAsync());
+        Assert.Equal(
+            [("Videos", "Friends, Family"), ("Videos/Private", "Family"), ("Public", "")],
+            rows.Select(row => (row.Path, string.Join(", ", row.Roles))));
     }
 
     private static FileDirectory NewFileDirectory(string path, params string[] roleNames)

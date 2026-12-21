@@ -5,14 +5,14 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// The file browser's requests: the categories an account may open, and the file directories and files in one
+// The file browser's requests: the categories an account may access, and the file directories and files in one
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileListingTests
 {
     private const string Password = "correct horse";
 
     [Fact]
-    public async Task GetCategories_AccountWithARole_ListsItsCategoriesAndTheOpenOnes()
+    public async Task GetCategories_AccountWithARole_ListsItsCategoriesAndTheOnesWithoutRoles()
     {
         await using TestBackend backend = await StartAsync();
         _ = backend.Files.CreateFileDirectory("Family", "2024");
@@ -28,7 +28,7 @@ public class FileListingTests
 
     // The whole way, from the rows to the answers: the file directory isn't in the list, and its own address is refused
     [Fact]
-    public async Task RestrictedFileDirectoryInAnOpenCategory_IsNeitherListedNorOpened()
+    public async Task RestrictedFileDirectoryInAnAccessibleCategory_IsNeitherListedNorAccessible()
     {
         await using TestBackend backend = await StartAsync();
         backend.ShareFileDirectory("Public/Private", "Admin");
@@ -44,7 +44,7 @@ public class FileListingTests
     }
 
     [Fact]
-    public async Task GetFileList_FileDirectoryTheAccountMayOpen_ListsItsFiles()
+    public async Task GetFileList_FileDirectoryTheAccountCanAccess_ListsItsFiles()
     {
         await using TestBackend backend = await StartAsync();
         string video = backend.Files.PathOf("Videos", "a.mp4");
@@ -64,7 +64,7 @@ public class FileListingTests
     }
 
     [Fact]
-    public async Task GetFileDirectoryList_FileDirectoryTheAccountMayOpen_ListsItsFileDirectories()
+    public async Task GetFileDirectoryList_FileDirectoryTheAccountCanAccess_ListsItsFileDirectories()
     {
         await using TestBackend backend = await StartAsync();
         _ = backend.Files.CreateFileDirectory("Videos", "2024", "Summer");

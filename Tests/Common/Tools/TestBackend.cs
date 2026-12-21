@@ -228,7 +228,7 @@ public sealed class TestBackend : IAsyncDisposable
         return secretKey;
     }
 
-    // Makes the file directory of the path ("Videos" or "Videos/Private"), and its row with the given roles (none: open to every
+    // Makes the file directory of the path ("Videos" or "Videos/Private"), and its row with the given roles (none: accessible to every
     // account)
     public void ShareFileDirectory(string path, params string[] roleNames)
     {

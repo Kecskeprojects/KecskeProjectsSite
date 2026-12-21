@@ -33,7 +33,7 @@ public sealed class FileUploadToolsTests : IDisposable
         Assert.True(partialFile.Exists);
         Assert.True(partialFile.Attributes.HasFlag(FileAttributes.Hidden));
         Assert.Equal(5, partialFile.Length);
-        Assert.False(FileTools.IsVisible(partialFile));
+        Assert.False(FileAccessTools.IsVisible(partialFile));
         Assert.False(File.Exists(directory.PathOf("a.bin")));
     }
 
@@ -46,7 +46,7 @@ public sealed class FileUploadToolsTests : IDisposable
 
         FileInfo file = new(directory.PathOf("a.bin"));
         Assert.Equal(wholeFile, await File.ReadAllBytesAsync(file.FullName, TestContext.Current.CancellationToken));
-        Assert.True(FileTools.IsVisible(file));
+        Assert.True(FileAccessTools.IsVisible(file));
         Assert.False(File.Exists(directory.PathOf("a.bin.partial")));
     }
 
@@ -57,7 +57,7 @@ public sealed class FileUploadToolsTests : IDisposable
 
         FileInfo file = new(directory.PathOf("empty.txt"));
         Assert.Equal(0, file.Length);
-        Assert.True(FileTools.IsVisible(file));
+        Assert.True(FileAccessTools.IsVisible(file));
     }
 
     [Fact]
