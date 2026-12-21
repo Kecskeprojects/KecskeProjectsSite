@@ -2,13 +2,12 @@ import { useState, type JSX } from "react";
 import Constants from "../../enum/Constants";
 import LayoutEnum from "../../enum/LayoutEnum";
 import type IListProps from "../../interface/IListProps";
-import type ISortOption from "../../interface/ISortOption";
 import SortTools from "../../tools/SortTools";
 import StorageTools from "../../tools/StorageTools";
 import Icon from "../Icon";
-import IconButton from "../IconButton";
 import ListItem from "./ListItem";
 import ListPart from "./ListPart";
+import ListToolbar from "./ListToolbar";
 
 // A list of anything that describes itself (IListItem), as rows or as cards. It orders the items, and the device remembers
 // the order and the layout. Drawing thousands of items at once is slow, so they are split into parts, and only those near
@@ -31,38 +30,6 @@ export default function List(props: IListProps): JSX.Element {
   function changeLayout(layout: string): void {
     setIsGrid(layout === LayoutEnum.Grid);
     StorageTools.save(layoutKey, layout);
-  }
-
-  function renderSortButton(option: ISortOption): JSX.Element {
-    return (
-      <button
-        key={option.name}
-        type="button"
-        className="pill"
-        aria-pressed={option === sortOption}
-        onClick={() => changeSort(option.name)}
-      >
-        {option.label}
-      </button>
-    );
-  }
-
-  function renderToolbar(): JSX.Element {
-    return (
-      <div className="toolbar">
-        {sortOptions.length > 0 ? (
-          <div className="pills small" role="group" aria-label="Order">
-            {sortOptions.map((option) => renderSortButton(option))}
-          </div>
-        ) : (
-          <></>
-        )}
-        <div className="layout-switch" role="group" aria-label="Layout">
-          <IconButton icon="list" label="List" isPressed={!isGrid} onClick={() => changeLayout(LayoutEnum.List)} />
-          <IconButton icon="grid" label="Grid" isPressed={isGrid} onClick={() => changeLayout(LayoutEnum.Grid)} />
-        </div>
-      </div>
-    );
   }
 
   function renderItems(): JSX.Element {
@@ -95,7 +62,13 @@ export default function List(props: IListProps): JSX.Element {
 
   return (
     <>
-      {renderToolbar()}
+      <ListToolbar
+        sortOptions={sortOptions}
+        sortOption={sortOption}
+        isGrid={isGrid}
+        onSortChange={changeSort}
+        onLayoutChange={changeLayout}
+      />
       {renderItems()}
     </>
   );
