@@ -8,7 +8,7 @@ import type IListItem from "../../../src/interface/IListItem";
 import type IListItemView from "../../../src/interface/IListItemView";
 import type IListProps from "../../../src/interface/IListProps";
 import { renderAt } from "../../common/Rendering";
-import { setNear, setUpFakeIntersections, startAwayFromScreen } from "../../mocks/IntersectionMock";
+import { setNear, setUpFakeIntersections, startAwayFromScreen, startUntold } from "../../mocks/IntersectionMock";
 
 setUpFakeIntersections();
 
@@ -165,6 +165,14 @@ describe("the parts", () => {
     await setNear(parts()[2], true);
     await setNear(parts()[1], false);
     expect(contents()).toEqual([[0, 48], [0, 48], [4, 0]]);
+  });
+
+  // Every page starts at its top, so the first items don't wait for the browser
+  it("have the first one's items on the page before the browser says where it is", () => {
+    startUntold();
+    renderList({ items: hundredItems });
+
+    expect(contents()).toEqual([[48, 0], [0, 48], [0, 4]]);
   });
 
   it("have every item once, in order", async () => {

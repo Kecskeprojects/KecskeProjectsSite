@@ -8,7 +8,7 @@ const nearMargin = "200% 0px";
 // so the page doesn't jump
 export default function ListPart(props: IListPartProps): JSX.Element {
   const element = useRef<HTMLDivElement>(null);
-  const [isNear, setIsNear] = useState<boolean>(false);
+  const [isNear, setIsNear] = useState<boolean>(props.startsNear);
 
   useEffect(() => {
     if (!element.current) {

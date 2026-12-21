@@ -84,7 +84,7 @@ export default function List(props: IListProps): JSX.Element {
     for (let start = 0; start < items.length; start += Constants.ListPartLength) {
       const partItems = items.slice(start, start + Constants.ListPartLength);
       parts.push(
-        <ListPart key={start} length={partItems.length}>
+        <ListPart key={start} length={partItems.length} startsNear={start === 0}>
           {partItems.map((item) => <ListItem key={item.Key} item={item} isGrid={isGrid} />)}
         </ListPart>,
       );
