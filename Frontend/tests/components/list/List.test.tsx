@@ -29,8 +29,8 @@ function item(name: string, size = 0, view: Partial<IListItemView> = {}): IListI
 }
 
 const sortOptions = [
-  { name: "name", label: "Name" },
-  { name: "size", label: "Size", isDescending: true },
+  { name: "name", label: "Name", isDescendingByDefault: false },
+  { name: "size", label: "Size", isDescendingByDefault: true },
 ];
 
 const twoItems = [item("b", 1), item("a", 2)];
@@ -75,11 +75,29 @@ describe("the order", () => {
     expect([isPressed("Name"), isPressed("Size")]).toEqual([false, true]);
   });
 
+  it("starts in each order's own direction, which the button reverses", async () => {
+    renderList({ items: twoItems, sortOptions });
+    expect(isPressed("Descending")).toBe(false);
+
+    await userEvent.click(button("Size"));
+    expect(isPressed("Descending")).toBe(true);
+    expect(listedNames()).toEqual(["a", "b"]);
+
+    await userEvent.click(button("Descending"));
+    expect(isPressed("Descending")).toBe(false);
+    expect(listedNames()).toEqual(["b", "a"]);
+
+    await userEvent.click(button("Name"));
+    expect(isPressed("Descending")).toBe(false);
+    expect(listedNames()).toEqual(["a", "b"]);
+  });
+
   it("stays as the items come when there is none to pick", () => {
     renderList({ items: twoItems });
 
     expect(listedNames()).toEqual(["b", "a"]);
     expect(screen.queryByRole("group", { name: "Order" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Descending" })).toBeNull();
   });
 });
 
@@ -99,18 +117,20 @@ describe("the layout", () => {
 });
 
 describe("what the device remembers", () => {
-  it("has the same order and layout again, in the lists of that name only", async () => {
+  it("has the same order, direction and layout again, in the lists of that name only", async () => {
     renderList({ items: twoItems, sortOptions });
     await userEvent.click(button("Size"));
+    await userEvent.click(button("Descending"));
     await userEvent.click(button("Grid"));
     cleanup();
 
     renderList({ items: twoItems, sortOptions });
-    expect([isPressed("Size"), isPressed("Grid")]).toEqual([true, true]);
+    expect([isPressed("Size"), isPressed("Descending"), isPressed("Grid")]).toEqual([true, false, true]);
+    expect(listedNames()).toEqual(["b", "a"]);
     cleanup();
 
     renderList({ name: "another", items: twoItems, sortOptions });
-    expect([isPressed("Size"), isPressed("Grid")]).toEqual([false, false]);
+    expect([isPressed("Size"), isPressed("Descending"), isPressed("Grid")]).toEqual([false, false, false]);
   });
 
   // Such as one from an older version of the site

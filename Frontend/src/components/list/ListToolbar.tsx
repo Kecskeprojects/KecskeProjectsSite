@@ -4,7 +4,7 @@ import type IListToolbarProps from "../../interface/IListToolbarProps";
 import type ISortOption from "../../interface/ISortOption";
 import IconButton from "../IconButton";
 
-// The buttons above a List: the order of its items and its layout
+// The buttons above a List: the order of its items, its direction, and the layout
 export default function ListToolbar(props: IListToolbarProps): JSX.Element {
   function renderSortButton(option: ISortOption): JSX.Element {
     return (
@@ -13,7 +13,7 @@ export default function ListToolbar(props: IListToolbarProps): JSX.Element {
         type="button"
         className="pill"
         aria-pressed={option === props.sortOption}
-        onClick={() => props.onSortChange(option.name)}
+        onClick={() => props.onSortChange(option)}
       >
         {option.label}
       </button>
@@ -23,8 +23,16 @@ export default function ListToolbar(props: IListToolbarProps): JSX.Element {
   return (
     <div className="toolbar">
       {props.sortOptions.length > 0 ? (
-        <div className="pills small" role="group" aria-label="Order">
-          {props.sortOptions.map((option) => renderSortButton(option))}
+        <div className="sorting">
+          <div className="pills small" role="group" aria-label="Order">
+            {props.sortOptions.map((option) => renderSortButton(option))}
+          </div>
+          <IconButton
+            icon={props.isDescending ? "descending" : "ascending"}
+            label="Descending"
+            isPressed={props.isDescending}
+            onClick={props.onReverse}
+          />
         </div>
       ) : (
         <></>

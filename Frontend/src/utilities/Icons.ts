@@ -1,4 +1,6 @@
 import {
+  LuArrowDownWideNarrow,
+  LuArrowUpNarrowWide,
   LuChevronLeft,
   LuChevronRight,
   LuCopy,
@@ -22,10 +24,12 @@ import {
 
 // The site's icons by what they mean, so the set changes in one place. Lucide is drawn like the mockup's icons
 const Icons = {
+  ascending: LuArrowUpNarrowWide,
   audio: LuMusic,
   back: LuChevronLeft,
   close: LuX,
   copy: LuCopy,
+  descending: LuArrowDownWideNarrow,
   download: LuDownload,
   file: LuFile,
   fold: LuChevronLeft,

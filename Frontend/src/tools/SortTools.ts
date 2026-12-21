@@ -1,5 +1,4 @@
 import type IListItem from "../interface/IListItem";
-import type ISortOption from "../interface/ISortOption";
 
 export default class SortTools {
   // In English on every device, and by the numbers in the names: "Part 2" comes before "Part 10"
@@ -9,19 +8,20 @@ export default class SortTools {
     return items.toSorted((a, b) => SortTools.compareNames(a.Name, b.Name));
   }
 
-  static sortItems(items: Array<IListItem>, option: ISortOption): Array<IListItem> {
-    return items.toSorted((a, b) => SortTools.compareItems(a, b, option));
+  // The sort name is an ISortOption's
+  static sortItems(items: Array<IListItem>, sortName: string, isDescending: boolean): Array<IListItem> {
+    return items.toSorted((a, b) => SortTools.compareItems(a, b, sortName, isDescending));
   }
 
   // By their groups first, then in the chosen order, and by name where that finds no difference
-  private static compareItems(a: IListItem, b: IListItem, option: ISortOption): number {
+  private static compareItems(a: IListItem, b: IListItem, sortName: string, isDescending: boolean): number {
     if (a.SortGroup !== b.SortGroup) {
       return a.SortGroup - b.SortGroup;
     }
 
-    const difference = SortTools.compareValues(a.getSortValue(option.name), b.getSortValue(option.name));
+    const difference = SortTools.compareValues(a.getSortValue(sortName), b.getSortValue(sortName));
     if (difference !== 0) {
-      return option.isDescending ? -difference : difference;
+      return isDescending ? -difference : difference;
     }
 
     return SortTools.compareNames(a.Name, b.Name);

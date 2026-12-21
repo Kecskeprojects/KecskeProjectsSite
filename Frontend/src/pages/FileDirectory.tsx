@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import PageBanner from "../components/files/PageBanner";
 import UploadButton from "../components/files/UploadButton";
 import List from "../components/list/List";
+import SortOptions from "../enum/SortOptions";
 import type FileData from "../models/FileData";
 import type FileDirectoryData from "../models/FileDirectoryData";
 import FileService from "../services/FileService";
@@ -10,7 +11,6 @@ import FileRouteTools from "../tools/FileRouteTools";
 import FormatTools from "../tools/FormatTools";
 import LogTools from "../tools/LogTools";
 import { CategoryContext } from "../utilities/Contexts";
-import FileSortOptions from "../utilities/FileSortOptions";
 
 // The page of one file directory, with the file directories and then the files in it. Layout makes it anew for each one
 export default function FileDirectory(): JSX.Element {
@@ -61,7 +61,12 @@ export default function FileDirectory(): JSX.Element {
       <PageBanner path={path} details={describe()}>
         <UploadButton path={path} onUploaded={() => setUploadCount((count) => count + 1)} />
       </PageBanner>
-      <List name="files" items={items} sortOptions={FileSortOptions} emptyText="This folder is empty." />
+      <List
+        name="files"
+        items={items}
+        sortOptions={[SortOptions.CreatedOn, SortOptions.Name, SortOptions.Size]}
+        emptyText="This folder is empty."
+      />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import SortEnum from "../enum/SortEnum";
+import SortOptions from "../enum/SortOptions";
 import type IFileDirectoryJson from "../interface/IFileDirectoryJson";
 import type IListItem from "../interface/IListItem";
 import type IListItemView from "../interface/IListItemView";
@@ -36,9 +36,9 @@ export default class FileDirectoryData implements IListItem {
 
   getSortValue(sort: string): string | number {
     switch (sort) {
-      case SortEnum.Newest:
+      case SortOptions.CreatedOn.name:
         return this.CreatedAtUtc.getTime();
-      case SortEnum.Size:
+      case SortOptions.Size.name:
         // Not known
         return 0;
       default:

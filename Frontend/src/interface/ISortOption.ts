@@ -1,8 +1,8 @@
 // An order that a List offers
 export default interface ISortOption {
-  // As the items (IListItem.getSortValue) and the device know it
+  // What the items (IListItem.getSortValue) and the device know it by, so it stays when the label changes
   name: string;
   label: string;
-  // The largest or the latest first
-  isDescending?: boolean;
+  // The direction it starts in when picked: the largest or the latest first. A button reverses it
+  isDescendingByDefault: boolean;
 }

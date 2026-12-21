@@ -1,5 +1,5 @@
 import FileTypeEnum from "../enum/FileTypeEnum";
-import SortEnum from "../enum/SortEnum";
+import SortOptions from "../enum/SortOptions";
 import type IFileJson from "../interface/IFileJson";
 import type IListItem from "../interface/IListItem";
 import type IListItemView from "../interface/IListItemView";
@@ -44,9 +44,9 @@ export default class FileData implements IListItem {
 
   getSortValue(sort: string): string | number {
     switch (sort) {
-      case SortEnum.Newest:
+      case SortOptions.CreatedOn.name:
         return this.CreatedAtUtc.getTime();
-      case SortEnum.Size:
+      case SortOptions.Size.name:
         return this.SizeInBytes;
       default:
         return this.Name;

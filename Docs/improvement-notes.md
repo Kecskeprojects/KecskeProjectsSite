@@ -23,7 +23,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - **The banner** of a file directory keeps its gradient, crumbs, name, item count and *Upload*, but not the blurred picture behind them.
 - **People** is called *User accounts*, in the sidebar and in the route.
 - **Whitelist** becomes *Firewall*, with two tabs: the whitelist and a blocklist.
-- **The order and the layout** of a list are kept on the device, not in the address.
+- **The order and the layout** of a list are kept on the device, not in the address. The order can also be reversed.
 - **Categories** are the first-level file directories with a row (*Decisions*), and a page to manage the rows is added (mocked up first, its title on the screen included).
 - **The viewer** plays video and audio through a player library, under our own controls.
 - *Design notes* isn't ported.
