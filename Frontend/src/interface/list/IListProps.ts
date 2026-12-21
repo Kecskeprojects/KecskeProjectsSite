@@ -2,7 +2,7 @@ import type IListItem from "./IListItem";
 import type ISortOption from "./ISortOption";
 
 export default interface IListProps {
-  // The device remembers the order and the layout by it, so lists of the same kind share it
+  // The device remembers the order, its direction and the layout by it, so lists of the same kind share them
   name: string;
   // Nothing until they are loaded
   items?: Array<IListItem>;
