@@ -264,6 +264,25 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
     }
 
+    // The listing leaves them out, so they aren't accessible by their paths either, nor what is inside them
+    [Theory]
+    [InlineData("Videos/.thumbnails")]
+    [InlineData("Videos/.thumbnails/2024")]
+    [InlineData("Open")]
+    public async Task GetFiles_HiddenFileDirectoryOnThePath_Throws404(string fileDirectory)
+    {
+        _ = directory.CreateFileDirectory("Videos", ".thumbnails", "2024");
+        _ = WriteFile(1, "Videos", ".thumbnails", "a.jpg");
+        _ = WriteFile(1, "Open", "readme.txt");
+        HideFile(directory.PathOf("Videos", ".thumbnails"), FileAttributes.Hidden);
+        HideFile(directory.PathOf("Open"), FileAttributes.Hidden);
+
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(
+            () => service.GetFiles(admin, new FileStorageTargetPathDetails(fileDirectory)));
+
+        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+    }
+
     [Fact]
     public async Task GetFiles_CategoryWithoutRoles_IsAccessibleToEveryAccount()
     {
@@ -414,6 +433,18 @@ public sealed class FileStorageServiceTests : IDisposable
             StatusCodes.Status403Forbidden,
             await StatusOfFailedUploadAsync(friend, "Videos/Private", FileNameField("a.bin"), FilePart([1, 2, 3])));
         Assert.Empty(Directory.EnumerateFileSystemEntries(restricted));
+    }
+
+    [Fact]
+    public async Task SaveViaMultipartReaderAsync_HiddenFileDirectory_Throws404AndWritesNothing()
+    {
+        string hidden = directory.CreateFileDirectory("Videos", ".thumbnails");
+        HideFile(hidden, FileAttributes.Hidden);
+
+        Assert.Equal(
+            StatusCodes.Status404NotFound,
+            await StatusOfFailedUploadAsync(admin, "Videos/.thumbnails", FileNameField("a.bin"), FilePart([1, 2, 3])));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(hidden));
     }
     #endregion
 

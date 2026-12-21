@@ -60,6 +60,24 @@ public sealed class FileAccessToolsTests : IDisposable
 
         Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
     }
+
+    // The lists leave them out, so they aren't accessible by their paths either, nor what is inside them
+    [Theory]
+    [InlineData("Videos/.thumbnails")]
+    [InlineData("Videos/.thumbnails/2024")]
+    [InlineData("Public")]
+    public void GetFullPathIfAccessible_HiddenFileDirectoryOnThePath_Throws404(string fileDirectoryPath)
+    {
+        _ = directory.CreateFileDirectory("Videos", ".thumbnails", "2024");
+        DirectoryInfo thumbnails = new(directory.PathOf("Videos", ".thumbnails"));
+        DirectoryInfo category = new(directory.CreateFileDirectory("Public"));
+        thumbnails.Attributes |= FileAttributes.Hidden;
+        category.Attributes |= FileAttributes.Hidden;
+
+        ApiException exception = Assert.Throws<ApiException>(() => GetFullPathIfAccessible(fileDirectoryPath, "Admin"));
+
+        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+    }
     #endregion
 
     #region CanAccess

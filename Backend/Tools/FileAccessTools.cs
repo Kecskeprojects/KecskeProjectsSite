@@ -14,7 +14,8 @@ public static class FileAccessTools
     /// The one check before anything in a file directory is listed; what is listed is checked as it is
     /// </summary>
     /// <returns>The full path of the file directory asked for</returns>
-    /// <exception cref="ApiException">403 if a row on the path keeps the account out, 404 if there is no file directory by that name</exception>
+    /// <exception cref="ApiException">403 if a row on the path keeps the account out; 404 if there is no file directory by that name,
+    /// or it is hidden or inside a hidden one</exception>
     public static string GetFullPathIfAccessible(
         LoggedInAccount loggedInAccount,
         List<FileDirectoryResource> rows,
@@ -27,8 +28,10 @@ public static class FileAccessTools
             throw new ApiException(StatusCodes.Status403Forbidden, "You do not have permission to access this directory.");
         }
 
-        return FileTools.GetFullPath(fullBaseFileDirectoryPath, targetPathDetails)
-            ?? throw new ApiException(StatusCodes.Status404NotFound, "This file or directory does not exist.");
+        string? fullPath = FileTools.GetFullPath(fullBaseFileDirectoryPath, targetPathDetails);
+        return fullPath is null || !IsVisibleAlongThePath(fullBaseFileDirectoryPath, targetPathDetails.FileDirectoryPath)
+            ? throw new ApiException(StatusCodes.Status404NotFound, "This file or directory does not exist.")
+            : fullPath;
     }
 
     /// <summary>
@@ -76,6 +79,22 @@ public static class FileAccessTools
         return entry.Exists
             && !entry.Attributes.HasFlag(FileAttributes.Hidden)
             && !entry.Attributes.HasFlag(FileAttributes.System);
+    }
+
+    // The lists leave a hidden file directory out, so it isn't accessible by its path either. Not the base one: a drive's root is hidden
+    private static bool IsVisibleAlongThePath(string fullBaseFileDirectoryPath, string fileDirectoryPath)
+    {
+        string path = fullBaseFileDirectoryPath;
+        foreach (string name in fileDirectoryPath.Split('/'))
+        {
+            path = Path.Combine(path, name);
+            if (!IsVisible(new DirectoryInfo(path)))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // Without roles it is accessible to every account, and an admin gets in anywhere
