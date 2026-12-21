@@ -174,13 +174,16 @@ describe("the parts", () => {
     expect(listedNames()).toEqual(hundredItems.map((listItem) => listItem.Name));
   });
 
-  it("are a few boxes until the items are loaded, and a text when there are none", () => {
+  it("aren't there until the items arrive, nor when there are none: a text says which", () => {
     renderList({});
-    expect(contents()).toEqual([[0, 4]]);
+    // A status, so a screen reader says it too
+    expect(screen.getByText("Loading…").getAttribute("role")).toBe("status");
+    expect(contents()).toEqual([]);
     expect(screen.queryByText("Nothing here.")).toBeNull();
     cleanup();
 
     renderList({ items: [] });
+    expect(screen.queryByText("Loading…")).toBeNull();
     expect(contents()).toEqual([]);
     expect(screen.getByText("Nothing here.")).toBeDefined();
   });

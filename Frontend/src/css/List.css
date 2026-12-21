@@ -48,6 +48,21 @@
   text-align: center;
 }
 
+/* In place of the items until they arrive. Only when it takes a while: usually the items come first */
+.list-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  animation: appear 0.2s 0.3s both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .list-loading .icon {
+    animation: spin 1s infinite linear;
+  }
+}
+
 @keyframes appear {
   from {
     opacity: 0;

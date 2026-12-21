@@ -5,6 +5,7 @@ import type IListProps from "../../interface/IListProps";
 import type ISortOption from "../../interface/ISortOption";
 import SortTools from "../../tools/SortTools";
 import StorageTools from "../../tools/StorageTools";
+import Icon from "../Icon";
 import IconButton from "../IconButton";
 import ListItem from "./ListItem";
 import ListPart from "./ListPart";
@@ -64,30 +65,32 @@ export default function List(props: IListProps): JSX.Element {
     );
   }
 
-  function renderPart(index: number, length: number): JSX.Element {
-    const start = index * Constants.ListPartLength;
-    const end = Math.min(start + Constants.ListPartLength, length);
-
-    return (
-      <ListPart key={index} length={end - start}>
-        {items?.slice(start, end).map((item) => <ListItem key={item.Key} item={item} isGrid={isGrid} />)}
-      </ListPart>
-    );
-  }
-
   function renderItems(): JSX.Element {
-    if (items?.length === 0) {
+    if (!items) {
+      return (
+        <p className="empty list-loading" role="status">
+          <Icon name="loading" />
+          Loading…
+        </p>
+      );
+    }
+
+    if (items.length === 0) {
       return <p className="empty">{props.emptyText}</p>;
     }
 
-    const length = items?.length ?? Constants.LoadingItemCount;
-    const partCount = Math.ceil(length / Constants.ListPartLength);
+    // One ListPart for each ListPartLength items, the last one shorter
+    const parts: Array<JSX.Element> = [];
+    for (let start = 0; start < items.length; start += Constants.ListPartLength) {
+      const partItems = items.slice(start, start + Constants.ListPartLength);
+      parts.push(
+        <ListPart key={start} length={partItems.length}>
+          {partItems.map((item) => <ListItem key={item.Key} item={item} isGrid={isGrid} />)}
+        </ListPart>,
+      );
+    }
 
-    return (
-      <div className={isGrid ? "item-grid" : "item-list"}>
-        {Array.from({ length: partCount }, (_, index) => renderPart(index, length))}
-      </div>
-    );
+    return <div className={isGrid ? "item-grid" : "item-list"}>{parts}</div>;
   }
 
   return (
