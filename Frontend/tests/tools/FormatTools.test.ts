@@ -22,6 +22,25 @@ describe("size", () => {
   });
 });
 
+describe("length", () => {
+  it.each([
+    [0, "0:00"],
+    [7.4, "0:07"],
+    [59.6, "1:00"],
+    [247, "4:07"],
+    [3599.4, "59:59"],
+    [3600, "1:00:00"],
+    [6125, "1:42:05"],
+    [36000, "10:00:00"],
+  ])("gives %d seconds as %s", (seconds, text) => {
+    expect(FormatTools.length(seconds)).toBe(text);
+  });
+});
+
+it("gives a picture's size in pixels", () => {
+  expect(FormatTools.pictureSize(4032, 3024)).toBe("4032 × 3024");
+});
+
 // Dates show in the device's time zone, so these are made in it as well
 describe("date and dateTime", () => {
   const afternoon = new Date(2024, 2, 5, 14, 5);

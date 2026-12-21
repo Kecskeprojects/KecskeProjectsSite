@@ -10,4 +10,9 @@ export default interface IFileJson {
   fileDirectoryPath: string;
   // Whether GetThumbnail may have one: a video or a picture that ffmpeg didn't fail on
   hasThumbnail: boolean;
+  // A video's, once its thumbnail was asked for
+  lengthInSeconds: number | null;
+  // A video's or a picture's, as it is shown, once its thumbnail was asked for
+  width: number | null;
+  height: number | null;
 }

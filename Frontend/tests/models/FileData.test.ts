@@ -16,6 +16,9 @@ describe("constructor", () => {
       identifier: "abc123",
       fileDirectoryPath: "Videos/2024",
       hasThumbnail: true,
+      lengthInSeconds: 3933.9,
+      width: 1920,
+      height: 1080,
     });
 
     expect(data).toMatchObject({
@@ -27,6 +30,9 @@ describe("constructor", () => {
       Identifier: "abc123",
       FileDirectoryPath: "Videos/2024",
       HasThumbnail: true,
+      LengthInSeconds: 3933.9,
+      Width: 1920,
+      Height: 1080,
     });
   });
 });
@@ -49,6 +55,19 @@ describe("in a list", () => {
 
     expect(video.getRow().pictureAddress).toBe(`${backendUrl}/File/GetThumbnail/Videos/2024/id-of-trip.mp4`);
     expect(video.getCard().pictureAddress).toBe(video.getRow().pictureAddress);
+  });
+
+  it("shows a video's length once the backend knows it", () => {
+    const video = new FileData({ ...file("Videos", "trip.mp4", 5 * 1024 ** 2), lengthInSeconds: 3933.9, width: 1920, height: 1080 });
+
+    expect(video.getRow().details).toEqual(["Video", "1:05:34", "5.0 MB", "2 Dec 2026"]);
+    expect(video.getCard().details).toEqual(["1:05:34", "5.0 MB", "2 Dec 2026"]);
+  });
+
+  it("shows a picture's size once the backend knows it", () => {
+    const picture = new FileData({ ...file("Photos", "beach.jpg", 5 * 1024 ** 2), width: 4032, height: 3024 });
+
+    expect(picture.getRow().details).toEqual(["Image", "4032 × 3024", "5.0 MB", "2 Dec 2026"]);
   });
 
   it("shows the same on a card, without the type", () => {

@@ -1,4 +1,4 @@
-// Sizes, dates and counts as text, in English on every device
+// Sizes, dates, lengths and counts as text, in English on every device
 export default class FormatTools {
   private static readonly units = ["B", "KB", "MB", "GB", "TB"];
   private static readonly dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
@@ -26,6 +26,20 @@ export default class FormatTools {
   // Such as "5 Mar 2024, 14:05"
   static dateTime(date: Date): string {
     return FormatTools.dateTimeFormat.format(date);
+  }
+
+  // Such as "4:07", or "1:42:05" from an hour
+  static length(seconds: number): string {
+    const wholeSeconds = Math.round(seconds);
+    const hours = Math.floor(wholeSeconds / 3600);
+    const minutes = Math.floor((wholeSeconds % 3600) / 60);
+    const rest = String(wholeSeconds % 60).padStart(2, "0");
+    return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
+  }
+
+  // In pixels, such as "4032 × 3024"
+  static pictureSize(width: number, height: number): string {
+    return `${width} × ${height}`;
   }
 
   static itemCount(count: number): string {

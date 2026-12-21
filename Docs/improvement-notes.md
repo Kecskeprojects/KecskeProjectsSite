@@ -111,8 +111,8 @@ What a step needs before it starts.
 
 Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, and put what several pages use in `components.css`. `Security.css` goes with the old Security page (step 9).
 
-6. **Thumbnails and media facts.**
-   - The details show a video's length and a picture's size: `GetFileList` sends them since 2026-12-21. The thumbnails are in the lists. The categories keep their letter tile for now; a picture of their own could be a `cover.jpg` the owner puts in the folder, or the newest video's, found in the file directories below.
+6. **Thumbnails and media facts** (built 2026-12-21). What is left:
+   - A picture for the categories, which keep their letter tile (not decided): a `cover.jpg` the owner puts in the folder, or the newest video's, found in the file directories below.
    - On the server, time the first listing of a large folder after a restart: it reads a small `.json` per video or picture from `.thumbnails`. If that disk makes it slow, the facts could go in one file per file directory.
 7. **Viewer.** Until then, the file page only downloads files.
    - A file's row or card opens it: `FileData.getRow` and `getCard` give no `address` yet, only the download button's.

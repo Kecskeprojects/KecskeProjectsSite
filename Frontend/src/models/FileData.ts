@@ -19,6 +19,10 @@ export default class FileData implements IListItem {
   // The path of the file directory it is in
   FileDirectoryPath: string;
   HasThumbnail: boolean;
+  // Once the backend knows them: a video's length, and a video's or a picture's size
+  LengthInSeconds?: number;
+  Width?: number;
+  Height?: number;
   // After the file directories
   SortGroup = 1;
 
@@ -32,6 +36,9 @@ export default class FileData implements IListItem {
     this.Identifier = data.identifier;
     this.FileDirectoryPath = data.fileDirectoryPath;
     this.HasThumbnail = data.hasThumbnail;
+    this.LengthInSeconds = data.lengthInSeconds ?? undefined;
+    this.Width = data.width ?? undefined;
+    this.Height = data.height ?? undefined;
   }
 
   get Key(): string {
@@ -57,7 +64,7 @@ export default class FileData implements IListItem {
 
   getRow(): IListItemView {
     return {
-      details: [this.TypeName, FormatTools.size(this.SizeInBytes), FormatTools.date(this.CreatedAtUtc)],
+      details: [this.TypeName, ...this.getMediaDetails(), FormatTools.size(this.SizeInBytes), FormatTools.date(this.CreatedAtUtc)],
       detailsTitle: `Added ${FormatTools.dateTime(this.CreatedAtUtc)}`,
       icon: FileTypeIcons[this.Type],
       iconCaption: this.Extension,
@@ -70,7 +77,20 @@ export default class FileData implements IListItem {
   getCard(): IListItemView {
     return {
       ...this.getRow(),
-      details: [FormatTools.size(this.SizeInBytes), FormatTools.date(this.CreatedAtUtc)],
+      details: [...this.getMediaDetails(), FormatTools.size(this.SizeInBytes), FormatTools.date(this.CreatedAtUtc)],
     };
+  }
+
+  // A video's length or a picture's size, once the backend knows it
+  private getMediaDetails(): Array<string> {
+    if (this.Type === FileTypeEnum.Video && this.LengthInSeconds !== undefined) {
+      return [FormatTools.length(this.LengthInSeconds)];
+    }
+
+    if (this.Type === FileTypeEnum.Image && this.Width !== undefined && this.Height !== undefined) {
+      return [FormatTools.pictureSize(this.Width, this.Height)];
+    }
+
+    return [];
   }
 }
