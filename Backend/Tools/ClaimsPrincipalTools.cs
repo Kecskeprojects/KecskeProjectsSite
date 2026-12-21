@@ -40,4 +40,16 @@ public static class ClaimsPrincipalTools
             Roles = identity.FindAll(ClaimTypes.Role).Select(x => x.Value).ToList()
         };
     }
+
+    /// <summary>
+    /// Who sent the request, for the log: the account, or that nobody is logged in, and the address
+    /// </summary>
+    public static string DescribeCaller(HttpContext httpContext)
+    {
+        LoggedInAccount? account = GetLoggedInAccount(httpContext.User);
+        string address = httpContext.Connection.RemoteIpAddress?.ToString() ?? "an unknown address";
+        return account is null
+            ? $"someone not logged in at {address}"
+            : $"'{account.UserName}' (account {account.AccountId}) at {address}";
+    }
 }

@@ -1,5 +1,6 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
+using Backend.Tools;
 using DatabaseORM.Communication.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -9,6 +10,7 @@ namespace Backend.CustomAttributes;
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, Inherited = true)]
 // This filter attribute logs exceptions that occur during the execution of an action method and returns a standardized error response.
 // Only the message of an ApiException or a DatabaseORM ServiceException reaches the client, with the status code from GetClientStatusCode.
+// An ApiException's reason, and who sent the request, are only logged.
 // Any other exception becomes a 500 with a generic message, because its message can contain internal details (paths, SQL, COM errors).
 public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
 {
@@ -17,6 +19,8 @@ public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
     public override void OnException(ExceptionContext context)
     {
         ILogger<ErrorLoggingFilterAttribute>? logger = context.HttpContext.RequestServices.GetService<ILogger<ErrorLoggingFilterAttribute>>();
+        HttpRequest request = context.HttpContext.Request;
+        string caller = ClaimsPrincipalTools.DescribeCaller(context.HttpContext);
 
         int statusCode;
         string message;
@@ -24,12 +28,16 @@ public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
         {
             statusCode = clientStatusCode;
             message = context.Exception.Message;
+            string reason = context.Exception is ApiException { LogReason: string logReason } ? $"\nReason: {logReason}" : "";
 
             logger?.LogWarning(
-                "A request was rejected: {Message}\nWith status code: {StatusCode}\nWith request path: {Path}",
+                "A request was rejected: {Message}{Reason}\nWith status code: {StatusCode}\nWith request: {Method} {Path}\nFrom: {Caller}",
                 message,
+                reason,
                 statusCode,
-                context.HttpContext.Request.Path);
+                request.Method,
+                request.Path,
+                caller);
         }
         else
         {
@@ -38,9 +46,11 @@ public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
 
             logger?.LogError(
                 context.Exception,
-                "An error occurred in the request.\nWith status code: {StatusCode}\nWith request path: {Path}",
+                "An error occurred in the request.\nWith status code: {StatusCode}\nWith request: {Method} {Path}\nFrom: {Caller}",
                 statusCode,
-                context.HttpContext.Request.Path);
+                request.Method,
+                request.Path,
+                caller);
         }
 
         context.Result = new ObjectResult(new GenericResponse(message, isError: true))

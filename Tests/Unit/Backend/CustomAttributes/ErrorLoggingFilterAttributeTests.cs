@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using System.Text.Json;
 
 namespace Tests.Unit.Backend.CustomAttributes;
 
@@ -26,6 +27,17 @@ public class ErrorLoggingFilterAttributeTests
 
         Assert.Equal(StatusCodes.Status409Conflict, result.StatusCode);
         AssertError("File 'a.mp4' already exists.", result);
+    }
+
+    // The reason may tell what the message keeps from the client on purpose, so only the log gets it
+    [Fact]
+    public void OnException_ApiExceptionWithALogReason_ReturnsOnlyItsMessage()
+    {
+        ObjectResult result = Filter(new ApiException(StatusCodes.Status404NotFound, "Not here.", "the roles of 'Videos/Private' don't let the account in"));
+
+        Assert.Equal(StatusCodes.Status404NotFound, result.StatusCode);
+        AssertError("Not here.", result);
+        Assert.DoesNotContain("Videos/Private", JsonSerializer.Serialize(result.Value), StringComparison.Ordinal);
     }
 
     [Fact]

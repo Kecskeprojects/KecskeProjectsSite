@@ -1,4 +1,5 @@
-﻿using Backend.Constants;
+﻿using Backend.Communication.Internal;
+using Backend.Constants;
 using DatabaseORM.Constants;
 using Microsoft.Extensions.Time.Testing;
 using System.Globalization;
@@ -96,6 +97,21 @@ public class AuthenticationTests
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         Assert.Equal("You do not have the right roles for this page!", await JsonResponses.ErrorOf(forbidden));
         Assert.Equal(HttpStatusCode.OK, stillLoggedIn.StatusCode);
+    }
+
+    [Fact]
+    public async Task Request_LoggedInWithoutTheRole_IsLoggedWithTheAccountAndTheAddress()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("203.0.113.7"));
+        _ = await backend.AddAccountAsync("anna", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+        _ = backend.TakeLogEntries();
+
+        using HttpResponseMessage forbidden = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
+
+        Log entry = Assert.Single(backend.TakeLogEntries());
+        Assert.Contains("Refused a request without the role it needs: GET /api/Account/GetUsers", entry.Content);
+        Assert.Contains("From: 'anna' (account 1) at 203.0.113.7", entry.Content);
     }
 
     [Fact]

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Text.Json;
 
 namespace Tests.Unit.Backend.Authentication;
@@ -15,7 +16,7 @@ public class CustomCookieAuthenticationEventsTests
     {
         DefaultHttpContext httpContext = NewHttpContext();
 
-        await new CustomCookieAuthenticationEvents().RedirectToLogin(RedirectContextFor(httpContext));
+        await NewEvents().RedirectToLogin(RedirectContextFor(httpContext));
 
         Assert.Equal(StatusCodes.Status401Unauthorized, httpContext.Response.StatusCode);
         AssertJsonError("You are not logged in!", httpContext);
@@ -26,10 +27,15 @@ public class CustomCookieAuthenticationEventsTests
     {
         DefaultHttpContext httpContext = NewHttpContext();
 
-        await new CustomCookieAuthenticationEvents().RedirectToAccessDenied(RedirectContextFor(httpContext));
+        await NewEvents().RedirectToAccessDenied(RedirectContextFor(httpContext));
 
         Assert.Equal(StatusCodes.Status403Forbidden, httpContext.Response.StatusCode);
         AssertJsonError("You do not have the right roles for this page!", httpContext);
+    }
+
+    private static CustomCookieAuthenticationEvents NewEvents()
+    {
+        return new CustomCookieAuthenticationEvents(NullLogger<CustomCookieAuthenticationEvents>.Instance);
     }
 
     private static DefaultHttpContext NewHttpContext()
