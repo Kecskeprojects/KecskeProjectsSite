@@ -1,5 +1,5 @@
 import InputTypesEnum from "../../../enum/InputTypesEnum";
-import type IInputDefinition from "../../../interface/IInputTypeDefinition";
+import type IInputDefinition from "../../../interface/input/IInputTypeDefinition";
 
 export default class PasswordInput implements IInputDefinition {
   name: string;

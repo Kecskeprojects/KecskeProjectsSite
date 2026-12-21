@@ -1,6 +1,6 @@
 import type { InternalAxiosRequestConfig } from "axios";
-import type IFileJson from "../../src/interface/IFileJson";
-import type IFileDirectoryJson from "../../src/interface/IFileDirectoryJson";
+import type IFileDirectoryJson from "../../src/interface/json/IFileDirectoryJson";
+import type IFileJson from "../../src/interface/json/IFileJson";
 import { answer, requests, type Answer } from "../mocks/AxiosMock";
 import { backendUrl } from "./FakeBackend";
 

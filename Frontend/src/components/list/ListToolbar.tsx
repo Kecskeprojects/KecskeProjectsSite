@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import LayoutEnum from "../../enum/list/LayoutEnum";
-import type IListToolbarProps from "../../interface/IListToolbarProps";
-import type ISortOption from "../../interface/ISortOption";
+import type IListToolbarProps from "../../interface/list/IListToolbarProps";
+import type ISortOption from "../../interface/list/ISortOption";
 import IconButton from "../IconButton";
 
 // The buttons above a List: the order of its items, its direction, and the layout

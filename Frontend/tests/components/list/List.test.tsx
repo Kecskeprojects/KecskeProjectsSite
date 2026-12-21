@@ -4,9 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import List from "../../../src/components/list/List";
-import type IListItem from "../../../src/interface/IListItem";
-import type IListItemView from "../../../src/interface/IListItemView";
-import type IListProps from "../../../src/interface/IListProps";
+import type IListItem from "../../../src/interface/list/IListItem";
+import type IListItemView from "../../../src/interface/list/IListItemView";
+import type IListProps from "../../../src/interface/list/IListProps";
 import { renderAt } from "../../common/Rendering";
 import { setNear, setUpFakeIntersections, startAwayFromScreen, startUntold } from "../../mocks/IntersectionMock";
 

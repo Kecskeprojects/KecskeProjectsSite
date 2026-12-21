@@ -1,9 +1,9 @@
 import FileTypeEnum from "../enum/files/FileTypeEnum";
 import FileTypeIcons from "../enum/files/FileTypeIcons";
 import SortOptions from "../enum/list/SortOptions";
-import type IFileJson from "../interface/IFileJson";
-import type IListItem from "../interface/IListItem";
-import type IListItemView from "../interface/IListItemView";
+import type IFileJson from "../interface/json/IFileJson";
+import type IListItem from "../interface/list/IListItem";
+import type IListItemView from "../interface/list/IListItemView";
 import FileRouteTools from "../tools/FileRouteTools";
 import FileTools from "../tools/FileTools";
 import FormatTools from "../tools/FormatTools";

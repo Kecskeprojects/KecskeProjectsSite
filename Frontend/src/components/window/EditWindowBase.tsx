@@ -1,8 +1,8 @@
 import { useState, type JSX } from "react";
 import React from "react";
-import type IEditWindowBaseProps from "../../interface/IEditWIndowBaseProps";
-import type IInputForEdit from "../../interface/IInputForEdit";
-import type IWindowDescription from "../../interface/IWindowDescription";
+import type IInputForEdit from "../../interface/input/IInputForEdit";
+import type IEditWindowBaseProps from "../../interface/window/IEditWindowBaseProps";
+import type IWindowDescription from "../../interface/window/IWindowDescription";
 import ResponseObject from "../../models/ResponseObject";
 import LogTools from "../../tools/LogTools";
 import StyleTools from "../../tools/StyleTools";

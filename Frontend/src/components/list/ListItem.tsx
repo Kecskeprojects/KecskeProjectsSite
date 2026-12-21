@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { Link } from "react-router-dom";
-import type IListItemProps from "../../interface/IListItemProps";
+import type IListItemProps from "../../interface/list/IListItemProps";
 import StyleTools from "../../tools/StyleTools";
 import Icon from "../Icon";
 import LetterTile from "../LetterTile";

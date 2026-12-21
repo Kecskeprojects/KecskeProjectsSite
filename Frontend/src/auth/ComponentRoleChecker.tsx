@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import type IComponentRoleCheckerProps from "../interface/IComponentRoleCheckerProps";
+import type IComponentRoleCheckerProps from "../interface/auth/IComponentRoleCheckerProps";
 import { UserContext } from "../utilities/Contexts";
 
 export default function ComponentRoleChecker(

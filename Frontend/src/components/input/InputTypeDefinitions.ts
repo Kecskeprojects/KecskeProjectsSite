@@ -1,4 +1,4 @@
-import type IInputTypeDefinition from "../../interface/IInputTypeDefinition";
+import type IInputTypeDefinition from "../../interface/input/IInputTypeDefinition";
 import CheckboxInput from "./InputDefinitions/CheckboxInput";
 import DisabledInput from "./InputDefinitions/DisabledInput";
 import FileInput from "./InputDefinitions/FileInput";

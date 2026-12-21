@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type JSX } from "react";
-import type IUploadButtonProps from "../../interface/IUploadButtonProps";
+import type IUploadButtonProps from "../../interface/files/IUploadButtonProps";
 import FileService from "../../services/FileService";
 import LogTools from "../../tools/LogTools";
 import Button from "../Button";

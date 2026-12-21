@@ -1,7 +1,7 @@
 import SortOptions from "../enum/list/SortOptions";
-import type IFileDirectoryJson from "../interface/IFileDirectoryJson";
-import type IListItem from "../interface/IListItem";
-import type IListItemView from "../interface/IListItemView";
+import type IFileDirectoryJson from "../interface/json/IFileDirectoryJson";
+import type IListItem from "../interface/list/IListItem";
+import type IListItemView from "../interface/list/IListItemView";
 import FileRouteTools from "../tools/FileRouteTools";
 import FormatTools from "../tools/FormatTools";
 

@@ -1,4 +1,4 @@
-import type IIconProps from "./IIconProps";
+import type IIconProps from "../IIconProps";
 
 // What a row or a card shows beside the item's name
 export default interface IListItemView {

@@ -1,4 +1,4 @@
-import type IInputForEdit from "./IInputForEdit";
+import type IInputForEdit from "../input/IInputForEdit";
 
 export default interface IWindowDescription {
   title: string;

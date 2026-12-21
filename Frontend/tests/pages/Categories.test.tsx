@@ -2,7 +2,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type IFileDirectoryJson from "../../src/interface/IFileDirectoryJson";
+import type IFileDirectoryJson from "../../src/interface/json/IFileDirectoryJson";
 import FileDirectoryData from "../../src/models/FileDirectoryData";
 import Categories from "../../src/pages/Categories";
 import { CategoryContext } from "../../src/utilities/Contexts";

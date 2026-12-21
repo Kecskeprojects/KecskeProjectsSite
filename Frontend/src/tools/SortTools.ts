@@ -1,4 +1,4 @@
-import type IListItem from "../interface/IListItem";
+import type IListItem from "../interface/list/IListItem";
 
 export default class SortTools {
   // In English on every device, and by the numbers in the names: "Part 2" comes before "Part 10"

@@ -1,4 +1,4 @@
-import type IAccountJson from "../interface/IAccountJson";
+import type IAccountJson from "../interface/json/IAccountJson";
 
 export default class UserData {
   AccountId?: number;

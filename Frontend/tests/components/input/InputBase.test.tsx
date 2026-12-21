@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import InputBase from "../../../src/components/input/InputBase";
 import InputTypesEnum from "../../../src/enum/InputTypesEnum";
-import type IInputBaseProps from "../../../src/interface/IInputBaseProps";
+import type IInputBaseProps from "../../../src/interface/input/IInputBaseProps";
 
 afterEach(cleanup);
 

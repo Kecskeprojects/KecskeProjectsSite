@@ -1,6 +1,6 @@
 import { useEffect, useRef, type JSX } from "react";
 import { Link } from "react-router-dom";
-import type ISidebarItemProps from "../../interface/ISidebarItemProps";
+import type ISidebarItemProps from "../../interface/sidebar/ISidebarItemProps";
 import StyleTools from "../../tools/StyleTools";
 
 // The title names the link in the rail, which hides the label

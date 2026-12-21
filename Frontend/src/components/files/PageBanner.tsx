@@ -1,7 +1,7 @@
 import { Fragment, type JSX } from "react";
 import { Link } from "react-router-dom";
 import Constants from "../../enum/Constants";
-import type IPageBannerProps from "../../interface/IPageBannerProps";
+import type IPageBannerProps from "../../interface/files/IPageBannerProps";
 import FileRouteTools from "../../tools/FileRouteTools";
 
 // The top of a file directory's page: the way to it, its name, and what can be done there. Without a path, the categories'

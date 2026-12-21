@@ -1,7 +1,7 @@
 import Constants from "../../../enum/Constants";
 import InputTypesEnum from "../../../enum/InputTypesEnum";
-import type IInputForEdit from "../../../interface/IInputForEdit";
-import type IWindowDescription from "../../../interface/IWindowDescription";
+import type IInputForEdit from "../../../interface/input/IInputForEdit";
+import type IWindowDescription from "../../../interface/window/IWindowDescription";
 import AccountService from "../../../services/AccountService";
 
 export default class RegisterWindowDescription implements IWindowDescription {

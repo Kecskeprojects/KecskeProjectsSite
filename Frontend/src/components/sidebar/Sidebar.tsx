@@ -3,7 +3,7 @@ import { useLocation, useMatch } from "react-router-dom";
 import ComponentRoleChecker from "../../auth/ComponentRoleChecker";
 import Constants from "../../enum/Constants";
 import RoleEnum from "../../enum/RoleEnum";
-import type ISidebarProps from "../../interface/ISidebarProps";
+import type ISidebarProps from "../../interface/sidebar/ISidebarProps";
 import { CategoryContext } from "../../utilities/Contexts";
 import HomeLink from "../HomeLink";
 import Icon from "../Icon";

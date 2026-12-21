@@ -1,5 +1,5 @@
 import Constants from "../enum/Constants";
-import type IAccountJson from "../interface/IAccountJson";
+import type IAccountJson from "../interface/json/IAccountJson";
 import type ResponseObject from "../models/ResponseObject";
 import UserData from "../models/UserData";
 import BaseService from "./BaseService";

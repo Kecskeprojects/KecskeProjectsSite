@@ -1,5 +1,5 @@
 import InputTypesEnum from "../../../enum/InputTypesEnum";
-import type IInputDefinition from "../../../interface/IInputTypeDefinition";
+import type IInputDefinition from "../../../interface/input/IInputTypeDefinition";
 
 // Checked, the form sends "true"; unchecked, nothing, which the backend reads as false
 export default class CheckboxInput implements IInputDefinition {

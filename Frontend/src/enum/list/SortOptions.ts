@@ -1,4 +1,4 @@
-import type ISortOption from "../../interface/ISortOption";
+import type ISortOption from "../../interface/list/ISortOption";
 
 // The orders a list can offer. A page picks those that fit its items
 const SortOptions = {

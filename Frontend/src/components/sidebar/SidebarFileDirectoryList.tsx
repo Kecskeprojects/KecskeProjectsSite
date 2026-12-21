@@ -1,7 +1,7 @@
 import { useEffect, useState, type JSX } from "react";
 import { useLocation } from "react-router-dom";
 import Constants from "../../enum/Constants";
-import type ISidebarFileDirectoryListProps from "../../interface/ISidebarFileDirectoryListProps";
+import type ISidebarFileDirectoryListProps from "../../interface/sidebar/ISidebarFileDirectoryListProps";
 import type FileDirectoryData from "../../models/FileDirectoryData";
 import FileService from "../../services/FileService";
 import FileRouteTools from "../../tools/FileRouteTools";

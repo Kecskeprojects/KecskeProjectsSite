@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import type IListPartProps from "../../interface/IListPartProps";
+import type IListPartProps from "../../interface/list/IListPartProps";
 
 // How far from the window a part still has its items on the page: two screens each way
 const nearMargin = "200% 0px";

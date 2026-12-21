@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import InputTypesEnum from "../../enum/InputTypesEnum";
-import type IInputBaseProps from "../../interface/IInputBaseProps";
+import type IInputBaseProps from "../../interface/input/IInputBaseProps";
 import InputTypeDefinitions from "./InputTypeDefinitions";
 
 export default function InputBase(props: IInputBaseProps): JSX.Element {

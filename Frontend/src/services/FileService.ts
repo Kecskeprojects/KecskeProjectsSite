@@ -1,6 +1,6 @@
 import type { AxiosProgressEvent } from "axios";
-import type IFileJson from "../interface/IFileJson";
-import type IFileDirectoryJson from "../interface/IFileDirectoryJson";
+import type IFileDirectoryJson from "../interface/json/IFileDirectoryJson";
+import type IFileJson from "../interface/json/IFileJson";
 import FileData from "../models/FileData";
 import FileDirectoryData from "../models/FileDirectoryData";
 import ResponseObject from "../models/ResponseObject";
