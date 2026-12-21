@@ -112,6 +112,7 @@ What a step needs before it starts.
 Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, and put what several pages use in `components.css`. `Security.css` goes with the old Security page (step 9).
 
 6. **Thumbnails and media facts** (built 2026-12-21). What is left:
+   - Try real phone photos; only made-up ones were tried (2026-12-21). A portrait JPEG should show its size upright: ffprobe gives a photo's rotation on its first frame, which `FfprobeTools` reads. An iPhone's HEIC is stored as tiles, which ffprobe 7.1 and later may list as streams of their own, so its size could come out as one tile's (512 × 512). The whole picture's size would then be in `-show_stream_groups`.
    - On the server, time the first listing of a large folder after a restart: it reads a small `.json` per video or picture from `.thumbnails`. If that disk makes it slow, the facts could go in one file per file directory.
 7. **Viewer.** Until then, the file page only downloads files.
    - A file's row or card opens it: `FileData.getRow` and `getCard` give no `address` yet, only the download button's.

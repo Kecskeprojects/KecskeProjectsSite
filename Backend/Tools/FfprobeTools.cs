@@ -7,10 +7,10 @@ namespace Backend.Tools;
 // The arguments for ffprobe, and what its answer says of a video or a picture
 public static class FfprobeTools
 {
-    // A file's format and streams, as JSON
+    // A file's format, streams and first frame, as JSON. A photo's rotation is only on its frame, which ffmpeg turns by its EXIF
     public static List<string> ProbeArguments(string filePath)
     {
-        return ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", filePath];
+        return ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-show_frames", "-read_intervals", "%+#1", filePath];
     }
 
     /// <exception cref="JsonException">If it isn't JSON</exception>
@@ -21,7 +21,7 @@ public static class FfprobeTools
         JsonElement? picture = GetPictureStream(root);
         int? width = picture is null ? null : GetInt(picture.Value, "width");
         int? height = picture is null ? null : GetInt(picture.Value, "height");
-        bool isSideways = picture is not null && IsSideways(picture.Value);
+        bool isSideways = picture is not null && IsSideways(root, picture.Value);
 
         return new MediaFacts
         {
@@ -53,10 +53,35 @@ public static class FfprobeTools
         return null;
     }
 
-    // A phone stores a portrait video sideways, with a rotation to show it by
-    private static bool IsSideways(JsonElement stream)
+    // A phone stores a portrait video or photo sideways, with a rotation to show it by: a video's is on its stream, a photo's
+    // on its frame
+    private static bool IsSideways(JsonElement root, JsonElement stream)
     {
-        return stream.TryGetProperty("side_data_list", out JsonElement sideData)
+        return HasSidewaysRotation(stream) || (GetFrame(root, stream) is JsonElement frame && HasSidewaysRotation(frame));
+    }
+
+    // The first frame, if it is the stream's: a video's first frame may be its sound's
+    private static JsonElement? GetFrame(JsonElement root, JsonElement stream)
+    {
+        if (!root.TryGetProperty("frames", out JsonElement frames) || frames.ValueKind != JsonValueKind.Array || GetInt(stream, "index") is not int index)
+        {
+            return null;
+        }
+
+        foreach (JsonElement frame in frames.EnumerateArray())
+        {
+            if (GetInt(frame, "stream_index") == index)
+            {
+                return frame;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool HasSidewaysRotation(JsonElement element)
+    {
+        return element.TryGetProperty("side_data_list", out JsonElement sideData)
             && sideData.ValueKind == JsonValueKind.Array
             && sideData.EnumerateArray().Any(data => GetDouble(data, "rotation") is double degrees && Math.Abs(degrees) % 180 == 90);
     }
