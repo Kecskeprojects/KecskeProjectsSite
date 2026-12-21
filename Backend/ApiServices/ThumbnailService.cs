@@ -63,18 +63,69 @@ public sealed class ThumbnailService(
         return File.Exists(thumbnailPath) ? thumbnailPath : null;
     }
 
+    /// <summary>
+    /// Deletes the thumbnails and facts of files that are gone or changed, and the unfinished thumbnails of stopped jobs, if
+    /// they were last written before the given time
+    /// </summary>
+    /// <param name="categoryDirectoryPaths">The full paths of the categories, whose files may have thumbnails</param>
+    /// <param name="lastWriteBeforeUtc">Younger ones a job may be writing, or belong to a file that changed during the walk</param>
+    /// <returns>How many files it deleted</returns>
+    public int DeleteOrphans(IEnumerable<string> categoryDirectoryPaths, DateTime lastWriteBeforeUtc)
+    {
+        DirectoryInfo thumbnailDirectory = new(GetThumbnailDirectoryPath());
+        if (!thumbnailDirectory.Exists)
+        {
+            return 0;
+        }
+
+        // Skips the hidden files and file directories, as nothing in them is served
+        EnumerationOptions everyVisibleFile = new() { RecurseSubdirectories = true, IgnoreInaccessible = true };
+        HashSet<string> currentNames = categoryDirectoryPaths
+            .SelectMany(path => new DirectoryInfo(path).EnumerateFiles("*", everyVisibleFile))
+            .Where(file => MediaTools.HasThumbnail(file.Extension))
+            .Select(MediaTools.CacheName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        int deletedCount = 0;
+        foreach (FileInfo entry in thumbnailDirectory.EnumerateFiles())
+        {
+            string cacheName = Path.GetFileNameWithoutExtension(entry.Name);
+            if (entry.LastWriteTimeUtc >= lastWriteBeforeUtc || currentNames.Contains(cacheName))
+            {
+                continue;
+            }
+
+            try
+            {
+                entry.Delete();
+                _ = knownFacts.TryRemove(Path.Combine(thumbnailDirectory.FullName, cacheName), out _);
+                deletedCount++;
+            }
+            catch (IOException exception)
+            {
+                logger.LogWarning(exception, "'{Entry}' couldn't be deleted.", entry.FullName);
+            }
+        }
+
+        return deletedCount;
+    }
+
     public void Dispose()
     {
         runningJobs.Dispose();
     }
 
     // The base file directory is looked up once, as a listing asks for every file
-    private string GetCachePath(FileInfo file)
+    private string GetThumbnailDirectoryPath()
     {
-        thumbnailDirectoryPath ??= Path.Combine(
+        return thumbnailDirectoryPath ??= Path.Combine(
             FileTools.GetFullBaseFileDirectoryPath(configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey)),
             MediaConstants.ThumbnailDirectoryName);
-        return Path.Combine(thumbnailDirectoryPath, MediaTools.CacheName(file));
+    }
+
+    private string GetCachePath(FileInfo file)
+    {
+        return Path.Combine(GetThumbnailDirectoryPath(), MediaTools.CacheName(file));
     }
 
     // Kept in memory once read; null if the job hasn't run, or its file can't be read, which the next job writes again

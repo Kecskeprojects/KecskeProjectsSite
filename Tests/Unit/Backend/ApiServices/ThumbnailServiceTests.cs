@@ -260,6 +260,97 @@ public sealed class ThumbnailServiceTests : IDisposable
     }
     #endregion
 
+    #region DeleteOrphans
+    [Fact]
+    public async Task DeleteOrphans_FileGone_DeletesItsThumbnailAndFacts()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+        video.Delete();
+
+        Assert.Equal(2, service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow));
+
+        Assert.Empty(Directory.GetFiles(directory.PathOf(".thumbnails")));
+    }
+
+    // A deeper file directory may have a row of its own, which doesn't matter here
+    [Fact]
+    public async Task DeleteOrphans_FilesStillThere_KeepsTheirs()
+    {
+        _ = directory.CreateFileDirectory("Videos", "2024");
+        _ = await service.GetThumbnailAsync(WriteFile("a.mp4"), Token);
+        _ = await service.GetThumbnailAsync(WriteFile(Path.Combine("2024", "b.jpg")), Token);
+
+        Assert.Equal(0, service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow));
+
+        Assert.Equal(4, Directory.GetFiles(directory.PathOf(".thumbnails")).Length);
+    }
+
+    [Fact]
+    public async Task DeleteOrphans_FileChanged_DeletesTheOldOnesOnly()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        string? before = await service.GetThumbnailAsync(video, Token);
+        File.SetLastWriteTimeUtc(video.FullName, video.LastWriteTimeUtc.AddMinutes(1));
+        video.Refresh();
+        string? after = await service.GetThumbnailAsync(video, Token);
+
+        _ = service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow);
+
+        Assert.False(File.Exists(before));
+        Assert.True(File.Exists(after));
+    }
+
+    [Fact]
+    public async Task DeleteOrphans_WrittenAfterTheGivenTime_KeepsThem()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+        video.Delete();
+
+        Assert.Equal(0, service.DeleteOrphans([directory.PathOf("Videos")], DateTime.UtcNow.AddHours(-1)));
+    }
+
+    // A job the app's stop cut short leaves one
+    [Fact]
+    public async Task DeleteOrphans_UnfinishedThumbnail_IsDeleted()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+        string unfinished = directory.PathOf(".thumbnails", "0123456789abcdef0123456789abcdef-1.tmp");
+        await File.WriteAllBytesAsync(unfinished, [1], Token);
+
+        Assert.Equal(1, service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow));
+        Assert.False(File.Exists(unfinished));
+    }
+
+    // The same name and time again must not bring back what was known of the old file
+    [Fact]
+    public async Task DeleteOrphans_FileGone_ForgetsItsFacts()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+        DateTime lastWriteUtc = video.LastWriteTimeUtc;
+        video.Delete();
+        _ = service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow);
+
+        FileInfo again = WriteFile("a.mp4");
+        File.SetLastWriteTimeUtc(again.FullName, lastWriteUtc);
+        again.Refresh();
+
+        Assert.Null(service.GetFacts(again));
+    }
+
+    [Fact]
+    public void DeleteOrphans_NoThumbnailFolder_DeletesNothing()
+    {
+        Assert.Equal(0, service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow));
+    }
+    #endregion
+
+    // Every file the tests write is older than that
+    private static DateTime AnHourFromNow => DateTime.UtcNow.AddHours(1);
+
     private ThumbnailService CreateService()
     {
         IConfiguration configuration = new ConfigurationBuilder()

@@ -98,6 +98,9 @@ public static class Program
         //Background service that deletes the hidden partial files of failed or abandoned uploads
         _ = services.AddHostedService<PartialUploadCleanupService>();
 
+        //Background service that deletes the thumbnails of files that are gone or changed
+        _ = services.AddHostedService<ThumbnailCleanupService>();
+
         //Custom authorization overriding built in microsoft cookie authentication
         _ = services.AddTransient<AuthorizationCookieManager>();
 
