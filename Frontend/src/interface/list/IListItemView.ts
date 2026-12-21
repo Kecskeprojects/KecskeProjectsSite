@@ -10,6 +10,8 @@ export default interface IListItemView {
   icon?: IIconProps["name"];
   // Below the icon
   iconCaption?: string;
+  // Drawn over the icon, which shows until it has loaded, and stays if there is none
+  pictureAddress?: string;
   // The page it leads to, with the whole item as the link
   address?: string;
   // The file its download button saves

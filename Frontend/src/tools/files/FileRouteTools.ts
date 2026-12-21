@@ -3,7 +3,7 @@ import EnvironmentTools from "../EnvironmentTools";
 import BackendServiceTools from "../services/BackendServiceTools";
 
 // Between a file directory's path ("Videos/Summer 2024") and its address on the site ("/files/Videos/Summer%202024"), and
-// the address of a file on the backend
+// the addresses of a file and its thumbnail on the backend
 export default class FileRouteTools {
   // The file directory an address shows, or nothing on any other page
   static getFileDirectoryPath(address: string): string | undefined {
@@ -28,13 +28,22 @@ export default class FileRouteTools {
   }
 
   static getDownloadAddress(fileDirectoryPath: string, identifier: string): string {
-    const route = BackendServiceTools.BuildWithTargetPath("/File/GetSingle", fileDirectoryPath, identifier);
-    return `${EnvironmentTools.getBackendRoute()}${route}`;
+    return FileRouteTools.getFileAddress("/File/GetSingle", fileDirectoryPath, identifier);
+  }
+
+  // The backend makes it when it is asked for, and answers 404 if it can't
+  static getThumbnailAddress(fileDirectoryPath: string, identifier: string): string {
+    return FileRouteTools.getFileAddress("/File/GetThumbnail", fileDirectoryPath, identifier);
   }
 
   // Whether the current path is this one, or somewhere inside it
   static isOnCurrentPath(fileDirectoryPath: string, currentPath: string | undefined): boolean {
     return currentPath === fileDirectoryPath || (currentPath?.startsWith(`${fileDirectoryPath}/`) ?? false);
+  }
+
+  private static getFileAddress(action: string, fileDirectoryPath: string, identifier: string): string {
+    const route = BackendServiceTools.BuildWithTargetPath(action, fileDirectoryPath, identifier);
+    return `${EnvironmentTools.getBackendRoute()}${route}`;
   }
 
   // An address typed by hand can hold a % that encodes nothing: it stays as it is

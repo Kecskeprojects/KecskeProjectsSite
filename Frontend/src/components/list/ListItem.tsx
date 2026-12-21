@@ -11,7 +11,21 @@ export default function ListItem({ item, isGrid }: IListItemProps): JSX.Element 
   const view = isGrid ? item.getCard() : item.getRow();
   const className = StyleTools.joinClasses("list-item", view.className);
 
-  function renderPicture(): JSX.Element {
+  // A browser may draw a broken picture's own icon, so it goes
+  function renderPicture(address: string): JSX.Element {
+    return (
+      <img
+        src={address}
+        alt=""
+        loading="lazy"
+        onError={(e) => {
+          e.currentTarget.hidden = true;
+        }}
+      />
+    );
+  }
+
+  function renderThumb(): JSX.Element {
     if (!view.icon) {
       return <LetterTile className="thumb" name={item.Name} />;
     }
@@ -20,6 +34,7 @@ export default function ListItem({ item, isGrid }: IListItemProps): JSX.Element 
       <span className="thumb tile">
         <Icon name={view.icon} />
         {view.iconCaption ? <span className="caption">{view.iconCaption}</span> : <></>}
+        {view.pictureAddress ? renderPicture(view.pictureAddress) : <></>}
       </span>
     );
   }
@@ -44,7 +59,7 @@ export default function ListItem({ item, isGrid }: IListItemProps): JSX.Element 
   if (view.address) {
     return (
       <Link className={className} to={view.address}>
-        {renderPicture()}
+        {renderThumb()}
         {renderText()}
         <Icon name="more" />
       </Link>
@@ -53,7 +68,7 @@ export default function ListItem({ item, isGrid }: IListItemProps): JSX.Element 
 
   return (
     <div className={className}>
-      {renderPicture()}
+      {renderThumb()}
       {renderText()}
       {view.downloadAddress ? renderDownloadButton(view.downloadAddress) : <></>}
     </div>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -170,6 +170,37 @@ describe("an item", () => {
     expect(pictures.map((picture) => picture.textContent)).toEqual([".zip", "M"]);
     expect(pictures.map((picture) => picture.querySelector("svg") !== null)).toEqual([true, false]);
   });
+});
+
+describe("an item's picture", () => {
+  // It has an empty alt, as the name is beside it, so it has no role to find it by
+  it("lies over its icon, and loads when it comes near the screen", () => {
+    renderList({ items: [item("a.mp4", 0, { pictureAddress: "https://example.com/thumbnail" }), item("b.txt")] });
+
+    const picture = getPicture();
+    expect(picture.getAttribute("src")).toBe("https://example.com/thumbnail");
+    expect(picture.getAttribute("alt")).toBe("");
+    expect(picture.getAttribute("loading")).toBe("lazy");
+    expect(picture.parentElement?.querySelector("svg")).not.toBeNull();
+    expect(document.querySelectorAll(".thumb img")).toHaveLength(1);
+  });
+
+  it("goes when there is none, leaving the icon", () => {
+    renderList({ items: [item("a.mp4", 0, { pictureAddress: "https://example.com/thumbnail" })] });
+
+    fireEvent.error(getPicture());
+
+    expect(getPicture().hidden).toBe(true);
+  });
+
+  function getPicture(): HTMLImageElement {
+    const picture = document.querySelector(".thumb img");
+    if (!(picture instanceof HTMLImageElement)) {
+      throw new Error("No picture is on the page.");
+    }
+
+    return picture;
+  }
 });
 
 describe("the parts", () => {

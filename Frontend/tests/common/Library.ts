@@ -30,7 +30,7 @@ export function file(
   createdAtUtc = "2026-12-02T10:00:00Z",
 ): IFileJson {
   const extension = /\.[^.]*$/.exec(name)?.[0] ?? "";
-  return { name, extension, sizeInBytes, createdAtUtc, identifier: `id-of-${name}`, fileDirectoryPath };
+  return { name, extension, sizeInBytes, createdAtUtc, identifier: `id-of-${name}`, fileDirectoryPath, hasThumbnail: false };
 }
 
 // The files "1.txt", "2.txt" and so on

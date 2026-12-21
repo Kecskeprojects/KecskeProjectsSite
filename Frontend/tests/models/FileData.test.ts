@@ -15,6 +15,7 @@ describe("constructor", () => {
       createdAtUtc: "2026-11-27T12:00:00Z",
       identifier: "abc123",
       fileDirectoryPath: "Videos/2024",
+      hasThumbnail: true,
     });
 
     expect(data).toMatchObject({
@@ -25,6 +26,7 @@ describe("constructor", () => {
       CreatedAtUtc: new Date(Date.UTC(2026, 10, 27, 12, 0, 0)),
       Identifier: "abc123",
       FileDirectoryPath: "Videos/2024",
+      HasThumbnail: true,
     });
   });
 });
@@ -40,6 +42,13 @@ describe("in a list", () => {
       iconCaption: ".mp3",
       downloadAddress: `${backendUrl}/File/GetSingle/Music/Live/id-of-song.mp3`,
     });
+  });
+
+  it("shows its thumbnail when the backend may have one", () => {
+    const video = new FileData({ ...file("Videos/2024", "trip.mp4"), hasThumbnail: true });
+
+    expect(video.getRow().pictureAddress).toBe(`${backendUrl}/File/GetThumbnail/Videos/2024/id-of-trip.mp4`);
+    expect(video.getCard().pictureAddress).toBe(video.getRow().pictureAddress);
   });
 
   it("shows the same on a card, without the type", () => {

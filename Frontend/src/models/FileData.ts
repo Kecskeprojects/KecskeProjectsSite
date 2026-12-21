@@ -18,6 +18,7 @@ export default class FileData implements IListItem {
   Identifier: string;
   // The path of the file directory it is in
   FileDirectoryPath: string;
+  HasThumbnail: boolean;
   // After the file directories
   SortGroup = 1;
 
@@ -30,6 +31,7 @@ export default class FileData implements IListItem {
     this.CreatedAtUtc = new Date(data.createdAtUtc);
     this.Identifier = data.identifier;
     this.FileDirectoryPath = data.fileDirectoryPath;
+    this.HasThumbnail = data.hasThumbnail;
   }
 
   get Key(): string {
@@ -59,6 +61,7 @@ export default class FileData implements IListItem {
       detailsTitle: `Added ${FormatTools.dateTime(this.CreatedAtUtc)}`,
       icon: FileTypeIcons[this.Type],
       iconCaption: this.Extension,
+      pictureAddress: this.HasThumbnail ? FileRouteTools.getThumbnailAddress(this.FileDirectoryPath, this.Identifier) : undefined,
       downloadAddress: FileRouteTools.getDownloadAddress(this.FileDirectoryPath, this.Identifier),
     };
   }

@@ -42,6 +42,14 @@ describe("getDownloadAddress", () => {
   });
 });
 
+describe("getThumbnailAddress", () => {
+  it("gives the address of the file's thumbnail on the backend", () => {
+    expect(FileRouteTools.getThumbnailAddress("Videos/Summer 2024", "abc123")).toBe(
+      `${backendUrl}/File/GetThumbnail/Videos/Summer%202024/abc123`,
+    );
+  });
+});
+
 describe("isOnCurrentPath", () => {
   it("holds for the current file directory and the ones above it", () => {
     expect(FileRouteTools.isOnCurrentPath("Videos/2024", "Videos/2024")).toBe(true);

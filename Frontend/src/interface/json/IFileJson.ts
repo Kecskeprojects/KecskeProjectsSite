@@ -8,4 +8,6 @@ export default interface IFileJson {
   identifier: string;
   // The path of the file directory it is in
   fileDirectoryPath: string;
+  // Whether GetThumbnail may have one: a video or a picture that ffmpeg didn't fail on
+  hasThumbnail: boolean;
 }

@@ -118,10 +118,20 @@
 }
 
 .thumb {
+  position: relative;
   flex: none;
   overflow: hidden;
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
+}
+
+/* A thumbnail, over the icon, which shows until it has loaded */
+.thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* The name's letter in place of a picture */
