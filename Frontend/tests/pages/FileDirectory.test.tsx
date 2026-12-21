@@ -115,11 +115,11 @@ describe("the list", () => {
   });
 
   it("says when the file directory can't be shown, with the backend's reason", async () => {
-    answerEveryRequestWith(404, { error: "This file or directory does not exist." });
+    answerEveryRequestWith(404, { error: "This file or directory does not exist, or you have no access to it." });
     renderFileDirectoryAt("/files/nothing");
 
     expect(await screen.findByText("This folder can't be shown.")).toBeDefined();
-    expect(LogTools.setErrorNotification).toHaveBeenCalledWith("This file or directory does not exist.");
+    expect(LogTools.setErrorNotification).toHaveBeenCalledWith("This file or directory does not exist, or you have no access to it.");
     expect(screen.queryByRole("button", { name: "Upload" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Order" })).toBeNull();
   });

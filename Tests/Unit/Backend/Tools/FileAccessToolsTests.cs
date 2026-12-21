@@ -39,26 +39,40 @@ public sealed class FileAccessToolsTests : IDisposable
     [Theory]
     [InlineData("Videos/Private")]
     [InlineData("Videos/Private/Missing")]
-    public void GetFullPathIfAccessible_RestrictedFileDirectoryOnThePath_Throws403(string fileDirectoryPath)
+    public void GetFullPathIfAccessible_RestrictedFileDirectoryOnThePath_Throws404(string fileDirectoryPath)
     {
         _ = directory.CreateFileDirectory("Videos", "Private");
 
         ApiException exception = Assert.Throws<ApiException>(() => GetFullPathIfAccessible(fileDirectoryPath, "Friends"));
 
-        Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
+        AssertNoAccess(exception, "the roles of 'Videos/Private' don't let the account in");
+    }
+
+    // A row deeper than a category doesn't make a category of it, and the base file directory can be a whole drive
+    [Theory]
+    [InlineData("Music")]
+    [InlineData("Music/Mixes")]
+    [InlineData("Windows")]
+    public void GetFullPathIfAccessible_OutsideTheCategories_Throws404(string fileDirectoryPath)
+    {
+        _ = directory.CreateFileDirectory(fileDirectoryPath.Split('/'));
+
+        ApiException exception = Assert.Throws<ApiException>(() => GetFullPathIfAccessible(fileDirectoryPath, "Admin"));
+
+        AssertNoAccess(exception, "the path isn't inside a category");
     }
 
     // The second passes the rows as another file directory, and Windows would open "Private" for it
     [Theory]
-    [InlineData("Videos/2024")]
-    [InlineData("Videos/Private.")]
-    public void GetFullPathIfAccessible_MissingOrAnotherSpelling_Throws404(string fileDirectoryPath)
+    [InlineData("Videos/2024", "no file directory has this path")]
+    [InlineData("Videos/Private.", "the path leads to a file directory, but not by its own name")]
+    public void GetFullPathIfAccessible_MissingOrAnotherSpelling_Throws404(string fileDirectoryPath, string expectedLogReason)
     {
         _ = directory.CreateFileDirectory("Videos", "Private");
 
-        ApiException exception = Assert.Throws<ApiException>(() => GetFullPathIfAccessible(fileDirectoryPath, "Friends"));
+        ApiException exception = Assert.Throws<ApiException>(() => GetFullPathIfAccessible(fileDirectoryPath, "Family"));
 
-        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+        AssertNoAccess(exception, expectedLogReason);
     }
 
     // The lists leave them out, so they aren't accessible by their paths either, nor what is inside them
@@ -76,7 +90,7 @@ public sealed class FileAccessToolsTests : IDisposable
 
         ApiException exception = Assert.Throws<ApiException>(() => GetFullPathIfAccessible(fileDirectoryPath, "Admin"));
 
-        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+        AssertNoAccess(exception, "a file directory on the path is hidden or a system one");
     }
     #endregion
 
@@ -190,6 +204,14 @@ public sealed class FileAccessToolsTests : IDisposable
     private string GetFullPathIfAccessible(string fileDirectoryPath, params string[] roles)
     {
         return FileAccessTools.GetFullPathIfAccessible(Account(roles), rows, directory.FullPath, new FileStorageTargetPathDetails(fileDirectoryPath));
+    }
+
+    // Every refusal answers alike, so typed paths map nothing out; only the log reason tells them apart
+    private static void AssertNoAccess(ApiException exception, string expectedLogReason)
+    {
+        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+        Assert.Equal("This file or directory does not exist, or you have no access to it.", exception.Message);
+        Assert.Equal(expectedLogReason, exception.LogReason);
     }
 
     private static bool CanAccess(string fileDirectoryPath, params string[] roles)

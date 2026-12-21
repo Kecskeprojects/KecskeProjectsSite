@@ -73,7 +73,7 @@ describe("GetFileDirectories and GetFiles", () => {
 
   // An empty list would say that the file directory is empty
   it("give nothing when the backend refuses", async () => {
-    answerEveryRequestWith(403, { error: "You do not have permission to access this directory." });
+    answerEveryRequestWith(404, { error: "This file or directory does not exist, or you have no access to it." });
 
     expect(await FileService.GetFileDirectories("Videos")).toBeUndefined();
     expect(await FileService.GetFiles("Videos")).toBeUndefined();

@@ -168,14 +168,14 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFileDirectories_RestrictedFileDirectoryOnThePath_Throws403()
+    public async Task GetFileDirectories_RestrictedFileDirectoryOnThePath_Throws404()
     {
         _ = directory.CreateFileDirectory("Videos", "Private", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
             () => service.GetFileDirectories(friend, new FileStorageTargetPathDetails("Videos/Private")));
 
-        Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
+        AssertNoAccess(exception);
     }
     #endregion
 
@@ -211,12 +211,12 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFiles_NoRoleForTheCategory_Throws403()
+    public async Task GetFiles_NoRoleForTheCategory_Throws404()
     {
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
             () => service.GetFiles(guest, new FileStorageTargetPathDetails("Videos")));
 
-        Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
+        AssertNoAccess(exception);
     }
 
     // The restriction lies deeper than the category, so the whole path has to be checked
@@ -224,14 +224,14 @@ public sealed class FileStorageServiceTests : IDisposable
     [InlineData("Videos/Private")]
     [InlineData("videos/private")]
     [InlineData("Videos/Private/2024")]
-    public async Task GetFiles_RestrictedFileDirectoryOnThePath_Throws403(string fileDirectory)
+    public async Task GetFiles_RestrictedFileDirectoryOnThePath_Throws404(string fileDirectory)
     {
         _ = directory.CreateFileDirectory("Videos", "Private", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
             () => service.GetFiles(friend, new FileStorageTargetPathDetails(fileDirectory)));
 
-        Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
+        AssertNoAccess(exception);
         Assert.Empty(await service.GetFiles(admin, new FileStorageTargetPathDetails(fileDirectory)));
     }
 
@@ -249,19 +249,19 @@ public sealed class FileStorageServiceTests : IDisposable
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
             () => service.GetFiles(friend, new FileStorageTargetPathDetails(fileDirectory)));
 
-        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+        AssertNoAccess(exception);
     }
 
     // The base file directory can be a whole drive: what isn't shared stays closed, to an admin too
     [Fact]
-    public async Task GetFiles_FileDirectoryThatIsntShared_Throws403()
+    public async Task GetFiles_FileDirectoryThatIsntShared_Throws404()
     {
         _ = directory.CreateFileDirectory("Not shared");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
             () => service.GetFiles(admin, new FileStorageTargetPathDetails("Not shared")));
 
-        Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
+        AssertNoAccess(exception);
     }
 
     // The listing leaves them out, so they aren't accessible by their paths either, nor what is inside them
@@ -280,7 +280,7 @@ public sealed class FileStorageServiceTests : IDisposable
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
             () => service.GetFiles(admin, new FileStorageTargetPathDetails(fileDirectory)));
 
-        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+        AssertNoAccess(exception);
     }
 
     [Fact]
@@ -298,7 +298,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         string video = WriteFile(5, "Videos", "a.mp4");
 
-        string? route = await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video)));
+        string route = await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video)));
 
         Assert.Equal(video, route);
     }
@@ -308,38 +308,44 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         string video = WriteFile(5, "Videos", "a.mp4");
 
-        string? route = await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video).ToUpperInvariant()));
+        string route = await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video).ToUpperInvariant()));
 
         Assert.Equal(video, route);
     }
 
     // The listing skips hidden files, so knowing a hidden file's hash must not be enough to download it
     [Fact]
-    public async Task GetFileRoute_HiddenFile_ReturnsNull()
+    public async Task GetFileRoute_HiddenFile_Throws404()
     {
         string hiddenFile = WriteFile(5, "Videos", "secret.mp4");
         HideFile(hiddenFile, FileAttributes.Hidden);
 
-        Assert.Null(await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(hiddenFile))));
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(
+            () => service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(hiddenFile))));
+
+        AssertNoAccess(exception, "the file is hidden or a system one, such as an unfinished upload");
     }
 
     [Fact]
-    public async Task GetFileRoute_FileInARestrictedFileDirectory_Throws403()
+    public async Task GetFileRoute_FileInARestrictedFileDirectory_Throws404()
     {
         _ = directory.CreateFileDirectory("Videos", "Private");
         string hash = EncryptionTools.GetMD5HashHexString(WriteFile(5, "Videos", "Private", "a.mp4"));
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(() => service.GetFileRoute(friend, DownloadPath("Videos/Private", hash)));
 
-        Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
+        AssertNoAccess(exception);
     }
 
     [Fact]
-    public async Task GetFileRoute_UnknownHash_ReturnsNull()
+    public async Task GetFileRoute_UnknownHash_Throws404()
     {
         _ = WriteFile(5, "Videos", "a.mp4");
 
-        Assert.Null(await service.GetFileRoute(admin, DownloadPath("Videos", "0123456789abcdef0123456789abcdef")));
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(
+            () => service.GetFileRoute(admin, DownloadPath("Videos", "0123456789abcdef0123456789abcdef")));
+
+        AssertNoAccess(exception, "no file in the file directory has this hash");
     }
     #endregion
 
@@ -416,21 +422,21 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveViaMultipartReaderAsync_NoRoleForTheCategory_Throws403AndWritesNothing()
+    public async Task SaveViaMultipartReaderAsync_NoRoleForTheCategory_Throws404AndWritesNothing()
     {
         Assert.Equal(
-            StatusCodes.Status403Forbidden,
+            StatusCodes.Status404NotFound,
             await StatusOfFailedUploadAsync(guest, "Videos", FileNameField("a.bin"), FilePart([1, 2, 3])));
         Assert.Empty(Directory.EnumerateFileSystemEntries(directory.PathOf("Videos")));
     }
 
     [Fact]
-    public async Task SaveViaMultipartReaderAsync_RestrictedFileDirectory_Throws403AndWritesNothing()
+    public async Task SaveViaMultipartReaderAsync_RestrictedFileDirectory_Throws404AndWritesNothing()
     {
         string restricted = directory.CreateFileDirectory("Videos", "Private");
 
         Assert.Equal(
-            StatusCodes.Status403Forbidden,
+            StatusCodes.Status404NotFound,
             await StatusOfFailedUploadAsync(friend, "Videos/Private", FileNameField("a.bin"), FilePart([1, 2, 3])));
         Assert.Empty(Directory.EnumerateFileSystemEntries(restricted));
     }
@@ -458,6 +464,17 @@ public sealed class FileStorageServiceTests : IDisposable
     private static void HideFile(string path, FileAttributes attribute)
     {
         File.SetAttributes(path, File.GetAttributes(path) | attribute);
+    }
+
+    // Every refusal answers alike, so typed paths map nothing out; only the log reason tells them apart
+    private static void AssertNoAccess(ApiException exception, string? expectedLogReason = null)
+    {
+        Assert.Equal(StatusCodes.Status404NotFound, exception.StatusCode);
+        Assert.Equal("This file or directory does not exist, or you have no access to it.", exception.Message);
+        if (expectedLogReason is not null)
+        {
+            Assert.Equal(expectedLogReason, exception.LogReason);
+        }
     }
 
     private static FileStorageTargetPathDetails DownloadPath(string fileDirectory, string hash)

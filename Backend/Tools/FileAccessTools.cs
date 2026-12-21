@@ -10,28 +10,45 @@ namespace Backend.Tools;
 /// </summary>
 public static class FileAccessTools
 {
+    // One answer for whatever keeps the account out, so a typed path tells nothing about what is there
+    private const string NoAccessMessage = "This file or directory does not exist, or you have no access to it.";
+
     /// <summary>
     /// The one check before anything in a file directory is listed; what is listed is checked as it is
     /// </summary>
     /// <returns>The full path of the file directory asked for</returns>
-    /// <exception cref="ApiException">403 if a row on the path keeps the account out; 404 if there is no file directory by that name,
-    /// or it is hidden or inside a hidden one</exception>
+    /// <exception cref="ApiException">404 if a row on the path keeps the account out, if there is no file directory by that name,
+    /// or if it is hidden or inside a hidden one</exception>
     public static string GetFullPathIfAccessible(
         LoggedInAccount loggedInAccount,
         List<FileDirectoryResource> rows,
         string fullBaseFileDirectoryPath,
         FileStorageTargetPathDetails targetPathDetails)
     {
-        // Before the drive is looked at, so the answer doesn't tell what is in a file directory the account can't access
-        if (!CanAccess(loggedInAccount, rows, targetPathDetails.FileDirectoryPath))
+        // Before the drive is looked at, so not even the time of the answer tells what is in a file directory the account can't access
+        string? refusal = GetRefusal(loggedInAccount, rows, targetPathDetails.FileDirectoryPath);
+        if (refusal is not null)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "You do not have permission to access this directory.");
+            throw NoAccessException(refusal);
         }
 
-        string? fullPath = FileTools.GetFullPath(fullBaseFileDirectoryPath, targetPathDetails);
-        return fullPath is null || !IsVisibleAlongThePath(fullBaseFileDirectoryPath, targetPathDetails.FileDirectoryPath)
-            ? throw new ApiException(StatusCodes.Status404NotFound, "This file or directory does not exist.")
-            : fullPath;
+        // Only the log tells a missing one from another spelling of one that exists
+        string fullPath = FileTools.GetFullPath(fullBaseFileDirectoryPath, targetPathDetails)
+            ?? throw NoAccessException(Directory.Exists(Path.Combine(fullBaseFileDirectoryPath, targetPathDetails.RelativeFileDirectory))
+                ? "the path leads to a file directory, but not by its own name"
+                : "no file directory has this path");
+
+        return IsVisibleAlongThePath(fullBaseFileDirectoryPath, targetPathDetails.FileDirectoryPath)
+            ? fullPath
+            : throw NoAccessException("a file directory on the path is hidden or a system one");
+    }
+
+    /// <summary>
+    /// The one answer for a file or file directory the account can't see or access, whatever the reason, which only the log gets
+    /// </summary>
+    public static ApiException NoAccessException(string logReason)
+    {
+        return new ApiException(StatusCodes.Status404NotFound, NoAccessMessage, logReason);
     }
 
     /// <summary>
@@ -53,8 +70,7 @@ public static class FileAccessTools
     /// </summary>
     public static bool CanAccess(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, string fileDirectoryPath)
     {
-        List<FileDirectoryResource> rowsOnPath = rows.Where(row => IsSameOrInside(row.Path, fileDirectoryPath)).ToList();
-        return rowsOnPath.Any(row => IsCategory(row.Path)) && rowsOnPath.All(row => HasAccess(loggedInAccount, row));
+        return GetRefusal(loggedInAccount, rows, fileDirectoryPath) is null;
     }
 
     /// <summary>
@@ -95,6 +111,19 @@ public static class FileAccessTools
         }
 
         return true;
+    }
+
+    // Why the account can't access the path, for the log, or null if it can
+    private static string? GetRefusal(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, string fileDirectoryPath)
+    {
+        List<FileDirectoryResource> rowsOnPath = rows.Where(row => IsSameOrInside(row.Path, fileDirectoryPath)).ToList();
+        if (!rowsOnPath.Any(row => IsCategory(row.Path)))
+        {
+            return "the path isn't inside a category";
+        }
+
+        FileDirectoryResource? refusingRow = rowsOnPath.Find(row => !HasAccess(loggedInAccount, row));
+        return refusingRow is null ? null : $"the roles of '{refusingRow.Path}' don't let the account in";
     }
 
     // Without roles it is accessible to every account, and an admin gets in anywhere

@@ -51,11 +51,9 @@ public class FileController(
     public async Task<IActionResult> GetSingle(string? targetPath)
     {
         FileStorageTargetPathDetails targetPathDetails = new(targetPath, true);
-        string? fileRoute = await service.GetFileRoute(LoggedInAccount!, targetPathDetails);
+        string fileRoute = await service.GetFileRoute(LoggedInAccount!, targetPathDetails);
 
-        return fileRoute is not null
-            ? PhysicalFile(fileRoute, "application/octet-stream", Path.GetFileName(fileRoute), enableRangeProcessing: true)
-            : ErrorResult(StatusCodes.Status404NotFound, "File not found");
+        return PhysicalFile(fileRoute, "application/octet-stream", Path.GetFileName(fileRoute), enableRangeProcessing: true);
     }
 
     // The web.config's maxAllowedContentLength is the upload limit; ASP.NET Core's own would refuse over 30 MB

@@ -60,16 +60,20 @@ public class FileStorageService(
             .ToList();
     }
 
-    public async Task<string?> GetFileRoute(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
+    /// <exception cref="ApiException">404, as for a file directory the account can't access, if no visible file in it has the hash</exception>
+    public async Task<string> GetFileRoute(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
         DirectoryInfo fileDirectory = new(GetFullPath(loggedInAccount, rows, targetPathDetails));
 
+        FileInfo file = FileTools.GetFiles(fileDirectory)
+            .FirstOrDefault(fileInfo => targetPathDetails.FileClientHash?.Equals(EncryptionTools.GetMD5HashHexString(fileInfo.FullName), StringComparison.OrdinalIgnoreCase) == true)
+            ?? throw FileAccessTools.NoAccessException("no file in the file directory has this hash");
+
         // Files hidden from the listing (and unfinished uploads) must not be downloadable either
-        return FileTools.GetFiles(fileDirectory)
-            .Where(FileAccessTools.IsVisible)
-            .Select(fileInfo => fileInfo.FullName)
-            .FirstOrDefault(fileRoute => targetPathDetails.FileClientHash?.Equals(EncryptionTools.GetMD5HashHexString(fileRoute), StringComparison.OrdinalIgnoreCase) == true);
+        return FileAccessTools.IsVisible(file)
+            ? file.FullName
+            : throw FileAccessTools.NoAccessException("the file is hidden or a system one, such as an unfinished upload");
     }
 
     /// <summary>
