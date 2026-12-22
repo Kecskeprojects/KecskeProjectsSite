@@ -8,7 +8,8 @@ using System.Text.Json;
 
 namespace Backend.ApiServices;
 
-// Makes the thumbnails of videos and pictures, and reads their media facts, into the hidden thumbnail folder. Each file's job
+// Makes the thumbnails of videos and pictures, and reads their media facts, into the hidden thumbnail folder, which has the
+// same folders as the base file directory: Videos\a.mp4's are .thumbnails\Videos\a.mp4.jpg and a.mp4.json. Each file's job
 // runs once however many ask for it, MaxRunningThumbnailJobs at a time, and one a request stops waiting for still finishes
 public sealed class ThumbnailService(
     ILogger<ThumbnailService> logger,
@@ -17,24 +18,26 @@ public sealed class ThumbnailService(
     IHostApplicationLifetime lifetime
     ) : IDisposable
 {
-    // By the cache path, which the extensions in MediaConstants complete
-    private readonly ConcurrentDictionary<string, Lazy<Task>> jobs = new();
-    private readonly ConcurrentDictionary<string, MediaFacts> knownFacts = new();
+    // By the file's path, whose case Windows ignores
+    private readonly ConcurrentDictionary<string, Lazy<Task>> jobs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, MediaFacts> knownFacts = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim runningJobs = new(MediaConstants.MaxRunningThumbnailJobs);
-    private string? thumbnailDirectoryPath;
+    private string? baseFileDirectoryPath;
 
     public bool CanMakeThumbnail(FileInfo file)
     {
-        return mediaToolService.IsAvailable && MediaTools.HasThumbnail(file.Extension);
+        return mediaToolService.IsAvailable
+            && MediaTools.HasThumbnail(file.Extension)
+            && file.Name.Length <= MediaConstants.MaxThumbnailFileNameLength;
     }
 
     /// <summary>
     /// What is known of a file without making anything
     /// </summary>
-    /// <returns>Null until its thumbnail was asked for, and for a file that can't have one</returns>
+    /// <returns>Null until its thumbnail was asked for, also after it changed, and for a file that can't have one</returns>
     public MediaFacts? GetFacts(FileInfo file)
     {
-        return CanMakeThumbnail(file) ? ReadKnownFacts(GetCachePath(file)) : null;
+        return CanMakeThumbnail(file) ? ReadKnownFacts(file) : null;
     }
 
     /// <summary>
@@ -48,19 +51,17 @@ public sealed class ThumbnailService(
             return null;
         }
 
-        string cachePath = GetCachePath(file);
-        if (ReadKnownFacts(cachePath) is null)
+        if (!IsJobDone(file))
         {
-            Lazy<Task> job = jobs.GetOrAdd(cachePath, _ => new Lazy<Task>(() => MakeAsync(file, cachePath)));
+            Lazy<Task> job = jobs.GetOrAdd(file.FullName, _ => new Lazy<Task>(() => MakeAsync(file)));
             await job.Value.WaitAsync(cancellationToken);
         }
 
-        string thumbnailPath = cachePath + MediaConstants.ThumbnailExtension;
-        return File.Exists(thumbnailPath) ? thumbnailPath : null;
+        return ReadKnownFacts(file) is { HasThumbnail: true } ? GetThumbnailPath(file) : null;
     }
 
     /// <summary>
-    /// Deletes the thumbnail and facts of each file that is gone, or changed since
+    /// Deletes the thumbnail and facts of each file that is gone. A changed file's are replaced when they are next asked for
     /// </summary>
     /// <returns>How many files' it deleted</returns>
     public int DeleteOrphans()
@@ -72,26 +73,26 @@ public sealed class ThumbnailService(
         }
 
         int deletedCount = 0;
-        foreach (FileInfo factsFile in thumbnailDirectory.EnumerateFiles($"*{MediaConstants.MediaFactsExtension}"))
+        foreach (FileInfo factsFile in thumbnailDirectory.EnumerateFiles($"*{MediaConstants.MediaFactsExtension}", SearchOption.AllDirectories))
         {
-            // Facts that can't be read are left to the file's next job, which writes them again
-            string cachePath = Path.ChangeExtension(factsFile.FullName, null);
-            MediaFacts? facts = ReadKnownFacts(cachePath);
-            if (facts is null || IsUpToDate(facts, cachePath))
+            // Without .json, the file's own path below the thumbnail folder
+            string relativePath = Path.ChangeExtension(Path.GetRelativePath(thumbnailDirectory.FullName, factsFile.FullName), null);
+            FileInfo file = new(Path.Join(GetBaseFileDirectoryPath(), relativePath));
+            if (file.Exists)
             {
                 continue;
             }
 
             try
             {
-                File.Delete(cachePath + MediaConstants.ThumbnailExtension);
+                File.Delete(GetThumbnailPath(file));
                 factsFile.Delete();
-                _ = knownFacts.TryRemove(cachePath, out _);
+                _ = knownFacts.TryRemove(file.FullName, out _);
                 deletedCount++;
             }
             catch (IOException exception)
             {
-                logger.LogWarning(exception, "The thumbnail or the facts of '{FilePath}' couldn't be deleted.", facts.FilePath);
+                logger.LogWarning(exception, "The thumbnail or the facts of '{FilePath}' couldn't be deleted.", file.FullName);
             }
         }
 
@@ -103,36 +104,50 @@ public sealed class ThumbnailService(
         runningJobs.Dispose();
     }
 
-    // The base file directory is looked up once, as a listing asks for every file
+    // Looked up once, as a listing asks for every file
+    private string GetBaseFileDirectoryPath()
+    {
+        return baseFileDirectoryPath ??= FileTools.GetFullBaseFileDirectoryPath(configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey));
+    }
+
     private string GetThumbnailDirectoryPath()
     {
-        return thumbnailDirectoryPath ??= Path.Combine(
-            FileTools.GetFullBaseFileDirectoryPath(configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey)),
-            MediaConstants.ThumbnailDirectoryName);
+        return Path.Join(GetBaseFileDirectoryPath(), MediaConstants.ThumbnailDirectoryName);
     }
 
-    private string GetCachePath(FileInfo file)
+    private string GetThumbnailPath(FileInfo file)
     {
-        return Path.Combine(GetThumbnailDirectoryPath(), MediaTools.CacheName(file));
+        return GetPathInThumbnailDirectory(file, MediaConstants.ThumbnailExtension);
     }
 
-    // A changed file has another cache path, as its last write time is in it
-    private bool IsUpToDate(MediaFacts facts, string cachePath)
+    // After the file's whole name, so a.mp4 and a.mkv don't share theirs
+    private string GetPathInThumbnailDirectory(FileInfo file, string addedExtension)
     {
-        return facts.FilePath is not null
-            && new FileInfo(facts.FilePath) is { Exists: true } file
-            && GetCachePath(file).Equals(cachePath, StringComparison.OrdinalIgnoreCase);
+        return Path.Join(GetThumbnailDirectoryPath(), Path.GetRelativePath(GetBaseFileDirectoryPath(), file.FullName)) + addedExtension;
     }
 
-    // Kept in memory once read; null if the job hasn't run, or its file can't be read, which the next job writes again
-    private MediaFacts? ReadKnownFacts(string cachePath)
+    // Not if the thumbnail was deleted by hand since: then it is made again
+    private bool IsJobDone(FileInfo file)
     {
-        if (knownFacts.TryGetValue(cachePath, out MediaFacts? facts))
+        return ReadKnownFacts(file) is MediaFacts facts && (!facts.HasThumbnail || File.Exists(GetThumbnailPath(file)));
+    }
+
+    // Null if the job hasn't run since the file last changed
+    private MediaFacts? ReadKnownFacts(FileInfo file)
+    {
+        MediaFacts? facts = ReadLastFacts(file);
+        return facts?.LastWriteTimeUtc == file.LastWriteTimeUtc ? facts : null;
+    }
+
+    // Kept in memory once read; null if no job has run, or its facts file can't be read, which the next job writes again
+    private MediaFacts? ReadLastFacts(FileInfo file)
+    {
+        if (knownFacts.TryGetValue(file.FullName, out MediaFacts? facts))
         {
             return facts;
         }
 
-        string factsPath = cachePath + MediaConstants.MediaFactsExtension;
+        string factsPath = GetPathInThumbnailDirectory(file, MediaConstants.MediaFactsExtension);
         if (!File.Exists(factsPath))
         {
             return null;
@@ -150,7 +165,7 @@ public sealed class ThumbnailService(
 
         if (facts is not null)
         {
-            knownFacts[cachePath] = facts;
+            knownFacts[file.FullName] = facts;
         }
 
         return facts;
@@ -158,7 +173,7 @@ public sealed class ThumbnailService(
 
     // Catches every error. A file ffmpeg can't read is remembered by a facts file without a thumbnail; a job that fails
     // otherwise, such as on a thumbnail folder it can't write, is logged and runs again on the next request
-    private async Task MakeAsync(FileInfo file, string cachePath)
+    private async Task MakeAsync(FileInfo file)
     {
         CancellationToken stopping = lifetime.ApplicationStopping;
         try
@@ -167,19 +182,22 @@ public sealed class ThumbnailService(
             try
             {
                 // A request that came just before the last job ended started this one
-                if (ReadKnownFacts(cachePath) is not null)
+                if (IsJobDone(file))
                 {
                     return;
                 }
 
+                string factsPath = GetPathInThumbnailDirectory(file, MediaConstants.MediaFactsExtension);
                 FileTools.CreateHiddenDirectory(GetThumbnailDirectoryPath());
+                _ = Directory.CreateDirectory(Path.GetDirectoryName(factsPath)!);
+
                 MediaFacts facts = await ReadFactsAsync(file, stopping);
-                facts.FilePath = file.FullName;
-                facts.HasThumbnail = await MakeThumbnailAsync(file, MediaTools.IsVideo(file.Extension) ? facts.LengthInSeconds : null, cachePath, stopping);
+                facts.LastWriteTimeUtc = file.LastWriteTimeUtc;
+                facts.HasThumbnail = await MakeThumbnailAsync(file, MediaTools.IsVideo(file.Extension) ? facts.LengthInSeconds : null, stopping);
 
                 // Last, as it says the job is done
-                await File.WriteAllTextAsync(cachePath + MediaConstants.MediaFactsExtension, JsonSerializer.Serialize(facts), stopping);
-                knownFacts[cachePath] = facts;
+                await File.WriteAllTextAsync(factsPath, JsonSerializer.Serialize(facts), stopping);
+                knownFacts[file.FullName] = facts;
             }
             finally
             {
@@ -196,7 +214,7 @@ public sealed class ThumbnailService(
         }
         finally
         {
-            _ = jobs.TryRemove(cachePath, out _);
+            _ = jobs.TryRemove(file.FullName, out _);
         }
     }
 
@@ -215,9 +233,9 @@ public sealed class ThumbnailService(
     }
 
     // Written under another name first, so a half-written one is never served
-    private async Task<bool> MakeThumbnailAsync(FileInfo file, double? videoLengthInSeconds, string cachePath, CancellationToken cancellationToken)
+    private async Task<bool> MakeThumbnailAsync(FileInfo file, double? videoLengthInSeconds, CancellationToken cancellationToken)
     {
-        string unfinishedPath = cachePath + MediaConstants.UnfinishedThumbnailExtension;
+        string unfinishedPath = GetPathInThumbnailDirectory(file, MediaConstants.UnfinishedThumbnailExtension);
         try
         {
             await mediaToolService.RunFfmpegAsync(MediaTools.ThumbnailArguments(file.FullName, videoLengthInSeconds, unfinishedPath), cancellationToken);
@@ -232,7 +250,7 @@ public sealed class ThumbnailService(
         // ffmpeg exits without an error when it finds no frame to write
         if (new FileInfo(unfinishedPath) is { Exists: true, Length: > 0 })
         {
-            File.Move(unfinishedPath, cachePath + MediaConstants.ThumbnailExtension, true);
+            File.Move(unfinishedPath, GetThumbnailPath(file), true);
             return true;
         }
 

@@ -3,8 +3,8 @@
 // What ffprobe tells of a video or a picture, and whether ffmpeg made its thumbnail
 public class MediaFacts
 {
-    // The file they belong to, for the cleanup: the names in the thumbnail folder don't tell
-    public string? FilePath { get; set; }
+    // The file's when they were made: if it has another now, it changed since, and they are made again
+    public DateTime LastWriteTimeUtc { get; set; }
 
     public bool HasThumbnail { get; set; }
 

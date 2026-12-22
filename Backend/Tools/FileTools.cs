@@ -93,8 +93,8 @@ public static class FileTools
     }
 
     /// <summary>
-    /// A name for what is kept for a file: its thumbnail and its unfinished upload. The path is lower-cased first, as Windows
-    /// ignores the case, and with the invariant culture, so the name doesn't depend on the server's
+    /// A name for a file's unfinished upload. The path is lower-cased first, as Windows ignores the case, and with the invariant
+    /// culture, so the name doesn't depend on the server's
     /// </summary>
     public static string GetPathHash(string fullPath)
     {

@@ -3,7 +3,7 @@ using System.Globalization;
 
 namespace Backend.Tools;
 
-// Which files have thumbnails, how their files in the thumbnail folder are named, and the arguments for ffmpeg
+// Which files have thumbnails, and the arguments for ffmpeg
 public static class MediaTools
 {
     public static bool HasThumbnail(string extension)
@@ -14,12 +14,6 @@ public static class MediaTools
     public static bool IsVideo(string extension)
     {
         return MediaConstants.VideoExtensions.Contains(extension);
-    }
-
-    // A file's thumbnail and facts are named by its path and last write time, so a changed file gets new ones
-    public static string CacheName(FileInfo file)
-    {
-        return string.Create(CultureInfo.InvariantCulture, $"{FileTools.GetPathHash(file.FullName)}-{file.LastWriteTimeUtc.Ticks}");
     }
 
     // A video's frame at ThumbnailPosition of its length, or a picture's only one

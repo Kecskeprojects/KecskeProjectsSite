@@ -103,7 +103,7 @@ public static class Program
         //Background service that deletes the partial files of failed or abandoned uploads
         _ = services.AddHostedService<PartialUploadCleanupService>();
 
-        //Background service that deletes the thumbnails of files that are gone or changed. Switched off: it looks up every file
+        //Background service that deletes the thumbnails of files that are gone. Switched off: it looks up every file
         //that has a thumbnail each day, only to free about 20 MB per 1000 files that are gone
         //_ = services.AddHostedService<ThumbnailCleanupService>();
 

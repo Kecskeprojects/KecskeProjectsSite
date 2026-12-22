@@ -3,7 +3,7 @@ using Backend.Constants;
 
 namespace Backend.BackgroundServices;
 
-// Deletes the thumbnails and media facts of files that are gone or changed, at startup and then every day
+// Deletes the thumbnails and media facts of files that are gone, at startup and then every day
 public class ThumbnailCleanupService(
     ILogger<ThumbnailCleanupService> logger,
     TimeProvider timeProvider,
@@ -36,7 +36,7 @@ public class ThumbnailCleanupService(
             int deletedCount = thumbnailService.DeleteOrphans();
             if (deletedCount > 0)
             {
-                logger.LogInformation("Deleted the thumbnails of {Count} files that are gone or changed.", deletedCount);
+                logger.LogInformation("Deleted the thumbnails of {Count} files that are gone.", deletedCount);
             }
         }
         catch (Exception exception)

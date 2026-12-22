@@ -1,7 +1,6 @@
 ﻿using Backend.ApiServices;
 using Backend.Communication.Internal;
 using Backend.Interface.SystemServices;
-using Backend.Tools;
 using DatabaseORM.Constants;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -57,13 +56,49 @@ public sealed class ThumbnailServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetThumbnailAsync_FirstOne_IsInAHiddenFolderAtTheRoot()
+    public async Task GetThumbnailAsync_AnyFile_KeepsItAtTheFilesOwnPathInAHiddenFolderAtTheRoot()
     {
-        string? thumbnail = await service.GetThumbnailAsync(WriteFile("a.mp4"), Token);
+        _ = directory.CreateFileDirectory("Videos", "2024");
 
-        DirectoryInfo thumbnails = new(directory.PathOf(".thumbnails"));
-        Assert.Equal(thumbnails.FullName, Path.GetDirectoryName(thumbnail));
-        Assert.True(thumbnails.Attributes.HasFlag(FileAttributes.Hidden));
+        string? thumbnail = await service.GetThumbnailAsync(WriteFile(Path.Combine("2024", "a.mp4")), Token);
+
+        Assert.Equal(directory.PathOf(".thumbnails", "Videos", "2024", "a.mp4.jpg"), thumbnail);
+        Assert.Equal(["a.mp4.jpg", "a.mp4.json"], Directory.GetFiles(Path.GetDirectoryName(thumbnail)!).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.True(File.GetAttributes(directory.PathOf(".thumbnails")).HasFlag(FileAttributes.Hidden));
+    }
+
+    [Fact]
+    public async Task GetThumbnailAsync_SameNameWithAnotherExtension_EachHasItsOwn()
+    {
+        string? first = await service.GetThumbnailAsync(WriteFile("a.mp4"), Token);
+        string? second = await service.GetThumbnailAsync(WriteFile("a.mkv"), Token);
+
+        Assert.NotEqual(first, second);
+        Assert.Equal(2, FfmpegCalls().Count);
+    }
+
+    // The path comes from the address, where the case doesn't matter
+    [Fact]
+    public async Task GetThumbnailAsync_PathInAnotherCase_IsTheSameFile()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+
+        Assert.NotNull(await service.GetThumbnailAsync(new FileInfo(directory.PathOf("VIDEOS", "A.MP4")), Token));
+        _ = Assert.Single(FfmpegCalls());
+    }
+
+    // The longest name Windows allows has no room for another extension
+    [Theory]
+    [InlineData(250, true)]
+    [InlineData(251, false)]
+    public async Task GetThumbnailAsync_LongName_HasOneIfTheExtensionsFit(int nameLength, bool hasOne)
+    {
+        FileInfo video = WriteFile(new string('a', nameLength - ".mp4".Length) + ".mp4");
+
+        Assert.Equal(hasOne, service.CanMakeThumbnail(video));
+        Assert.Equal(hasOne, await service.GetThumbnailAsync(video, Token) is not null);
+        Assert.Equal(hasOne, service.GetFacts(video) is not null);
     }
 
     [Fact]
@@ -163,16 +198,43 @@ public sealed class ThumbnailServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetThumbnailAsync_FileChanged_MakesANewOne()
+    public async Task GetThumbnailAsync_FileChanged_ReplacesTheOldOne()
     {
         FileInfo video = WriteFile("a.mp4");
         string? before = await service.GetThumbnailAsync(video, Token);
-        File.SetLastWriteTimeUtc(video.FullName, video.LastWriteTimeUtc.AddMinutes(1));
-        video.Refresh();
+        await File.WriteAllTextAsync(before!, "the old one", Token);
+        Change(video);
 
         string? after = await service.GetThumbnailAsync(video, Token);
 
-        Assert.NotEqual(before, after);
+        Assert.Equal(before, after);
+        Assert.Equal(MediaToolFakes.Thumbnail, await File.ReadAllBytesAsync(after!, Token));
+        Assert.Equal(2, FfmpegCalls().Count);
+    }
+
+    [Fact]
+    public async Task GetThumbnailAsync_FileChangedToOneFfmpegCantRead_DoesntGiveTheOldOne()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        Change(video);
+
+        Assert.Null(await service.GetThumbnailAsync(video, Token));
+        Assert.Null(await service.GetThumbnailAsync(video, Token));
+    }
+
+    // The thumbnail folder, or a part of it, may be deleted while the backend runs
+    [Fact]
+    public async Task GetThumbnailAsync_DeletedByHand_MakesItAgain()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+        Directory.Delete(directory.PathOf(".thumbnails"), recursive: true);
+
+        string? thumbnail = await service.GetThumbnailAsync(video, Token);
+
+        Assert.True(File.Exists(thumbnail));
         Assert.Equal(2, FfmpegCalls().Count);
     }
 
@@ -245,12 +307,25 @@ public sealed class ThumbnailServiceTests : IDisposable
     public async Task GetFacts_FactsFileUnreadable_IsNullAndTheJobRunsAgain()
     {
         FileInfo video = WriteFile("a.mp4");
-        _ = Directory.CreateDirectory(directory.PathOf(".thumbnails"));
-        await File.WriteAllTextAsync(directory.PathOf(".thumbnails", MediaTools.CacheName(video) + ".json"), "{ \"LengthIn", Token);
+        _ = Directory.CreateDirectory(directory.PathOf(".thumbnails", "Videos"));
+        await File.WriteAllTextAsync(directory.PathOf(".thumbnails", "Videos", "a.mp4.json"), "{ \"LengthIn", Token);
 
         Assert.Null(service.GetFacts(video));
         Assert.NotNull(await service.GetThumbnailAsync(video, Token));
         Assert.Equal(60, service.GetFacts(video)?.LengthInSeconds);
+    }
+
+    // Until its thumbnail is asked for again, also after a restart
+    [Fact]
+    public async Task GetFacts_FileChanged_IsNull()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        _ = await service.GetThumbnailAsync(video, Token);
+        Change(video);
+        using ThumbnailService restarted = CreateService();
+
+        Assert.Null(service.GetFacts(video));
+        Assert.Null(restarted.GetFacts(video));
     }
 
     [Fact]
@@ -270,10 +345,10 @@ public sealed class ThumbnailServiceTests : IDisposable
 
         Assert.Equal(1, service.DeleteOrphans());
 
-        Assert.Empty(Directory.GetFiles(directory.PathOf(".thumbnails")));
+        Assert.Empty(ThumbnailFolderFiles());
     }
 
-    // Also after a restart, when only the facts file tells which file they belong to
+    // Also after a restart, when nothing is known of the files yet
     [Fact]
     public async Task DeleteOrphans_AfterARestart_KeepsThoseOfTheFilesStillThere()
     {
@@ -288,22 +363,7 @@ public sealed class ThumbnailServiceTests : IDisposable
         Assert.Equal(1, restarted.DeleteOrphans());
 
         Assert.True(File.Exists(kept));
-        Assert.Equal(2, Directory.GetFiles(directory.PathOf(".thumbnails")).Length);
-    }
-
-    [Fact]
-    public async Task DeleteOrphans_FileChanged_DeletesTheOldOnesOnly()
-    {
-        FileInfo video = WriteFile("a.mp4");
-        string? before = await service.GetThumbnailAsync(video, Token);
-        File.SetLastWriteTimeUtc(video.FullName, video.LastWriteTimeUtc.AddMinutes(1));
-        video.Refresh();
-        string? after = await service.GetThumbnailAsync(video, Token);
-
-        Assert.Equal(1, service.DeleteOrphans());
-
-        Assert.False(File.Exists(before));
-        Assert.True(File.Exists(after));
+        Assert.Equal(2, ThumbnailFolderFiles().Length);
     }
 
     // A file ffmpeg failed on has facts but no thumbnail
@@ -317,21 +377,7 @@ public sealed class ThumbnailServiceTests : IDisposable
 
         Assert.Equal(1, service.DeleteOrphans());
 
-        Assert.Empty(Directory.GetFiles(directory.PathOf(".thumbnails")));
-    }
-
-    // One a job is writing at the moment looks like that too, and the next job writes a broken one again
-    [Fact]
-    public async Task DeleteOrphans_FactsUnreadable_KeepsThemAndTheThumbnail()
-    {
-        FileInfo video = WriteFile("a.mp4");
-        string? thumbnail = await service.GetThumbnailAsync(video, Token);
-        await File.WriteAllTextAsync(Path.ChangeExtension(thumbnail!, ".json"), "{ \"FilePa", Token);
-        using ThumbnailService restarted = CreateService();
-
-        Assert.Equal(0, restarted.DeleteOrphans());
-
-        Assert.True(File.Exists(thumbnail));
+        Assert.Empty(ThumbnailFolderFiles());
     }
 
     // The same name and time again must not bring back what was known of the old file
@@ -372,6 +418,17 @@ public sealed class ThumbnailServiceTests : IDisposable
         string path = directory.PathOf("Videos", name);
         File.WriteAllBytes(path, [1, 2, 3]);
         return new FileInfo(path);
+    }
+
+    private static void Change(FileInfo file)
+    {
+        File.SetLastWriteTimeUtc(file.FullName, file.LastWriteTimeUtc.AddMinutes(1));
+        file.Refresh();
+    }
+
+    private string[] ThumbnailFolderFiles()
+    {
+        return Directory.GetFiles(directory.PathOf(".thumbnails"), "*", SearchOption.AllDirectories);
     }
 
     private List<List<string>> FfmpegCalls()

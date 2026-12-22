@@ -23,10 +23,13 @@ public static class MediaConstants
     // Hidden, at the root of the base file directory, where no row makes it accessible
     public const string ThumbnailDirectoryName = ".thumbnails";
 
-    // Each completes a file's cache name in the thumbnail folder; ffmpeg writes the unfinished one
+    // Each is added to the file's whole name in the thumbnail folder; ffmpeg writes the unfinished one
     public const string ThumbnailExtension = ".jpg";
     public const string MediaFactsExtension = ".json";
     public const string UnfinishedThumbnailExtension = ".tmp";
+
+    // Windows allows 255 characters, so a file with a longer name than this has no room for the extensions above
+    public const int MaxThumbnailFileNameLength = 250;
 
     // ffmpeg and ffprobe pairs at once; a pair takes up to half a second on the dev PC
     public const int MaxRunningThumbnailJobs = 2;
