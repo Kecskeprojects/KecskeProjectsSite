@@ -7,10 +7,18 @@ namespace Backend.Tools;
 // The arguments for ffprobe, and what its answer says of a video or a picture
 public static class FfprobeTools
 {
-    // A file's format, streams and first frame, as JSON. A photo's rotation is only on its frame, which ffmpeg turns by its EXIF
     public static List<string> ProbeArguments(string filePath)
     {
-        return ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-show_frames", "-read_intervals", "%+#1", filePath];
+        return
+        [
+            "-loglevel", "error",       // Writes only errors
+            "-output_format", "json",
+            "-show_format",             // Has the length
+            "-show_streams",            // Have the size, and a video's rotation
+            "-show_frames",             // Have a photo's rotation, from its EXIF
+            "-read_intervals", "%+#1",  // Only the first frame, instead of every one
+            filePath
+        ];
     }
 
     /// <exception cref="JsonException">If it isn't JSON</exception>

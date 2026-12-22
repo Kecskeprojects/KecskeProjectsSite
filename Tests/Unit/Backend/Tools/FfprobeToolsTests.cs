@@ -120,7 +120,7 @@ public class FfprobeToolsTests
     {
         List<string> arguments = FfprobeTools.ProbeArguments(FilePath);
 
-        Assert.Equal("json", ValueAfter(arguments, "-print_format"));
+        Assert.Equal("json", ValueAfter(arguments, "-output_format"));
         Assert.Equal(FilePath, arguments[^1]);
     }
 

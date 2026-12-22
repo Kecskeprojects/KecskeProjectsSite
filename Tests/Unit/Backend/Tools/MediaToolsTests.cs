@@ -71,8 +71,9 @@ public class MediaToolsTests
 
         Assert.Equal(FilePath, ValueAfter(arguments, "-i"));
         Assert.Equal("1", ValueAfter(arguments, "-frames:v"));
-        Assert.Equal("scale='min(640,iw)':-2", ValueAfter(arguments, "-vf"));
-        Assert.Equal("image2", ValueAfter(arguments, "-f"));
+        Assert.Equal("scale='min(640,iw)':-2", ValueAfter(arguments, "-filter:v"));
+        Assert.Equal("4", ValueAfter(arguments, "-qscale:v"));
+        Assert.Equal("mjpeg", ValueAfter(arguments, "-f"));
         Assert.Equal(ThumbnailPath, arguments[^1]);
     }
 

@@ -22,19 +22,33 @@ public static class MediaTools
         return string.Create(CultureInfo.InvariantCulture, $"{EncryptionTools.GetMD5HashHexString(file.FullName)}-{file.LastWriteTimeUtc.Ticks}");
     }
 
-    // One frame as a JPEG, at most ThumbnailWidth wide: a video's at ThumbnailPosition of its length, else the first. A picture
-    // has no length to give: seeking into its 0.04 seconds skips its only frame. The format is given, because the thumbnail's
-    // name may not end in .jpg
+    // A video's frame at ThumbnailPosition of its length, or a picture's only one
     public static List<string> ThumbnailArguments(string filePath, double? videoLengthInSeconds, string thumbnailPath)
     {
-        List<string> arguments = ["-v", "error", "-nostdin", "-y"];
-        if (videoLengthInSeconds > 0)
-        {
-            arguments.AddRange(["-ss", (videoLengthInSeconds.Value * MediaConstants.ThumbnailPosition).ToString("0.###", CultureInfo.InvariantCulture)]);
-        }
-
         string scale = string.Create(CultureInfo.InvariantCulture, $"scale='min({MediaConstants.ThumbnailWidth},iw)':-2");
-        arguments.AddRange(["-i", filePath, "-frames:v", "1", "-vf", scale, "-q:v", "4", "-f", "image2", "-update", "1", thumbnailPath]);
-        return arguments;
+        string quality = MediaConstants.ThumbnailQuality.ToString(CultureInfo.InvariantCulture);
+
+        return
+        [
+            "-loglevel", "error",   // Writes only errors
+            "-nostdin",             // Never waits for a key press
+            "-y",                   // Overwrites what a stopped job left
+            .. SeekArguments(videoLengthInSeconds),
+            "-i", filePath,
+            "-frames:v", "1",       // Takes one frame
+            "-filter:v", scale,     // At most ThumbnailWidth wide, the height in proportion, and even
+            "-qscale:v", quality,
+            "-f", "mjpeg",          // Writes a JPEG, whatever the thumbnail's name ends in
+            thumbnailPath
+        ];
+    }
+
+    // Goes before the input, so ffmpeg jumps there instead of reading up to it. Nothing for a picture: seeking into its 0.04
+    // seconds skips its only frame
+    private static List<string> SeekArguments(double? videoLengthInSeconds)
+    {
+        return videoLengthInSeconds > 0
+            ? ["-ss", (videoLengthInSeconds.Value * MediaConstants.ThumbnailPosition).ToString("0.###", CultureInfo.InvariantCulture)]
+            : [];
     }
 }

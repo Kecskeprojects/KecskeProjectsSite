@@ -11,6 +11,9 @@ public static class MediaConstants
     // Twice the widest card, for sharp screens
     public const int ThumbnailWidth = 640;
 
+    // ffmpeg's scale for JPEGs: 2 is the best, 31 the worst
+    public const int ThumbnailQuality = 4;
+
     // A video's thumbnail is the frame at this part of its length, past a dark opening
     public const double ThumbnailPosition = 0.1;
 
