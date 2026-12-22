@@ -49,6 +49,7 @@ public class AuthenticationTests
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("path=/;", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
     // So the site can be tested in Chrome from another origin during development
@@ -110,7 +111,7 @@ public class AuthenticationTests
         using HttpResponseMessage forbidden = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
 
         Log entry = Assert.Single(backend.TakeLogEntries());
-        Assert.Contains("Refused a request without the role it needs: GET /api/Account/GetUsers", entry.Content);
+        Assert.Contains("Refused a request without the role it needs: GET /Account/GetUsers", entry.Content);
         Assert.Contains("From: 'anna' (account 1) at 203.0.113.7", entry.Content);
     }
 

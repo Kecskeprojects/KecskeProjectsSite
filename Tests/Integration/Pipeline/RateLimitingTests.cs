@@ -51,7 +51,7 @@ public class RateLimitingTests
 
         Log entry = Assert.Single(backend.TakeLogEntries(), IsRateLimitEntry);
         Assert.Equal(LogLevel.Warning, entry.Level);
-        Assert.Contains("POST /api/Account/Login from 203.0.113.7", entry.Content);
+        Assert.Contains("POST /Account/Login from 203.0.113.7", entry.Content);
     }
 
     // GetLoggedInAccount runs on every page load, so it opts out with [DisableRateLimiting]

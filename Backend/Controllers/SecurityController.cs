@@ -10,7 +10,7 @@ namespace Backend.Controllers;
 
 [ApiController]
 [ErrorLoggingFilter]
-[Route("api/[controller]/[action]")]
+[Route("[controller]/[action]")]
 public class SecurityController(
     ILogger<SecurityController> logger,
     FirewallApiService firewallApiService

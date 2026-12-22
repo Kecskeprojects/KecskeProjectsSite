@@ -79,7 +79,7 @@ public class FileListingTests
         Log entry = Assert.Single(backend.TakeLogEntries());
         Assert.Equal(LogLevel.Warning, entry.Level);
         Assert.Contains("Reason: the roles of 'Public/Private' don't let the account in", entry.Content);
-        Assert.Contains("GET /api/File/GetFileList/Public/Private", entry.Content);
+        Assert.Contains("GET /File/GetFileList/Public/Private", entry.Content);
         Assert.Contains("From: 'anna' (account 2) at 203.0.113.7", entry.Content);
     }
 

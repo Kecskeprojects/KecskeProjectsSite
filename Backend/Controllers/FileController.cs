@@ -11,7 +11,7 @@ namespace Backend.Controllers;
 
 [ApiController]
 [ErrorLoggingFilter]
-[Route("api/[controller]/[action]")]
+[Route("[controller]/[action]")]
 public class FileController(
     ILogger<FileController> logger,
     FileStorageService fileStorageService

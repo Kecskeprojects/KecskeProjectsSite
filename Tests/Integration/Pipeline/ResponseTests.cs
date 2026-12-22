@@ -39,13 +39,48 @@ public class ResponseTests
         Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
     }
 
+    // As an application of the site, the backend gets the path from IIS without its /api; without IIS it comes with it
+    [Theory]
+    [InlineData("/Account/GetLoggedInAccount")]
+    [InlineData("/api/Account/GetLoggedInAccount")]
+    public async Task Request_WithOrWithoutApiInThePath_ReachesTheSameAction(string path)
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        _ = await backend.AddAccountAsync("anna", "correct horse");
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", "correct horse");
+
+        using HttpResponseMessage response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("anna", (await JsonResponses.ContentOf(response)).GetProperty("userName").GetString());
+    }
+
+    // IIS leaves this to the backend, and gives it the port of the site's HTTPS binding
     [Fact]
-    public async Task Root_InProduction_SaysTheBackendIsRunning()
+    public async Task Request_OverHttp_IsOnlyRedirectedToHttps()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync(settings: new Dictionary<string, string?> { ["ANCM_HTTPS_PORT"] = "443" });
+        using HttpClient client = backend.CreateClient();
+
+        using HttpResponseMessage response = await client.GetAsync(
+            "http://localhost/api/Account/GetLoggedInAccount?a=b",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.TemporaryRedirect, response.StatusCode);
+        Assert.Equal("https://localhost/api/Account/GetLoggedInAccount?a=b", response.Headers.Location?.OriginalString);
+        Assert.Empty(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    // IIS's preload asks for the application's root, which starts the backend
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/api/")]
+    public async Task Root_InProduction_SaysTheBackendIsRunning(string path)
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = backend.CreateClient();
 
-        Assert.Equal("The backend is running, now shoo!", await client.GetStringAsync("/", TestContext.Current.CancellationToken));
+        Assert.Equal("The backend is running, now shoo!", await client.GetStringAsync(path, TestContext.Current.CancellationToken));
     }
 
     [Fact]

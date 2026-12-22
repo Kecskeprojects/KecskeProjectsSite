@@ -41,6 +41,11 @@ public static class Program
     // The middleware, whose order matters, and the endpoints. Internal for the pipeline tests
     internal static void ConfigurePipeline(WebApplication app)
     {
+        // IIS takes /api, the application's address, off the path before the backend gets it; this does it without IIS
+        _ = app.UsePathBase("/api");
+        // Otherwise the routes are matched before /api is taken off
+        _ = app.UseRouting();
+
         if (app.Configuration.IsProduction())
         {
             _ = app.MapGet("/", () => "The backend is running, now shoo!");
@@ -201,6 +206,8 @@ public static class Program
 
     private static void ConfigureCookieAuthentication(CookieAuthenticationOptions options, bool isProduction)
     {
+        // Not /api, the default: a browser would go on sending a login from before that address beside the new one
+        options.Cookie.Path = "/";
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         options.Cookie.SameSite = isProduction
