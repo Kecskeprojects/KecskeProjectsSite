@@ -55,25 +55,25 @@ public class FileStorageService(
 
     /// <exception cref="ApiException">404, as for a file directory the account can't access, if no visible file in it has the name;
     /// 400 if it isn't a plain file name</exception>
-    public async Task<string> GetFileRoute(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails, string? fileName)
+    public async Task<FileInfo> GetFile(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails, string? fileName)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
         FileInfo file = new(FileTools.GetFilePathInFileDirectory(GetFullPath(loggedInAccount, rows, targetPathDetails), fileName));
 
         // Files hidden from the listing must not be downloadable either
         return FileAccessTools.IsVisible(file)
-            ? file.FullName
+            ? file
             : throw FileAccessTools.NoAccessException(file.Exists ? "the file is hidden or a system one" : "no file in the file directory has this name");
     }
 
     /// <summary>
     /// A video's or a picture's thumbnail, made first if it isn't made yet
     /// </summary>
-    /// <exception cref="ApiException">404 as GetFileRoute's, or if the file has no thumbnail</exception>
+    /// <exception cref="ApiException">404 as GetFile's, or if the file has no thumbnail</exception>
     public async Task<string> GetThumbnailPath(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails, string? fileName, CancellationToken cancellationToken)
     {
-        string filePath = await GetFileRoute(loggedInAccount, targetPathDetails, fileName);
-        return await thumbnailService.GetThumbnailAsync(new FileInfo(filePath), cancellationToken)
+        FileInfo file = await GetFile(loggedInAccount, targetPathDetails, fileName);
+        return await thumbnailService.GetThumbnailAsync(file, cancellationToken)
             ?? throw new ApiException(StatusCodes.Status404NotFound, "This file has no thumbnail.");
     }
 

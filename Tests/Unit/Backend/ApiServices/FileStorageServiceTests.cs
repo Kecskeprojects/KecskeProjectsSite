@@ -365,39 +365,39 @@ public sealed class FileStorageServiceTests : IDisposable
     }
     #endregion
 
-    #region GetFileRoute
+    #region GetFile
     [Theory]
     [InlineData("a.mp4")]
     [InlineData("A.MP4")]
-    public async Task GetFileRoute_NameOfAFile_FindsItInAnyCase(string name)
+    public async Task GetFile_NameOfAFile_FindsItInAnyCase(string name)
     {
         string video = WriteFile(5, "Videos", "a.mp4");
 
-        string route = await service.GetFileRoute(admin, new FileStorageTargetPathDetails("Videos"), name);
+        FileInfo file = await service.GetFile(admin, new FileStorageTargetPathDetails("Videos"), name);
 
-        Assert.Equal(video, route, ignoreCase: true);
+        Assert.Equal(video, file.FullName, ignoreCase: true);
     }
 
     // The listing skips hidden files, so knowing a hidden file's name must not be enough to download it
     [Fact]
-    public async Task GetFileRoute_HiddenFile_Throws404()
+    public async Task GetFile_HiddenFile_Throws404()
     {
         HideFile(WriteFile(5, "Videos", "secret.mp4"), FileAttributes.Hidden);
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFileRoute(admin, new FileStorageTargetPathDetails("Videos"), "secret.mp4"));
+            () => service.GetFile(admin, new FileStorageTargetPathDetails("Videos"), "secret.mp4"));
 
         AssertNoAccess(exception, "the file is hidden or a system one");
     }
 
     [Fact]
-    public async Task GetFileRoute_FileInARestrictedFileDirectory_Throws404()
+    public async Task GetFile_FileInARestrictedFileDirectory_Throws404()
     {
         _ = directory.CreateFileDirectory("Videos", "Private");
         _ = WriteFile(5, "Videos", "Private", "a.mp4");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFileRoute(friend, new FileStorageTargetPathDetails("Videos/Private"), "a.mp4"));
+            () => service.GetFile(friend, new FileStorageTargetPathDetails("Videos/Private"), "a.mp4"));
 
         AssertNoAccess(exception);
     }
@@ -406,12 +406,12 @@ public sealed class FileStorageServiceTests : IDisposable
     [Theory]
     [InlineData("missing.mp4")]
     [InlineData("2024")]
-    public async Task GetFileRoute_NoFileOfThatName_Throws404(string name)
+    public async Task GetFile_NoFileOfThatName_Throws404(string name)
     {
         _ = directory.CreateFileDirectory("Videos", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFileRoute(admin, new FileStorageTargetPathDetails("Videos"), name));
+            () => service.GetFile(admin, new FileStorageTargetPathDetails("Videos"), name));
 
         AssertNoAccess(exception, "no file in the file directory has this name");
     }
@@ -427,7 +427,7 @@ public sealed class FileStorageServiceTests : IDisposable
     [InlineData("Private/a.mp4")]
     [InlineData(@"C:\Windows\win.ini")]
     [InlineData("a.mp4::$DATA")]
-    public async Task GetFileRoute_NotAPlainFileName_Throws400(string? name)
+    public async Task GetFile_NotAPlainFileName_Throws400(string? name)
     {
         _ = WriteFile(5, "secret.txt");
         _ = WriteFile(5, "Videos", "a.mp4");
@@ -435,7 +435,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = WriteFile(5, "Videos", "Private", "a.mp4");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFileRoute(friend, new FileStorageTargetPathDetails("Videos"), name));
+            () => service.GetFile(friend, new FileStorageTargetPathDetails("Videos"), name));
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
     }

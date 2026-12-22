@@ -53,9 +53,9 @@ public class FileController(
     public async Task<IActionResult> GetSingle(string? targetPath, [FromQuery] string? fileName)
     {
         FileStorageTargetPathDetails targetPathDetails = new(targetPath);
-        string fileRoute = await service.GetFileRoute(LoggedInAccount!, targetPathDetails, fileName);
+        FileInfo file = await service.GetFile(LoggedInAccount!, targetPathDetails, fileName);
 
-        return PhysicalFile(fileRoute, "application/octet-stream", Path.GetFileName(fileRoute), enableRangeProcessing: true);
+        return PhysicalFile(file.FullName, "application/octet-stream", file.Name, enableRangeProcessing: true);
     }
 
     // The request waits while the thumbnail is made. The browser keeps it, and when it asks again later, the ETag, which changes
