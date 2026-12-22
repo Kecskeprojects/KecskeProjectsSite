@@ -14,6 +14,9 @@ public static class MediaConstants
     // ffmpeg's scale for JPEGs: 2 is the best, 31 the worst
     public const int ThumbnailQuality = 4;
 
+    // A browser shows the thumbnails it has this long without asking again. A changed file, which is rare, keeps its old one until then
+    public static readonly TimeSpan ThumbnailBrowserCacheAge = TimeSpan.FromDays(14);
+
     // A video's thumbnail is the frame at this part of its length, past a dark opening
     public const double ThumbnailPosition = 0.1;
 

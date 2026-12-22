@@ -1,6 +1,7 @@
 ﻿using Backend.ApiServices;
 using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
+using Backend.Constants;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
 using Microsoft.AspNetCore.Authorization;
@@ -57,8 +58,8 @@ public class FileController(
         return PhysicalFile(fileRoute, "application/octet-stream", Path.GetFileName(fileRoute), enableRangeProcessing: true);
     }
 
-    // The request waits while the thumbnail is made. The browser asks again each time, and the ETag, which changes with the
-    // file, makes the answer a 304 while it has the picture
+    // The request waits while the thumbnail is made. The browser keeps it, and when it asks again later, the ETag, which changes
+    // with the file, makes the answer a 304 if it still has the right one
     [Authorize]
     [HttpGet("{*targetPath}")]
     public async Task<IActionResult> GetThumbnail(string? targetPath, [FromQuery] string? name)
@@ -66,7 +67,7 @@ public class FileController(
         FileStorageTargetPathDetails targetPathDetails = new(targetPath);
         string thumbnailPath = await service.GetThumbnailPath(LoggedInAccount!, targetPathDetails, name, HttpContext.RequestAborted);
 
-        Response.Headers.CacheControl = "private, no-cache";
+        Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue { Private = true, MaxAge = MediaConstants.ThumbnailBrowserCacheAge };
         return PhysicalFile(thumbnailPath, "image/jpeg", null, new EntityTagHeaderValue($"\"{Path.GetFileNameWithoutExtension(thumbnailPath)}\""));
     }
 

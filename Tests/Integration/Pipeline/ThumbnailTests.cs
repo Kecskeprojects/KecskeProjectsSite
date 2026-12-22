@@ -23,8 +23,7 @@ public class ThumbnailTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal(MediaToolFakes.Thumbnail, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
-        Assert.True(response.Headers.CacheControl?.NoCache);
-        Assert.True(response.Headers.CacheControl?.Private);
+        Assert.Equal("max-age=1209600, private", response.Headers.CacheControl?.ToString());
     }
 
     [Fact]
@@ -86,6 +85,8 @@ public class ThumbnailTests
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("This file has no thumbnail.", await JsonResponses.ErrorOf(response));
+        // It may get one later, so the browser must not remember this answer
+        Assert.Null(response.Headers.CacheControl);
     }
 
     // "Videos" for the Admin role, with a.mp4, and the admin account "kecske"
