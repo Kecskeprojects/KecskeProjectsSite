@@ -158,8 +158,8 @@ public class FileStorageService(
     // The files and file directories directly inside one that the account can see
     private static int CountItems(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, DirectoryInfo fileDirectory, string fileDirectoryPath)
     {
-        return FileTools.GetFiles(fileDirectory).Count(FileAccessTools.IsVisible)
-            + FileAccessTools.GetAccessibleFileDirectories(loggedInAccount, rows, fileDirectoryPath, FileTools.GetFileDirectories(fileDirectory)).Count();
+        return FileTools.GetFilesAndFileDirectories(fileDirectory).Count(item => FileAccessTools.IsVisible(item)
+            && (item is FileInfo || FileAccessTools.CanAccess(loggedInAccount, rows, FileTools.JoinFileDirectoryPath(fileDirectoryPath, item.Name))));
     }
 
     private async Task<bool> HandleFileReadAsync(

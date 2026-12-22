@@ -24,6 +24,14 @@ public static class FileTools
     }
 
     /// <summary>
+    /// Both of the above in one pass, for what needs both: asking for each goes through everything in the file directory
+    /// </summary>
+    public static IEnumerable<FileSystemInfo> GetFilesAndFileDirectories(DirectoryInfo fileDirectory)
+    {
+        return fileDirectory.EnumerateFileSystemInfos("*", accessibleEntries);
+    }
+
+    /// <summary>
     /// The path of a file directory inside another, as the frontend writes it. The base one has no path
     /// </summary>
     public static string JoinFileDirectoryPath(string? fileDirectoryPath, string name)
