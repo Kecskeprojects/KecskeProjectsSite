@@ -15,25 +15,14 @@ describe("BuildQuery", () => {
     expect(BackendServiceTools.BuildQuery({ isNew: false })).toBe("?isNew=false");
   });
 
-  it("leaves out missing and empty values and functions", () => {
-    expect(
-      BackendServiceTools.BuildQuery({
-        missing: undefined,
-        empty: null,
-        blank: "",
-        callback: () => 1,
-        kept: 1,
-      }),
-    ).toBe("?kept=1");
+  it("leaves out missing and empty values", () => {
+    expect(BackendServiceTools.BuildQuery({ missing: undefined, blank: "", kept: 1 })).toBe("?kept=1");
     expect(BackendServiceTools.BuildQuery({ missing: undefined })).toBe("");
   });
 
-  it("encodes strings and objects", () => {
+  it("encodes the values", () => {
     expect(BackendServiceTools.BuildQuery({ name: "a b&c=d" })).toBe(
       "?name=a%20b%26c%3Dd",
-    );
-    expect(BackendServiceTools.BuildQuery({ filter: { x: 1 } })).toBe(
-      `?filter=${encodeURIComponent('{"x":1}')}`,
     );
   });
 });

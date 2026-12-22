@@ -3,10 +3,7 @@ import Constants from "../enum/Constants";
 import ResponseObject from "../models/ResponseObject";
 import EnvironmentTools from "../tools/EnvironmentTools";
 import LogTools from "../tools/LogTools";
-import BackendServiceTools from "../tools/services/BackendServiceTools";
-
-// The query string's values by name (BackendServiceTools.BuildQuery leaves out the missing ones)
-type QueryItems = Record<string, unknown>;
+import BackendServiceTools, { type QueryItems } from "../tools/services/BackendServiceTools";
 
 // T is the JSON shape of the answer's content; unknown without one
 export default class BaseService {

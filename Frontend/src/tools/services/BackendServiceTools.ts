@@ -1,3 +1,6 @@
+// The query string's values by name
+export type QueryItems = Record<string, string | number | boolean | undefined>;
+
 export default class BackendServiceTools {
   static BuildWithTargetPath(
     action: string,
@@ -17,60 +20,12 @@ export default class BackendServiceTools {
       : action;
   }
 
-  static BuildQuery(queryItems?: Record<string, unknown> | null): string {
-    const tempItem = { ...queryItems };
+  // 0 and false are values too; only a missing or empty value is left out
+  static BuildQuery(queryItems?: QueryItems | null): string {
+    const parameters = Object.entries(queryItems ?? {})
+      .filter(([, value]) => value !== undefined && value !== "")
+      .map(([name, value]) => `${name}=${encodeURIComponent(String(value))}`);
 
-    const keys = Object.keys(tempItem);
-    if (keys.length == 0) {
-      return "";
-    }
-
-    let query = "?";
-    keys.forEach((key) => {
-      const originalValue = tempItem[key];
-      if (BackendServiceTools.SkipQueryParameter(originalValue)) {
-        return;
-      }
-
-      // 0 and false are values too; only a missing or empty value is left out
-      const value = this.SanitizeQueryParameter(originalValue);
-      if (value !== undefined && value !== "") {
-        query += query === "?" ? "" : "&";
-        query += `${key}=${String(value)}`;
-      }
-    });
-
-    if (query === "?") {
-      return "";
-    }
-
-    return query;
-  }
-
-  static SkipQueryParameter(queryItem: unknown): boolean {
-    const type = typeof queryItem;
-
-    return type === "function" || queryItem === undefined || queryItem === null;
-  }
-
-  static SanitizeQueryParameter(queryItem: unknown): string | number | bigint | boolean | undefined {
-    if (queryItem === undefined || queryItem === null) {
-      return undefined;
-    }
-
-    if (typeof queryItem === "function") {
-      return "";
-    }
-
-    if (typeof queryItem === "bigint" || typeof queryItem === "boolean" || typeof queryItem === "number") {
-      return queryItem;
-    }
-
-    if (typeof queryItem === "string") {
-      return encodeURIComponent(queryItem);
-    }
-
-    const stringified = JSON.stringify(queryItem);
-    return encodeURIComponent(stringified);
+    return parameters.length > 0 ? `?${parameters.join("&")}` : "";
   }
 }
