@@ -29,7 +29,7 @@ public class MediaToolsTests
         using TemporaryDirectory directory = new();
         string path = directory.CreateFile(FileAttributes.Normal, new DateTime(2026, 12, 21, 10, 0, 0, DateTimeKind.Utc), "a.mp4");
 
-        Assert.StartsWith(EncryptionTools.GetMD5HashHexString(path) + "-", MediaTools.CacheName(new FileInfo(path)));
+        Assert.StartsWith(FileTools.GetPathHash(path) + "-", MediaTools.CacheName(new FileInfo(path)));
     }
 
     [Fact]

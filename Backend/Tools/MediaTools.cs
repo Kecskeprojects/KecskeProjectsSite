@@ -19,7 +19,7 @@ public static class MediaTools
     // A file's thumbnail and facts are named by its path and last write time, so a changed file gets new ones
     public static string CacheName(FileInfo file)
     {
-        return string.Create(CultureInfo.InvariantCulture, $"{EncryptionTools.GetMD5HashHexString(file.FullName)}-{file.LastWriteTimeUtc.Ticks}");
+        return string.Create(CultureInfo.InvariantCulture, $"{FileTools.GetPathHash(file.FullName)}-{file.LastWriteTimeUtc.Ticks}");
     }
 
     // A video's frame at ThumbnailPosition of its length, or a picture's only one
