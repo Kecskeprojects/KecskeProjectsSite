@@ -60,13 +60,10 @@ public sealed class ThumbnailService(
     }
 
     /// <summary>
-    /// Deletes the thumbnails and facts of files that are gone or changed, and the unfinished thumbnails of stopped jobs, if
-    /// they were last written before the given time
+    /// Deletes the thumbnail and facts of each file that is gone, or changed since
     /// </summary>
-    /// <param name="categoryDirectoryPaths">The full paths of the categories, whose files may have thumbnails</param>
-    /// <param name="lastWriteBeforeUtc">Younger ones a job may be writing, or belong to a file that changed during the walk</param>
-    /// <returns>How many files it deleted</returns>
-    public int DeleteOrphans(IEnumerable<string> categoryDirectoryPaths, DateTime lastWriteBeforeUtc)
+    /// <returns>How many files' it deleted</returns>
+    public int DeleteOrphans()
     {
         DirectoryInfo thumbnailDirectory = new(GetThumbnailDirectoryPath());
         if (!thumbnailDirectory.Exists)
@@ -74,32 +71,27 @@ public sealed class ThumbnailService(
             return 0;
         }
 
-        // Skips the hidden files and file directories, as nothing in them is served
-        EnumerationOptions everyVisibleFile = new() { RecurseSubdirectories = true, IgnoreInaccessible = true };
-        HashSet<string> currentNames = categoryDirectoryPaths
-            .SelectMany(path => new DirectoryInfo(path).EnumerateFiles("*", everyVisibleFile))
-            .Where(file => MediaTools.HasThumbnail(file.Extension))
-            .Select(MediaTools.CacheName)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
         int deletedCount = 0;
-        foreach (FileInfo entry in thumbnailDirectory.EnumerateFiles())
+        foreach (FileInfo factsFile in thumbnailDirectory.EnumerateFiles($"*{MediaConstants.MediaFactsExtension}"))
         {
-            string cacheName = Path.GetFileNameWithoutExtension(entry.Name);
-            if (entry.LastWriteTimeUtc >= lastWriteBeforeUtc || currentNames.Contains(cacheName))
+            // Facts that can't be read are left to the file's next job, which writes them again
+            string cachePath = Path.ChangeExtension(factsFile.FullName, null);
+            MediaFacts? facts = ReadKnownFacts(cachePath);
+            if (facts is null || IsUpToDate(facts, cachePath))
             {
                 continue;
             }
 
             try
             {
-                entry.Delete();
-                _ = knownFacts.TryRemove(Path.Combine(thumbnailDirectory.FullName, cacheName), out _);
+                File.Delete(cachePath + MediaConstants.ThumbnailExtension);
+                factsFile.Delete();
+                _ = knownFacts.TryRemove(cachePath, out _);
                 deletedCount++;
             }
             catch (IOException exception)
             {
-                logger.LogWarning(exception, "'{Entry}' couldn't be deleted.", entry.FullName);
+                logger.LogWarning(exception, "The thumbnail or the facts of '{FilePath}' couldn't be deleted.", facts.FilePath);
             }
         }
 
@@ -122,6 +114,14 @@ public sealed class ThumbnailService(
     private string GetCachePath(FileInfo file)
     {
         return Path.Combine(GetThumbnailDirectoryPath(), MediaTools.CacheName(file));
+    }
+
+    // A changed file has another cache path, as its last write time is in it
+    private bool IsUpToDate(MediaFacts facts, string cachePath)
+    {
+        return facts.FilePath is not null
+            && new FileInfo(facts.FilePath) is { Exists: true } file
+            && GetCachePath(file).Equals(cachePath, StringComparison.OrdinalIgnoreCase);
     }
 
     // Kept in memory once read; null if the job hasn't run, or its file can't be read, which the next job writes again
@@ -174,6 +174,7 @@ public sealed class ThumbnailService(
 
                 FileTools.CreateHiddenDirectory(GetThumbnailDirectoryPath());
                 MediaFacts facts = await ReadFactsAsync(file, stopping);
+                facts.FilePath = file.FullName;
                 facts.HasThumbnail = await MakeThumbnailAsync(file, MediaTools.IsVideo(file.Extension) ? facts.LengthInSeconds : null, cachePath, stopping);
 
                 // Last, as it says the job is done

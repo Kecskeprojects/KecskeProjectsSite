@@ -33,9 +33,6 @@ public static class MediaConstants
 
     public static readonly TimeSpan ThumbnailCleanupInterval = TimeSpan.FromDays(1);
 
-    // The cleanup leaves younger ones alone: a job may be writing them, or their file changed while it looked
-    public static readonly TimeSpan OrphanedThumbnailAge = TimeSpan.FromHours(1);
-
     // As the frontend's FileTypes
     public static readonly HashSet<string> VideoExtensions =
     [

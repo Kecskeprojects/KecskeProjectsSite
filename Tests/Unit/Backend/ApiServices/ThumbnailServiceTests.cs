@@ -268,22 +268,27 @@ public sealed class ThumbnailServiceTests : IDisposable
         _ = await service.GetThumbnailAsync(video, Token);
         video.Delete();
 
-        Assert.Equal(2, service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow));
+        Assert.Equal(1, service.DeleteOrphans());
 
         Assert.Empty(Directory.GetFiles(directory.PathOf(".thumbnails")));
     }
 
-    // A deeper file directory may have a row of its own, which doesn't matter here
+    // Also after a restart, when only the facts file tells which file they belong to
     [Fact]
-    public async Task DeleteOrphans_FilesStillThere_KeepsTheirs()
+    public async Task DeleteOrphans_AfterARestart_KeepsThoseOfTheFilesStillThere()
     {
         _ = directory.CreateFileDirectory("Videos", "2024");
-        _ = await service.GetThumbnailAsync(WriteFile("a.mp4"), Token);
-        _ = await service.GetThumbnailAsync(WriteFile(Path.Combine("2024", "b.jpg")), Token);
+        FileInfo gone = WriteFile("gone.mp4");
+        FileInfo picture = WriteFile(Path.Combine("2024", "b.jpg"));
+        _ = await service.GetThumbnailAsync(gone, Token);
+        string? kept = await service.GetThumbnailAsync(picture, Token);
+        gone.Delete();
+        using ThumbnailService restarted = CreateService();
 
-        Assert.Equal(0, service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow));
+        Assert.Equal(1, restarted.DeleteOrphans());
 
-        Assert.Equal(4, Directory.GetFiles(directory.PathOf(".thumbnails")).Length);
+        Assert.True(File.Exists(kept));
+        Assert.Equal(2, Directory.GetFiles(directory.PathOf(".thumbnails")).Length);
     }
 
     [Fact]
@@ -295,33 +300,38 @@ public sealed class ThumbnailServiceTests : IDisposable
         video.Refresh();
         string? after = await service.GetThumbnailAsync(video, Token);
 
-        _ = service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow);
+        Assert.Equal(1, service.DeleteOrphans());
 
         Assert.False(File.Exists(before));
         Assert.True(File.Exists(after));
     }
 
+    // A file ffmpeg failed on has facts but no thumbnail
     [Fact]
-    public async Task DeleteOrphans_WrittenAfterTheGivenTime_KeepsThem()
+    public async Task DeleteOrphans_FileWithoutAThumbnailGone_DeletesItsFacts()
     {
+        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
         FileInfo video = WriteFile("a.mp4");
         _ = await service.GetThumbnailAsync(video, Token);
         video.Delete();
 
-        Assert.Equal(0, service.DeleteOrphans([directory.PathOf("Videos")], DateTime.UtcNow.AddHours(-1)));
+        Assert.Equal(1, service.DeleteOrphans());
+
+        Assert.Empty(Directory.GetFiles(directory.PathOf(".thumbnails")));
     }
 
-    // A job the app's stop cut short leaves one
+    // One a job is writing at the moment looks like that too, and the next job writes a broken one again
     [Fact]
-    public async Task DeleteOrphans_UnfinishedThumbnail_IsDeleted()
+    public async Task DeleteOrphans_FactsUnreadable_KeepsThemAndTheThumbnail()
     {
         FileInfo video = WriteFile("a.mp4");
-        _ = await service.GetThumbnailAsync(video, Token);
-        string unfinished = directory.PathOf(".thumbnails", "0123456789abcdef0123456789abcdef-1.tmp");
-        await File.WriteAllBytesAsync(unfinished, [1], Token);
+        string? thumbnail = await service.GetThumbnailAsync(video, Token);
+        await File.WriteAllTextAsync(Path.ChangeExtension(thumbnail!, ".json"), "{ \"FilePa", Token);
+        using ThumbnailService restarted = CreateService();
 
-        Assert.Equal(1, service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow));
-        Assert.False(File.Exists(unfinished));
+        Assert.Equal(0, restarted.DeleteOrphans());
+
+        Assert.True(File.Exists(thumbnail));
     }
 
     // The same name and time again must not bring back what was known of the old file
@@ -332,7 +342,7 @@ public sealed class ThumbnailServiceTests : IDisposable
         _ = await service.GetThumbnailAsync(video, Token);
         DateTime lastWriteUtc = video.LastWriteTimeUtc;
         video.Delete();
-        _ = service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow);
+        _ = service.DeleteOrphans();
 
         FileInfo again = WriteFile("a.mp4");
         File.SetLastWriteTimeUtc(again.FullName, lastWriteUtc);
@@ -344,12 +354,9 @@ public sealed class ThumbnailServiceTests : IDisposable
     [Fact]
     public void DeleteOrphans_NoThumbnailFolder_DeletesNothing()
     {
-        Assert.Equal(0, service.DeleteOrphans([directory.PathOf("Videos")], AnHourFromNow));
+        Assert.Equal(0, service.DeleteOrphans());
     }
     #endregion
-
-    // Every file the tests write is older than that
-    private static DateTime AnHourFromNow => DateTime.UtcNow.AddHours(1);
 
     private ThumbnailService CreateService()
     {
