@@ -205,7 +205,7 @@ public sealed class FileUploadToolsTests : IDisposable
     [Fact]
     public void DeleteAbandonedPartialUploads_FileWrittenBeforeTheCutoff_IsDeleted()
     {
-        string partialFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddMinutes(-1), ".uploads", "a.1.partial");
+        string partialFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddMinutes(-1), ".uploads", "a.1");
 
         Assert.Equal(1, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
         Assert.False(File.Exists(partialFile));
@@ -215,19 +215,19 @@ public sealed class FileUploadToolsTests : IDisposable
     [Fact]
     public void DeleteAbandonedPartialUploads_FileWrittenSinceTheCutoff_IsKept()
     {
-        string partialFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddMinutes(1), ".uploads", "a.1.partial");
+        string partialFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddMinutes(1), ".uploads", "a.1");
 
         Assert.Equal(0, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
         Assert.True(File.Exists(partialFile));
     }
 
-    // The base file directory can be a whole drive, with .partial files that other programs made
+    // The base file directory can be a whole drive, with much that has nothing to do with the site
     [Fact]
     public void DeleteAbandonedPartialUploads_FileElsewhere_IsKept()
     {
-        string otherFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-30), "a.1.partial");
-        string otherFileInACategory = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-30), "Videos", "a.1.partial");
-        _ = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-30), ".uploads", "a.1.partial");
+        string otherFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-30), "a.1");
+        string otherFileInACategory = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-30), "Videos", "a.1");
+        _ = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-30), ".uploads", "a.1");
 
         Assert.Equal(1, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
         Assert.True(File.Exists(otherFile));
@@ -244,8 +244,8 @@ public sealed class FileUploadToolsTests : IDisposable
     [Fact]
     public void DeleteAbandonedPartialUploads_FileStillOpen_IsKeptAndTheOthersAreDeleted()
     {
-        string openFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-1), ".uploads", "a.1.partial");
-        string otherFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-1), ".uploads", "b.1.partial");
+        string openFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-1), ".uploads", "a.1");
+        string otherFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-1), ".uploads", "b.1");
         using FileStream openStream = new(openFile, FileMode.Open, FileAccess.Read, FileShare.None);
 
         Assert.Equal(1, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));

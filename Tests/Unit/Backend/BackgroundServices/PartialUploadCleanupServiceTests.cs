@@ -32,7 +32,7 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
     [Fact]
     public async Task StartAsync_PartialFileAbandonedLongEnough_IsDeletedAtOnce()
     {
-        string partialFile = directory.CreateFile(FileAttributes.Normal, NowUtc - UploadConstants.AbandonedPartialUploadAge - TimeSpan.FromMinutes(1), ".uploads", "a.1.partial");
+        string partialFile = directory.CreateFile(FileAttributes.Normal, NowUtc - UploadConstants.AbandonedPartialUploadAge - TimeSpan.FromMinutes(1), ".uploads", "a.1");
 
         await StartServiceAsync(directory.FullPath);
 
@@ -43,8 +43,8 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
     [Fact]
     public async Task PartialFileThatBecomesAbandoned_IsDeletedByTheNextRunAfterThat()
     {
-        string olderFile = directory.CreateFile(FileAttributes.Normal, NowUtc.AddDays(-2), ".uploads", "a.1.partial");
-        string youngerFile = directory.CreateFile(FileAttributes.Normal, NowUtc.AddMinutes(-30), ".uploads", "b.1.partial");
+        string olderFile = directory.CreateFile(FileAttributes.Normal, NowUtc.AddDays(-2), ".uploads", "a.1");
+        string youngerFile = directory.CreateFile(FileAttributes.Normal, NowUtc.AddMinutes(-30), ".uploads", "b.1");
         await StartServiceAsync(directory.FullPath);
         await WaitUntilAsync(() => !File.Exists(olderFile), "the first run");
         Assert.True(File.Exists(youngerFile));
@@ -62,7 +62,7 @@ public sealed class PartialUploadCleanupServiceTests : IAsyncDisposable
         await StartServiceAsync(baseFileDirectory);
         await Task.Delay(200, TestContext.Current.CancellationToken);
 
-        string partialFile = directory.CreateFile(FileAttributes.Normal, NowUtc.AddDays(-2), "not-there-yet", ".uploads", "a.1.partial");
+        string partialFile = directory.CreateFile(FileAttributes.Normal, NowUtc.AddDays(-2), "not-there-yet", ".uploads", "a.1");
         clock.Advance(UploadConstants.PartialUploadCleanupInterval);
 
         await WaitUntilAsync(() => !File.Exists(partialFile), "the next run to delete the partial file");

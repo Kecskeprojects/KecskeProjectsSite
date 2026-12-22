@@ -12,7 +12,7 @@ public static class FileUploadTools
     /// </summary>
     public static string GetPartialFilePath(string fullBaseFileDirectoryPath, string filePath, int accountId)
     {
-        string name = $"{FileTools.GetPathHash(filePath)}.{accountId}{UploadConstants.PartialUploadSuffix}";
+        string name = $"{FileTools.GetPathHash(filePath)}.{accountId}";
         return Path.Combine(fullBaseFileDirectoryPath, UploadConstants.PartialUploadDirectoryName, name);
     }
 
