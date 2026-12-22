@@ -27,13 +27,13 @@ export default class FileRouteTools {
     return `${Constants.FileBaseRoute}/${segments.join("/")}`;
   }
 
-  static getDownloadAddress(fileDirectoryPath: string, name: string): string {
-    return FileRouteTools.getFileAddress("/File/GetSingle", fileDirectoryPath, name);
+  static getDownloadAddress(fileDirectoryPath: string, fileName: string): string {
+    return FileRouteTools.getFileAddress("/File/GetSingle", fileDirectoryPath, fileName);
   }
 
   // The backend makes it when it is asked for, and answers 404 if it can't
-  static getThumbnailAddress(fileDirectoryPath: string, name: string): string {
-    return FileRouteTools.getFileAddress("/File/GetThumbnail", fileDirectoryPath, name);
+  static getThumbnailAddress(fileDirectoryPath: string, fileName: string): string {
+    return FileRouteTools.getFileAddress("/File/GetThumbnail", fileDirectoryPath, fileName);
   }
 
   // Whether the current path is this one, or somewhere inside it
@@ -41,9 +41,9 @@ export default class FileRouteTools {
     return currentPath === fileDirectoryPath || (currentPath?.startsWith(`${fileDirectoryPath}/`) ?? false);
   }
 
-  private static getFileAddress(action: string, fileDirectoryPath: string, name: string): string {
+  private static getFileAddress(action: string, fileDirectoryPath: string, fileName: string): string {
     const route = BackendServiceTools.BuildWithTargetPath(action, fileDirectoryPath);
-    return `${EnvironmentTools.getBackendRoute()}${route}${BackendServiceTools.BuildQuery({ name })}`;
+    return `${EnvironmentTools.getBackendRoute()}${route}${BackendServiceTools.BuildQuery({ fileName })}`;
   }
 
   // An address typed by hand can hold a % that encodes nothing: it stays as it is

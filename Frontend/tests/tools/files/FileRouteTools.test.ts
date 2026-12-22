@@ -37,7 +37,7 @@ describe("getDownloadAddress", () => {
   // The name goes into the query, encoded, as it can hold what means something else in an address
   it("gives the file's address on the backend", () => {
     expect(FileRouteTools.getDownloadAddress("Videos/Summer 2024", "a+b & c #1.mp4")).toBe(
-      `${backendUrl}/File/GetSingle/Videos/Summer%202024?name=a%2Bb%20%26%20c%20%231.mp4`,
+      `${backendUrl}/File/GetSingle/Videos/Summer%202024?fileName=a%2Bb%20%26%20c%20%231.mp4`,
     );
   });
 });
@@ -45,7 +45,7 @@ describe("getDownloadAddress", () => {
 describe("getThumbnailAddress", () => {
   it("gives the address of the file's thumbnail on the backend", () => {
     expect(FileRouteTools.getThumbnailAddress("Videos/Summer 2024", "trip.mp4")).toBe(
-      `${backendUrl}/File/GetThumbnail/Videos/Summer%202024?name=trip.mp4`,
+      `${backendUrl}/File/GetThumbnail/Videos/Summer%202024?fileName=trip.mp4`,
     );
   });
 });

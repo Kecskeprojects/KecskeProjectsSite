@@ -6,7 +6,7 @@ using Tests.Mocks.Media;
 
 namespace Tests.Integration.Pipeline;
 
-// GetThumbnail/{path}?name={file} serves a video's or a picture's thumbnail, made by TestBackend's substitute ffmpeg
+// GetThumbnail/{path}?fileName={file} serves a video's or a picture's thumbnail, made by TestBackend's substitute ffmpeg
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class ThumbnailTests
 {
@@ -103,6 +103,6 @@ public class ThumbnailTests
 
     private static string ThumbnailUrl(string fileName)
     {
-        return $"/api/File/GetThumbnail/Videos?name={Uri.EscapeDataString(fileName)}";
+        return $"/api/File/GetThumbnail/Videos?fileName={Uri.EscapeDataString(fileName)}";
     }
 }

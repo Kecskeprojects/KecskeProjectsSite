@@ -44,14 +44,14 @@ describe("in a list", () => {
       detailsTitle: expect.stringMatching(/^Added 2 Dec 2026, /) as string,
       icon: "audio",
       iconCaption: ".mp3",
-      downloadAddress: `${backendUrl}/File/GetSingle/Music/Live?name=song.mp3`,
+      downloadAddress: `${backendUrl}/File/GetSingle/Music/Live?fileName=song.mp3`,
     });
   });
 
   it("shows its thumbnail when the backend may have one", () => {
     const video = new FileData({ ...file("Videos/2024", "trip.mp4"), hasThumbnail: true });
 
-    expect(video.getRow().pictureAddress).toBe(`${backendUrl}/File/GetThumbnail/Videos/2024?name=trip.mp4`);
+    expect(video.getRow().pictureAddress).toBe(`${backendUrl}/File/GetThumbnail/Videos/2024?fileName=trip.mp4`);
     expect(video.getCard().pictureAddress).toBe(video.getRow().pictureAddress);
   });
 

@@ -50,10 +50,10 @@ public class FileController(
     // The name is in the query, as IIS refuses some in a path, such as "a+b.txt" and "web.config"
     [Authorize]
     [HttpGet("{*targetPath}")]
-    public async Task<IActionResult> GetSingle(string? targetPath, [FromQuery] string? name)
+    public async Task<IActionResult> GetSingle(string? targetPath, [FromQuery] string? fileName)
     {
         FileStorageTargetPathDetails targetPathDetails = new(targetPath);
-        string fileRoute = await service.GetFileRoute(LoggedInAccount!, targetPathDetails, name);
+        string fileRoute = await service.GetFileRoute(LoggedInAccount!, targetPathDetails, fileName);
 
         return PhysicalFile(fileRoute, "application/octet-stream", Path.GetFileName(fileRoute), enableRangeProcessing: true);
     }
@@ -62,10 +62,10 @@ public class FileController(
     // with the file, makes the answer a 304 if it still has the right one
     [Authorize]
     [HttpGet("{*targetPath}")]
-    public async Task<IActionResult> GetThumbnail(string? targetPath, [FromQuery] string? name)
+    public async Task<IActionResult> GetThumbnail(string? targetPath, [FromQuery] string? fileName)
     {
         FileStorageTargetPathDetails targetPathDetails = new(targetPath);
-        string thumbnailPath = await service.GetThumbnailPath(LoggedInAccount!, targetPathDetails, name, HttpContext.RequestAborted);
+        string thumbnailPath = await service.GetThumbnailPath(LoggedInAccount!, targetPathDetails, fileName, HttpContext.RequestAborted);
 
         Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue { Private = true, MaxAge = MediaConstants.ThumbnailBrowserCacheAge };
         return PhysicalFile(thumbnailPath, "image/jpeg", null, new EntityTagHeaderValue($"\"{Path.GetFileNameWithoutExtension(thumbnailPath)}\""));

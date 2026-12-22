@@ -4,7 +4,7 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// GetSingle/{path}?name={file} serves a file with range support, so a browser can stream a video and seek in it
+// GetSingle/{path}?fileName={file} serves a file with range support, so a browser can stream a video and seek in it
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileDownloadTests
 {
@@ -134,6 +134,6 @@ public class FileDownloadTests
 
     private static string SingleFileUrl(string fileName)
     {
-        return $"/api/File/GetSingle/Videos?name={Uri.EscapeDataString(fileName)}";
+        return $"/api/File/GetSingle/Videos?fileName={Uri.EscapeDataString(fileName)}";
     }
 }

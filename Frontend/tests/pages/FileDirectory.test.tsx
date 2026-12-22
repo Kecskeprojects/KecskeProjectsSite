@@ -88,7 +88,7 @@ describe("the list", () => {
     expect(screen.getByRole("link", { name: /Live/ }).getAttribute("href")).toBe("/files/Music/Live");
     expect(screen.getByText("Audio · 5.0 MB · 2 Dec 2026")).toBeDefined();
     const download = screen.getByRole("link", { name: "Download song.mp3" });
-    expect(download.getAttribute("href")).toBe(`${backendUrl}/File/GetSingle/Music?name=song.mp3`);
+    expect(download.getAttribute("href")).toBe(`${backendUrl}/File/GetSingle/Music?fileName=song.mp3`);
     expect(download.getAttribute("download")).toBe("song.mp3");
   });
 
