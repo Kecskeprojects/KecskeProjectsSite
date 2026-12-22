@@ -53,6 +53,7 @@ public sealed class FileAccessToolsTests : IDisposable
     [InlineData("Music")]
     [InlineData("Music/Mixes")]
     [InlineData("Windows")]
+    [InlineData("")]
     public void GetFullPathIfAccessible_OutsideTheCategories_Throws404(string fileDirectoryPath)
     {
         _ = directory.CreateFileDirectory(fileDirectoryPath.Split('/'));
@@ -62,15 +63,17 @@ public sealed class FileAccessToolsTests : IDisposable
         AssertNoAccess(exception, "the path isn't inside a category");
     }
 
-    // The second passes the rows as another file directory, and Windows would open "Private" for it
+    // All but the first pass the rows as another file directory, and Windows would open "Private" for them
     [Theory]
     [InlineData("Videos/2024", "no file directory has this path")]
     [InlineData("Videos/Private.", "the path leads to a file directory, but not by its own name")]
+    [InlineData("Videos//Private", "the path leads to a file directory, but not by its own name")]
+    [InlineData(@"Videos/2024\..\Private", "the path leads to a file directory, but not by its own name")]
     public void GetFullPathIfAccessible_MissingOrAnotherSpelling_Throws404(string fileDirectoryPath, string expectedLogReason)
     {
         _ = directory.CreateFileDirectory("Videos", "Private");
 
-        ApiException exception = Assert.Throws<ApiException>(() => GetFullPathIfAccessible(fileDirectoryPath, "Family"));
+        ApiException exception = Assert.Throws<ApiException>(() => GetFullPathIfAccessible(fileDirectoryPath, "Friends"));
 
         AssertNoAccess(exception, expectedLogReason);
     }
@@ -203,7 +206,7 @@ public sealed class FileAccessToolsTests : IDisposable
 
     private string GetFullPathIfAccessible(string fileDirectoryPath, params string[] roles)
     {
-        return FileAccessTools.GetFullPathIfAccessible(Account(roles), rows, directory.FullPath, new FileStorageTargetPathDetails(fileDirectoryPath));
+        return FileAccessTools.GetFullPathIfAccessible(Account(roles), rows, directory.FullPath, fileDirectoryPath);
     }
 
     // Every refusal answers alike, so typed paths map nothing out; only the log reason tells them apart

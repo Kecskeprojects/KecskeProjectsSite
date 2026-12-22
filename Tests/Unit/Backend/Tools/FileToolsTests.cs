@@ -46,7 +46,7 @@ public sealed class FileToolsTests : IDisposable
     {
         string fileDirectory = directory.CreateFileDirectory("Videos", "2024");
 
-        string? fullPath = FileTools.GetFullPath(directory.FullPath, new FileStorageTargetPathDetails("Videos/2024"));
+        string? fullPath = FileTools.GetFullPath(directory.FullPath, "Videos/2024");
 
         Assert.Equal(fileDirectory, fullPath);
     }
@@ -56,7 +56,7 @@ public sealed class FileToolsTests : IDisposable
     {
         string fileDirectory = directory.CreateFileDirectory("Videos");
 
-        string? fullPath = FileTools.GetFullPath(directory.FullPath, new FileStorageTargetPathDetails("Videos"));
+        string? fullPath = FileTools.GetFullPath(directory.FullPath, "Videos");
 
         Assert.Equal(fileDirectory, fullPath);
     }
@@ -66,7 +66,7 @@ public sealed class FileToolsTests : IDisposable
     {
         _ = directory.CreateFileDirectory("Videos");
 
-        Assert.Null(FileTools.GetFullPath(directory.FullPath, new FileStorageTargetPathDetails("Videos/2024")));
+        Assert.Null(FileTools.GetFullPath(directory.FullPath, "Videos/2024"));
     }
 
     // Windows opens "Videos/Private" for each of these, but the access was checked for what was asked
@@ -81,15 +81,19 @@ public sealed class FileToolsTests : IDisposable
     [InlineData("Videos/Private::$INDEX_ALLOCATION")]
     [InlineData("Videos/Private:$I30:$INDEX_ALLOCATION")]
     [InlineData("Videos/Private::$INDEX_ALLOCATION/Deeper")]
-    public void GetFullPath_AnotherSpellingOfAFileDirectory_ReturnsNull(string targetPath)
+    [InlineData("Videos//Private")]
+    [InlineData("Videos/Private/")]
+    [InlineData("/Videos/Private")]
+    [InlineData(@"Videos\Private")]
+    [InlineData(@"Videos/Private\Deeper")]
+    public void GetFullPath_AnotherSpellingOfAFileDirectory_ReturnsNull(string fileDirectoryPath)
     {
         _ = directory.CreateFileDirectory("Videos", "2024");
         _ = directory.CreateFileDirectory("Videos", "Private", "Deeper");
         _ = directory.CreateFileDirectory("Music");
-        FileStorageTargetPathDetails details = new(targetPath);
-        Assert.True(Directory.Exists(Path.Combine(directory.FullPath, details.RelativeFileDirectory)));
+        Assert.True(Directory.Exists(Path.Join(directory.FullPath, fileDirectoryPath)));
 
-        Assert.Null(FileTools.GetFullPath(directory.FullPath, details));
+        Assert.Null(FileTools.GetFullPath(directory.FullPath, fileDirectoryPath));
     }
 
     // A new file directory doesn't always get a short name, so this uses one every Windows has. Some have no short names
@@ -99,31 +103,32 @@ public sealed class FileToolsTests : IDisposable
         string driveRoot = Path.GetPathRoot(Environment.SystemDirectory)!;
         Assert.SkipUnless(Directory.Exists(Path.Combine(driveRoot, "PROGRA~1")), "This drive has no short names.");
 
-        Assert.Null(FileTools.GetFullPath(driveRoot, new FileStorageTargetPathDetails("PROGRA~1")));
-        Assert.NotNull(FileTools.GetFullPath(driveRoot, new FileStorageTargetPathDetails("Program Files")));
+        Assert.Null(FileTools.GetFullPath(driveRoot, "PROGRA~1"));
+        Assert.NotNull(FileTools.GetFullPath(driveRoot, "Program Files"));
     }
 
     [Theory]
     [InlineData("videos/PRIVATE")]
     [InlineData("Videos/v1.2 (~1) #&%")]
-    public void GetFullPath_AnotherCaseOrUnusualName_ReturnsItsFullPath(string targetPath)
+    public void GetFullPath_AnotherCaseOrUnusualName_ReturnsItsFullPath(string fileDirectoryPath)
     {
         _ = directory.CreateFileDirectory("Videos", "Private");
         _ = directory.CreateFileDirectory("Videos", "v1.2 (~1) #&%");
 
-        string? fullPath = FileTools.GetFullPath(directory.FullPath, new FileStorageTargetPathDetails(targetPath));
+        string? fullPath = FileTools.GetFullPath(directory.FullPath, fileDirectoryPath);
 
-        Assert.Equal(directory.PathOf(targetPath.Split('/')), fullPath);
+        Assert.Equal(directory.PathOf(fileDirectoryPath.Split('/')), fullPath);
     }
 
     // A drive or another computer instead of a path inside the base file directory
     [Theory]
     [InlineData("C:/Windows")]
     [InlineData("C:")]
+    [InlineData("/Windows")]
     [InlineData("//localhost/C$/Windows")]
-    public void GetFullPath_PathOfItsOwn_ReturnsNull(string targetPath)
+    public void GetFullPath_PathOfItsOwn_ReturnsNull(string fileDirectoryPath)
     {
-        Assert.Null(FileTools.GetFullPath(directory.FullPath, new FileStorageTargetPathDetails(targetPath)));
+        Assert.Null(FileTools.GetFullPath(directory.FullPath, fileDirectoryPath));
     }
 
     [Fact]
@@ -133,7 +138,7 @@ public sealed class FileToolsTests : IDisposable
         _ = directory.CreateFileDirectory("Files", "Videos");
         _ = directory.CreateFileDirectory("Outside");
 
-        Assert.Null(FileTools.GetFullPath(baseFileDirectory, new FileStorageTargetPathDetails("Videos/../../Outside")));
+        Assert.Null(FileTools.GetFullPath(baseFileDirectory, "Videos/../../Outside"));
     }
     #endregion
 

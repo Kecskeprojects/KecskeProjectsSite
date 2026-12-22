@@ -18,47 +18,47 @@ public class FileStorageService(
     /// <summary>
     /// What the account can access inside a file directory. Without a path, the categories
     /// </summary>
-    public async Task<List<FileDirectoryData>> GetFileDirectories(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails? targetPathDetails = null)
+    public async Task<List<FileDirectoryData>> GetFileDirectories(LoggedInAccount loggedInAccount, string? fileDirectoryPath = null)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
-        DirectoryInfo fileDirectory = new(GetFullPath(loggedInAccount, rows, targetPathDetails));
+        DirectoryInfo fileDirectory = new(GetFullPath(loggedInAccount, rows, fileDirectoryPath));
         IEnumerable<DirectoryInfo> accessibleFileDirectories =
-            FileAccessTools.GetAccessibleFileDirectories(loggedInAccount, rows, targetPathDetails?.FileDirectoryPath, FileTools.GetFileDirectories(fileDirectory));
+            FileAccessTools.GetAccessibleFileDirectories(loggedInAccount, rows, fileDirectoryPath, FileTools.GetFileDirectories(fileDirectory));
 
         List<FileDirectoryData> fileDirectories = [];
         foreach (DirectoryInfo childFileDirectory in accessibleFileDirectories)
         {
-            string fileDirectoryPath = FileTools.JoinFileDirectoryPath(targetPathDetails?.FileDirectoryPath, childFileDirectory.Name);
+            string childFileDirectoryPath = FileTools.JoinFileDirectoryPath(fileDirectoryPath, childFileDirectory.Name);
             fileDirectories.Add(new FileDirectoryData
             {
                 Name = childFileDirectory.Name,
                 CreatedAtUtc = childFileDirectory.CreationTimeUtc,
-                Path = fileDirectoryPath,
-                Roles = FileAccessTools.GetRoles(rows, fileDirectoryPath),
-                ItemCount = CountItems(loggedInAccount, rows, childFileDirectory, fileDirectoryPath)
+                Path = childFileDirectoryPath,
+                Roles = FileAccessTools.GetRoles(rows, childFileDirectoryPath),
+                ItemCount = CountItems(loggedInAccount, rows, childFileDirectory, childFileDirectoryPath)
             });
         }
 
         return fileDirectories;
     }
 
-    public async Task<List<FileData>> GetFiles(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
+    public async Task<List<FileData>> GetFiles(LoggedInAccount loggedInAccount, string fileDirectoryPath)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
-        DirectoryInfo fileDirectory = new(GetFullPath(loggedInAccount, rows, targetPathDetails));
+        DirectoryInfo fileDirectory = new(GetFullPath(loggedInAccount, rows, fileDirectoryPath));
 
         return FileTools.GetFiles(fileDirectory)
             .Where(FileAccessTools.IsVisible)
-            .Select(fileInfo => CreateFileData(fileInfo, targetPathDetails.FileDirectoryPath))
+            .Select(fileInfo => CreateFileData(fileInfo, fileDirectoryPath))
             .ToList();
     }
 
     /// <exception cref="ApiException">404, as for a file directory the account can't access, if no visible file in it has the name;
     /// 400 if it isn't a plain file name</exception>
-    public async Task<FileInfo> GetFile(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails, string? fileName)
+    public async Task<FileInfo> GetFile(LoggedInAccount loggedInAccount, string fileDirectoryPath, string? fileName)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
-        FileInfo file = new(FileTools.GetFilePathInFileDirectory(GetFullPath(loggedInAccount, rows, targetPathDetails), fileName));
+        FileInfo file = new(FileTools.GetFilePathInFileDirectory(GetFullPath(loggedInAccount, rows, fileDirectoryPath), fileName));
 
         // Files hidden from the listing must not be downloadable either
         return FileAccessTools.IsVisible(file)
@@ -70,9 +70,9 @@ public class FileStorageService(
     /// A video's or a picture's thumbnail, made first if it isn't made yet
     /// </summary>
     /// <exception cref="ApiException">404 as GetFile's, or if the file has no thumbnail</exception>
-    public async Task<string> GetThumbnailPath(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails, string? fileName, CancellationToken cancellationToken)
+    public async Task<string> GetThumbnailPath(LoggedInAccount loggedInAccount, string fileDirectoryPath, string? fileName, CancellationToken cancellationToken)
     {
-        FileInfo file = await GetFile(loggedInAccount, targetPathDetails, fileName);
+        FileInfo file = await GetFile(loggedInAccount, fileDirectoryPath, fileName);
         return await thumbnailService.GetThumbnailAsync(file, cancellationToken)
             ?? throw new ApiException(StatusCodes.Status404NotFound, "This file has no thumbnail.");
     }
@@ -83,7 +83,7 @@ public class FileStorageService(
     /// <returns>True when the chunk completed the file</returns>
     public async Task<bool> SaveViaMultipartReaderAsync(
         LoggedInAccount loggedInAccount,
-        FileStorageTargetPathDetails targetPathDetails,
+        string fileDirectoryPath,
         long offset,
         long totalSize,
         string boundary,
@@ -91,7 +91,7 @@ public class FileStorageService(
         CancellationToken cancellationToken)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
-        string fullTargetFileDirectoryPath = GetFullPath(loggedInAccount, rows, targetPathDetails);
+        string fullTargetFileDirectoryPath = GetFullPath(loggedInAccount, rows, fileDirectoryPath);
 
         MultipartReader reader = new(boundary, contentStream);
         MultipartSection? section;
@@ -124,12 +124,12 @@ public class FileStorageService(
     }
 
     // The base file directory's without a path
-    private string GetFullPath(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, FileStorageTargetPathDetails? targetPathDetails)
+    private string GetFullPath(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, string? fileDirectoryPath)
     {
         string fullBaseFileDirectoryPath = GetFullBaseFileDirectoryPath();
-        return targetPathDetails is null
+        return fileDirectoryPath is null
             ? fullBaseFileDirectoryPath
-            : FileAccessTools.GetFullPathIfAccessible(loggedInAccount, rows, fullBaseFileDirectoryPath, targetPathDetails);
+            : FileAccessTools.GetFullPathIfAccessible(loggedInAccount, rows, fullBaseFileDirectoryPath, fileDirectoryPath);
     }
 
     private string GetFullBaseFileDirectoryPath()

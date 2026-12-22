@@ -23,22 +23,22 @@ public static class FileAccessTools
         LoggedInAccount loggedInAccount,
         List<FileDirectoryResource> rows,
         string fullBaseFileDirectoryPath,
-        FileStorageTargetPathDetails targetPathDetails)
+        string fileDirectoryPath)
     {
         // Before the drive is looked at, so not even the time of the answer tells what is in a file directory the account can't access
-        string? refusal = GetRefusal(loggedInAccount, rows, targetPathDetails.FileDirectoryPath);
+        string? refusal = GetRefusal(loggedInAccount, rows, fileDirectoryPath);
         if (refusal is not null)
         {
             throw NoAccessException(refusal);
         }
 
         // Only the log tells a missing one from another spelling of one that exists
-        string fullPath = FileTools.GetFullPath(fullBaseFileDirectoryPath, targetPathDetails)
-            ?? throw NoAccessException(Directory.Exists(Path.Combine(fullBaseFileDirectoryPath, targetPathDetails.RelativeFileDirectory))
+        string fullPath = FileTools.GetFullPath(fullBaseFileDirectoryPath, fileDirectoryPath)
+            ?? throw NoAccessException(Directory.Exists(Path.Join(fullBaseFileDirectoryPath, fileDirectoryPath))
                 ? "the path leads to a file directory, but not by its own name"
                 : "no file directory has this path");
 
-        return IsVisibleAlongThePath(fullBaseFileDirectoryPath, targetPathDetails.FileDirectoryPath)
+        return IsVisibleAlongThePath(fullBaseFileDirectoryPath, fileDirectoryPath)
             ? fullPath
             : throw NoAccessException("a file directory on the path is hidden or a system one");
     }

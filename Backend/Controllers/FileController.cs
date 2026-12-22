@@ -1,5 +1,4 @@
 ﻿using Backend.ApiServices;
-using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
 using Backend.Constants;
 using Backend.Controllers.Base;
@@ -28,32 +27,29 @@ public class FileController(
     }
 
     [Authorize]
-    [HttpGet("{*targetPath}")]
-    public async Task<IActionResult> GetFileDirectoryList(string? targetPath)
+    [HttpGet("{*fileDirectoryPath}")]
+    public async Task<IActionResult> GetFileDirectoryList(string fileDirectoryPath)
     {
-        FileStorageTargetPathDetails targetPathDetails = new(targetPath);
-        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(LoggedInAccount!, targetPathDetails);
+        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(LoggedInAccount!, fileDirectoryPath);
 
         return ContentResult(fileDirectories);
     }
 
     [Authorize]
-    [HttpGet("{*targetPath}")]
-    public async Task<IActionResult> GetFileList(string? targetPath)
+    [HttpGet("{*fileDirectoryPath}")]
+    public async Task<IActionResult> GetFileList(string fileDirectoryPath)
     {
-        FileStorageTargetPathDetails targetPathDetails = new(targetPath);
-        List<FileData> files = await service.GetFiles(LoggedInAccount!, targetPathDetails);
+        List<FileData> files = await service.GetFiles(LoggedInAccount!, fileDirectoryPath);
 
         return ContentResult(files);
     }
 
     // The name is in the query, as IIS refuses some in a path, such as "a+b.txt" and "web.config"
     [Authorize]
-    [HttpGet("{*targetPath}")]
-    public async Task<IActionResult> GetSingle(string? targetPath, [FromQuery] string? fileName)
+    [HttpGet("{*fileDirectoryPath}")]
+    public async Task<IActionResult> GetSingle(string fileDirectoryPath, [FromQuery] string? fileName)
     {
-        FileStorageTargetPathDetails targetPathDetails = new(targetPath);
-        FileInfo file = await service.GetFile(LoggedInAccount!, targetPathDetails, fileName);
+        FileInfo file = await service.GetFile(LoggedInAccount!, fileDirectoryPath, fileName);
 
         return PhysicalFile(file.FullName, "application/octet-stream", file.Name, enableRangeProcessing: true);
     }
@@ -61,11 +57,10 @@ public class FileController(
     // The request waits while the thumbnail is made. The browser keeps it, and when it asks again later, the ETag, which changes
     // with the file, makes the answer a 304 if it still has the right one
     [Authorize]
-    [HttpGet("{*targetPath}")]
-    public async Task<IActionResult> GetThumbnail(string? targetPath, [FromQuery] string? fileName)
+    [HttpGet("{*fileDirectoryPath}")]
+    public async Task<IActionResult> GetThumbnail(string fileDirectoryPath, [FromQuery] string? fileName)
     {
-        FileStorageTargetPathDetails targetPathDetails = new(targetPath);
-        string thumbnailPath = await service.GetThumbnailPath(LoggedInAccount!, targetPathDetails, fileName, HttpContext.RequestAborted);
+        string thumbnailPath = await service.GetThumbnailPath(LoggedInAccount!, fileDirectoryPath, fileName, HttpContext.RequestAborted);
 
         Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue { Private = true, MaxAge = MediaConstants.ThumbnailBrowserCacheAge };
         return PhysicalFile(thumbnailPath, "image/jpeg", null, new EntityTagHeaderValue($"\"{Path.GetFileNameWithoutExtension(thumbnailPath)}\""));
@@ -73,12 +68,11 @@ public class FileController(
 
     // The web.config's maxAllowedContentLength is the upload limit; ASP.NET Core's own would refuse over 30 MB
     [Authorize]
-    [HttpPost("{*targetPath}")]
+    [HttpPost("{*fileDirectoryPath}")]
     [DisableFormValueModelBinding]
     [DisableRequestSizeLimit]
-    public async Task<IActionResult> Upload([FromRoute] string? targetPath, [FromQuery] long offset, [FromQuery] long? totalSize)
+    public async Task<IActionResult> Upload([FromRoute] string fileDirectoryPath, [FromQuery] long offset, [FromQuery] long? totalSize)
     {
-        FileStorageTargetPathDetails targetPathDetails = new(targetPath);
         if (totalSize is null)
         {
             return ErrorResult(StatusCodes.Status400BadRequest, "The size of the uploaded file is missing.");
@@ -96,7 +90,7 @@ public class FileController(
         }
 
         CancellationToken cancellationToken = HttpContext.RequestAborted;
-        bool isComplete = await service.SaveViaMultipartReaderAsync(LoggedInAccount!, targetPathDetails, offset, totalSize.Value, boundary, Request.Body, cancellationToken);
+        bool isComplete = await service.SaveViaMultipartReaderAsync(LoggedInAccount!, fileDirectoryPath, offset, totalSize.Value, boundary, Request.Body, cancellationToken);
         return MessageResult(isComplete ? "File uploaded." : "Part of the file received.");
     }
 }

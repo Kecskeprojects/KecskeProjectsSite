@@ -85,7 +85,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Videos", "Private");
 
         List<FileDirectoryData> categories = await service.GetFileDirectories(admin);
-        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
+        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, "Videos");
 
         Assert.Equal([("Open", ""), ("Videos", "Friends")], categories.Select(category => (category.Path, string.Join(", ", category.Roles))));
         Assert.Equal([("Videos/2024", ""), ("Videos/Private", "Family")], fileDirectories.Select(fileDirectory => (fileDirectory.Path, string.Join(", ", fileDirectory.Roles))));
@@ -127,7 +127,7 @@ public sealed class FileStorageServiceTests : IDisposable
         HideFile(WriteFile(1, "Videos", "2024", "c.mp4"), FileAttributes.Hidden);
         HideFile(directory.CreateFileDirectory("Videos", ".thumbnails"), FileAttributes.Hidden);
 
-        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
+        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, "Videos");
 
         FileDirectoryData fileDirectory = Assert.Single(fileDirectories);
         Assert.Equal("2024", fileDirectory.Name);
@@ -143,8 +143,8 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Videos", "Private");
         rows.Add(new FileDirectoryResource { Path = "Videos/2024/Private", Roles = ["Family"] });
 
-        List<FileDirectoryData> forFriend = await service.GetFileDirectories(friend, new FileStorageTargetPathDetails("Videos"));
-        List<FileDirectoryData> forAdmin = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
+        List<FileDirectoryData> forFriend = await service.GetFileDirectories(friend, "Videos");
+        List<FileDirectoryData> forAdmin = await service.GetFileDirectories(admin, "Videos");
 
         Assert.Equal([("2024", 0)], forFriend.Select(fileDirectory => (fileDirectory.Name, fileDirectory.ItemCount)));
         Assert.Equal([("2024", 1), ("Private", 0)], forAdmin.Select(fileDirectory => (fileDirectory.Name, fileDirectory.ItemCount)));
@@ -164,7 +164,7 @@ public sealed class FileStorageServiceTests : IDisposable
         try
         {
             _ = Assert.Throws<UnauthorizedAccessException>(closed.GetDirectories);
-            List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
+            List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, "Videos");
             Assert.Equal([("2024", 0)], fileDirectories.Select(fileDirectory => (fileDirectory.Name, fileDirectory.ItemCount)));
         }
         finally
@@ -180,7 +180,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Videos", "Private", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFileDirectories(friend, new FileStorageTargetPathDetails("Videos/Private")));
+            () => service.GetFileDirectories(friend, "Videos/Private"));
 
         AssertNoAccess(exception);
     }
@@ -195,7 +195,7 @@ public sealed class FileStorageServiceTests : IDisposable
         HideFile(WriteFile(1, "Videos", "desktop.ini"), FileAttributes.System);
         _ = directory.CreateFileDirectory("Videos", "2024");
 
-        List<FileData> files = await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos"));
+        List<FileData> files = await service.GetFiles(admin, "Videos");
 
         FileData file = Assert.Single(files);
         Assert.Equal("a.mp4", file.Name);
@@ -210,7 +210,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         _ = WriteFile(1, "Videos", "a.mp4");
 
-        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
+        FileData file = Assert.Single(await service.GetFiles(admin, "Videos"));
 
         Assert.True(file.HasThumbnail);
         Assert.Null(file.LengthInSeconds);
@@ -222,9 +222,9 @@ public sealed class FileStorageServiceTests : IDisposable
     public async Task GetFiles_VideoWhoseThumbnailWasMade_HasItsLengthAndSize()
     {
         _ = WriteFile(1, "Videos", "a.mp4");
-        _ = await service.GetThumbnailPath(admin, new FileStorageTargetPathDetails("Videos"), "a.mp4", TestContext.Current.CancellationToken);
+        _ = await service.GetThumbnailPath(admin, "Videos", "a.mp4", TestContext.Current.CancellationToken);
 
-        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
+        FileData file = Assert.Single(await service.GetFiles(admin, "Videos"));
 
         Assert.True(file.HasThumbnail);
         Assert.Equal(60, file.LengthInSeconds);
@@ -237,9 +237,9 @@ public sealed class FileStorageServiceTests : IDisposable
     public async Task GetFiles_PictureWhoseThumbnailWasMade_HasNoLength()
     {
         _ = WriteFile(1, "Videos", "a.jpg");
-        _ = await service.GetThumbnailPath(admin, new FileStorageTargetPathDetails("Videos"), "a.jpg", TestContext.Current.CancellationToken);
+        _ = await service.GetThumbnailPath(admin, "Videos", "a.jpg", TestContext.Current.CancellationToken);
 
-        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
+        FileData file = Assert.Single(await service.GetFiles(admin, "Videos"));
 
         Assert.Null(file.LengthInSeconds);
         Assert.Equal(1920, file.Width);
@@ -251,9 +251,9 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
         _ = WriteFile(1, "Videos", "a.mp4");
         _ = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetThumbnailPath(admin, new FileStorageTargetPathDetails("Videos"), "a.mp4", TestContext.Current.CancellationToken));
+            () => service.GetThumbnailPath(admin, "Videos", "a.mp4", TestContext.Current.CancellationToken));
 
-        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
+        FileData file = Assert.Single(await service.GetFiles(admin, "Videos"));
 
         Assert.False(file.HasThumbnail);
         Assert.Equal(60, file.LengthInSeconds);
@@ -267,7 +267,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = tools.IsAvailable.Returns(isAvailable);
         _ = WriteFile(1, "Videos", fileName);
 
-        FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
+        FileData file = Assert.Single(await service.GetFiles(admin, "Videos"));
 
         Assert.False(file.HasThumbnail);
     }
@@ -278,7 +278,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Videos", "2024", "Summer");
         _ = WriteFile(1, "Videos", "2024", "Summer", "a.mp4");
 
-        List<FileData> files = await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos/2024/Summer"));
+        List<FileData> files = await service.GetFiles(admin, "Videos/2024/Summer");
 
         Assert.Equal("Videos/2024/Summer", Assert.Single(files).FileDirectoryPath);
     }
@@ -287,7 +287,7 @@ public sealed class FileStorageServiceTests : IDisposable
     public async Task GetFiles_NoRoleForTheCategory_Throws404()
     {
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFiles(guest, new FileStorageTargetPathDetails("Videos")));
+            () => service.GetFiles(guest, "Videos"));
 
         AssertNoAccess(exception);
     }
@@ -302,10 +302,10 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Videos", "Private", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFiles(friend, new FileStorageTargetPathDetails(fileDirectory)));
+            () => service.GetFiles(friend, fileDirectory));
 
         AssertNoAccess(exception);
-        Assert.Empty(await service.GetFiles(admin, new FileStorageTargetPathDetails(fileDirectory)));
+        Assert.Empty(await service.GetFiles(admin, fileDirectory));
     }
 
     // These pass the access check as another file directory, and Windows would open "Private" for them
@@ -314,13 +314,15 @@ public sealed class FileStorageServiceTests : IDisposable
     [InlineData("Videos/2024/../Private")]
     [InlineData("Open/../Videos/Private")]
     [InlineData("Videos/Private::$INDEX_ALLOCATION")]
+    [InlineData("Videos//Private")]
+    [InlineData(@"Videos/2024\..\Private")]
     public async Task GetFiles_AnotherSpellingOfARestrictedFileDirectory_Throws404(string fileDirectory)
     {
         _ = directory.CreateFileDirectory("Videos", "2024");
         _ = directory.CreateFileDirectory("Videos", "Private");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFiles(friend, new FileStorageTargetPathDetails(fileDirectory)));
+            () => service.GetFiles(friend, fileDirectory));
 
         AssertNoAccess(exception);
     }
@@ -332,7 +334,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Not shared");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFiles(admin, new FileStorageTargetPathDetails("Not shared")));
+            () => service.GetFiles(admin, "Not shared"));
 
         AssertNoAccess(exception);
     }
@@ -351,7 +353,7 @@ public sealed class FileStorageServiceTests : IDisposable
         HideFile(directory.PathOf("Open"), FileAttributes.Hidden);
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFiles(admin, new FileStorageTargetPathDetails(fileDirectory)));
+            () => service.GetFiles(admin, fileDirectory));
 
         AssertNoAccess(exception);
     }
@@ -361,7 +363,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         _ = WriteFile(1, "Open", "readme.txt");
 
-        _ = Assert.Single(await service.GetFiles(guest, new FileStorageTargetPathDetails("Open")));
+        _ = Assert.Single(await service.GetFiles(guest, "Open"));
     }
     #endregion
 
@@ -373,7 +375,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         string video = WriteFile(5, "Videos", "a.mp4");
 
-        FileInfo file = await service.GetFile(admin, new FileStorageTargetPathDetails("Videos"), name);
+        FileInfo file = await service.GetFile(admin, "Videos", name);
 
         Assert.Equal(video, file.FullName, ignoreCase: true);
     }
@@ -385,7 +387,7 @@ public sealed class FileStorageServiceTests : IDisposable
         HideFile(WriteFile(5, "Videos", "secret.mp4"), FileAttributes.Hidden);
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFile(admin, new FileStorageTargetPathDetails("Videos"), "secret.mp4"));
+            () => service.GetFile(admin, "Videos", "secret.mp4"));
 
         AssertNoAccess(exception, "the file is hidden or a system one");
     }
@@ -397,7 +399,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = WriteFile(5, "Videos", "Private", "a.mp4");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFile(friend, new FileStorageTargetPathDetails("Videos/Private"), "a.mp4"));
+            () => service.GetFile(friend, "Videos/Private", "a.mp4"));
 
         AssertNoAccess(exception);
     }
@@ -411,7 +413,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Videos", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFile(admin, new FileStorageTargetPathDetails("Videos"), name));
+            () => service.GetFile(admin, "Videos", name));
 
         AssertNoAccess(exception, "no file in the file directory has this name");
     }
@@ -435,7 +437,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = WriteFile(5, "Videos", "Private", "a.mp4");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFile(friend, new FileStorageTargetPathDetails("Videos"), name));
+            () => service.GetFile(friend, "Videos", name));
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
     }
@@ -604,7 +606,7 @@ public sealed class FileStorageServiceTests : IDisposable
 
         return await service.SaveViaMultipartReaderAsync(
             account,
-            new FileStorageTargetPathDetails(fileDirectory),
+            fileDirectory,
             offset,
             totalSize,
             Boundary,

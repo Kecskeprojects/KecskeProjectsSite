@@ -49,16 +49,18 @@ public static class FileTools
 
     /// <summary>
     /// The full path of the file directory asked for, or null if there is none by that name. Windows opens a file directory by
-    /// other spellings too ("x\..\Videos", "Videos.", "VIDEOS~1", "Videos::$INDEX_ALLOCATION"), and the access is checked by
-    /// name, so another spelling counts as missing.
+    /// other spellings too ("x/../Videos", "Videos//2024", "Videos\2024", "Videos.", "VIDEOS~1", "Videos::$INDEX_ALLOCATION"),
+    /// and the access is checked by name, so another spelling counts as missing.
     /// </summary>
-    public static string? GetFullPath(string fullBaseFileDirectoryPath, FileStorageTargetPathDetails targetPathDetails)
+    public static string? GetFullPath(string fullBaseFileDirectoryPath, string fileDirectoryPath)
     {
-        string requestedPath = Path.Combine(fullBaseFileDirectoryPath, targetPathDetails.RelativeFileDirectory);
+        string requestedPath = Path.Join(fullBaseFileDirectoryPath, fileDirectoryPath.Replace('/', '\\'));
 
-        // Resolving a path spells the file directory out, except after a colon, which no file directory has in its name
-        string fullPath = Path.GetFullPath(requestedPath);
-        bool isOwnName = !targetPathDetails.RelativeFileDirectory.Contains(':')
+        // Resolving a path spells the file directory out, except after a colon, which no file directory has in its name. A "\" and a
+        // leading "/" don't show in the requested path any more, so they are looked for in what was asked
+        string fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(requestedPath));
+        bool isOwnName = fileDirectoryPath.IndexOfAny([':', '\\']) < 0
+            && !fileDirectoryPath.StartsWith('/')
             && requestedPath.Equals(fullPath, StringComparison.OrdinalIgnoreCase);
 
         return isOwnName && Directory.Exists(fullPath) ? fullPath : null;

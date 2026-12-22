@@ -119,6 +119,18 @@ public class FileListingTests
     }
 
     [Fact]
+    public async Task GetFileList_WithoutAPath_Answers400()
+    {
+        await using TestBackend backend = await StartAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+
+        using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("The fileDirectoryPath field is required.", await JsonResponses.ErrorOf(response));
+    }
+
+    [Fact]
     public async Task GetFileList_MissingFileDirectory_Answers404()
     {
         await using TestBackend backend = await StartAsync();
