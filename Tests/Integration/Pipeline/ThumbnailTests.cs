@@ -23,7 +23,7 @@ public class ThumbnailTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal(MediaToolFakes.Thumbnail, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
-        Assert.Equal("max-age=1209600, private", response.Headers.CacheControl?.ToString());
+        Assert.Equal("max-age=259200, private", response.Headers.CacheControl?.ToString());
     }
 
     [Fact]

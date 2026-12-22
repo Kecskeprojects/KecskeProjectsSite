@@ -15,7 +15,7 @@ public static class MediaConstants
     public const int ThumbnailQuality = 4;
 
     // A browser shows the thumbnails it has this long without asking again. A changed file, which is rare, keeps its old one until then
-    public static readonly TimeSpan ThumbnailBrowserCacheAge = TimeSpan.FromDays(14);
+    public static readonly TimeSpan ThumbnailBrowserCacheAge = TimeSpan.FromDays(3);
 
     // A video's thumbnail is the frame at this part of its length, past a dark opening
     public const double ThumbnailPosition = 0.1;
