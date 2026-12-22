@@ -160,7 +160,8 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
   - deep links reach `index.html`, also for a folder with `img` or `api` in its name (the rule was changed and tried on IIS Express 2026-12-19, not on the server yet)
   - `.wasm` is served as `application/wasm`
   - ffmpeg and ffprobe run from the configured folder (`D:\Utilities\ffmpeg`, holding the two files themselves, not a `bin` folder below) under the app pool's identity
-  - the app pool can write `.thumbnails` at the root of the base file directory
+  - the app pool can write `.thumbnails` and `.uploads` at the root of the base file directory
+  - no hidden `.partial` files are left in the categories from before 2026-12-22, when unfinished uploads moved to `.uploads`: the cleanup no longer looks there, so delete them by hand
   - the block rule exists only while it holds addresses.
 - **Real devices:** an iPhone, an Android phone and Windows, in Chrome and Firefox, and `fonts.html` on each. In a long list, scroll fast and check that the rows keep up.
 - **Replace the images** (a former code TODO in `Frontend/index.html`): the Open Graph image and the icons (`public/img/logo192.png`, `logo512.png`) are still Create React App's default React logo. `theme-color` could follow the theme.

@@ -80,6 +80,19 @@ public static class FileTools
             : fullFilePath;
     }
 
+    /// <summary>
+    /// Makes a folder of the backend's own in the base file directory, if it isn't there yet. Hidden, so it isn't in the way there
+    /// </summary>
+    public static void CreateHiddenDirectory(string path)
+    {
+        DirectoryInfo directory = new(path);
+        if (!directory.Exists)
+        {
+            directory.Create();
+            directory.Attributes |= FileAttributes.Hidden;
+        }
+    }
+
     private static bool IsSameFileDirectory(string firstPath, string secondPath)
     {
         return string.Equals(

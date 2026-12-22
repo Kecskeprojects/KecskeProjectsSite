@@ -95,7 +95,7 @@ public static class Program
         //this service is responsible for removing expired firewall rules from the system
         _ = services.AddHostedService<FirewallRuleExpirationWatcher>();
 
-        //Background service that deletes the hidden partial files of failed or abandoned uploads
+        //Background service that deletes the partial files of failed or abandoned uploads
         _ = services.AddHostedService<PartialUploadCleanupService>();
 
         //Background service that deletes the thumbnails of files that are gone or changed. Switched off: it goes through every

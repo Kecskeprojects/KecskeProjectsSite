@@ -68,7 +68,7 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         _ = WriteFile(1, "Videos", "a.mp4");
         _ = WriteFile(1, "Videos", "b.mp4");
-        HideFile(WriteFile(1, "Videos", "c.mp4.partial"), FileAttributes.Hidden);
+        HideFile(WriteFile(1, "Videos", "c.mp4"), FileAttributes.Hidden);
         _ = directory.CreateFileDirectory("Videos", "2024", "Not counted");
         _ = directory.CreateFileDirectory("Videos", "Private");
 
@@ -124,7 +124,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = WriteFile(1, "Videos", "a.mp4");
         _ = directory.CreateFileDirectory("Videos", "2024", "Summer");
         _ = WriteFile(1, "Videos", "2024", "b.mp4");
-        HideFile(WriteFile(1, "Videos", "2024", "c.mp4.partial"), FileAttributes.Hidden);
+        HideFile(WriteFile(1, "Videos", "2024", "c.mp4"), FileAttributes.Hidden);
         HideFile(directory.CreateFileDirectory("Videos", ".thumbnails"), FileAttributes.Hidden);
 
         List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, new FileStorageTargetPathDetails("Videos"));
@@ -397,7 +397,7 @@ public sealed class FileStorageServiceTests : IDisposable
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
             () => service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(hiddenFile))));
 
-        AssertNoAccess(exception, "the file is hidden or a system one, such as an unfinished upload");
+        AssertNoAccess(exception, "the file is hidden or a system one");
     }
 
     [Fact]
@@ -461,7 +461,7 @@ public sealed class FileStorageServiceTests : IDisposable
 
         Assert.True(adminComplete);
         Assert.Equal(adminBytes, await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
-        Assert.Equal(friendBytes[..3], await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin.3.partial"), TestContext.Current.CancellationToken));
+        Assert.Equal(friendBytes[..3], await File.ReadAllBytesAsync(FileUploadTools.GetPartialFilePath(directory.FullPath, directory.PathOf("Videos", "a.bin"), friend.AccountId), TestContext.Current.CancellationToken));
     }
 
     // A part without a Content-Disposition header is neither a field nor a file, and a field other than fileName is ignored

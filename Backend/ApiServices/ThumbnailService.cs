@@ -172,7 +172,7 @@ public sealed class ThumbnailService(
                     return;
                 }
 
-                CreateThumbnailDirectory(Path.GetDirectoryName(cachePath)!);
+                FileTools.CreateHiddenDirectory(GetThumbnailDirectoryPath());
                 MediaFacts facts = await ReadFactsAsync(file, stopping);
                 facts.HasThumbnail = await MakeThumbnailAsync(file, MediaTools.IsVideo(file.Extension) ? facts.LengthInSeconds : null, cachePath, stopping);
 
@@ -196,17 +196,6 @@ public sealed class ThumbnailService(
         finally
         {
             _ = jobs.TryRemove(cachePath, out _);
-        }
-    }
-
-    // Hidden, so it is never listed
-    private static void CreateThumbnailDirectory(string path)
-    {
-        DirectoryInfo directory = new(path);
-        if (!directory.Exists)
-        {
-            directory.Create();
-            directory.Attributes |= FileAttributes.Hidden;
         }
     }
 

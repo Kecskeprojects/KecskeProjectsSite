@@ -63,10 +63,10 @@ public class FileStorageService(
             .FirstOrDefault(fileInfo => targetPathDetails.FileClientHash?.Equals(EncryptionTools.GetMD5HashHexString(fileInfo.FullName), StringComparison.OrdinalIgnoreCase) == true)
             ?? throw FileAccessTools.NoAccessException("no file in the file directory has this hash");
 
-        // Files hidden from the listing (and unfinished uploads) must not be downloadable either
+        // Files hidden from the listing must not be downloadable either
         return FileAccessTools.IsVisible(file)
             ? file.FullName
-            : throw FileAccessTools.NoAccessException("the file is hidden or a system one, such as an unfinished upload");
+            : throw FileAccessTools.NoAccessException("the file is hidden or a system one");
     }
 
     /// <summary>
@@ -129,10 +129,15 @@ public class FileStorageService(
     // The base file directory's without a path
     private string GetFullPath(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, FileStorageTargetPathDetails? targetPathDetails)
     {
-        string fullBaseFileDirectoryPath = FileTools.GetFullBaseFileDirectoryPath(configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey));
+        string fullBaseFileDirectoryPath = GetFullBaseFileDirectoryPath();
         return targetPathDetails is null
             ? fullBaseFileDirectoryPath
             : FileAccessTools.GetFullPathIfAccessible(loggedInAccount, rows, fullBaseFileDirectoryPath, targetPathDetails);
+    }
+
+    private string GetFullBaseFileDirectoryPath()
+    {
+        return FileTools.GetFullBaseFileDirectoryPath(configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey));
     }
 
     // A video's or a picture's facts are known once its thumbnail was asked for
@@ -179,7 +184,8 @@ public class FileStorageService(
         string filePath = FileTools.GetFilePathInFileDirectory(fullPath, fileName);
 
         logger.LogInformation($"Receiving '{fileName}' from byte {offset} of {totalSize}.");
-        bool isComplete = await FileUploadTools.WriteUploadChunkAsync(filePath, accountId, offset, totalSize, section.Body, cancellationToken);
+        string partialFilePath = FileUploadTools.GetPartialFilePath(GetFullBaseFileDirectoryPath(), filePath, accountId);
+        bool isComplete = await FileUploadTools.WriteUploadChunkAsync(filePath, partialFilePath, offset, totalSize, section.Body, cancellationToken);
         if (isComplete)
         {
             logger.LogInformation($"Upload of '{fileName}' completed, {totalSize} bytes.");

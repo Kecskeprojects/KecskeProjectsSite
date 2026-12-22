@@ -2,6 +2,8 @@
 using Backend.Tools;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Tests.Common.Tools;
 
 namespace Tests.Unit.Backend.Tools;
@@ -11,7 +13,7 @@ public sealed class FileUploadToolsTests : IDisposable
     // A 13-byte file, uploaded in chunks of 5, 5 and 3 bytes
     private const int TotalSize = 13;
 
-    // The account uploading, unless a test says otherwise; its partial files end in ".1.partial"
+    // The account uploading, unless a test says otherwise
     private const int AccountId = 1;
 
     private static readonly byte[] wholeFile = Bytes(TotalSize, seed: 1);
@@ -27,16 +29,14 @@ public sealed class FileUploadToolsTests : IDisposable
     }
 
     [Fact]
-    public async Task WriteUploadChunkAsync_FirstChunk_ReturnsFalseAndKeepsAHiddenPartialFile()
+    public async Task WriteUploadChunkAsync_FirstChunk_ReturnsFalseAndKeepsItInTheHiddenUploadsFolder()
     {
         bool isComplete = await WriteAsync("a.bin", 0, wholeFile[..5]);
 
-        FileInfo partialFile = new(directory.PathOf("a.bin.1.partial"));
         Assert.False(isComplete);
-        Assert.True(partialFile.Exists);
-        Assert.True(partialFile.Attributes.HasFlag(FileAttributes.Hidden));
-        Assert.Equal(5, partialFile.Length);
-        Assert.False(FileAccessTools.IsVisible(partialFile));
+        Assert.Equal(5, new FileInfo(PartialPathOf("a.bin")).Length);
+        Assert.Equal(directory.PathOf(".uploads"), Path.GetDirectoryName(PartialPathOf("a.bin")));
+        Assert.False(FileAccessTools.IsVisible(new DirectoryInfo(directory.PathOf(".uploads"))));
         Assert.False(File.Exists(directory.PathOf("a.bin")));
     }
 
@@ -50,7 +50,7 @@ public sealed class FileUploadToolsTests : IDisposable
         FileInfo file = new(directory.PathOf("a.bin"));
         Assert.Equal(wholeFile, await File.ReadAllBytesAsync(file.FullName, TestContext.Current.CancellationToken));
         Assert.True(FileAccessTools.IsVisible(file));
-        Assert.False(File.Exists(directory.PathOf("a.bin.1.partial")));
+        Assert.False(File.Exists(PartialPathOf("a.bin")));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class FileUploadToolsTests : IDisposable
         ApiException exception = await FailedWriteAsync("a.bin", 0, wholeFile[..5]);
 
         AssertConflict(exception, expectedLogReason);
-        Assert.False(File.Exists(directory.PathOf("a.bin.1.partial")));
+        Assert.False(File.Exists(PartialPathOf("a.bin")));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class FileUploadToolsTests : IDisposable
         _ = await WriteAsync("a.bin", 5, wholeFile[5..10]);
 
         Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 5, wholeFile[5..10]));
-        Assert.Equal(10, new FileInfo(directory.PathOf("a.bin.1.partial")).Length);
+        Assert.Equal(10, new FileInfo(PartialPathOf("a.bin")).Length);
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class FileUploadToolsTests : IDisposable
         Assert.True(await WriteAsync("a.bin", 0, otherFile));
 
         Assert.Equal(otherFile, await File.ReadAllBytesAsync(directory.PathOf("a.bin"), TestContext.Current.CancellationToken));
-        Assert.False(File.Exists(directory.PathOf("a.bin.1.partial")));
+        Assert.False(File.Exists(PartialPathOf("a.bin")));
     }
 
     // Each account has its own partial file, so nobody can continue, replace or measure another account's upload
@@ -145,26 +145,52 @@ public sealed class FileUploadToolsTests : IDisposable
 
         AssertConflict(continued, "the chunk starts at byte 5, but 0 bytes of the upload have arrived");
         Assert.False(isComplete);
-        Assert.Equal(5, new FileInfo(directory.PathOf("a.bin.2.partial")).Length);
-        Assert.Equal(3, new FileInfo(directory.PathOf("a.bin.1.partial")).Length);
+        Assert.Equal(5, new FileInfo(PartialPathOf("a.bin", 2)).Length);
+        Assert.Equal(3, new FileInfo(PartialPathOf("a.bin")).Length);
     }
 
     [Fact]
     public async Task WriteUploadChunkAsync_MoreBytesThanTheStatedSize_Throws400AndDeletesThePartialFile()
     {
         Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedWriteAsync("a.bin", 0, wholeFile[..5], totalSize: 3));
-        Assert.False(File.Exists(directory.PathOf("a.bin.1.partial")));
+        Assert.False(File.Exists(PartialPathOf("a.bin")));
     }
 
-    // A visible file with the partial file's name wasn't made by an upload
+    // Two files of the same name in different file directories are different uploads
     [Fact]
-    public async Task WriteUploadChunkAsync_VisibleFileWithThePartialName_Throws409AndLeavesItAlone()
+    public async Task WriteUploadChunkAsync_SameNameInAnotherFileDirectory_IsAnotherUpload()
     {
-        string visibleFile = directory.PathOf("a.bin.1.partial");
-        await File.WriteAllTextAsync(visibleFile, "keep me", TestContext.Current.CancellationToken);
+        _ = directory.CreateFileDirectory("Videos");
+        _ = await WriteAsync("a.bin", 0, wholeFile[..5]);
 
-        AssertConflict(await FailedWriteAsync("a.bin", 0, wholeFile[..5]), "a visible file has the name of the account's partial file, 'a.bin.1.partial'");
-        Assert.Equal("keep me", await File.ReadAllTextAsync(visibleFile, TestContext.Current.CancellationToken));
+        Assert.True(await WriteAsync(Path.Combine("Videos", "a.bin"), 0, wholeFile));
+
+        Assert.Equal(5, new FileInfo(PartialPathOf("a.bin")).Length);
+    }
+
+    // Windows lets a moved file keep the permissions of the folder it was made in, which may let more users in
+    [Fact]
+    public async Task WriteUploadChunkAsync_FinishedFile_TakesThePermissionsOfItsFileDirectory()
+    {
+        DirectoryInfo restricted = new(directory.CreateFileDirectory("Private"));
+        DirectorySecurity onlyMe = new();
+        onlyMe.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        onlyMe.AddAccessRule(new FileSystemAccessRule(
+            WindowsIdentity.GetCurrent().User!,
+            FileSystemRights.FullControl,
+            InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+            PropagationFlags.None,
+            AccessControlType.Allow));
+        restricted.SetAccessControl(onlyMe);
+
+        Assert.True(await WriteAsync(Path.Combine("Private", "a.bin"), 0, wholeFile));
+
+        AuthorizationRuleCollection rules = new FileInfo(directory.PathOf("Private", "a.bin"))
+            .GetAccessControl()
+            .GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier));
+        AuthorizationRule rule = Assert.Single(rules.Cast<AuthorizationRule>());
+        Assert.True(rule.IsInherited);
+        Assert.Equal(WindowsIdentity.GetCurrent().User, rule.IdentityReference);
     }
 
     [Theory]
@@ -177,56 +203,59 @@ public sealed class FileUploadToolsTests : IDisposable
     }
 
     [Fact]
-    public void DeleteAbandonedPartialUploads_HiddenPartialFileWrittenBeforeTheCutoff_IsDeletedAtAnyDepth()
+    public void DeleteAbandonedPartialUploads_FileWrittenBeforeTheCutoff_IsDeleted()
     {
-        string partialFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddMinutes(-1), "Videos", "2024", "a.bin.partial");
+        string partialFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddMinutes(-1), ".uploads", "a.1.partial");
 
-        int deleted = FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc);
-
-        Assert.Equal(1, deleted);
+        Assert.Equal(1, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
         Assert.False(File.Exists(partialFile));
     }
 
     // An upload still running writes to its partial file
     [Fact]
-    public void DeleteAbandonedPartialUploads_PartialFileWrittenSinceTheCutoff_IsKept()
+    public void DeleteAbandonedPartialUploads_FileWrittenSinceTheCutoff_IsKept()
     {
-        string partialFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddMinutes(1), "Videos", "a.bin.partial");
+        string partialFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddMinutes(1), ".uploads", "a.1.partial");
 
-        int deleted = FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc);
-
-        Assert.Equal(0, deleted);
+        Assert.Equal(0, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
         Assert.True(File.Exists(partialFile));
     }
 
-    // Only an upload makes a partial file, and hides it: a visible one, or another hidden file, was put there some other way
-    [Theory]
-    [InlineData(FileAttributes.Normal, "a.bin.partial")]
-    [InlineData(FileAttributes.Hidden, "a.bin")]
-    [InlineData(FileAttributes.Hidden, "a.partial.bin")]
-    public void DeleteAbandonedPartialUploads_FileAnUploadDidntLeave_IsKept(FileAttributes attributes, string fileName)
+    // The base file directory can be a whole drive, with .partial files that other programs made
+    [Fact]
+    public void DeleteAbandonedPartialUploads_FileElsewhere_IsKept()
     {
-        string file = directory.CreateFile(attributes, cutoffUtc.AddDays(-30), "Videos", fileName);
+        string otherFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-30), "a.1.partial");
+        string otherFileInACategory = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-30), "Videos", "a.1.partial");
+        _ = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-30), ".uploads", "a.1.partial");
 
-        int deleted = FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc);
+        Assert.Equal(1, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
+        Assert.True(File.Exists(otherFile));
+        Assert.True(File.Exists(otherFileInACategory));
+    }
 
-        Assert.Equal(0, deleted);
-        Assert.True(File.Exists(file));
+    [Fact]
+    public void DeleteAbandonedPartialUploads_NothingUploadedYet_DeletesNothing()
+    {
+        Assert.Equal(0, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
     }
 
     // A file that can't be deleted now is left for the next run, and doesn't stop the others
     [Fact]
-    public void DeleteAbandonedPartialUploads_PartialFileStillOpen_IsKeptAndTheOthersAreDeleted()
+    public void DeleteAbandonedPartialUploads_FileStillOpen_IsKeptAndTheOthersAreDeleted()
     {
-        string openFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-1), "Videos", "a.bin.partial");
-        string otherFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-1), "Videos", "b.bin.partial");
+        string openFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-1), ".uploads", "a.1.partial");
+        string otherFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-1), ".uploads", "b.1.partial");
         using FileStream openStream = new(openFile, FileMode.Open, FileAccess.Read, FileShare.None);
 
-        int deleted = FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc);
-
-        Assert.Equal(1, deleted);
+        Assert.Equal(1, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
         Assert.True(File.Exists(openFile));
         Assert.False(File.Exists(otherFile));
+    }
+
+    private string PartialPathOf(string fileName, int accountId = AccountId)
+    {
+        return FileUploadTools.GetPartialFilePath(directory.FullPath, directory.PathOf(fileName), accountId);
     }
 
     private async Task<bool> WriteAsync(string fileName, long offset, byte[] chunk, long totalSize = TotalSize, int accountId = AccountId)
@@ -234,7 +263,7 @@ public sealed class FileUploadToolsTests : IDisposable
         await using MemoryStream content = new(chunk);
         return await FileUploadTools.WriteUploadChunkAsync(
             directory.PathOf(fileName),
-            accountId,
+            PartialPathOf(fileName, accountId),
             offset,
             totalSize,
             content,

@@ -1,28 +1,38 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Constants;
+using System.Security.AccessControl;
 
 namespace Backend.Tools;
 
 public static class FileUploadTools
 {
     /// <summary>
-    /// Appends a chunk to the account's hidden partial file of the upload, renamed once complete; a chunk at offset 0 starts over
+    /// Where an account's unfinished upload of a file is kept: in the one hidden folder for all of them, so the cleanup looks
+    /// nowhere else. Named by the file's path, and by the account, so nobody can continue, replace or measure another one's
+    /// </summary>
+    public static string GetPartialFilePath(string fullBaseFileDirectoryPath, string filePath, int accountId)
+    {
+        string name = $"{EncryptionTools.GetMD5HashHexString(filePath)}.{accountId}{UploadConstants.PartialUploadSuffix}";
+        return Path.Combine(fullBaseFileDirectoryPath, UploadConstants.PartialUploadDirectoryName, name);
+    }
+
+    /// <summary>
+    /// Appends a chunk to the partial file of the upload, moved to its own path once complete; a chunk at offset 0 starts over
     /// </summary>
     /// <returns>True when the file is complete</returns>
     /// <exception cref="ApiException">400 for an invalid offset or size, 409 if the name is taken or the chunk doesn't continue the upload</exception>
-    public static async Task<bool> WriteUploadChunkAsync(string filePath, int accountId, long offset, long totalSize, Stream content, CancellationToken cancellationToken)
+    public static async Task<bool> WriteUploadChunkAsync(string filePath, string partialFilePath, long offset, long totalSize, Stream content, CancellationToken cancellationToken)
     {
         string fileName = Path.GetFileName(filePath);
         ValidateUploadChunk(filePath, offset, totalSize);
 
-        // Each account has its own, so nobody can continue, replace or measure another account's upload
-        FileInfo partialFile = new($"{filePath}.{accountId}{UploadConstants.PartialUploadSuffix}");
-        FileMode mode = PreparePartialFile(partialFile, fileName, offset);
-        long writtenLength = await WriteToPartialFileAsync(partialFile.FullName, mode, content, cancellationToken);
+        FileMode mode = GetPartialFileMode(new FileInfo(partialFilePath), fileName, offset);
+        FileTools.CreateHiddenDirectory(Path.GetDirectoryName(partialFilePath)!);
+        long writtenLength = await WriteToPartialFileAsync(partialFilePath, mode, content, cancellationToken);
 
         if (writtenLength > totalSize)
         {
-            partialFile.Delete();
+            File.Delete(partialFilePath);
             throw new ApiException(StatusCodes.Status400BadRequest, $"The upload of '{fileName}' is larger than its stated size of {totalSize} bytes.");
         }
 
@@ -31,33 +41,24 @@ public static class FileUploadTools
             return false;
         }
 
-        RenameFinishedUpload(partialFile.FullName, filePath);
+        MoveFinishedUpload(partialFilePath, filePath);
         return true;
     }
 
     /// <summary>
-    /// Deletes the hidden partial files under the file directory last written before the given time; returns how many
+    /// Deletes the partial files last written before the given time; returns how many
     /// </summary>
-    public static int DeleteAbandonedPartialUploads(ILogger logger, string fileDirectory, DateTime lastWriteBeforeUtc)
+    public static int DeleteAbandonedPartialUploads(ILogger logger, string fullBaseFileDirectoryPath, DateTime lastWriteBeforeUtc)
     {
-        // Partial files are hidden, so only system files are skipped; simple matching ignores 8.3 short names
-        EnumerationOptions options = new()
+        DirectoryInfo partialUploadDirectory = new(Path.Combine(fullBaseFileDirectoryPath, UploadConstants.PartialUploadDirectoryName));
+        if (!partialUploadDirectory.Exists)
         {
-            RecurseSubdirectories = true,
-            IgnoreInaccessible = true,
-            AttributesToSkip = FileAttributes.System,
-            MatchType = MatchType.Simple,
-        };
+            return 0;
+        }
 
         int deleted = 0;
-        IEnumerable<FileInfo> partialFiles = new DirectoryInfo(fileDirectory).EnumerateFiles("*" + UploadConstants.PartialUploadSuffix, options);
-        foreach (FileInfo file in partialFiles)
+        foreach (FileInfo file in partialUploadDirectory.EnumerateFiles().Where(file => file.LastWriteTimeUtc < lastWriteBeforeUtc))
         {
-            if (!file.Attributes.HasFlag(FileAttributes.Hidden) || file.LastWriteTimeUtc >= lastWriteBeforeUtc)
-            {
-                continue;
-            }
-
             try
             {
                 file.Delete();
@@ -90,53 +91,37 @@ public static class FileUploadTools
     }
 
     /// <summary>
-    /// Checks that the chunk continues the partial file, or deletes a leftover one at offset 0; returns the open mode
+    /// Checks that the chunk continues the partial file; one at offset 0 replaces what a failed upload left
     /// </summary>
-    /// <exception cref="ApiException">409 if a visible file is in the way or the chunk doesn't continue the file</exception>
-    private static FileMode PreparePartialFile(FileInfo partialFile, string fileName, long offset)
+    /// <exception cref="ApiException">409 if the chunk doesn't continue the file</exception>
+    private static FileMode GetPartialFileMode(FileInfo partialFile, string fileName, long offset)
     {
-        if (partialFile.Exists && !partialFile.Attributes.HasFlag(FileAttributes.Hidden))
-        {
-            // A visible file of that name wasn't made by an upload, so it must not be replaced or appended to
-            throw ConflictException(fileName, $"a visible file has the name of the account's partial file, '{partialFile.Name}'");
-        }
-
         if (offset == 0)
         {
-            // A FileStream can't overwrite a hidden file, so a leftover partial file is deleted first
-            partialFile.Delete();
-            return FileMode.CreateNew;
+            return FileMode.Create;
         }
 
-        if (!partialFile.Exists || partialFile.Length != offset)
-        {
-            long receivedBytes = partialFile.Exists ? partialFile.Length : 0;
-            throw ConflictException(fileName, $"the chunk starts at byte {offset}, but {receivedBytes} bytes of the upload have arrived");
-        }
-
-        return FileMode.Append;
+        long receivedBytes = partialFile.Exists ? partialFile.Length : 0;
+        return receivedBytes == offset
+            ? FileMode.Append
+            : throw ConflictException(fileName, $"the chunk starts at byte {offset}, but {receivedBytes} bytes of the upload have arrived");
     }
 
     /// <summary>
-    /// Appends the content to the partial file, hidden while still open, and returns its new length
+    /// Writes the content to the partial file and returns its new length
     /// </summary>
     private static async Task<long> WriteToPartialFileAsync(string partialFilePath, FileMode mode, Stream content, CancellationToken cancellationToken)
     {
         await using FileStream stream = new(partialFilePath, mode, FileAccess.Write, FileShare.None, bufferSize: 16 * 1024 * 1024, useAsync: true);
-        if (mode == FileMode.CreateNew)
-        {
-            File.SetAttributes(partialFilePath, FileAttributes.Hidden);
-        }
-
         await content.CopyToAsync(stream, cancellationToken);
         return stream.Length;
     }
 
     /// <summary>
-    /// Gives a complete upload its real name and makes it visible
+    /// Moves a complete upload to its own path. On the same drive that only renames it
     /// </summary>
     /// <exception cref="ApiException">409 if something got the name during the upload, such as another upload</exception>
-    private static void RenameFinishedUpload(string partialFilePath, string filePath)
+    private static void MoveFinishedUpload(string partialFilePath, string filePath)
     {
         try
         {
@@ -147,9 +132,10 @@ public static class FileUploadTools
             throw ConflictException(Path.GetFileName(filePath), $"{DescribeWhatHasTheName(filePath)} got this name during the upload");
         }
 
-        // The rename keeps the attributes, so the finished file is still hidden until here
-        FileAttributes attributes = File.GetAttributes(filePath);
-        File.SetAttributes(filePath, attributes.WithoutFlag(FileAttributes.Hidden));
+        // Windows lets a moved file keep the permissions of the folder it was made in, so it is told to inherit the new one's
+        FileSecurity inherited = new();
+        inherited.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
+        new FileInfo(filePath).SetAccessControl(inherited);
     }
 
     // One answer for every clash, so it doesn't tell what has the name; the log gets the reason
@@ -170,13 +156,5 @@ public static class FileUploadTools
         }
 
         return FileAccessTools.IsVisible(new FileInfo(filePath)) ? "a file" : "a hidden or system file";
-    }
-
-    /// <summary>
-    /// The attributes without the flag; the counterpart of <see cref="Enum.HasFlag"/>
-    /// </summary>
-    private static FileAttributes WithoutFlag(this FileAttributes attributes, FileAttributes flag)
-    {
-        return attributes & ~flag;
     }
 }
