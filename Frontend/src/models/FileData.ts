@@ -15,7 +15,6 @@ export default class FileData implements IListItem {
   Type: string;
   SizeInBytes: number;
   CreatedAtUtc: Date;
-  Identifier: string;
   // The path of the file directory it is in
   FileDirectoryPath: string;
   HasThumbnail: boolean;
@@ -33,7 +32,6 @@ export default class FileData implements IListItem {
     this.SizeInBytes = data.sizeInBytes;
     // The backend sends an ISO string in UTC (ending in "Z")
     this.CreatedAtUtc = new Date(data.createdAtUtc);
-    this.Identifier = data.identifier;
     this.FileDirectoryPath = data.fileDirectoryPath;
     this.HasThumbnail = data.hasThumbnail;
     this.LengthInSeconds = data.lengthInSeconds ?? undefined;
@@ -42,7 +40,7 @@ export default class FileData implements IListItem {
   }
 
   get Key(): string {
-    return this.Identifier;
+    return `${this.FileDirectoryPath}/${this.Name}`;
   }
 
   // A file of no known type goes by its extension, such as "ZIP"
@@ -68,8 +66,8 @@ export default class FileData implements IListItem {
       detailsTitle: `Added ${FormatTools.dateTime(this.CreatedAtUtc)}`,
       icon: FileTypeIcons[this.Type],
       iconCaption: this.Extension,
-      pictureAddress: this.HasThumbnail ? FileRouteTools.getThumbnailAddress(this.FileDirectoryPath, this.Identifier) : undefined,
-      downloadAddress: FileRouteTools.getDownloadAddress(this.FileDirectoryPath, this.Identifier),
+      pictureAddress: this.HasThumbnail ? FileRouteTools.getThumbnailAddress(this.FileDirectoryPath, this.Name) : undefined,
+      downloadAddress: FileRouteTools.getDownloadAddress(this.FileDirectoryPath, this.Name),
     };
   }
 

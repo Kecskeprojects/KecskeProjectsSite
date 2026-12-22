@@ -53,29 +53,26 @@ public class FileStorageService(
             .ToList();
     }
 
-    /// <exception cref="ApiException">404, as for a file directory the account can't access, if no visible file in it has the hash</exception>
-    public async Task<string> GetFileRoute(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails)
+    /// <exception cref="ApiException">404, as for a file directory the account can't access, if no visible file in it has the name;
+    /// 400 if it isn't a plain file name</exception>
+    public async Task<string> GetFileRoute(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails, string? fileName)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
-        DirectoryInfo fileDirectory = new(GetFullPath(loggedInAccount, rows, targetPathDetails));
-
-        FileInfo file = FileTools.GetFiles(fileDirectory)
-            .FirstOrDefault(fileInfo => targetPathDetails.FileClientHash?.Equals(EncryptionTools.GetMD5HashHexString(fileInfo.FullName), StringComparison.OrdinalIgnoreCase) == true)
-            ?? throw FileAccessTools.NoAccessException("no file in the file directory has this hash");
+        FileInfo file = new(FileTools.GetFilePathInFileDirectory(GetFullPath(loggedInAccount, rows, targetPathDetails), fileName));
 
         // Files hidden from the listing must not be downloadable either
         return FileAccessTools.IsVisible(file)
             ? file.FullName
-            : throw FileAccessTools.NoAccessException("the file is hidden or a system one");
+            : throw FileAccessTools.NoAccessException(file.Exists ? "the file is hidden or a system one" : "no file in the file directory has this name");
     }
 
     /// <summary>
     /// A video's or a picture's thumbnail, made first if it isn't made yet
     /// </summary>
     /// <exception cref="ApiException">404 as GetFileRoute's, or if the file has no thumbnail</exception>
-    public async Task<string> GetThumbnailPath(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails, CancellationToken cancellationToken)
+    public async Task<string> GetThumbnailPath(LoggedInAccount loggedInAccount, FileStorageTargetPathDetails targetPathDetails, string? fileName, CancellationToken cancellationToken)
     {
-        string filePath = await GetFileRoute(loggedInAccount, targetPathDetails);
+        string filePath = await GetFileRoute(loggedInAccount, targetPathDetails, fileName);
         return await thumbnailService.GetThumbnailAsync(new FileInfo(filePath), cancellationToken)
             ?? throw new ApiException(StatusCodes.Status404NotFound, "This file has no thumbnail.");
     }
@@ -150,7 +147,6 @@ public class FileStorageService(
             Extension = fileInfo.Extension,
             SizeInBytes = fileInfo.Length,
             CreatedAtUtc = fileInfo.CreationTimeUtc,
-            Identifier = EncryptionTools.GetMD5HashHexString(fileInfo.FullName),
             FileDirectoryPath = fileDirectoryPath,
             LengthInSeconds = MediaTools.IsVideo(fileInfo.Extension) ? facts?.LengthInSeconds : null,
             Width = facts?.Width,

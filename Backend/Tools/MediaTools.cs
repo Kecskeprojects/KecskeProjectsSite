@@ -16,7 +16,7 @@ public static class MediaTools
         return MediaConstants.VideoExtensions.Contains(extension);
     }
 
-    // A file's thumbnail and facts are named by its identifier and last write time, so a changed file gets new ones
+    // A file's thumbnail and facts are named by its path and last write time, so a changed file gets new ones
     public static string CacheName(FileInfo file)
     {
         return string.Create(CultureInfo.InvariantCulture, $"{EncryptionTools.GetMD5HashHexString(file.FullName)}-{file.LastWriteTimeUtc.Ticks}");

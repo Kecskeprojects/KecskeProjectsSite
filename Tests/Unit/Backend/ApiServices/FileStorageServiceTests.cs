@@ -190,7 +190,7 @@ public sealed class FileStorageServiceTests : IDisposable
     [Fact]
     public async Task GetFiles_CategoryFileDirectory_ListsItsVisibleFilesOnly()
     {
-        string video = WriteFile(1500, "Videos", "a.mp4");
+        _ = WriteFile(1500, "Videos", "a.mp4");
         HideFile(WriteFile(1, "Videos", "hidden.mp4"), FileAttributes.Hidden);
         HideFile(WriteFile(1, "Videos", "desktop.ini"), FileAttributes.System);
         _ = directory.CreateFileDirectory("Videos", "2024");
@@ -201,7 +201,6 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.Equal("a.mp4", file.Name);
         Assert.Equal(".mp4", file.Extension);
         Assert.Equal(1500, file.SizeInBytes);
-        Assert.Equal(EncryptionTools.GetMD5HashHexString(video), file.Identifier);
         Assert.Equal("Videos", file.FileDirectoryPath);
         Assert.Equal(DateTimeKind.Utc, file.CreatedAtUtc.Kind);
     }
@@ -222,8 +221,8 @@ public sealed class FileStorageServiceTests : IDisposable
     [Fact]
     public async Task GetFiles_VideoWhoseThumbnailWasMade_HasItsLengthAndSize()
     {
-        string video = WriteFile(1, "Videos", "a.mp4");
-        _ = await service.GetThumbnailPath(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video)), TestContext.Current.CancellationToken);
+        _ = WriteFile(1, "Videos", "a.mp4");
+        _ = await service.GetThumbnailPath(admin, new FileStorageTargetPathDetails("Videos"), "a.mp4", TestContext.Current.CancellationToken);
 
         FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
 
@@ -237,8 +236,8 @@ public sealed class FileStorageServiceTests : IDisposable
     [Fact]
     public async Task GetFiles_PictureWhoseThumbnailWasMade_HasNoLength()
     {
-        string picture = WriteFile(1, "Videos", "a.jpg");
-        _ = await service.GetThumbnailPath(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(picture)), TestContext.Current.CancellationToken);
+        _ = WriteFile(1, "Videos", "a.jpg");
+        _ = await service.GetThumbnailPath(admin, new FileStorageTargetPathDetails("Videos"), "a.jpg", TestContext.Current.CancellationToken);
 
         FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
 
@@ -250,9 +249,9 @@ public sealed class FileStorageServiceTests : IDisposable
     public async Task GetFiles_VideoFfmpegFailedOn_HasNoThumbnail()
     {
         _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
-        string video = WriteFile(1, "Videos", "a.mp4");
+        _ = WriteFile(1, "Videos", "a.mp4");
         _ = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetThumbnailPath(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video)), TestContext.Current.CancellationToken));
+            () => service.GetThumbnailPath(admin, new FileStorageTargetPathDetails("Videos"), "a.mp4", TestContext.Current.CancellationToken));
 
         FileData file = Assert.Single(await service.GetFiles(admin, new FileStorageTargetPathDetails("Videos")));
 
@@ -367,35 +366,26 @@ public sealed class FileStorageServiceTests : IDisposable
     #endregion
 
     #region GetFileRoute
-    [Fact]
-    public async Task GetFileRoute_HashOfAFile_ReturnsItsFullPath()
+    [Theory]
+    [InlineData("a.mp4")]
+    [InlineData("A.MP4")]
+    public async Task GetFileRoute_NameOfAFile_FindsItInAnyCase(string name)
     {
         string video = WriteFile(5, "Videos", "a.mp4");
 
-        string route = await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video)));
+        string route = await service.GetFileRoute(admin, new FileStorageTargetPathDetails("Videos"), name);
 
-        Assert.Equal(video, route);
+        Assert.Equal(video, route, ignoreCase: true);
     }
 
-    [Fact]
-    public async Task GetFileRoute_HashInUpperCase_StillFindsTheFile()
-    {
-        string video = WriteFile(5, "Videos", "a.mp4");
-
-        string route = await service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(video).ToUpperInvariant()));
-
-        Assert.Equal(video, route);
-    }
-
-    // The listing skips hidden files, so knowing a hidden file's hash must not be enough to download it
+    // The listing skips hidden files, so knowing a hidden file's name must not be enough to download it
     [Fact]
     public async Task GetFileRoute_HiddenFile_Throws404()
     {
-        string hiddenFile = WriteFile(5, "Videos", "secret.mp4");
-        HideFile(hiddenFile, FileAttributes.Hidden);
+        HideFile(WriteFile(5, "Videos", "secret.mp4"), FileAttributes.Hidden);
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFileRoute(admin, DownloadPath("Videos", EncryptionTools.GetMD5HashHexString(hiddenFile))));
+            () => service.GetFileRoute(admin, new FileStorageTargetPathDetails("Videos"), "secret.mp4"));
 
         AssertNoAccess(exception, "the file is hidden or a system one");
     }
@@ -404,22 +394,50 @@ public sealed class FileStorageServiceTests : IDisposable
     public async Task GetFileRoute_FileInARestrictedFileDirectory_Throws404()
     {
         _ = directory.CreateFileDirectory("Videos", "Private");
-        string hash = EncryptionTools.GetMD5HashHexString(WriteFile(5, "Videos", "Private", "a.mp4"));
+        _ = WriteFile(5, "Videos", "Private", "a.mp4");
 
-        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => service.GetFileRoute(friend, DownloadPath("Videos/Private", hash)));
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(
+            () => service.GetFileRoute(friend, new FileStorageTargetPathDetails("Videos/Private"), "a.mp4"));
 
         AssertNoAccess(exception);
     }
 
-    [Fact]
-    public async Task GetFileRoute_UnknownHash_Throws404()
+    // A file directory isn't a file, so it counts as missing
+    [Theory]
+    [InlineData("missing.mp4")]
+    [InlineData("2024")]
+    public async Task GetFileRoute_NoFileOfThatName_Throws404(string name)
     {
-        _ = WriteFile(5, "Videos", "a.mp4");
+        _ = directory.CreateFileDirectory("Videos", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFileRoute(admin, DownloadPath("Videos", "0123456789abcdef0123456789abcdef")));
+            () => service.GetFileRoute(admin, new FileStorageTargetPathDetails("Videos"), name));
 
-        AssertNoAccess(exception, "no file in the file directory has this hash");
+        AssertNoAccess(exception, "no file in the file directory has this name");
+    }
+
+    // The name comes from the client, so it must not lead out of the file directory the access was checked on
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("..")]
+    [InlineData(@"..\secret.txt")]
+    [InlineData("../secret.txt")]
+    [InlineData(@"Private\a.mp4")]
+    [InlineData("Private/a.mp4")]
+    [InlineData(@"C:\Windows\win.ini")]
+    [InlineData("a.mp4::$DATA")]
+    public async Task GetFileRoute_NotAPlainFileName_Throws400(string? name)
+    {
+        _ = WriteFile(5, "secret.txt");
+        _ = WriteFile(5, "Videos", "a.mp4");
+        _ = directory.CreateFileDirectory("Videos", "Private");
+        _ = WriteFile(5, "Videos", "Private", "a.mp4");
+
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(
+            () => service.GetFileRoute(friend, new FileStorageTargetPathDetails("Videos"), name));
+
+        Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
     }
     #endregion
 
@@ -565,11 +583,6 @@ public sealed class FileStorageServiceTests : IDisposable
         {
             Assert.Equal(expectedLogReason, exception.LogReason);
         }
-    }
-
-    private static FileStorageTargetPathDetails DownloadPath(string fileDirectory, string hash)
-    {
-        return new FileStorageTargetPathDetails($"{fileDirectory}/{hash}", isFile: true);
     }
 
     private static string FileNameField(string fileName)

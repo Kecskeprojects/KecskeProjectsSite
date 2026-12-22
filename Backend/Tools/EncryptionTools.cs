@@ -5,7 +5,8 @@ namespace Backend.Tools;
 
 public static class EncryptionTools
 {
-    // A file's ID in its download URL, lower-cased with the invariant culture so it doesn't depend on the server's
+    // Names what is kept for a file: its thumbnail and its unfinished upload. Lower-cased, as Windows ignores the case, and with the
+    // invariant culture, so it doesn't depend on the server's
     public static string GetMD5HashHexString(string fullPath)
     {
         byte[] stringBytes = Encoding.UTF8.GetBytes(fullPath.ToLowerInvariant());

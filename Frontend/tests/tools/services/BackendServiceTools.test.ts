@@ -53,10 +53,4 @@ describe("BuildWithTargetPath", () => {
       BackendServiceTools.BuildWithTargetPath("/File/GetFileList", "/Videók//a b&c/"),
     ).toBe("/File/GetFileList/Vide%C3%B3k/a%20b%26c");
   });
-
-  it("appends the identifier after the file directories", () => {
-    expect(
-      BackendServiceTools.BuildWithTargetPath("/File/GetSingle", "Videos/2024", "abc123"),
-    ).toBe("/File/GetSingle/Videos/2024/abc123");
-  });
 });

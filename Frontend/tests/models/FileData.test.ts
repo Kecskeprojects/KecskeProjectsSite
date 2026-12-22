@@ -13,7 +13,6 @@ describe("constructor", () => {
       extension: ".MP4",
       sizeInBytes: 2048,
       createdAtUtc: "2026-11-27T12:00:00Z",
-      identifier: "abc123",
       fileDirectoryPath: "Videos/2024",
       hasThumbnail: true,
       lengthInSeconds: 3933.9,
@@ -27,7 +26,6 @@ describe("constructor", () => {
       Type: FileTypeEnum.Video,
       SizeInBytes: 2048,
       CreatedAtUtc: new Date(Date.UTC(2026, 10, 27, 12, 0, 0)),
-      Identifier: "abc123",
       FileDirectoryPath: "Videos/2024",
       HasThumbnail: true,
       LengthInSeconds: 3933.9,
@@ -46,14 +44,14 @@ describe("in a list", () => {
       detailsTitle: expect.stringMatching(/^Added 2 Dec 2026, /) as string,
       icon: "audio",
       iconCaption: ".mp3",
-      downloadAddress: `${backendUrl}/File/GetSingle/Music/Live/id-of-song.mp3`,
+      downloadAddress: `${backendUrl}/File/GetSingle/Music/Live?name=song.mp3`,
     });
   });
 
   it("shows its thumbnail when the backend may have one", () => {
     const video = new FileData({ ...file("Videos/2024", "trip.mp4"), hasThumbnail: true });
 
-    expect(video.getRow().pictureAddress).toBe(`${backendUrl}/File/GetThumbnail/Videos/2024/id-of-trip.mp4`);
+    expect(video.getRow().pictureAddress).toBe(`${backendUrl}/File/GetThumbnail/Videos/2024?name=trip.mp4`);
     expect(video.getCard().pictureAddress).toBe(video.getRow().pictureAddress);
   });
 

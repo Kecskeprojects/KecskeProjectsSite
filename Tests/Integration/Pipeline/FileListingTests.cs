@@ -1,5 +1,4 @@
 ﻿using Backend.Communication.Internal;
-using Backend.Tools;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Text.Json;
@@ -99,7 +98,6 @@ public class FileListingTests
         Assert.Equal(".mp4", file.GetProperty("extension").GetString());
         Assert.Equal("Videos", file.GetProperty("fileDirectoryPath").GetString());
         Assert.Equal(3, file.GetProperty("sizeInBytes").GetInt64());
-        Assert.Equal(EncryptionTools.GetMD5HashHexString(video), file.GetProperty("identifier").GetString());
         // UTC, marked with a "Z", so the browser doesn't read it as local time
         Assert.EndsWith("Z", file.GetProperty("createdAtUtc").GetString());
     }

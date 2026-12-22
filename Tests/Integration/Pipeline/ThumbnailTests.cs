@@ -1,5 +1,4 @@
-﻿using Backend.Tools;
-using NSubstitute;
+﻿using NSubstitute;
 using System.Net;
 using System.Text.Json;
 using Tests.Common.Tools;
@@ -7,7 +6,7 @@ using Tests.Mocks.Media;
 
 namespace Tests.Integration.Pipeline;
 
-// GetThumbnail/{path}/{hash} serves a video's or a picture's thumbnail, made by TestBackend's substitute ffmpeg
+// GetThumbnail/{path}?name={file} serves a video's or a picture's thumbnail, made by TestBackend's substitute ffmpeg
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class ThumbnailTests
 {
@@ -19,7 +18,7 @@ public class ThumbnailTests
         await using TestBackend backend = await StartWithAVideoAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
-        using HttpResponseMessage response = await client.GetAsync(ThumbnailUrl(backend, "a.mp4"), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync(ThumbnailUrl("a.mp4"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
@@ -33,8 +32,8 @@ public class ThumbnailTests
     {
         await using TestBackend backend = await StartWithAVideoAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-        using HttpResponseMessage first = await client.GetAsync(ThumbnailUrl(backend, "a.mp4"), TestContext.Current.CancellationToken);
-        using HttpRequestMessage again = new(HttpMethod.Get, ThumbnailUrl(backend, "a.mp4"));
+        using HttpResponseMessage first = await client.GetAsync(ThumbnailUrl("a.mp4"), TestContext.Current.CancellationToken);
+        using HttpRequestMessage again = new(HttpMethod.Get, ThumbnailUrl("a.mp4"));
         again.Headers.IfNoneMatch.Add(first.Headers.ETag!);
 
         using HttpResponseMessage response = await client.SendAsync(again, TestContext.Current.CancellationToken);
@@ -43,19 +42,19 @@ public class ThumbnailTests
     }
 
     [Fact]
-    public async Task GetThumbnail_FileTheAccountCantAccess_AnswersAsAnUnknownHash()
+    public async Task GetThumbnail_FileTheAccountCantAccess_AnswersAsAMissingOne()
     {
         await using TestBackend backend = await StartWithAVideoAsync();
         _ = await backend.AddAccountAsync("anna", Password);
         using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
         using HttpClient other = await backend.CreateLoggedInClientAsync("anna", Password);
 
-        using HttpResponseMessage unknown = await admin.GetAsync(ThumbnailUrl(backend, "missing.mp4"), TestContext.Current.CancellationToken);
-        using HttpResponseMessage refused = await other.GetAsync(ThumbnailUrl(backend, "a.mp4"), TestContext.Current.CancellationToken);
+        using HttpResponseMessage missing = await admin.GetAsync(ThumbnailUrl("missing.mp4"), TestContext.Current.CancellationToken);
+        using HttpResponseMessage refused = await other.GetAsync(ThumbnailUrl("a.mp4"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
         Assert.Equal(
-            await unknown.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
+            await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
             await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         _ = await backend.Ffmpeg.DidNotReceive().RunFfprobeAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>());
     }
@@ -65,7 +64,7 @@ public class ThumbnailTests
     {
         await using TestBackend backend = await StartWithAVideoAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-        using HttpResponseMessage thumbnail = await client.GetAsync(ThumbnailUrl(backend, "a.mp4"), TestContext.Current.CancellationToken);
+        using HttpResponseMessage thumbnail = await client.GetAsync(ThumbnailUrl("a.mp4"), TestContext.Current.CancellationToken);
 
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Videos", TestContext.Current.CancellationToken);
 
@@ -83,7 +82,7 @@ public class ThumbnailTests
         await File.WriteAllTextAsync(backend.Files.PathOf("Videos", "notes.txt"), "text", TestContext.Current.CancellationToken);
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
-        using HttpResponseMessage response = await client.GetAsync(ThumbnailUrl(backend, "notes.txt"), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync(ThumbnailUrl("notes.txt"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("This file has no thumbnail.", await JsonResponses.ErrorOf(response));
@@ -101,9 +100,8 @@ public class ThumbnailTests
         return backend;
     }
 
-    private static string ThumbnailUrl(TestBackend backend, string fileName)
+    private static string ThumbnailUrl(string fileName)
     {
-        string hash = EncryptionTools.GetMD5HashHexString(backend.Files.PathOf("Videos", fileName));
-        return $"/api/File/GetThumbnail/Videos/{hash}";
+        return $"/api/File/GetThumbnail/Videos?name={Uri.EscapeDataString(fileName)}";
     }
 }

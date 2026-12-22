@@ -3,7 +3,7 @@ using System.Globalization;
 
 namespace Tests.Unit.Backend.Tools;
 
-// The hash of a file's full path is the file's identifier in the download URL
+// The hash of a file's full path names its thumbnail and its unfinished upload
 public class EncryptionToolsTests
 {
     [Fact]
@@ -29,7 +29,7 @@ public class EncryptionToolsTests
             EncryptionTools.GetMD5HashHexString(@"C:\Files\Videos\b.mp4"));
     }
 
-    // Under a Turkish culture a culture-aware ToLower turns "I" into "ı", which would change every identifier with an "I"
+    // Under a Turkish culture a culture-aware ToLower turns "I" into "ı", which would change the hash of every path with an "I"
     [Theory]
     [InlineData("tr-TR")]
     [InlineData("hu-HU")]

@@ -2,16 +2,13 @@ export default class BackendServiceTools {
   static BuildWithTargetPath(
     action: string,
     targetPath?: string,
-    identifier?: string,
   ): string {
     if (!targetPath) {
       return action;
     }
 
-    let encodedSegments = targetPath.split("/");
-    encodedSegments.push(identifier ?? "");
-
-    encodedSegments = encodedSegments
+    const encodedSegments = targetPath
+      .split("/")
       .filter((segment) => segment.length > 0)
       .map((segment) => encodeURIComponent(segment));
 
