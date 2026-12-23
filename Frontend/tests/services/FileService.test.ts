@@ -1,14 +1,18 @@
-import type { InternalAxiosRequestConfig } from "axios";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { AxiosProgressEvent, InternalAxiosRequestConfig } from "axios";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Constants from "../../src/enum/Constants";
 import FileData from "../../src/models/FileData";
 import FileDirectoryData from "../../src/models/FileDirectoryData";
+import BaseService from "../../src/services/BaseService";
 import FileService from "../../src/services/FileService";
 import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import FileTools from "../../src/tools/files/FileTools";
+import LogTools from "../../src/tools/LogTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { answerLibrary, category, file, fileDirectory, requestedFileLists, requestedFileDirectoryLists } from "../common/Library";
 import { catchNotifications } from "../common/Notifications";
-import { answer, answerEveryRequestWith, requests } from "../mocks/AxiosMock";
+import { fileOfSize } from "../common/Uploads";
+import { answer, answerEveryRequestWith, requests, type Answer } from "../mocks/AxiosMock";
 
 // The chunk size comes from VITE_MAX_FILE_UPLOAD_SIZE_IN_GB; 10 bytes keeps the files small
 const chunkSizeInBytes = 10;
@@ -19,16 +23,6 @@ beforeEach(() => {
   vi.spyOn(EnvironmentTools, "getFileSizeLimit").mockReturnValue(chunkSizeInBytes / FileTools.getGBInBytes(1));
   catchNotifications();
 });
-
-function fileOfSize(size: number, name: string): File {
-  return new File([new Uint8Array(size)], name);
-}
-
-function formWith(...files: Array<File>): FormData {
-  const form = new FormData();
-  files.forEach((file) => form.append("file", file));
-  return form;
-}
 
 // What each request sent: the query, the "fileName" field and the size of the chunk
 function sent(config: InternalAxiosRequestConfig) {
@@ -109,12 +103,30 @@ describe("GetFileDirectories and GetFiles", () => {
 
 // Each chunk says where it starts and how big the whole file is, so the backend appends it only right after the previous one
 describe("Upload", () => {
+  const onProgress = vi.fn();
+  const tries = 1 + Constants.UploadRetryDelaysInMs.length;
+
+  // The waiting before another try passes at once
+  beforeEach(() => {
+    onProgress.mockReset();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function upload(file: File, signal = new AbortController().signal): Promise<string | undefined> {
+    const result = FileService.Upload(file, "Videos", onProgress, signal);
+    await vi.runAllTimersAsync();
+    return result;
+  }
+
   it("sends a small file in one request, with its name before the file part", async () => {
     answerEveryRequestWith(200, { message: "File uploaded." });
 
-    const result = await FileService.Upload(formWith(fileOfSize(5, "a.bin")), "Videos");
+    expect(await upload(fileOfSize(5, "a.bin"))).toBeUndefined();
 
-    expect(result?.message).toBe("File uploaded!");
     expect(requests.map((request) => request.url)).toEqual([
       `${backendUrl}/File/Upload/Videos?offset=0&totalSize=5`,
     ]);
@@ -125,7 +137,7 @@ describe("Upload", () => {
   it("sends a larger file in chunks, each starting where the previous one ended", async () => {
     answerEveryRequestWith(200, { message: "Part of the file received." });
 
-    await FileService.Upload(formWith(fileOfSize(25, "a.bin")), "Videos");
+    await upload(fileOfSize(25, "a.bin"));
 
     expect(requests.map(sent)).toEqual([
       { offset: "0", totalSize: "25", fileName: "a.bin", chunkSize: 10 },
@@ -134,57 +146,75 @@ describe("Upload", () => {
     ]);
   });
 
-  // Only the first chunk of the first file used to be saved (fixed 2026-11-25)
-  it("sends every file, each from offset 0", async () => {
-    answerEveryRequestWith(200, { message: "File uploaded." });
-
-    const result = await FileService.Upload(formWith(fileOfSize(5, "a.bin"), fileOfSize(15, "b.bin")), "Videos");
-
-    expect(result?.message).toBe("2 files uploaded!");
-    expect(requests.map(sent)).toEqual([
-      { offset: "0", totalSize: "5", fileName: "a.bin", chunkSize: 5 },
-      { offset: "0", totalSize: "15", fileName: "b.bin", chunkSize: 10 },
-      { offset: "10", totalSize: "15", fileName: "b.bin", chunkSize: 5 },
-    ]);
-  });
-
-  it("stops at a refused chunk and names the file", async () => {
-    answer((_, index) =>
-      index === 1
-        ? { status: 409, data: { error: "'a.bin' can't be saved here: its name may be taken, or its upload was interrupted. Try another name, or upload it again." } }
-        : { status: 200, data: { message: "Part of the file received." } },
-    );
-
-    const result = await FileService.Upload(formWith(fileOfSize(25, "a.bin"), fileOfSize(5, "b.bin")), "Videos");
-
-    expect(result?.error).toBe("Error during the upload of a.bin!");
-    expect(requests).toHaveLength(2);
-  });
-
-  it("stops when the backend doesn't answer", async () => {
-    answer(() => "no response");
-
-    const result = await FileService.Upload(formWith(fileOfSize(5, "a.bin")), "Videos");
-
-    expect(result?.error).toBe("Error during the upload of a.bin!");
-    expect(requests).toHaveLength(1);
-  });
-
   // An empty file has no chunks, but the backend still has to create it
   it("sends an empty file once", async () => {
     answerEveryRequestWith(200, { message: "File uploaded." });
 
-    await FileService.Upload(formWith(fileOfSize(0, "empty.txt")), "Videos");
+    await upload(fileOfSize(0, "empty.txt"));
 
     expect(requests.map(sent)).toEqual([{ offset: "0", totalSize: "0", fileName: "empty.txt", chunkSize: 0 }]);
   });
 
-  it("sends nothing without a file", async () => {
-    answerEveryRequestWith(200, {});
-    const form = new FormData();
-    form.append("comment", "not a file");
+  // A request is larger than the chunk in it
+  it("tells how much of the file is sent, and never more than there is", async () => {
+    answer((config) => {
+      [4, 999].forEach((loaded) => config.onUploadProgress?.({ loaded } as AxiosProgressEvent));
+      return { status: 200, data: {} };
+    });
 
-    expect(await FileService.Upload(form, "Videos")).toBeUndefined();
-    expect(requests).toHaveLength(0);
+    await upload(fileOfSize(15, "a.bin"));
+
+    expect(onProgress.mock.calls.flat()).toEqual([4, 10, 10, 14, 15, 15]);
+  });
+
+  it("sends a chunk again when the server doesn't answer or has an error of its own", async () => {
+    const answers: Array<Answer> = [{ status: 200 }, "no response", { status: 500 }, { status: 200 }, { status: 200 }];
+    answer((_, index) => answers[index]);
+
+    expect(await upload(fileOfSize(25, "a.bin"))).toBeUndefined();
+
+    expect(requests.map((request) => sent(request).offset)).toEqual(["0", "10", "10", "10", "20"]);
+    expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
+  });
+
+  // The caller shows it, so there is one message
+  it.each<[string, Answer, string]>([
+    ["no answer", "no response", BaseService.NoResponseError],
+    ["an error", { status: 500, data: { error: "An unexpected error occurred." } }, "An unexpected error occurred."],
+  ])("gives up after a few tries that end with %s, and gives the reason without showing it", async (_, answerOfAll, reason) => {
+    answer(() => answerOfAll);
+
+    expect(await upload(fileOfSize(25, "a.bin"))).toBe(reason);
+
+    expect(requests).toHaveLength(tries);
+    expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
+  });
+
+  it("doesn't send again what the backend refuses", async () => {
+    answer((_, index) => (index === 1 ? { status: 409, data: { error: "'a.bin' can't be saved here." } } : { status: 200 }));
+
+    expect(await upload(fileOfSize(25, "a.bin"))).toBe("'a.bin' can't be saved here.");
+
+    expect(requests).toHaveLength(2);
+  });
+
+  // IIS answers with a page of its own when a request is larger than it allows
+  it("doesn't take an error without a reason for a success", async () => {
+    answerEveryRequestWith(413, "<html></html>");
+
+    expect(await upload(fileOfSize(5, "a.bin"))).toBe("a.bin couldn't be uploaded.");
+  });
+
+  it("stops trying when it is cancelled", async () => {
+    const controller = new AbortController();
+    answer(() => "no response");
+    const result = FileService.Upload(fileOfSize(5, "a.bin"), "Videos", onProgress, controller.signal);
+    await vi.advanceTimersByTimeAsync(10);
+
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(10);
+
+    await result;
+    expect(requests).toHaveLength(1);
   });
 });

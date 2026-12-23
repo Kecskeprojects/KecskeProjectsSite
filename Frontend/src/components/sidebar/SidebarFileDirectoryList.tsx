@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, useState, useSyncExternalStore, type JSX } from "react";
 import { useLocation } from "react-router-dom";
 import Constants from "../../enum/Constants";
 import type ISidebarFileDirectoryListProps from "../../interface/sidebar/ISidebarFileDirectoryListProps";
@@ -8,6 +8,7 @@ import FileRouteTools from "../../tools/files/FileRouteTools";
 import LogTools from "../../tools/LogTools";
 import SortTools from "../../tools/SortTools";
 import StyleTools from "../../tools/StyleTools";
+import UploadStore from "../../utilities/UploadStore";
 import SidebarFileDirectory from "./SidebarFileDirectory";
 
 // What one file directory holds, by name. SidebarFileDirectory puts the next such list below the one that is open
@@ -15,13 +16,14 @@ export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryLis
   const currentPath = FileRouteTools.getFileDirectoryPath(useLocation().pathname);
   const [fileDirectories, setFileDirectories] = useState<Array<FileDirectoryData>>([]);
   const [showsAll, setShowsAll] = useState<boolean>(false);
+  const changeCount = useSyncExternalStore(UploadStore.subscribe, () => UploadStore.getChangeCount(props.path));
 
-  // Kept as long as the list is on the page, so going back up doesn't load it again
+  // Kept as long as the list is on the page, so going back up doesn't load it again. Only an upload does, for the item counts
   useEffect(() => {
     FileService.GetFileDirectories(props.path)
-      .then((data) => setFileDirectories(SortTools.sortByName(data ?? [])))
+      .then((data) => setFileDirectories((current) => (data ? SortTools.sortByName(data) : current)))
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
-  }, [props.path]);
+  }, [props.path, changeCount]);
 
   // The open one is always among them: past the limit, it takes the last place
   function getShownFileDirectories(): Array<FileDirectoryData> {

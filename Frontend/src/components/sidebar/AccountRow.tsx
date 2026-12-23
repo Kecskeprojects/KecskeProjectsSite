@@ -3,6 +3,7 @@ import UserData from "../../models/UserData";
 import AccountService from "../../services/AccountService";
 import LogTools from "../../tools/LogTools";
 import { UserContext } from "../../utilities/Contexts";
+import UploadStore from "../../utilities/UploadStore";
 import IconButton from "../IconButton";
 import LetterTile from "../LetterTile";
 
@@ -17,6 +18,7 @@ export default function AccountRow(): JSX.Element {
       .then((response) => {
         if (!response.error) {
           LogTools.setSuccessNotification(response.message ?? "You have been logged out!");
+          UploadStore.clear();
           context.setUser?.(new UserData());
         }
       })

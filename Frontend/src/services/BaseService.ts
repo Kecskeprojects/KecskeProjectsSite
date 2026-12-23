@@ -1,5 +1,6 @@
-import axios, { AxiosError, AxiosHeaders, type AxiosProgressEvent } from "axios";
+import axios, { AxiosError } from "axios";
 import Constants from "../enum/Constants";
+import type IRequestOptions from "../interface/IRequestOptions";
 import ResponseObject from "../models/ResponseObject";
 import EnvironmentTools from "../tools/EnvironmentTools";
 import LogTools from "../tools/LogTools";
@@ -10,73 +11,33 @@ export default class BaseService {
   // Shown, and returned as the error, when a request gets no response: the backend is down or can't be reached
   static readonly NoResponseError = "The server can't be reached. Please try again later.";
 
-  static async Get<T = unknown>(
-    route: string,
-    queryItems?: QueryItems | null,
-    additionalHeaders?: AxiosHeaders,
-  ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>(
-      "GET",
-      route,
-      queryItems,
-      undefined,
-      undefined,
-      undefined,
-      additionalHeaders,
-    );
+  static async Get<T = unknown>(route: string, queryItems?: QueryItems | null): Promise<ResponseObject<T>> {
+    return BaseService.BaseFetch<T>("GET", route, queryItems);
   }
 
   static async Post<T = unknown>(
     route: string,
     queryItems?: QueryItems | null,
     body?: FormData,
-    onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
-    onDownloadProgress?: (progressEvent: AxiosProgressEvent) => void,
-    additionalHeaders?: AxiosHeaders,
+    options?: IRequestOptions,
   ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>(
-      "POST",
-      route,
-      queryItems,
-      body,
-      onUploadProgress,
-      onDownloadProgress,
-      additionalHeaders,
-    );
+    return BaseService.BaseFetch<T>("POST", route, queryItems, body, options);
   }
 
   static async Put<T = unknown>(
     route: string,
     queryItems?: QueryItems | null,
     body?: FormData,
-    additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>(
-      "PUT",
-      route,
-      queryItems,
-      body,
-      undefined,
-      undefined,
-      additionalHeaders,
-    );
+    return BaseService.BaseFetch<T>("PUT", route, queryItems, body);
   }
 
   static async Delete<T = unknown>(
     route: string,
     queryItems?: QueryItems | null,
     body?: FormData,
-    additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>(
-      "DELETE",
-      route,
-      queryItems,
-      body,
-      undefined,
-      undefined,
-      additionalHeaders,
-    );
+    return BaseService.BaseFetch<T>("DELETE", route, queryItems, body);
   }
 
   static async BaseFetch<T = unknown>(
@@ -84,9 +45,7 @@ export default class BaseService {
     route: string,
     queryItems?: QueryItems | null,
     body?: FormData,
-    onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
-    onDownloadProgress?: (progressEvent: AxiosProgressEvent) => void,
-    additionalHeaders?: AxiosHeaders,
+    options?: IRequestOptions,
   ): Promise<ResponseObject<T>> {
     if (!route.startsWith("/") && !route.startsWith("\\")) {
       route = "/" + route;
@@ -101,22 +60,21 @@ export default class BaseService {
         {
           method: method,
           withCredentials: true,
-          headers: additionalHeaders,
           data: body,
           validateStatus: (status) => status < 400,
-          onDownloadProgress: onDownloadProgress,
-          onUploadProgress: onUploadProgress,
+          onUploadProgress: options?.onUploadProgress,
+          signal: options?.signal,
         },
       );
 
-      responseBody = new ResponseObject<T>(response.data);
+      responseBody = new ResponseObject<T>(response.data, response.status);
     } catch (error) {
       if (axios.isAxiosError<Partial<ResponseObject<T>>>(error)) {
-        BaseService.ErrorHandling(route, error);
+        BaseService.ErrorHandling(route, error, options?.isErrorSilent);
 
         // No response means no body, but the caller still gets an error to check
         responseBody = error.response
-          ? new ResponseObject<T>(error.response.data)
+          ? new ResponseObject<T>(error.response.data, error.response.status)
           : new ResponseObject<T>({ error: BaseService.NoResponseError });
       } else {
         LogTools.setErrorNotification("Unexpected error before request!");
@@ -149,7 +107,7 @@ export default class BaseService {
     }
   }
 
-  static ErrorHandling<T>(route: string, errorData: AxiosError<Partial<ResponseObject<T>>>): void {
+  static ErrorHandling<T>(route: string, errorData: AxiosError<Partial<ResponseObject<T>>>, isSilent = false): void {
     // Objects as they are, so the console shows them expandable
     if (errorData.response) {
       // The request was made and the server responded with a status code
@@ -160,7 +118,9 @@ export default class BaseService {
     } else if (errorData.request) {
       // The request was made but no response was received; `error.request` is the XMLHttpRequest
       LogTools.DebugLog("[Error] No Response From Backend:", errorData.request);
-      LogTools.setErrorNotification(BaseService.NoResponseError);
+      if (!isSilent) {
+        LogTools.setErrorNotification(BaseService.NoResponseError);
+      }
     } else {
       // Something happened in setting up the request that triggered an Error
       LogTools.DebugLog("[Error] Pre-Request Configuration Issue:", errorData.message);
@@ -169,16 +129,17 @@ export default class BaseService {
     // Only a response has a status; the request's own is 0 when none came
     const status = errorData.response?.status;
     const response = errorData.response?.data;
-    if (response?.error && !route.startsWith(Constants.GetUserStateEndpoint)) {
+    if (response?.error && !isSilent && !route.startsWith(Constants.GetUserStateEndpoint)) {
       LogTools.setErrorNotification(response.error);
     }
 
-    // 401 Unauthorized: Redirect to login with expired flag
+    // 401 Unauthorized: Redirect to login with expired flag. Uploads can't go on either, so the browser needn't ask first
     if (
       status === 401 &&
       !route.startsWith(Constants.GetUserStateEndpoint) &&
       !route.startsWith(Constants.LoginEndpoint)
     ) {
+      window.onbeforeunload = null;
       window.location.replace(`${Constants.LoginRoute}?expired=true`);
     }
 

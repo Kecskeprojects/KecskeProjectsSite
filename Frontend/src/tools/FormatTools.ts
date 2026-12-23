@@ -43,6 +43,19 @@ export default class FormatTools {
   }
 
   static itemCount(count: number): string {
-    return count === 1 ? "1 item" : `${FormatTools.countFormat.format(count)} items`;
+    return FormatTools.count(count, "item");
+  }
+
+  static fileCount(count: number): string {
+    return FormatTools.count(count, "file");
+  }
+
+  // Such as "45%": 100 only for the whole
+  static share(part: number, whole: number): string {
+    return `${whole > 0 ? Math.floor((part / whole) * 100) : 0}%`;
+  }
+
+  private static count(count: number, name: string): string {
+    return count === 1 ? `1 ${name}` : `${FormatTools.countFormat.format(count)} ${name}s`;
   }
 }

@@ -55,7 +55,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - ffmpeg makes the thumbnails of videos and images, in one size (rows, cards, *Up next*). ffprobe gives the video lengths, photo sizes and tracks.
 - Both sit behind an interface in `SystemServices/`, so tests never start a process. Building the arguments and reading ffprobe's JSON are static methods with tests.
 - Thumbnails are cached in one hidden `.thumbnails` folder at the root of the base file directory. It has no row, so it is never listed or served. It has the same folders as the base file directory, with each thumbnail named after its file (`a.mp4.jpg`).
-- They are made in the background: uploads and the pictures asked for feed a queue (the page only asks for those near the screen), with a cap on how many ffmpeg processes run at once. Until a thumbnail is ready, the frontend shows the type tile. A category keeps its letter tile (`decisions.md`). The entries of files that are gone stay (`decisions.md`).
+- They are made when they are first asked for (the page only asks for those near the screen), with a cap on how many ffmpeg processes run at once. Until a thumbnail is ready, the frontend shows the type tile. A category keeps its letter tile (`decisions.md`). The entries of files that are gone stay (`decisions.md`).
 - Timed 2026-12-21 on the dev PC with ffmpeg 9.1: ffprobe takes 50–90 ms, a thumbnail 60–400 ms and 6–17 KB (a 1080p H.264 film of 5 GB, a 12 MP photo, a made-up 4K HEVC video).
 
 **The player: Movi Player's ready-made element** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. Nobody has listened to the sound yet, and no phone or Firefox was tried.
@@ -100,13 +100,9 @@ Components, helpers and test fakes come with the first step that uses them, so n
    - On the server, time the first listing of a large folder after a restart: it reads a small `.json` per video or picture from `.thumbnails`. If that disk makes it slow, the facts could go in one file per file directory.
 7. **Viewer.** It shows pictures and texts since 2026-12-22, and plays video and audio since 2026-12-23. What is left:
    - The device test on real files: several audio and subtitle tracks, styled subtitles with fonts inside, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
-8. **Uploads.** They replace `UploadButton`, which uploads the files picked in the file picker one after the other, with only a message at the end. An upload goes on while the user looks at another page of the site, but nothing there shows it.
-   - An upload store outside React, like `NotificationStore`, so uploads go on when the user changes page.
-   - `FileService.Upload` reports progress per chunk, and a failed chunk is retried.
-   - One message for a failed file. Now `BaseService` shows the backend's reason and `UploadButton` adds *Error during the upload of …*, so a clash, whose 409 names the file since 2026-12-21, shows the name twice.
-   - The dialog with a drop target and a file picker, and dropping files anywhere on a file directory's page (only a drag that carries files counts). A file picker's `cancel` event bubbles up to the dialog, which must not close on it.
-   - The progress pill with its meter, and a refresh when an upload is done, the sidebar's counts included: now only the file directory's own list is loaded again.
-   - A finished upload queues its thumbnail.
+8. **Uploads** (built 2026-12-23, tried in Chrome on the dev PC against a stand-in for the backend). What is left:
+   - Dropping files anywhere on a file directory's page (only a drag that carries files counts).
+   - The device test: upload several files at once, one of them over 100 MB, in Chrome and Firefox on Windows, on an iPhone and on an Android phone. On a phone, lock the screen during an upload and see whether it goes on afterwards.
 9. **Firewall page.**
    - Backend: list the whitelist (who added each address, time left, still connected) and the caller's own address, remove a whitelisted address (it may reuse the expiry path), and add, list and remove blocked addresses with the block rule.
    - Frontend: the two tabs.

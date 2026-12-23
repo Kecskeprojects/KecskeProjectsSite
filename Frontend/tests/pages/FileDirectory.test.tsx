@@ -2,24 +2,25 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type IFileDirectoryJson from "../../src/interface/json/IFileDirectoryJson";
 import type IFileJson from "../../src/interface/json/IFileJson";
 import FileDirectoryData from "../../src/models/FileDirectoryData";
 import FileDirectory from "../../src/pages/FileDirectory";
-import FileService from "../../src/services/FileService";
-import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import LogTools from "../../src/tools/LogTools";
 import { CategoryContext } from "../../src/utilities/Contexts";
+import UploadStore from "../../src/utilities/UploadStore";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { answerLibrary, category, file, fileDirectory, requestedFileLists, requestedFileDirectoryLists } from "../common/Library";
 import { catchNotifications } from "../common/Notifications";
 import { renderAt } from "../common/Rendering";
-import { answerEveryRequestWith, requests, type Answer } from "../mocks/AxiosMock";
+import { fileOfSize, sentFiles, setUpFakeUploads } from "../common/Uploads";
+import { answerEveryRequestWith } from "../mocks/AxiosMock";
 import { setUpFakeIntersections } from "../mocks/IntersectionMock";
 
 setUpFakeBackend();
 setUpFakeIntersections();
+setUpFakeUploads();
 
 beforeEach(() => {
   catchNotifications();
@@ -126,50 +127,26 @@ describe("the list", () => {
   });
 });
 
-describe("Upload", () => {
-  const picked = [new File(["abc"], "a.mp3"), new File(["abcd"], "b.mp3")];
+describe("after an upload", () => {
+  it("shows the new files without being opened again", async () => {
+    const contents = [file("Music", "a.mp3")];
+    await renderMusic(contents);
 
-  // Each file in one chunk
-  beforeEach(() => {
-    vi.spyOn(EnvironmentTools, "getFileSizeLimit").mockReturnValue(1);
-  });
-
-  async function pickFiles(answerUpload: () => Answer): Promise<void> {
-    const uploaded: Array<IFileJson> = [];
-    answerLibrary([], { Music: uploaded }, () => {
-      const result = answerUpload();
-      if (result !== "no response" && result.status === 200) {
-        uploaded.push(file("Music", picked[uploaded.length].name));
-      }
-
-      return result;
-    });
-    renderFileDirectoryAt("/files/Music");
-    await screen.findByText("This folder is empty.");
-    await userEvent.upload(screen.getByLabelText("Files to upload"), picked);
-  }
-
-  it("sends the picked files to the file directory, and shows them", async () => {
-    await pickFiles(() => ({ status: 200, data: { message: "File uploaded." } }));
+    contents.push(file("Music", "b.mp3"));
+    UploadStore.add([fileOfSize(3, "b.mp3")], "Music");
+    sentFiles[0].finish();
 
     await waitFor(() => expect(listedNames()).toEqual(["a.mp3", "b.mp3"]));
-    const uploads = requests.map((request) => request.url ?? "").filter((url) => url.includes("/File/Upload/"));
-    expect(uploads.map((url) => new URL(url).pathname)).toEqual(["/api/File/Upload/Music", "/api/File/Upload/Music"]);
-    expect(LogTools.setSuccessNotification).toHaveBeenCalledExactlyOnceWith("2 files uploaded!");
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Upload" }).disabled).toBe(false);
   });
 
-  it("names the file that failed, and shows those before it", async () => {
-    const clash = "'b.mp3' can't be saved here: its name may be taken, or its upload was interrupted. Try another name, or upload it again.";
-    let count = 0;
-    await pickFiles(() =>
-      count++ === 0 ? { status: 200, data: {} } : { status: 409, data: { error: clash } },
-    );
+  it("to another file directory doesn't load the list again", async () => {
+    await renderMusic(["Live"]);
 
-    await waitFor(() => expect(listedNames()).toEqual(["a.mp3"]));
-    expect(LogTools.setErrorNotification).toHaveBeenCalledWith(clash);
-    expect(LogTools.setErrorNotification).toHaveBeenLastCalledWith("Error during the upload of b.mp3!");
-    expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
+    UploadStore.add([fileOfSize(3, "b.mp3")], "Videos");
+    sentFiles[0].finish();
+
+    await waitFor(() => expect(LogTools.setSuccessNotification).toHaveBeenCalled());
+    expect(requestedFileLists()).toEqual(["Music"]);
   });
 
   // The old list is still right, and better than none
@@ -177,25 +154,11 @@ describe("Upload", () => {
     await renderMusic(["Live"]);
     answerEveryRequestWith(500, { error: "An unexpected error occurred." });
 
-    await userEvent.upload(screen.getByLabelText("Files to upload"), picked[0]);
+    UploadStore.add([fileOfSize(3, "b.mp3")], "Music");
+    sentFiles[0].finish();
 
-    // For the upload (twice, with the file's name), the file directories and the files
-    await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledTimes(4));
-    expect(requestedFileLists()).toEqual(["Music"]);
+    // For the file directories and the files
+    await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledTimes(2));
     expect(listedNames()).toEqual(["Live"]);
-  });
-
-  it("waits for one upload before it takes the next", async () => {
-    answerLibrary([], { Music: [] });
-    renderFileDirectoryAt("/files/Music");
-    await screen.findByText("This folder is empty.");
-    let finish: () => void = () => {};
-    vi.spyOn(FileService, "Upload").mockReturnValue(new Promise((resolve) => (finish = () => resolve(undefined))));
-
-    await userEvent.upload(screen.getByLabelText("Files to upload"), picked[0]);
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Uploading…" }).disabled).toBe(true);
-
-    finish();
-    expect((await screen.findByRole<HTMLButtonElement>("button", { name: "Upload" })).disabled).toBe(false);
   });
 });

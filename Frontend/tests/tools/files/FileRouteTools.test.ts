@@ -24,6 +24,16 @@ describe("getFileDirectoryPath", () => {
   });
 });
 
+describe("getName and getParentPath", () => {
+  it.each([
+    ["Videos/2024/Summer", "Summer", "Videos/2024"],
+    ["Videos", "Videos", ""],
+  ])("split %s", (path, name, parentPath) => {
+    expect(FileRouteTools.getName(path)).toBe(name);
+    expect(FileRouteTools.getParentPath(path)).toBe(parentPath);
+  });
+});
+
 describe("getPageAddress", () => {
   it.each(["Videos", "Videók/Summer 2024", "Who?/#1/100%"])("gives %s an address that leads back to it", (fileDirectoryPath) => {
     const address = FileRouteTools.getPageAddress(fileDirectoryPath);

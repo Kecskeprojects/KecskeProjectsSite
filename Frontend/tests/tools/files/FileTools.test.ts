@@ -91,35 +91,3 @@ describe("getBlobChunksByLimit", () => {
     expect(FileTools.getBlobChunksByLimit(file)).toEqual([file]);
   });
 });
-
-describe("getFileData", () => {
-  it("returns only the files of the form", () => {
-    const first = fileOfSize(1, "a.txt");
-    const second = fileOfSize(2, "b.txt");
-    const formData = new FormData();
-    formData.append("file", first);
-    formData.append("comment", "not a file");
-    formData.append("file", second);
-
-    const files = FileTools.getFileData(formData) ?? [];
-
-    expect(files.map((file) => file.name)).toEqual(["a.txt", "b.txt"]);
-  });
-});
-
-describe("getFileUploadData", () => {
-  // The backend reads the file name before the file part, so it comes first
-  it("puts the file name first and keeps the other fields without the files", () => {
-    const file = fileOfSize(1, "a.txt");
-    const formData = new FormData();
-    formData.append("comment", "kept");
-    formData.append("file", file);
-
-    const uploadData = FileTools.getFileUploadData(formData, file);
-
-    expect([...uploadData.entries()]).toEqual([
-      ["fileName", "a.txt"],
-      ["comment", "kept"],
-    ]);
-  });
-});

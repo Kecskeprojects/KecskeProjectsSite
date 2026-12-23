@@ -1,0 +1,91 @@
+/* Uploading files: the dialog with the list of them, and the pill that shows them on every page */
+
+/* ---- The dialog ---- */
+
+.drop-target {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: 28px 20px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.drop-target > .icon {
+  width: 40px;
+  height: 40px;
+  color: var(--accent-2);
+}
+
+.upload-list {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: var(--space-3);
+  max-height: 40dvh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.upload-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 38px;
+}
+
+.upload-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.upload-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-text small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.upload-row.failed small {
+  color: var(--danger);
+}
+
+/* ---- The pill ---- */
+
+.upload-pill {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 22px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--glass-strong);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+/* Along the pill's lower edge */
+.upload-pill .meter {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 0;
+}

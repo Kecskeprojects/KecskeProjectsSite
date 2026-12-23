@@ -60,3 +60,20 @@ describe("itemCount", () => {
     expect(FormatTools.itemCount(count)).toBe(text);
   });
 });
+
+describe("fileCount", () => {
+  it("is of files", () => {
+    expect([1, 1284].map((count) => FormatTools.fileCount(count))).toEqual(["1 file", "1,284 files"]);
+  });
+});
+
+describe("share", () => {
+  it.each([
+    [1, 3, "33%"],
+    [999, 1000, "99%"],
+    [1000, 1000, "100%"],
+    [0, 0, "0%"],
+  ])("gives %d of %d as %s", (part, whole, text) => {
+    expect(FormatTools.share(part, whole)).toBe(text);
+  });
+});

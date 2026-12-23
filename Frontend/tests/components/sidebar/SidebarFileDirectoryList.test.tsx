@@ -5,15 +5,18 @@ import { Link, Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import SidebarFileDirectoryList from "../../../src/components/sidebar/SidebarFileDirectoryList";
 import LogTools from "../../../src/tools/LogTools";
+import UploadStore from "../../../src/utilities/UploadStore";
 import { setUpFakeBackend } from "../../common/FakeBackend";
 import { answerLibrary, fileDirectory, requestedFileLists, requestedFileDirectoryLists } from "../../common/Library";
 import { catchNotifications } from "../../common/Notifications";
 import { renderAt } from "../../common/Rendering";
+import { fileOfSize, sentFiles, setUpFakeUploads } from "../../common/Uploads";
 import { answerEveryRequestWith } from "../../mocks/AxiosMock";
 import { setUpFakeScrolling } from "../../mocks/ScrollMock";
 
 setUpFakeBackend();
 setUpFakeScrolling();
+setUpFakeUploads();
 
 beforeEach(catchNotifications);
 
@@ -94,6 +97,20 @@ describe("SidebarFileDirectoryList", () => {
     await user.click(await findFileDirectory("2024"));
     await waitFor(() => expect(requestedFileDirectoryLists()).toHaveLength(4));
     expect(requestedFileDirectoryLists().at(-1)).toBe("Videos/2024");
+  });
+
+  it("shows the new number of items after an upload to one of them", async () => {
+    const fileDirectories = [fileDirectory("Videos/2024", 37)];
+    answerLibrary([], { Videos: fileDirectories });
+    renderAt("/files/Videos", fileDirectoryList);
+    await findFileDirectory("2024");
+
+    fileDirectories[0] = fileDirectory("Videos/2024", 38);
+    UploadStore.add([fileOfSize(3, "a.mp4")], "Videos/2024");
+    sentFiles[0].finish();
+
+    await waitFor(() => expect(screen.getByTitle("2024").textContent).toBe("202438"));
+    expect(requestedFileDirectoryLists()).toEqual(["Videos", "Videos"]);
   });
 
   it("lists six file directories until it is asked for all", async () => {

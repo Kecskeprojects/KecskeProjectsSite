@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type JSX } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "../components/sidebar/Sidebar";
+import UploadPill from "../components/upload/UploadPill";
 import Constants from "../enum/Constants";
 import type FileDirectoryData from "../models/FileDirectoryData";
 import FileService from "../services/FileService";
@@ -8,6 +9,7 @@ import LogTools from "../tools/LogTools";
 import StorageTools from "../tools/StorageTools";
 import StyleTools from "../tools/StyleTools";
 import { CategoryContext } from "../utilities/Contexts";
+import UploadStore from "../utilities/UploadStore";
 import TopBar from "./TopBar";
 
 // The frame around every page behind the login. The CSS decides by the window's width what of it shows, and in what form
@@ -17,13 +19,14 @@ export default function Layout(): JSX.Element {
   const [isFolded, setIsFolded] = useState<boolean>(() => StorageTools.read(Constants.SidebarFoldedKey) === "true");
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [categories, setCategories] = useState<Array<FileDirectoryData>>();
+  const changeCount = useSyncExternalStore(UploadStore.subscribe, () => UploadStore.getChangeCount(""));
 
-  // For the sidebar and the pages alike
+  // For the sidebar and the pages alike. Again after an upload to one, for its item count
   useEffect(() => {
     FileService.GetCategories()
-      .then((data) => setCategories(data))
+      .then((data) => setCategories((current) => data ?? current))
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
-  }, []);
+  }, [changeCount]);
 
   // Every page starts at its top. Not in short form: some browsers return a promise, which React would take for a cleanup
   useEffect(() => {
@@ -58,6 +61,7 @@ export default function Layout(): JSX.Element {
         <main ref={content} className="content" tabIndex={-1} inert={isDrawerOpen}>
           <Outlet key={pathname} />
         </main>
+        <UploadPill isInert={isDrawerOpen} />
       </div>
     </CategoryContext.Provider>
   );

@@ -1,8 +1,8 @@
-import { useContext, useEffect, useState, type JSX } from "react";
+import { useContext, useEffect, useState, useSyncExternalStore, type JSX } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import PageBanner from "../components/files/PageBanner";
-import UploadButton from "../components/files/UploadButton";
 import List from "../components/list/List";
+import UploadButton from "../components/upload/UploadButton";
 import Viewer from "../components/viewer/Viewer";
 import Constants from "../enum/Constants";
 import SortOptions from "../enum/list/SortOptions";
@@ -14,6 +14,7 @@ import FileRouteTools from "../tools/files/FileRouteTools";
 import FormatTools from "../tools/FormatTools";
 import LogTools from "../tools/LogTools";
 import { CategoryContext } from "../utilities/Contexts";
+import UploadStore from "../utilities/UploadStore";
 
 // The page of one file directory, with the file directories and then the files in it, and the viewer over it while the address
 // names a file. Layout makes it anew for each file directory
@@ -24,7 +25,7 @@ export default function FileDirectory(): JSX.Element {
 
   const [items, setItems] = useState<Array<FileDirectoryData | FileData>>();
   const [hasFailed, setHasFailed] = useState<boolean>(false);
-  const [uploadCount, setUploadCount] = useState<number>(0);
+  const changeCount = useSyncExternalStore(UploadStore.subscribe, () => UploadStore.getChangeCount(path));
 
   const settings = useListSettings("files", [SortOptions.CreatedOn, SortOptions.Name, SortOptions.Size]);
   const sortedItems = settings.sort(items);
@@ -42,7 +43,7 @@ export default function FileDirectory(): JSX.Element {
         }
       })
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
-  }, [path, uploadCount]);
+  }, [path, changeCount]);
 
   function describe(): string | undefined {
     if (!items) {
@@ -69,7 +70,7 @@ export default function FileDirectory(): JSX.Element {
   return (
     <>
       <PageBanner path={path} details={describe()}>
-        <UploadButton path={path} onUploaded={() => setUploadCount((count) => count + 1)} />
+        <UploadButton path={path} />
       </PageBanner>
       <List settings={settings} items={sortedItems} emptyText="This folder is empty." />
       {openFile ? <Viewer files={files} file={openFile} /> : <></>}

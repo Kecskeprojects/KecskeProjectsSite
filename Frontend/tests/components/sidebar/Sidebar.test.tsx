@@ -10,11 +10,13 @@ import FileDirectoryData from "../../../src/models/FileDirectoryData";
 import type UserData from "../../../src/models/UserData";
 import LogTools from "../../../src/tools/LogTools";
 import { CategoryContext } from "../../../src/utilities/Contexts";
+import UploadStore from "../../../src/utilities/UploadStore";
 import { backendUrl, setUpFakeBackend } from "../../common/FakeBackend";
 import { answerLibrary, category } from "../../common/Library";
 import { catchNotifications } from "../../common/Notifications";
 import { loggedInUser, renderAt } from "../../common/Rendering";
 import { setUpVisibleSidebar } from "../../common/Sidebar";
+import { fileOfSize, sentFiles, setUpFakeUploads } from "../../common/Uploads";
 import { requests, type Answer } from "../../mocks/AxiosMock";
 import { setUpFakePopovers } from "../../mocks/PopoverMock";
 import { scrolledToElements, setUpFakeScrolling } from "../../mocks/ScrollMock";
@@ -23,6 +25,7 @@ setUpFakeBackend();
 setUpFakePopovers();
 setUpFakeScrolling();
 setUpVisibleSidebar();
+setUpFakeUploads();
 
 beforeEach(catchNotifications);
 
@@ -132,6 +135,17 @@ describe("Sign out", () => {
     expect(await screen.findByText("Login page")).toBeDefined();
     expect(requests.filter((request) => request.url === logoutUrl).map((request) => request.method)).toEqual(["post"]);
     expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("You have been logged out!");
+  });
+
+  it("ends the uploads, and leaves nothing of them to the next account", async () => {
+    renderSidebarAt("/files", loggedInUser());
+    UploadStore.add([fileOfSize(3, "a.mp4"), fileOfSize(3, "b.mp4")], "Music");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByText("Login page")).toBeDefined();
+    expect(sentFiles.map((file) => file.signal.aborted)).toEqual([true]);
+    expect(UploadStore.getSnapshot()).toEqual([]);
   });
 
   it("stays on the page when the backend can't log out", async () => {

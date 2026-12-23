@@ -1,10 +1,9 @@
-import type { AxiosProgressEvent } from "axios";
 import type IFileDirectoryJson from "../interface/json/IFileDirectoryJson";
 import type IFileJson from "../interface/json/IFileJson";
 import Constants from "../enum/Constants";
 import FileData from "../models/FileData";
 import FileDirectoryData from "../models/FileDirectoryData";
-import ResponseObject from "../models/ResponseObject";
+import type ResponseObject from "../models/ResponseObject";
 import FileRouteTools from "../tools/files/FileRouteTools";
 import FileTools from "../tools/files/FileTools";
 import BackendServiceTools from "../tools/services/BackendServiceTools";
@@ -45,45 +44,72 @@ export default class FileService {
     return bytes && FileTools.decodeText(bytes);
   }
 
-  // The answer's error names the file that failed; BaseService has already shown the reason
+  // Sends the file in chunks, one after the other. Gives why it failed, or nothing once the file is saved. The caller shows it
   static async Upload(
-    fileData: FormData,
-    targetPath?: string,
-    onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
-  ): Promise<ResponseObject | undefined> {
-    const files = FileTools.getFileData(fileData);
-    if (!files || files.length === 0) {
-      return;
-    }
+    file: File,
+    path: string,
+    onProgress: (sentBytes: number) => void,
+    signal: AbortSignal,
+  ): Promise<string | undefined> {
+    // Each chunk says where it starts, so the backend can tell when one before it is missing
+    let offset = 0;
 
-    const route = BackendServiceTools.BuildWithTargetPath(
-      "/File/Upload",
-      targetPath,
-    );
-
-    for (const file of files) {
-      // Each chunk says where it starts, so the backend only appends it right after the previous one
-      let offset = 0;
-
-      for (const blob of FileTools.getBlobChunksByLimit(file)) {
-        const partialFormData = FileTools.getFileUploadData(fileData, file);
-        partialFormData.append("file", blob);
-
-        const response = await BaseService.Post(
-          route,
-          { offset: offset, totalSize: file.size },
-          partialFormData,
-          onUploadProgress,
-        );
-
-        if (response.error) {
-          return new ResponseObject({ error: `Error during the upload of ${file.name}!` });
-        }
-
-        offset += blob.size;
+    for (const chunk of FileTools.getBlobChunksByLimit(file)) {
+      const response = await FileService.UploadChunk(file, path, chunk, offset, onProgress, signal);
+      if (!response.status || response.status >= 400) {
+        // An error page of IIS itself has no text for the user
+        return response.error ?? `${file.name} couldn't be uploaded.`;
       }
+
+      offset += chunk.size;
+      onProgress(offset);
     }
 
-    return new ResponseObject({ message: files.length === 1 ? "File uploaded!" : `${files.length} files uploaded!` });
+    return undefined;
+  }
+
+  // Again a few times when the server doesn't answer or has an error of its own. What it refuses, it would refuse again
+  private static async UploadChunk(
+    file: File,
+    path: string,
+    chunk: Blob,
+    offset: number,
+    onProgress: (sentBytes: number) => void,
+    signal: AbortSignal,
+  ): Promise<ResponseObject> {
+    const route = BackendServiceTools.BuildWithTargetPath("/File/Upload", path);
+    // The backend needs the name before the content
+    const body = new FormData();
+    body.append("fileName", file.name);
+    body.append("file", chunk);
+
+    // The request is a little larger than the chunk in it
+    const send = () =>
+      BaseService.Post(route, { offset, totalSize: file.size }, body, {
+        onUploadProgress: ({ loaded }) => onProgress(offset + Math.min(loaded, chunk.size)),
+        signal,
+        isErrorSilent: true,
+      });
+
+    let response = await send();
+    for (const delay of Constants.UploadRetryDelaysInMs) {
+      if (signal.aborted || (response.status && response.status < 500)) {
+        break;
+      }
+
+      onProgress(offset);
+      await FileService.Wait(delay, signal);
+      response = await send();
+    }
+
+    return response;
+  }
+
+  // Shorter if the signal comes first
+  private static Wait(delayInMs: number, signal: AbortSignal): Promise<void> {
+    return new Promise((resolve) => {
+      setTimeout(resolve, delayInMs);
+      signal.addEventListener("abort", () => resolve(), { once: true });
+    });
   }
 }

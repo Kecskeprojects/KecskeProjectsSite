@@ -51,28 +51,4 @@ export default class FileTools {
   static getGBInBytes(gb: number): number {
     return gb * 1024.0 * 1024.0 * 1024.0;
   }
-
-  static getFileData(formData: FormData): Array<File> | undefined {
-    const files = [];
-    for (const data of formData) {
-      if (data[1] instanceof File) {
-        files.push(data[1]);
-      }
-    }
-    return files;
-  }
-
-  static getFileUploadData(formData: FormData, file: File): FormData {
-    const newFormData = new FormData();
-    newFormData.append("fileName", file.name);
-
-    for (const data of formData) {
-      if (data[1] instanceof File) {
-        continue;
-      }
-      newFormData.append(data[0], data[1]);
-    }
-
-    return newFormData;
-  }
 }

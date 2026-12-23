@@ -20,6 +20,8 @@ export default class Constants {
   static PlayerWholeFileInMB = 250;
   // The player's number for a stream that is a file attached to the film, such as a font
   static PlayerAttachmentType = 3;
+  // How long to wait before a chunk of an upload is sent again, for as many tries as there are times
+  static UploadRetryDelaysInMs = [2_000, 5_000, 15_000];
   // The sidebar's id, by which its buttons open it
   static SidebarId = "sidebar";
   // File directories per level of the sidebar's tree, until "Show all"

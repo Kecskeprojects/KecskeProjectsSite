@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import Constants from "../../src/enum/Constants";
 import Layout from "../../src/layout/Layout";
+import UploadStore from "../../src/utilities/UploadStore";
 import { setUpFakeBackend } from "../common/FakeBackend";
 import { renderFrame } from "../common/Frame";
 import { answerLibrary, category } from "../common/Library";
 import { loggedInUser, renderAt } from "../common/Rendering";
 import { setUpVisibleSidebar } from "../common/Sidebar";
+import { fileOfSize, sentFiles, setUpFakeUploads } from "../common/Uploads";
 import { isPopoverOpen, setUpFakePopovers } from "../mocks/PopoverMock";
 import { setUpFakeScrolling } from "../mocks/ScrollMock";
 
@@ -18,6 +20,7 @@ setUpFakeBackend();
 setUpFakePopovers();
 setUpFakeScrolling();
 setUpVisibleSidebar();
+setUpFakeUploads();
 
 beforeEach(() => localStorage.clear());
 
@@ -111,6 +114,20 @@ describe("Layout", () => {
       await userEvent.click(screen.getByRole("link", { name }));
       expect(isPopoverOpen(sidebar())).toBe(false);
     }
+  });
+
+  it("shows the uploads on every page, and a category's new number of items after them", async () => {
+    await renderFrame("/files/Videos");
+    UploadStore.add([fileOfSize(3, "a.mp4")], "Videos");
+    expect(await screen.findByRole("button", { name: /^Uploading 1 file/ })).toBeDefined();
+
+    await userEvent.click(within(sidebar()).getByRole("link", { name: "Categories" }));
+    expect(button("Uploading 1 file · 0%")).toBeDefined();
+
+    answerLibrary([category("Videos", 13)]);
+    sentFiles[0].finish();
+    await waitFor(() => expect(within(sidebar()).getByRole("link", { name: /^Videos/ }).textContent).toBe("VVideos13"));
+    expect(screen.queryByRole("button", { name: /^Uploading/ })).toBeNull();
   });
 
   it("skips to the page", async () => {
