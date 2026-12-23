@@ -32,16 +32,14 @@ public static class MediaConstants
     public const int MaxThumbnailFileNameLength = 250;
 
     // As the frontend's FileTypes
-    public static readonly HashSet<string> VideoExtensions =
+    public static readonly string[] VideoExtensions =
     [
-        with(StringComparer.OrdinalIgnoreCase),
         ".mp4", ".mkv", ".avi", ".mov", ".webm", ".m4v", ".wmv", ".mpg", ".mpeg", ".ts", ".m2ts", ".flv"
     ];
 
     // As the frontend's FileTypes, without .svg, which ffmpeg can't read
-    public static readonly HashSet<string> PictureExtensions =
+    public static readonly string[] PictureExtensions =
     [
-        with(StringComparer.OrdinalIgnoreCase),
         ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".heic", ".bmp", ".tif", ".tiff"
     ];
 }

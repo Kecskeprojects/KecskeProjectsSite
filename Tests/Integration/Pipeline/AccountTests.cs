@@ -30,7 +30,7 @@ public class AccountTests
         Assert.True(Guid.TryParse(secretKey, out _));
         Account account = Assert.Single(backend.Accounts);
         Assert.Equal("kecske", account.UserName);
-        Assert.Equal((byte) RegistrationStatus.Waiting, account.RegistrationStatus);
+        Assert.Equal((byte) RegistrationStatusEnum.Waiting, account.RegistrationStatus);
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
 
         using HttpResponseMessage reset = await client.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", secretKey!, NewPassword), TestContext.Current.CancellationToken);

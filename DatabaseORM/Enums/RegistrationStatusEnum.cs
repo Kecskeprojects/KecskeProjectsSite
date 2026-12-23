@@ -3,7 +3,7 @@
 /// <summary>
 /// The values of Account.RegistrationStatus
 /// </summary>
-public enum RegistrationStatus : byte
+public enum RegistrationStatusEnum : byte
 {
     Waiting = 0,
     Approved = 1,

@@ -20,7 +20,7 @@ internal sealed class AccountService(IGenericRepository<Account> repository) : G
         Account? account = await repository.FirstOrDefaultAsync(a => a.UserName == username, a => a.Roles);
 
         if (account is null
-            || account.RegistrationStatus != (byte) RegistrationStatus.Approved
+            || account.RegistrationStatus != (byte) RegistrationStatusEnum.Approved
             || !PasswordHasherTools.VerifyPassword(account, password, account.Password))
         {
             return null;

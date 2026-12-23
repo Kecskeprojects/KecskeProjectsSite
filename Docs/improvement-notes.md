@@ -120,7 +120,6 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
 
-- **7. Small things in the backend.** One check of a file name in place of two (tried on 26 names), plain sets in place of `[with(...)]`, `RegistrationStatusEnum`, the stale lines of `.editorconfig`, and every log message as `$"..."`, with `ex` for a caught error.
 - **8. Names in the backend.** A verb first (`CreateNoAccessException`, `GetThumbnailArguments`), and three names for the three `GetFileDirectories`.
 - **9 and 10. The backend's comments:** one line, and only where the reason isn't in the code. They were 3% of the lines in September and are 13%.
 - **11. Small things in the frontend.** `RoleEnum.Admin` in `App`, unused CSS variables, the `preconnect` tags, `StorageTools`' guard, the `Math.max` of the progress bars, one effect in `Notification` with the same behavior, the router's own decoding in `FileRouteTools`, and one request where the page and the sidebar ask for the same file directories.

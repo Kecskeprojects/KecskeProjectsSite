@@ -8,7 +8,7 @@ public class AccountResource
 
     public string? UserName { get; set; }
 
-    public RegistrationStatus RegistrationStatus { get; set; }
+    public RegistrationStatusEnum RegistrationStatus { get; set; }
 
     public DateTime? LastLoginOnUtc { get; set; }
 

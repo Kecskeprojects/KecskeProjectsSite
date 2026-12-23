@@ -116,7 +116,7 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         await using AsyncServiceScope scope = database.NewScope();
         KecskeDatabaseContext context = LocalDatabase.Context(scope);
         Account account = await context.Accounts.SingleAsync(account => account.UserName == userName, TestContext.Current.CancellationToken);
-        account.RegistrationStatus = (byte) RegistrationStatus.Approved;
+        account.RegistrationStatus = (byte) RegistrationStatusEnum.Approved;
         foreach (string roleName in roleNames)
         {
             Role role = await context.Roles.SingleOrDefaultAsync(role => role.Name == roleName, TestContext.Current.CancellationToken)

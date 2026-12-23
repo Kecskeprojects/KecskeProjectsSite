@@ -71,25 +71,18 @@ public static class FileTools
     /// <summary>
     /// Returns the full path of a file with the given name directly inside the given file directory.
     /// The name comes from the client, so anything that isn't a plain file name
-    /// (separators, "..", drive letters, invalid characters) is rejected.
+    /// (separators, "..", drive letters, invalid characters, names Windows reads otherwise) is rejected.
     /// </summary>
     public static string GetFilePathInFileDirectory(string fileDirectoryPath, string? fileName)
     {
-        if (string.IsNullOrWhiteSpace(fileName)
-            || fileName is "." or ".."
-            || fileName != Path.GetFileName(fileName)
-            || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-        {
-            throw new ApiException(StatusCodes.Status400BadRequest, "The file name is not valid.");
-        }
+        string filePath = Path.Join(fileDirectoryPath, fileName);
 
-        string fullFileDirectoryPath = Path.GetFullPath(fileDirectoryPath);
-        string fullFilePath = Path.GetFullPath(Path.Combine(fullFileDirectoryPath, fileName));
+        // Windows takes "x.txt." for "x.txt", and "NUL" for a device: then the resolved path is another one
+        bool isPlainName = !string.IsNullOrEmpty(fileName)
+            && fileName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+            && filePath.Equals(Path.GetFullPath(filePath), StringComparison.OrdinalIgnoreCase);
 
-        string? parentFileDirectoryPath = Path.GetDirectoryName(fullFilePath);
-        return parentFileDirectoryPath is null || !IsSameFileDirectory(parentFileDirectoryPath, fullFileDirectoryPath)
-            ? throw new ApiException(StatusCodes.Status400BadRequest, "The file name is not valid.")
-            : fullFilePath;
+        return isPlainName ? filePath : throw new ApiException(StatusCodes.Status400BadRequest, "The file name is not valid.");
     }
 
     /// <summary>
@@ -112,13 +105,5 @@ public static class FileTools
             directory.Create();
             directory.Attributes |= FileAttributes.Hidden;
         }
-    }
-
-    private static bool IsSameFileDirectory(string firstPath, string secondPath)
-    {
-        return string.Equals(
-            Path.TrimEndingDirectorySeparator(firstPath),
-            Path.TrimEndingDirectorySeparator(secondPath),
-            StringComparison.OrdinalIgnoreCase);
     }
 }

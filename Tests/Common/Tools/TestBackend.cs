@@ -223,7 +223,7 @@ public sealed class TestBackend : IAsyncDisposable
 
         Account account = Accounts.Single(account => account.UserName == userName);
         account.AccountId = Accounts.Count;
-        account.RegistrationStatus = (byte) RegistrationStatus.Approved;
+        account.RegistrationStatus = (byte) RegistrationStatusEnum.Approved;
         foreach (string roleName in roleNames)
         {
             account.Roles.Add(new Role { Name = roleName });

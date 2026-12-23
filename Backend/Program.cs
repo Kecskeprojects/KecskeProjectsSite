@@ -158,11 +158,8 @@ public static class Program
 
         // A static class can't be an ILogger<T> category, hence the factory
         ILogger logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(RateLimitLogCategory);
-        logger.LogWarning(
-            "Refused a request over the rate limit: {Method} {Path} from {IpAddress}",
-            httpContext.Request.Method,
-            httpContext.Request.Path,
-            httpContext.Connection.RemoteIpAddress?.ToString() ?? "an unknown address");
+        string ipAddress = httpContext.Connection.RemoteIpAddress?.ToString() ?? "an unknown address";
+        logger.LogWarning($"Refused a request over the rate limit: {httpContext.Request.Method} {httpContext.Request.Path} from {ipAddress}");
 
         string message = "Too many attempts. Please try again later.";
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))

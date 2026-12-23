@@ -82,13 +82,16 @@ dotnet_diagnostic.CA2234.severity = warning
 
 # CA1304 / CA1311 (ToLower/ToUpper without a culture): lowercasing only differs from the invariant culture under Turkish,
 # Azerbaijani and Lithuanian cultures, which the dev PC (hu-HU) and the server don't use. Code whose result must not depend
-# on the culture uses the invariant one anyway (EncryptionTools' ToLowerInvariant).
+# on the culture uses the invariant one anyway (FileTools' ToLowerInvariant).
 dotnet_diagnostic.CA1304.severity = none
 dotnet_diagnostic.CA1311.severity = none
 
 # CA1305 (IFormatProvider): integer ToString/Parse is the same in every culture. The rule stays on for double, DateTime and
 # string.Format, where hu-HU really differs ("3,5", "2026. 11. 16.").
 dotnet_code_quality.CA1305.excluded_symbol_names = M:System.Int64.ToString|M:System.Int32.ToString|M:System.Int32.Parse(System.String)|M:System.Byte.Parse(System.String)
+
+# CA1711 (type name ends in "Enum"): the convention for every enum, as in the Discord bot (RegistrationStatusEnum)
+dotnet_diagnostic.CA1711.severity = none
 
 # CA1716 (names that are keywords in other .NET languages, e.g. Global, Date): only matters for VB users of a library
 dotnet_diagnostic.CA1716.severity = none
@@ -112,9 +115,6 @@ indent_size = 2
 generated_code = true
 # EF Core 11 scaffolds without a BOM, so a re-scaffold matches without an extra step
 charset = utf-8
-
-[DatabaseORM/_Compiler_Generated_Files_/**]
-generated_code = true
 
 # The scaffolded EF models are not marked as generated code: with nullable on, the scaffold writes `?` for nullable columns
 # and optional navigations instead of .IsRequired(), so EF and the compiler need those annotations to count (in generated

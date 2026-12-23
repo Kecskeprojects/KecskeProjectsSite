@@ -8,12 +8,12 @@ public static class MediaTools
 {
     public static bool HasThumbnail(string extension)
     {
-        return IsVideo(extension) || MediaConstants.PictureExtensions.Contains(extension);
+        return IsVideo(extension) || MediaConstants.PictureExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
     }
 
     public static bool IsVideo(string extension)
     {
-        return MediaConstants.VideoExtensions.Contains(extension);
+        return MediaConstants.VideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
     }
 
     // A video's frame at ThumbnailPosition of its length, or a picture's only one

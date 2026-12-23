@@ -37,27 +37,14 @@ public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
             message = context.Exception.Message;
             string reason = context.Exception is ApiException { LogReason: string logReason } ? $"\nReason: {logReason}" : "";
 
-            logger?.LogWarning(
-                "A request was rejected: {Message}{Reason}\nWith status code: {StatusCode}\nWith request: {Method} {Path}\nFrom: {Caller}",
-                message,
-                reason,
-                statusCode,
-                request.Method,
-                request.Path,
-                caller);
+            logger?.LogWarning($"A request was rejected: {message}{reason}\nWith status code: {statusCode}\nWith request: {request.Method} {request.Path}\nFrom: {caller}");
         }
         else
         {
             statusCode = StatusCodes.Status500InternalServerError;
             message = GenericErrorMessage;
 
-            logger?.LogError(
-                context.Exception,
-                "An error occurred in the request.\nWith status code: {StatusCode}\nWith request: {Method} {Path}\nFrom: {Caller}",
-                statusCode,
-                request.Method,
-                request.Path,
-                caller);
+            logger?.LogError(context.Exception, $"An error occurred in the request.\nWith status code: {statusCode}\nWith request: {request.Method} {request.Path}\nFrom: {caller}");
         }
 
         context.Result = new ObjectResult(new GenericResponse(message, isError: true))

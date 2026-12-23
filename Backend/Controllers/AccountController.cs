@@ -67,7 +67,7 @@ public class AccountController(
     [DisableRateLimiting]
     public async Task<IActionResult> Logout()
     {
-        Logger.LogInformation($"Acount {LoggedInAccount?.UserName} is logging out.");
+        Logger.LogInformation($"Account {LoggedInAccount?.UserName} is logging out.");
         await AccountManager.SignOut(HttpContext);
 
         return MessageResult("You have been logged out!");

@@ -127,9 +127,9 @@ public sealed class ThumbnailService(
         {
             facts = JsonSerializer.Deserialize<MediaFacts>(File.ReadAllText(factsPath));
         }
-        catch (Exception exception) when (exception is JsonException or IOException)
+        catch (Exception ex) when (ex is JsonException or IOException)
         {
-            logger.LogWarning(exception, "The media facts in '{FactsPath}' can't be read, so they are made again.", factsPath);
+            logger.LogWarning(ex, $"The media facts in '{factsPath}' can't be read, so they are made again.");
             return null;
         }
 
@@ -165,9 +165,9 @@ public sealed class ThumbnailService(
             string probe = await mediaToolService.RunFfprobeAsync(FfprobeTools.ProbeArguments(file.FullName));
             return FfprobeTools.ReadFacts(probe, MediaTools.IsVideo(file.Extension));
         }
-        catch (Exception exception)
+        catch (Exception ex)
         {
-            logger.LogWarning(exception, "ffprobe couldn't read '{FilePath}'.", file.FullName);
+            logger.LogWarning(ex, $"ffprobe couldn't read '{file.FullName}'.");
             return new MediaFacts();
         }
     }
@@ -180,9 +180,9 @@ public sealed class ThumbnailService(
         {
             await mediaToolService.RunFfmpegAsync(MediaTools.ThumbnailArguments(file.FullName, videoLengthInSeconds, unfinishedPath));
         }
-        catch (Exception exception)
+        catch (Exception ex)
         {
-            logger.LogWarning(exception, "ffmpeg couldn't make a thumbnail of '{FilePath}'.", file.FullName);
+            logger.LogWarning(ex, $"ffmpeg couldn't make a thumbnail of '{file.FullName}'.");
             File.Delete(unfinishedPath);
             return false;
         }
@@ -195,7 +195,7 @@ public sealed class ThumbnailService(
         }
 
         File.Delete(unfinishedPath);
-        logger.LogWarning("ffmpeg wrote no thumbnail of '{FilePath}'.", file.FullName);
+        logger.LogWarning($"ffmpeg wrote no thumbnail of '{file.FullName}'.");
         return false;
     }
 }

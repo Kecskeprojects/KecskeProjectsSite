@@ -33,8 +33,7 @@ public class MediaToolService(ILogger<MediaToolService> logger, IConfiguration c
 
         if (!File.Exists(Path.Combine(directory, MediaConstants.FfmpegFileName)) || !File.Exists(Path.Combine(directory, MediaConstants.FfprobeFileName)))
         {
-            logger.LogWarning("'{Directory}' doesn't hold both {Ffmpeg} and {Ffprobe}, so there are no thumbnails or media facts.",
-                directory, MediaConstants.FfmpegFileName, MediaConstants.FfprobeFileName);
+            logger.LogWarning($"'{directory}' doesn't hold both {MediaConstants.FfmpegFileName} and {MediaConstants.FfprobeFileName}, so there are no thumbnails or media facts.");
             return null;
         }
 

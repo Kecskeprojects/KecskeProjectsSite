@@ -35,7 +35,7 @@ public class MappingConfigurationTests
 
         Assert.Equal(7, resource.AccountId);
         Assert.Equal("kecske", resource.UserName);
-        Assert.Equal(RegistrationStatus.Approved, resource.RegistrationStatus);
+        Assert.Equal(RegistrationStatusEnum.Approved, resource.RegistrationStatus);
         Assert.Equal(lastLoginOnUtc, resource.LastLoginOnUtc);
         Assert.Equal(createdOnUtc, resource.CreatedOnUtc);
         Assert.Equal(modifiedOnUtc, resource.ModifiedOnUtc);
@@ -93,7 +93,7 @@ public class MappingConfigurationTests
             UserName = "kecske",
             Password = [1, 2, 3],
             SecretKey = [4, 5, 6],
-            RegistrationStatus = (byte) RegistrationStatus.Approved,
+            RegistrationStatus = (byte) RegistrationStatusEnum.Approved,
             LastLoginOnUtc = lastLoginOnUtc,
             CreatedOnUtc = createdOnUtc,
             ModifiedOnUtc = modifiedOnUtc,

@@ -19,11 +19,8 @@ public sealed class CustomCookieAuthenticationEvents(ILogger<CustomCookieAuthent
         ArgumentNullException.ThrowIfNull(context);
 
         // Not on a 401: the frontend asks for the logged-in account on every page load, logged in or not
-        logger.LogWarning(
-            "Refused a request without the role it needs: {Method} {Path}\nFrom: {Caller}",
-            context.Request.Method,
-            context.Request.Path,
-            ClaimsPrincipalTools.DescribeCaller(context.HttpContext));
+        string caller = ClaimsPrincipalTools.DescribeCaller(context.HttpContext);
+        logger.LogWarning($"Refused a request without the role it needs: {context.Request.Method} {context.Request.Path}\nFrom: {caller}");
 
         GenericResponse error = new("You do not have the right roles for this page!", isError: true);
         context.Response.ContentType = "application/json";
