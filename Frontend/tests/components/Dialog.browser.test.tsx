@@ -90,10 +90,9 @@ describe("Dialog", () => {
   // As when text is selected in it, and the button let go beside it: the browser sends a click there
   it("stays open when the press beside it started in it", () => {
     render(pageWith(true));
-    const { left, top } = dialog().getBoundingClientRect();
 
-    dialog().dispatchEvent(new MouseEvent("mousedown", { bubbles: true, clientX: left + 10, clientY: top + 10 }));
-    dialog().dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: left - 10, clientY: top + 10 }));
+    screen.getByRole("button", { name: "Inside" }).dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    dialog().dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
     expect(onClose).not.toHaveBeenCalled();
   });

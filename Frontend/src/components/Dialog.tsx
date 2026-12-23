@@ -15,11 +15,9 @@ export default function Dialog(props: IDialogProps): JSX.Element {
     return () => element?.close();
   }, []);
 
-  // What is beside a dialog belongs to it, outside its box
+  // What lands on the dialog itself, and not on its content, is beside it
   function isBeside(e: MouseEvent<HTMLDialogElement>): boolean {
-    const box = e.currentTarget.getBoundingClientRect();
-    const isInBox = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
-    return e.target === e.currentTarget && !isInBox;
+    return e.target === e.currentTarget;
   }
 
   // Text selected in the dialog and let go beside it sends a click there too, so the press has to be there as well.
