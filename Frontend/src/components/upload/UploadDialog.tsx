@@ -20,10 +20,12 @@ export default function UploadDialog({ path, onClose }: IUploadDialogProps): JSX
     e.target.value = "";
   }
 
-  function renderPicker(targetPath: string): JSX.Element {
+  // FileDrop takes the files dropped here, as anywhere on the page
+  function renderDropTarget(targetPath: string): JSX.Element {
     return (
       <div className="drop-target">
         <Icon name="upload" />
+        <p className="drop-hint">Drop files here or anywhere on the folder's page, or</p>
         <input
           ref={picker}
           type="file"
@@ -55,7 +57,7 @@ export default function UploadDialog({ path, onClose }: IUploadDialogProps): JSX
     <Dialog label={title} onClose={onClose}>
       <div className="dialog-box">
         <h2>{title}</h2>
-        {path ? renderPicker(path) : <></>}
+        {path ? renderDropTarget(path) : <></>}
         {renderUploads()}
         <footer>
           {activeUploads.length > 1 ? <Button onClick={UploadStore.cancelAll}>Cancel all</Button> : <></>}

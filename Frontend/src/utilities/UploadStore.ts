@@ -19,6 +19,10 @@ export default class UploadStore {
   private static readonly changeCounts = new Map<string, number>();
 
   static add(files: ReadonlyArray<File>, path: string): void {
+    if (files.length === 0) {
+      return;
+    }
+
     const added = files.map((file) => {
       UploadStore.lastId += 1;
       return { id: UploadStore.lastId, file, path, status: UploadStatusEnum.Waiting, sentBytes: 0 };

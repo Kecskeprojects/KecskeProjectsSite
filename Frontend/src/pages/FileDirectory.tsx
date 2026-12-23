@@ -2,6 +2,7 @@ import { useContext, useEffect, useState, useSyncExternalStore, type JSX } from 
 import { useLocation, useSearchParams } from "react-router-dom";
 import PageBanner from "../components/files/PageBanner";
 import List from "../components/list/List";
+import FileDrop from "../components/upload/FileDrop";
 import UploadButton from "../components/upload/UploadButton";
 import Viewer from "../components/viewer/Viewer";
 import Constants from "../enum/Constants";
@@ -74,6 +75,7 @@ export default function FileDirectory(): JSX.Element {
       </PageBanner>
       <List settings={settings} items={sortedItems} emptyText="This folder is empty." />
       {openFile ? <Viewer files={files} file={openFile} /> : <></>}
+      <FileDrop path={path} />
     </>
   );
 }

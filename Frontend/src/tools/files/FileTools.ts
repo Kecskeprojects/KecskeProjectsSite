@@ -51,4 +51,12 @@ export default class FileTools {
   static getGBInBytes(gb: number): number {
     return gb * 1024.0 * 1024.0 * 1024.0;
   }
+
+  // Without the folders, which can't be sent
+  static getDroppedFiles(data: DataTransfer): Array<File> {
+    return Array.from(data.items)
+      .filter((item) => !item.webkitGetAsEntry()?.isDirectory)
+      .map((item) => item.getAsFile())
+      .filter((file) => file !== null);
+  }
 }

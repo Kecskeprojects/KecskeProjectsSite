@@ -101,8 +101,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 7. **Viewer.** It shows pictures and texts since 2026-12-22, and plays video and audio since 2026-12-23. What is left:
    - The device test on real files: several audio and subtitle tracks, styled subtitles with fonts inside, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
 8. **Uploads** (built 2026-12-23, tried in Chrome on the dev PC against a stand-in for the backend). What is left:
-   - Dropping files anywhere on a file directory's page (only a drag that carries files counts).
-   - The device test: upload several files at once, one of them over 100 MB, in Chrome and Firefox on Windows, on an iPhone and on an Android phone. On a phone, lock the screen during an upload and see whether it goes on afterwards.
+   - The device test: upload several files at once, one of them over 100 MB, in Chrome and Firefox on Windows, on an iPhone and on an Android phone. Drag files from the Explorer over a folder's page and out of the window again: the sign has to go. Drag a picture of the page itself: the sign must not come. On a phone, lock the screen during an upload and see whether it goes on afterwards.
 9. **Firewall page.**
    - Backend: list the whitelist (who added each address, time left, still connected) and the caller's own address, remove a whitelisted address (it may reuse the expiry path), and add, list and remove blocked addresses with the block rule.
    - Frontend: the two tabs.
