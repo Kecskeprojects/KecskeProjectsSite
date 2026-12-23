@@ -4,19 +4,19 @@ import Icon from "../Icon";
 import IconButton from "../IconButton";
 
 // What the viewer tells about the open file, with its buttons
-export default function FileDetails({ file, navigation }: IFileDetailsProps): JSX.Element {
-  const { previous, next, open, close } = navigation;
+export default function FileDetails(props: IFileDetailsProps): JSX.Element {
+  const { previous, next, open, close } = props.navigation;
 
   return (
     <>
       <header>
-        <h2>{file.Name}</h2>
+        <h2>{props.file.Name}</h2>
         <IconButton icon="close" label="Close" onClick={close} />
       </header>
-      <p title={file.DetailsTitle}>{file.Details}</p>
-      <p>{file.FileDirectoryPath}</p>
+      <p title={props.file.DetailsTitle}>{props.file.Details}</p>
+      <p>{props.file.FileDirectoryPath}</p>
       <div className="viewer-buttons">
-        <a className="button glow" href={file.DownloadAddress} download={file.Name}>
+        <a className="button glow" href={props.file.DownloadAddress} download={props.file.Name}>
           <Icon name="download" />
           Download
         </a>

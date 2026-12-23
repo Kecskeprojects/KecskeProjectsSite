@@ -11,32 +11,32 @@ import MediaPlayer from "./MediaPlayer";
 
 // The file itself in the viewer: a picture, the first part of a text, a video or a sound in its player, or the file's tile
 // when it can't be shown. It is made anew for each file
-export default function FilePreview({ file }: IFilePreviewProps): JSX.Element {
+export default function FilePreview(props: IFilePreviewProps): JSX.Element {
   const [text, setText] = useState<string>();
   const [hasFailed, setHasFailed] = useState<boolean>(false);
 
   useEffect(() => {
-    if (file.Type !== FileTypeEnum.Text) {
+    if (props.file.Type !== FileTypeEnum.Text) {
       return;
     }
 
-    FileService.GetTextStart(file)
+    FileService.GetTextStart(props.file)
       .then((start) => {
         setText(start);
         setHasFailed(start === undefined);
       })
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
-  }, [file]);
+  }, [props.file]);
 
   // A browser doesn't know every format: HEIC shows in Safari only
   function renderPicture(): JSX.Element {
-    const address = FileRouteTools.getBackendFileAddress(file.FileDirectoryPath, file.Name);
-    return <img src={address} alt={file.Name} onError={() => setHasFailed(true)} />;
+    const address = FileRouteTools.getBackendFileAddress(props.file.FileDirectoryPath, props.file.Name);
+    return <img src={address} alt={props.file.Name} onError={() => setHasFailed(true)} />;
   }
 
   // Focusable, so the keyboard scrolls it in every browser
   function renderText(): JSX.Element {
-    const isCut = file.SizeInBytes > Constants.TextPreviewLength;
+    const isCut = props.file.SizeInBytes > Constants.TextPreviewLength;
     return (
       <>
         <pre tabIndex={0} aria-busy={text === undefined}>
@@ -50,7 +50,7 @@ export default function FilePreview({ file }: IFilePreviewProps): JSX.Element {
   function renderTile(): JSX.Element {
     return (
       <>
-        <Thumb item={file} />
+        <Thumb item={props.file} />
         <p>This file can't be shown here, but you can download it.</p>
       </>
     );
@@ -61,14 +61,14 @@ export default function FilePreview({ file }: IFilePreviewProps): JSX.Element {
       return renderTile();
     }
 
-    switch (file.Type) {
+    switch (props.file.Type) {
       case FileTypeEnum.Image:
         return renderPicture();
       case FileTypeEnum.Text:
         return renderText();
       case FileTypeEnum.Video:
       case FileTypeEnum.Audio:
-        return <MediaPlayer file={file} />;
+        return <MediaPlayer file={props.file} />;
       default:
         return renderTile();
     }

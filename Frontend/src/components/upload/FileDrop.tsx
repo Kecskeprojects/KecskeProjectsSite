@@ -7,7 +7,7 @@ import UploadStore from "../../utilities/UploadStore";
 
 // Uploads files dropped anywhere in the window, and shows where they go while they are dragged over it. The sign is a popover,
 // so it lies above a dialog too
-export default function FileDrop({ path }: IFileDropProps): JSX.Element {
+export default function FileDrop(props: IFileDropProps): JSX.Element {
   const sign = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function FileDrop({ path }: IFileDropProps): JSX.Element {
         takeFiles(e, (data) => {
           sign.current?.togglePopover(false);
           const files = FileTools.getDroppedFiles(data);
-          UploadStore.add(files, path);
+          UploadStore.add(files, props.path);
 
           if (files.length < data.files.length) {
             LogTools.setErrorNotification("A folder can't be uploaded, only the files in it.");
@@ -36,11 +36,11 @@ export default function FileDrop({ path }: IFileDropProps): JSX.Element {
     window.addEventListener("dragleave", (e) => e.relatedTarget === null && sign.current?.togglePopover(false), { signal });
 
     return () => listeners.abort();
-  }, [path]);
+  }, [props.path]);
 
   return (
     <div ref={sign} className="file-drop" popover="manual">
-      <p>Drop to upload to {FileRouteTools.getName(path)}</p>
+      <p>Drop to upload to {FileRouteTools.getName(props.path)}</p>
     </div>
   );
 }

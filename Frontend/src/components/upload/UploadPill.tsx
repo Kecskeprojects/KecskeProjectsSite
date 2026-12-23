@@ -6,7 +6,7 @@ import Icon from "../Icon";
 import UploadDialog from "./UploadDialog";
 
 // Shows on every page that files are being uploaded, with a meter for the one on its way, and opens the list of them
-export default function UploadPill({ isInert }: IUploadPillProps): JSX.Element {
+export default function UploadPill(props: IUploadPillProps): JSX.Element {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const uploads = useSyncExternalStore(UploadStore.subscribe, UploadStore.getSnapshot);
 
@@ -14,7 +14,7 @@ export default function UploadPill({ isInert }: IUploadPillProps): JSX.Element {
   return (
     <>
       {uploads.length > 0 ? (
-        <button type="button" className="upload-pill glass" inert={isInert} onClick={() => setIsOpen(true)}>
+        <button type="button" className="upload-pill glass" inert={props.isInert} onClick={() => setIsOpen(true)}>
           <Icon name="upload" />
           Uploading {FormatTools.fileCount(uploads.length)}
           <progress className="meter" aria-hidden="true" value={uploads[0].sentBytes} max={uploads[0].file.size} />

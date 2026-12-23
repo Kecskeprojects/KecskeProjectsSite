@@ -11,9 +11,9 @@ import Icon from "../Icon";
 import InputBase from "../input/InputBase";
 
 // The files still to upload, and with a path the way to add some. They go on when it is closed
-export default function UploadDialog({ path, onClose }: IUploadDialogProps): JSX.Element {
+export default function UploadDialog(props: IUploadDialogProps): JSX.Element {
   const uploads = useSyncExternalStore(UploadStore.subscribe, UploadStore.getSnapshot);
-  const title = path ? `Upload to ${FileRouteTools.getName(path)}` : "Uploads";
+  const title = props.path ? `Upload to ${FileRouteTools.getName(props.path)}` : "Uploads";
 
   function addPickedFiles(input: HTMLInputElement, targetPath: string): void {
     UploadStore.add(Array.from(input.files ?? []), targetPath);
@@ -69,18 +69,18 @@ export default function UploadDialog({ path, onClose }: IUploadDialogProps): JSX
       );
     }
 
-    return path ? <></> : <p>Nothing is being uploaded.</p>;
+    return props.path ? <></> : <p>Nothing is being uploaded.</p>;
   }
 
   return (
-    <Dialog label={title} onClose={onClose}>
+    <Dialog label={title} onClose={props.onClose}>
       <div className="dialog-box">
         <h2>{title}</h2>
-        {path ? renderDropTarget(path) : <></>}
+        {props.path ? renderDropTarget(props.path) : <></>}
         {renderUploads()}
         <footer>
           {uploads.length > 0 ? <Button onClick={UploadStore.cancelAll}>Cancel all</Button> : <></>}
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={props.onClose}>Close</Button>
         </footer>
       </div>
     </Dialog>

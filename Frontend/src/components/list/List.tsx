@@ -9,9 +9,9 @@ import ListToolbar from "./ListToolbar";
 // A list of anything that describes itself (IListItem), as rows or as cards. The page keeps its settings (useListSettings),
 // which the toolbar changes, and gives it the items in their order. Drawing thousands of items at once is slow, so they are
 // split into parts, and only those near the screen have their items on the page
-export default function List({ settings, items, emptyText }: IListProps): JSX.Element {
+export default function List(props: IListProps): JSX.Element {
   function renderItems(): JSX.Element {
-    if (!items) {
+    if (!props.items) {
       return (
         <p className="empty list-loading" role="status">
           <Icon name="loading" />
@@ -20,27 +20,27 @@ export default function List({ settings, items, emptyText }: IListProps): JSX.El
       );
     }
 
-    if (items.length === 0) {
-      return <p className="empty">{emptyText}</p>;
+    if (props.items.length === 0) {
+      return <p className="empty">{props.emptyText}</p>;
     }
 
     // One ListPart for each ListPartLength items, the last one shorter
     const parts: Array<JSX.Element> = [];
-    for (let start = 0; start < items.length; start += Constants.ListPartLength) {
-      const partItems = items.slice(start, start + Constants.ListPartLength);
+    for (let start = 0; start < props.items.length; start += Constants.ListPartLength) {
+      const partItems = props.items.slice(start, start + Constants.ListPartLength);
       parts.push(
         <ListPart key={start} length={partItems.length} startsNear={start === 0}>
-          {partItems.map((item) => <ListItem key={item.Key} item={item} isGrid={settings.isGrid} />)}
+          {partItems.map((item) => <ListItem key={item.Key} item={item} isGrid={props.settings.isGrid} />)}
         </ListPart>,
       );
     }
 
-    return <div className={settings.isGrid ? "list-cards" : "list-rows"}>{parts}</div>;
+    return <div className={props.settings.isGrid ? "list-cards" : "list-rows"}>{parts}</div>;
   }
 
   return (
     <>
-      <ListToolbar settings={settings} />
+      <ListToolbar settings={props.settings} />
       {renderItems()}
     </>
   );

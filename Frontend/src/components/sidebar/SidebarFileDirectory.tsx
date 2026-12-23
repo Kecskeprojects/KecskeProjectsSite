@@ -8,8 +8,8 @@ import SidebarFileDirectoryList from "./SidebarFileDirectoryList";
 import SidebarItem from "./SidebarItem";
 
 // One in the sidebar's tree. While the current page is this one or inside it, what it holds is listed below
-export default function SidebarFileDirectory({ fileDirectory }: ISidebarFileDirectoryProps): JSX.Element {
-  const { Name: name, Path: path } = fileDirectory;
+export default function SidebarFileDirectory(props: ISidebarFileDirectoryProps): JSX.Element {
+  const { Name: name, Path: path } = props.fileDirectory;
   const currentPath = useParams()["*"];
   const isOnCurrentPath = FileRouteTools.isOnCurrentPath(path, currentPath);
 
@@ -18,8 +18,8 @@ export default function SidebarFileDirectory({ fileDirectory }: ISidebarFileDire
       <SidebarItem
         address={FileRouteTools.getPageAddress(path)}
         label={name}
-        picture={fileDirectory.IsCategory ? <LetterTile className="sidebar-picture" name={name} /> : <Icon name="fileDirectory" />}
-        count={fileDirectory.ItemCount}
+        picture={props.fileDirectory.IsCategory ? <LetterTile className="sidebar-picture" name={name} /> : <Icon name="fileDirectory" />}
+        count={props.fileDirectory.ItemCount}
         isCurrent={path === currentPath}
         isOnCurrentPath={isOnCurrentPath}
       />

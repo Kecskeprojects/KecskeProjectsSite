@@ -5,15 +5,14 @@ import StyleTools from "../../tools/StyleTools";
 
 // The title names the link in the rail, which hides the label
 export default function SidebarItem(props: ISidebarItemProps): JSX.Element {
-  const { isCurrent } = props;
   const link = useRef<HTMLAnchorElement>(null);
 
   // The current item can be far down the list
   useEffect(() => {
-    if (isCurrent) {
+    if (props.isCurrent) {
       link.current?.scrollIntoView({ block: "nearest" });
     }
-  }, [isCurrent]);
+  }, [props.isCurrent]);
 
   return (
     <Link
@@ -21,7 +20,7 @@ export default function SidebarItem(props: ISidebarItemProps): JSX.Element {
       to={props.address}
       className={StyleTools.joinClasses("sidebar-item", props.isOnCurrentPath && "on-current-path")}
       title={props.label}
-      aria-current={isCurrent ? "page" : undefined}
+      aria-current={props.isCurrent ? "page" : undefined}
     >
       {props.picture}
       <span className="label">{props.label}</span>

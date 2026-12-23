@@ -5,7 +5,7 @@ import Icon from "../Icon";
 import UploadDialog from "./UploadDialog";
 
 // Opens the dialog for uploading to the file directory
-export default function UploadButton({ path }: IUploadButtonProps): JSX.Element {
+export default function UploadButton(props: IUploadButtonProps): JSX.Element {
   const [isOpen, setIsOpen] = useState<boolean>(false);
 
   return (
@@ -14,7 +14,7 @@ export default function UploadButton({ path }: IUploadButtonProps): JSX.Element 
         <Icon name="upload" />
         Upload
       </Button>
-      {isOpen ? <UploadDialog path={path} onClose={() => setIsOpen(false)} /> : <></>}
+      {isOpen ? <UploadDialog path={props.path} onClose={() => setIsOpen(false)} /> : <></>}
     </>
   );
 }

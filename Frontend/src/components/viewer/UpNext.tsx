@@ -5,7 +5,7 @@ import type FileData from "../../models/FileData";
 import Thumb from "../Thumb";
 
 // The files after the open one, as links that open in its place
-export default function UpNext({ files }: IUpNextProps): JSX.Element {
+export default function UpNext(props: IUpNextProps): JSX.Element {
   const location = useLocation();
 
   function renderFile(file: FileData): JSX.Element {
@@ -23,7 +23,7 @@ export default function UpNext({ files }: IUpNextProps): JSX.Element {
   return (
     <>
       <h3 className="up-next-title">Up next</h3>
-      <div className="up-next">{files.map((file) => renderFile(file))}</div>
+      <div className="up-next">{props.files.map((file) => renderFile(file))}</div>
     </>
   );
 }

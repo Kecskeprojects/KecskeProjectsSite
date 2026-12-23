@@ -12,14 +12,14 @@ import StyledSubtitles from "./StyledSubtitles";
 
 // A video or a sound in Movi Player, which plays more formats than the browser and switches between a file's tracks. Only
 // this file and StyledSubtitles know the player, so another one would replace just these. It is made anew for each file
-export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
+export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
   const frame = useRef<HTMLDivElement>(null);
   const player = useRef<MoviElement>(null);
   // A sound without a cover: the player is only a bar then
   const [isBar, setIsBar] = useState<boolean>(false);
-  const { FileDirectoryPath: path, Name: name } = file;
-  const isSound = file.Type === FileTypeEnum.Audio;
-  const isReadWhole = file.SizeInBytes <= Constants.PlayerWholeFileInMB * 1024 * 1024;
+  const { FileDirectoryPath: path, Name: name } = props.file;
+  const isSound = props.file.Type === FileTypeEnum.Audio;
+  const isReadWhole = props.file.SizeInBytes <= Constants.PlayerWholeFileInMB * 1024 * 1024;
   const bufferInMB = isReadWhole ? Constants.PlayerWholeFileInMB : Constants.PlayerBufferInMB;
 
   useLayoutEffect(() => {
@@ -55,7 +55,7 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
   // because the player starts with it
   return (
     <>
-      {isBar ? <Thumb item={file} /> : <></>}
+      {isBar ? <Thumb item={props.file} /> : <></>}
       <div ref={frame} className={StyleTools.joinClasses("media-player", isBar && "bar")}>
         <MoviPlayer
           ref={player}
@@ -67,7 +67,7 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
           showtitle
           titlemode={isSound ? undefined : "fullscreen"}
           thumb={isSound}
-          poster={file.PictureAddress}
+          poster={props.file.PictureAddress}
           src={FileRouteTools.getBackendFileAddress(path, name)}
         />
       </div>
