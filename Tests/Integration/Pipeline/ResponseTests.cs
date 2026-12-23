@@ -1,4 +1,5 @@
 ﻿using DatabaseORM.Constants;
+using Microsoft.Extensions.Logging;
 using System.Net;
 using Tests.Common.Tools;
 
@@ -7,17 +8,20 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class ResponseTests
 {
-    // A wrong login logs an error; with a typo in the minimum level, that log call used to throw and turn the 401 into a 500
-    [Fact]
-    public async Task RequestThatLogs_TypoInTheLogLevelSetting_IsStillAnswered()
+    // .NET logs each request as Information, and Warning is the level without a setting
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("Warning", false)]
+    [InlineData("Information", true)]
+    public async Task AnyRequest_IsLoggedFromTheLevelInTheSettingsUp(string? level, bool isLogged)
     {
         await using TestBackend backend = await TestBackend.StartAsync(
-            settings: new Dictionary<string, string?> { ["Logging:FileLogger:MinLogLevel"] = "Warnig" });
+            settings: new Dictionary<string, string?> { ["Logging:FileLogger:LogLevel:Default"] = level });
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "nobody", "wrong password");
+        using HttpResponseMessage response = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(isLogged, backend.TakeLogEntries().Exists(entry => entry.Level == LogLevel.Information));
     }
 
     // The headers come first in the pipeline, so even a rejected or unknown request gets them

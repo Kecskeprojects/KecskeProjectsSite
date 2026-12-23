@@ -85,8 +85,8 @@ public static class Program
     {
         bool isProduction = configuration.IsProduction();
 
-        //Removing built-in logging providers and setting custom file logging configuration
-        _ = services.AddLogging(logging => logging.ClearProviders().AddFileLogger());
+        //Removing built-in logging providers, and logging to a file: from Warning up, unless the settings give another level
+        _ = services.AddLogging(logging => logging.ClearProviders().SetMinimumLevel(LogLevel.Warning).AddFileLogger());
 
         _ = services.AddControllers()
             .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = InvalidModelStateResponse);

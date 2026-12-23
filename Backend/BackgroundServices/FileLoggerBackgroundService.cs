@@ -16,8 +16,6 @@ public class FileLoggerBackgroundService(
     // Internal for the tests, whose clock moves only when they move it
     internal static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(100);
 
-    private int droppedEntries;
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         string logDirectoryPath = configuration.GetValue<string>(ConfigurationKeys.LogPathKey) ?? "log";
@@ -42,30 +40,19 @@ public class FileLoggerBackgroundService(
         }
     }
 
-    // Three tries; an entry that still fails is dropped, and the count is written with the next entry
+    // An entry that still fails at the last try is lost. Logging that would only fail again
     private async Task WriteAsync(string logDirectoryPath, Log log, CancellationToken stoppingToken)
     {
         string filePath = Path.Combine(logDirectoryPath, $"Backend-Log-{timeProvider.GetUtcNow():yyyy-MM-dd}.txt");
-        string text = droppedEntries > 0
-            ? $"Log entries that could not be written before this one: {droppedEntries}\n{log.Content}\n"
-            : $"{log.Content}\n";
-
-        for (int attempt = 1; ; attempt++)
+        for (int attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             try
             {
-                await File.AppendAllTextAsync(filePath, text, stoppingToken);
-                droppedEntries = 0;
+                await File.AppendAllTextAsync(filePath, $"{log.Content}\n", stoppingToken);
                 return;
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                if (attempt == MaxAttempts)
-                {
-                    droppedEntries++;
-                    return;
-                }
-
                 await Task.Delay(RetryDelay, timeProvider, stoppingToken);
             }
         }

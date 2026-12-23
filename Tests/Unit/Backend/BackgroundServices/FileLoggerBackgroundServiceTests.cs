@@ -62,11 +62,10 @@ public sealed class FileLoggerBackgroundServiceTests : IAsyncDisposable
         Assert.DoesNotContain("After midnight", ReadShared(DayFile("2026-11-27")));
     }
 
-    // An entry that can't be written after three tries is dropped and counted, and the count goes in with the next entry.
     // Queueing the failure as a log entry, as the writer used to, failed again on a disk that stayed unwritable and grew
     // the queue without end
     [Fact]
-    public async Task EntryThatCantBeWritten_IsDroppedAndCountedWithTheNextEntry()
+    public async Task EntryThatCantBeWritten_IsLostAndTheNextOneIsWritten()
     {
         _ = Directory.CreateDirectory(logFolder);
         string file = DayFile("2026-11-27");
@@ -82,7 +81,6 @@ public sealed class FileLoggerBackgroundServiceTests : IAsyncDisposable
         storage.AddLog(Entry("Next entry"));
         string text = await WaitForTextAsync(file, "Next entry");
 
-        Assert.Contains("Log entries that could not be written before this one: 1", text);
         Assert.DoesNotContain("Lost entry", text);
         Assert.False(storage.TryRead(out _));
     }

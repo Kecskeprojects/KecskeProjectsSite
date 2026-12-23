@@ -120,7 +120,6 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
 
-- **5. The file logger.** .NET's own filter in place of `MinLogLevel` and `EventId` (`Logging:FileLogger:LogLevel:Default`, which the live settings then need), and no count of the lost entries; the three tries stay. If `FileLoggerTests` and `FileLoggerProviderTests` both remain, they share their `Drain`.
 - **6. CORS and the firewall.** CORS goes, with `FrontendDomains`: login, lists, uploads and `PUT` worked without it through the dev server, in Chrome and Firefox (tried 2026-12-23, also with the strict cookie of production). `RdpConnectionService` joins `FirewallRuleService`, and the expiry is no longer checked a second time inside the lock.
 - **7. Small things in the backend.** One check of a file name in place of two (tried on 26 names), plain sets in place of `[with(...)]`, `RegistrationStatusEnum`, the stale lines of `.editorconfig`, and every log message as `$"..."`, with `ex` for a caught error.
 - **8. Names in the backend.** A verb first (`CreateNoAccessException`, `GetThumbnailArguments`), and three names for the three `GetFileDirectories`.
