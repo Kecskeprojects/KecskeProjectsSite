@@ -13,14 +13,28 @@ import SortTools from "../tools/SortTools";
 import BaseService from "./BaseService";
 
 export default class FileService {
+  // The requests of GetFileDirectories still on their way, by the path
+  private static readonly fileDirectoryRequests = new Map<string, Promise<Array<FileDirectoryData> | undefined>>();
+
   // The categories the account can open, by name. Nothing when the request failed
   static async GetCategories(): Promise<Array<FileDirectoryData> | undefined> {
     const { content } = await BaseService.Get<Array<IFileDirectoryJson>>("/File/GetCategories");
     return content && SortTools.sortByName(ConvertTools.ConvertListToType(FileDirectoryData, content));
   }
 
-  // Those inside the one with this path, in no order. Nothing when the request failed
+  // Those inside the one with this path, in no order. Nothing when the request failed. The page and the sidebar ask at the
+  // same time, and share one request
   static async GetFileDirectories(path: string): Promise<Array<FileDirectoryData> | undefined> {
+    let request = FileService.fileDirectoryRequests.get(path);
+    if (!request) {
+      request = FileService.requestFileDirectories(path).finally(() => FileService.fileDirectoryRequests.delete(path));
+      FileService.fileDirectoryRequests.set(path, request);
+    }
+
+    return request;
+  }
+
+  private static async requestFileDirectories(path: string): Promise<Array<FileDirectoryData> | undefined> {
     const route = BackendServiceTools.BuildWithTargetPath("/File/GetFileDirectoryList", path);
     const { content } = await BaseService.Get<Array<IFileDirectoryJson>>(route);
     return content && ConvertTools.ConvertListToType(FileDirectoryData, content);

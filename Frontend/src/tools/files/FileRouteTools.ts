@@ -2,26 +2,9 @@ import Constants from "../../enum/Constants";
 import EnvironmentTools from "../EnvironmentTools";
 import BackendServiceTools from "../services/BackendServiceTools";
 
-// Between a file directory's path ("Videos/Summer 2024") and its address on the site ("/files/Videos/Summer%202024"), and
-// the addresses of a file: its page, which is the viewer, and on the backend the file itself and its thumbnail
+// The address of a file directory's page ("/files/Videos/Summer%202024" for "Videos/Summer 2024"), and those of a file: its
+// page, which is the viewer, and on the backend the file itself and its thumbnail
 export default class FileRouteTools {
-  // The file directory an address shows, or nothing on any other page
-  static getFileDirectoryPath(address: string): string | undefined {
-    const baseAddress = `${Constants.FileBaseRoute}/`;
-    if (!address.startsWith(baseAddress)) {
-      return undefined;
-    }
-
-    const fileDirectoryPath = address
-      .substring(baseAddress.length)
-      .split("/")
-      .filter((segment) => segment.length > 0)
-      .map((segment) => FileRouteTools.decode(segment))
-      .join("/");
-
-    return fileDirectoryPath.length > 0 ? fileDirectoryPath : undefined;
-  }
-
   // The last part of the path
   static getName(fileDirectoryPath: string): string {
     return fileDirectoryPath.substring(fileDirectoryPath.lastIndexOf("/") + 1);
@@ -56,14 +39,5 @@ export default class FileRouteTools {
   private static getBackendAddress(action: string, fileDirectoryPath: string, fileName: string): string {
     const route = BackendServiceTools.BuildWithTargetPath(action, fileDirectoryPath);
     return `${EnvironmentTools.getBackendRoute()}${route}${BackendServiceTools.BuildQuery({ fileName })}`;
-  }
-
-  // An address typed by hand can hold a % that encodes nothing: it stays as it is
-  private static decode(segment: string): string {
-    try {
-      return decodeURIComponent(segment);
-    } catch {
-      return segment;
-    }
   }
 }

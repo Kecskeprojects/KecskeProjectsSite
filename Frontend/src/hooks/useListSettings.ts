@@ -5,7 +5,6 @@ import type IListItem from "../interface/list/IListItem";
 import type IListSettings from "../interface/list/IListSettings";
 import type ISortOption from "../interface/list/ISortOption";
 import SortTools from "../tools/SortTools";
-import StorageTools from "../tools/StorageTools";
 
 // The order, its direction and the layout of a List, which the device remembers by the list's name, so lists of the same kind
 // share them. The first order is the default; without any, the items stay in the order they come in
@@ -13,29 +12,29 @@ export default function useListSettings(name: string, sortOptions: Array<ISortOp
   const sortKey = `list-${name}-sort`;
   const directionKey = `list-${name}-direction`;
   const layoutKey = `list-${name}-layout`;
-  const [sortName, setSortName] = useState<string | null>(() => StorageTools.read(sortKey));
+  const [sortName, setSortName] = useState<string | null>(() => localStorage.getItem(sortKey));
   // Nothing until one is picked: until then, the order's own
-  const [direction, setDirection] = useState<string | null>(() => StorageTools.read(directionKey));
-  const [isGrid, setIsGrid] = useState<boolean>(() => StorageTools.read(layoutKey) === LayoutEnum.Grid);
+  const [direction, setDirection] = useState<string | null>(() => localStorage.getItem(directionKey));
+  const [isGrid, setIsGrid] = useState<boolean>(() => localStorage.getItem(layoutKey) === LayoutEnum.Grid);
 
   const sortOption = sortOptions.find((option) => option.name === sortName) ?? sortOptions.at(0);
   const isDescending = direction ? direction === SortDirectionEnum.Descending : sortOption?.isDescendingByDefault === true;
 
   function changeSort(option: ISortOption): void {
     setSortName(option.name);
-    StorageTools.save(sortKey, option.name);
+    localStorage.setItem(sortKey, option.name);
     changeDirection(option.isDescendingByDefault);
   }
 
   function changeDirection(descending: boolean): void {
     const newDirection = descending ? SortDirectionEnum.Descending : SortDirectionEnum.Ascending;
     setDirection(newDirection);
-    StorageTools.save(directionKey, newDirection);
+    localStorage.setItem(directionKey, newDirection);
   }
 
   function changeLayout(layout: string): void {
     setIsGrid(layout === LayoutEnum.Grid);
-    StorageTools.save(layoutKey, layout);
+    localStorage.setItem(layoutKey, layout);
   }
 
   function sort<T extends IListItem>(items?: Array<T>): Array<T> | undefined {

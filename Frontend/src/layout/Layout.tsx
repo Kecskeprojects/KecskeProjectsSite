@@ -6,7 +6,6 @@ import Constants from "../enum/Constants";
 import type FileDirectoryData from "../models/FileDirectoryData";
 import FileService from "../services/FileService";
 import LogTools from "../tools/LogTools";
-import StorageTools from "../tools/StorageTools";
 import StyleTools from "../tools/StyleTools";
 import { CategoryContext } from "../utilities/Contexts";
 import UploadStore from "../utilities/UploadStore";
@@ -16,7 +15,7 @@ import TopBar from "./TopBar";
 export default function Layout(): JSX.Element {
   const { pathname } = useLocation();
   const content = useRef<HTMLElement>(null);
-  const [isFolded, setIsFolded] = useState<boolean>(() => StorageTools.read(Constants.SidebarFoldedKey) === "true");
+  const [isFolded, setIsFolded] = useState<boolean>(() => localStorage.getItem(Constants.SidebarFoldedKey) === "true");
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [categories, setCategories] = useState<Array<FileDirectoryData>>();
   const finishedCount = useSyncExternalStore(UploadStore.subscribe, UploadStore.getFinishedCount);
@@ -38,7 +37,7 @@ export default function Layout(): JSX.Element {
 
   function toggleFold(): void {
     setIsFolded(!isFolded);
-    StorageTools.save(Constants.SidebarFoldedKey, String(!isFolded));
+    localStorage.setItem(Constants.SidebarFoldedKey, String(!isFolded));
   }
 
   // While the drawer is open, the page can't be clicked or reached with Tab. The key makes a page anew for each address,

@@ -1,6 +1,5 @@
 import Themes from "../enum/Themes";
 import type ITheme from "../interface/ITheme";
-import StorageTools from "../tools/StorageTools";
 
 // The theme in use, outside React, so main.tsx can apply it before the first render. It is kept per device.
 // The methods React calls take this: void, so they can be passed on unbound
@@ -12,12 +11,12 @@ export default class ThemeStore {
 
   // Puts the saved theme on the page
   static apply(): void {
-    ThemeStore.show(Themes.get(StorageTools.read(ThemeStore.StorageKey)));
+    ThemeStore.show(Themes.get(localStorage.getItem(ThemeStore.StorageKey)));
   }
 
   static set(key: string): void {
     const theme = Themes.get(key);
-    StorageTools.save(ThemeStore.StorageKey, theme.key);
+    localStorage.setItem(ThemeStore.StorageKey, theme.key);
     ThemeStore.show(theme);
   }
 

@@ -53,6 +53,13 @@ function listedNames(): Array<string | null> {
 }
 
 describe("the banner", () => {
+  it("has the file directory's name, also with a / at the end of the address", () => {
+    answerLibrary([], {});
+    renderFileDirectoryAt("/files/Music/Live/");
+
+    expect(screen.getByRole("heading", { level: 1, name: "Live" })).toBeDefined();
+  });
+
   it("has the way to the file directory", async () => {
     answerLibrary([], { "Music/Live/100%": ["1. nap"] });
     renderFileDirectoryAt("/files/Music/Live/100%25");

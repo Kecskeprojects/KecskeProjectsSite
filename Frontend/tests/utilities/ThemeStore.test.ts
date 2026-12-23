@@ -58,18 +58,4 @@ describe("ThemeStore", () => {
     ThemeStore.set("ocean");
     expect(listener).toHaveBeenCalledOnce();
   });
-
-  it("still changes the theme in a browser that blocks storage", () => {
-    const blocked = () => {
-      throw new DOMException("Blocked", "SecurityError");
-    };
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
-
-    ThemeStore.set("forest");
-    expect(page.dataset.theme).toBe("forest");
-
-    ThemeStore.apply();
-    expect(page.dataset.theme).toBe(Themes.Default.key);
-  });
 });

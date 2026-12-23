@@ -5,6 +5,7 @@ import LoginChecker from "./auth/LoginChecker";
 import RoleChecker from "./auth/RoleChecker";
 import Notification from "./components/Notification";
 import Constants from "./enum/Constants";
+import RoleEnum from "./enum/RoleEnum";
 import Layout from "./layout/Layout";
 import LoginScene from "./layout/LoginScene";
 import UserContextModel from "./models/UserContextModel";
@@ -39,7 +40,7 @@ export default function App(): JSX.Element {
 
   function GetAdminOnlyRoutes() {
     return (
-      <Route element={<RoleChecker roles={["Admin"]} />}>
+      <Route element={<RoleChecker roles={[RoleEnum.Admin]} />}>
         <Route path={Constants.SecurityRoute} element={<Security />} />
       </Route>
     );

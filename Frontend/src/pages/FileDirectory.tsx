@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState, useSyncExternalStore, type JSX } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import PageBanner from "../components/files/PageBanner";
 import List from "../components/list/List";
 import FileDrop from "../components/upload/FileDrop";
@@ -11,7 +11,6 @@ import useListSettings from "../hooks/useListSettings";
 import FileData from "../models/FileData";
 import type FileDirectoryData from "../models/FileDirectoryData";
 import FileService from "../services/FileService";
-import FileRouteTools from "../tools/files/FileRouteTools";
 import FormatTools from "../tools/FormatTools";
 import LogTools from "../tools/LogTools";
 import { CategoryContext } from "../utilities/Contexts";
@@ -20,7 +19,8 @@ import UploadStore from "../utilities/UploadStore";
 // The page of one file directory, with the file directories and then the files in it, and the viewer over it while the address
 // names a file. Layout makes it anew for each file directory
 export default function FileDirectory(): JSX.Element {
-  const path = FileRouteTools.getFileDirectoryPath(useLocation().pathname) ?? "";
+  // Without the / an address may end in
+  const path = useParams()["*"]?.replace(/\/$/, "") ?? "";
   const [query] = useSearchParams();
   const category = useContext(CategoryContext)?.find((item) => item.Path === path);
 

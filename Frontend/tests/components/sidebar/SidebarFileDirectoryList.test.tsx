@@ -22,7 +22,7 @@ beforeEach(catchNotifications);
 
 afterEach(cleanup);
 
-const fileDirectoryList = <Route path="*" element={<SidebarFileDirectoryList path="Videos" />} />;
+const fileDirectoryList = <Route path="/files/*" element={<SidebarFileDirectoryList path="Videos" />} />;
 
 function renderListAt(address: string, fileDirectoriesByPath: Record<string, Array<string>>): void {
   answerLibrary([], fileDirectoriesByPath);
@@ -78,7 +78,7 @@ describe("SidebarFileDirectoryList", () => {
     renderAt(
       "/files/Videos/2024",
       <Route
-        path="*"
+        path="/files/*"
         element={
           <>
             <SidebarFileDirectoryList path="Videos" />

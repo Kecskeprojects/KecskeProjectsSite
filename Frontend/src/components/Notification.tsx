@@ -9,20 +9,13 @@ export default function Notification(): JSX.Element {
   const toasts = useRef<HTMLDivElement>(null);
   const newestId = notifications.at(-1)?.notificationId;
 
-  // Open all the time: without toasts in it there is nothing to see
+  // Open all the time. A dialog or the drawer opened since lies above it, until it is opened again
   useEffect(() => {
-    const popover = toasts.current;
-    popover?.showPopover();
-    return () => popover?.hidePopover();
-  }, []);
-
-  // A dialog or the sidebar's drawer, opened since, lies above the popover. Opened again, the popover is on top, and its
-  // toasts start over
-  useEffect(() => {
-    if (newestId !== undefined && document.querySelector("dialog[open], [popover=auto]:popover-open")) {
+    if (document.querySelector("dialog[open], [popover=auto]:popover-open")) {
       toasts.current?.hidePopover();
-      toasts.current?.showPopover();
     }
+
+    toasts.current?.showPopover();
   }, [newestId]);
 
   return (

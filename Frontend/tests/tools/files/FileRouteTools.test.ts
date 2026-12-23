@@ -1,28 +1,14 @@
+import { matchRoutes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import FileRouteTools from "../../../src/tools/files/FileRouteTools";
 import { backendUrl, setUpFakeBackend } from "../../common/FakeBackend";
 
 setUpFakeBackend();
 
-describe("getFileDirectoryPath", () => {
-  it.each([
-    ["/files/Videos", "Videos"],
-    ["/files/Videos/2024/", "Videos/2024"],
-    ["/files/Vide%C3%B3k/Summer%202024", "Videók/Summer 2024"],
-    ["/files/100%25", "100%"],
-  ])("reads the file directory of %s", (address, fileDirectoryPath) => {
-    expect(FileRouteTools.getFileDirectoryPath(address)).toBe(fileDirectoryPath);
-  });
-
-  it.each(["/", "/files", "/files/", "/security", "/filesystem/Videos"])("finds no file directory in %s", (address) => {
-    expect(FileRouteTools.getFileDirectoryPath(address)).toBeUndefined();
-  });
-
-  // decodeURIComponent throws for it, which would take the whole page down
-  it("keeps a % that encodes nothing", () => {
-    expect(FileRouteTools.getFileDirectoryPath("/files/100%/Summer%202024")).toBe("100%/Summer 2024");
-  });
-});
+// The file directory's path as the page gets it from the router
+function readPath(address: string): string | undefined {
+  return matchRoutes([{ path: "/files/*" }], address)?.at(-1)?.params["*"];
+}
 
 describe("getName", () => {
   it.each([
@@ -38,7 +24,7 @@ describe("getPageAddress", () => {
     const address = FileRouteTools.getPageAddress(fileDirectoryPath);
 
     expect(new URL(address, "https://example.com").pathname).toBe(address);
-    expect(FileRouteTools.getFileDirectoryPath(address)).toBe(fileDirectoryPath);
+    expect(readPath(address)).toBe(fileDirectoryPath);
   });
 });
 
@@ -46,7 +32,7 @@ describe("getViewerAddress", () => {
   it("gives the file directory's address with the file's name, which can be read back", () => {
     const address = new URL(FileRouteTools.getViewerAddress("Videos/Summer 2024", "a+b & c #1.mp4"), "https://example.com");
 
-    expect(FileRouteTools.getFileDirectoryPath(address.pathname)).toBe("Videos/Summer 2024");
+    expect(readPath(address.pathname)).toBe("Videos/Summer 2024");
     expect([...address.searchParams]).toEqual([["file", "a+b & c #1.mp4"]]);
   });
 });

@@ -31,7 +31,6 @@
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
-  --space-7: 28px;
 
   /* Fonts each platform has: DIN on Windows and iPhone, Roboto on Android */
   --font-display: Bahnschrift, "DIN Alternate", system-ui, sans-serif;
@@ -66,7 +65,6 @@
   /* Meanings */
   --danger: #f87171;
   --success: #34d399;
-  --warning: #fbbf24;
 
   /* Light and shadows */
   --glow: color-mix(in srgb, var(--accent) 36%, transparent);
@@ -83,7 +81,6 @@
   --glow: color-mix(in srgb, var(--accent) 22%, transparent);
   --danger: #dc2626;
   --success: #059669;
-  --warning: #b45309;
 }
 
 /* ---- The themes: eight colors each, listed in Themes.ts too ---- */

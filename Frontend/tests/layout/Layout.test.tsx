@@ -5,14 +5,16 @@ import { Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import Constants from "../../src/enum/Constants";
 import Layout from "../../src/layout/Layout";
+import FileDirectory from "../../src/pages/FileDirectory";
 import UploadStore from "../../src/utilities/UploadStore";
 import { setUpFakeBackend } from "../common/FakeBackend";
 import { renderFrame } from "../common/Frame";
-import { answerLibrary, category } from "../common/Library";
+import { answerLibrary, category, requestedFileDirectoryLists } from "../common/Library";
 import { loggedInUser, renderAt } from "../common/Rendering";
 import { setUpVisibleSidebar } from "../common/Sidebar";
 import { fileOfSize, sentFiles, settleUploads, setUpFakeUploads } from "../common/Uploads";
 import { requests } from "../mocks/AxiosMock";
+import { setUpFakeIntersections } from "../mocks/IntersectionMock";
 import { isPopoverOpen, setUpFakePopovers } from "../mocks/PopoverMock";
 import { setUpFakeScrolling } from "../mocks/ScrollMock";
 
@@ -20,6 +22,7 @@ import { setUpFakeScrolling } from "../mocks/ScrollMock";
 setUpFakeBackend();
 setUpFakePopovers();
 setUpFakeScrolling();
+setUpFakeIntersections();
 setUpVisibleSidebar();
 setUpFakeUploads();
 
@@ -77,6 +80,23 @@ describe("Layout", () => {
 
     await userEvent.click(await screen.findByTitle("2024"));
     expect(screen.getByLabelText("Page")).not.toBe(firstPage);
+  });
+
+  // Both list what is in it
+  it("loads an opened file directory once, for the page and the sidebar", async () => {
+    answerLibrary([category("Videos")], { Videos: ["2024"], "Videos/2024": ["Spring"] });
+    renderAt(
+      "/files/Videos",
+      <Route path="/" element={<Layout />}>
+        <Route path="files/*" element={<FileDirectory />} />
+      </Route>,
+      loggedInUser(),
+    );
+    await userEvent.click(await within(sidebar()).findByTitle("2024"));
+
+    expect(await within(sidebar()).findByTitle("Spring")).toBeDefined();
+    expect(await within(content()).findByRole("heading", { level: 3, name: "Spring" })).toBeDefined();
+    expect(requestedFileDirectoryLists().filter((path) => path === "Videos/2024")).toHaveLength(1);
   });
 
   it("folds the sidebar, and remembers it on this device", async () => {

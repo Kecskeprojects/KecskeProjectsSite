@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type JSX } from "react";
-import { useLocation } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import Constants from "../../enum/Constants";
 import type ISidebarFileDirectoryListProps from "../../interface/sidebar/ISidebarFileDirectoryListProps";
 import type FileDirectoryData from "../../models/FileDirectoryData";
@@ -13,7 +13,7 @@ import SidebarFileDirectory from "./SidebarFileDirectory";
 
 // What one file directory holds, by name. SidebarFileDirectory puts the next such list below the one that is open
 export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryListProps): JSX.Element {
-  const currentPath = FileRouteTools.getFileDirectoryPath(useLocation().pathname);
+  const currentPath = useParams()["*"];
   const [fileDirectories, setFileDirectories] = useState<Array<FileDirectoryData>>([]);
   const [showsAll, setShowsAll] = useState<boolean>(false);
   const finishedCount = useSyncExternalStore(UploadStore.subscribe, UploadStore.getFinishedCount);

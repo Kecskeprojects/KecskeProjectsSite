@@ -52,7 +52,7 @@ export default function UploadDialog({ path, onClose }: IUploadDialogProps): JSX
             : `Waiting · ${size}`}
         </small>
         {index === 0 ? (
-          <progress className="meter" aria-label={file.name} value={sentBytes} max={Math.max(1, file.size)} />
+          <progress className="meter" aria-label={file.name} value={sentBytes} max={file.size} />
         ) : (
           <></>
         )}

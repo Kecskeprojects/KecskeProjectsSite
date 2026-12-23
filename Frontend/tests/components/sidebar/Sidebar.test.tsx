@@ -50,7 +50,10 @@ function renderSidebarAt(
     path,
     <>
       <Route element={<LoginChecker />}>
-        <Route path="*" element={sidebar()} />
+        <Route element={sidebar()}>
+          <Route path="/files/*" element={<></>} />
+          <Route path="*" element={<></>} />
+        </Route>
       </Route>
       <Route path="/login" element={<p>Login page</p>} />
     </>,

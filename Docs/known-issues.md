@@ -12,6 +12,10 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 
 **Long lists (accepted with the plan, 2026-12-17):** the browser's find-in-page and a screen reader only see the part of a long list that is near the screen, because the rest isn't on the page. A name filter in the list would cover most of it (`improvement-notes.md`, *After the work*).
 
+**Addresses of folders (2026-12-23):** the router decodes them (`useParams()["*"]`). Links and copied addresses open the right folder, whatever its name has in it (22 names tried in Chrome), with one exception.
+- A folder whose name has the characters `%2F` in it doesn't open, by its link either: the router takes them for a `/`.
+- An address typed by hand with a `%` that encodes nothing (`/files/100%/Summer%202024`) isn't decoded at all, so it finds no folder.
+
 **The video player (2026-12-23):** Movi Player's own behavior, version 0.4.1.
 - Esc closes the whole viewer while the player's right-click menu is open, not only the menu. A click beside the menu closes it.
 - Its buttons show no ring when the Tab key reaches them, because its CSS removes it.

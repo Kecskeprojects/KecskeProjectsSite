@@ -91,6 +91,20 @@ describe("GetFileDirectories and GetFiles", () => {
     expect([requestedFileDirectoryLists(), requestedFileLists()]).toEqual([[path], [path]]);
   });
 
+  // The page and the sidebar ask for them at the same time
+  it("share one request for the file directories while it is on its way", async () => {
+    answerLibrary([], { Videos: ["2024"] });
+
+    const [forThePage, forTheSidebar] = await Promise.all([FileService.GetFileDirectories("Videos"), FileService.GetFileDirectories("Videos")]);
+
+    expect(forThePage).toHaveLength(1);
+    expect(forTheSidebar).toEqual(forThePage);
+    expect(requestedFileDirectoryLists()).toEqual(["Videos"]);
+
+    await FileService.GetFileDirectories("Videos");
+    expect(requestedFileDirectoryLists()).toEqual(["Videos", "Videos"]);
+  });
+
   // An empty list would say that the file directory is empty
   it("give nothing when the backend refuses", async () => {
     answerEveryRequestWith(404, { error: "This file or directory does not exist, or you have no access to it." });
