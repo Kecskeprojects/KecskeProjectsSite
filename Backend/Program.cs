@@ -80,7 +80,7 @@ public static class Program
         _ = services.AddLogging(logging => logging.ClearProviders().SetMinimumLevel(LogLevel.Warning).AddFileLogger());
 
         _ = services.AddControllers()
-            .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = InvalidModelStateResponse);
+            .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = CreateInvalidModelStateResponse);
 
         _ = services.AddOpenApi();
 
@@ -122,7 +122,7 @@ public static class Program
 
     #region Configuration Methods
     // Validation failures as a GenericResponse error, which the frontend shows. Internal for its test
-    internal static BadRequestObjectResult InvalidModelStateResponse(ActionContext context)
+    internal static BadRequestObjectResult CreateInvalidModelStateResponse(ActionContext context)
     {
         List<string> messages = context.ModelState.Values
             .SelectMany(entry => entry.Errors)

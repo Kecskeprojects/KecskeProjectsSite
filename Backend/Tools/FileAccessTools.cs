@@ -29,24 +29,24 @@ public static class FileAccessTools
         string? refusal = GetRefusal(loggedInAccount, rows, fileDirectoryPath);
         if (refusal is not null)
         {
-            throw NoAccessException(refusal);
+            throw CreateNoAccessException(refusal);
         }
 
         // Only the log tells a missing one from another spelling of one that exists
         string fullPath = FileTools.GetFullPath(fullBaseFileDirectoryPath, fileDirectoryPath)
-            ?? throw NoAccessException(Directory.Exists(Path.Join(fullBaseFileDirectoryPath, fileDirectoryPath))
+            ?? throw CreateNoAccessException(Directory.Exists(Path.Join(fullBaseFileDirectoryPath, fileDirectoryPath))
                 ? "the path leads to a file directory, but not by its own name"
                 : "no file directory has this path");
 
         return IsVisibleAlongThePath(fullBaseFileDirectoryPath, fileDirectoryPath)
             ? fullPath
-            : throw NoAccessException("a file directory on the path is hidden or a system one");
+            : throw CreateNoAccessException("a file directory on the path is hidden or a system one");
     }
 
     /// <summary>
     /// The one answer for a file or file directory the account can't see or access, whatever the reason, which only the log gets
     /// </summary>
-    public static ApiException NoAccessException(string logReason)
+    public static ApiException CreateNoAccessException(string logReason)
     {
         return new ApiException(StatusCodes.Status404NotFound, NoAccessMessage, logReason);
     }

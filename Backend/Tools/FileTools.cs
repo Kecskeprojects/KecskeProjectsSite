@@ -12,7 +12,7 @@ public static class FileTools
     /// <summary>
     /// Every file directly inside a file directory, the hidden ones too
     /// </summary>
-    public static IEnumerable<FileInfo> GetFiles(DirectoryInfo fileDirectory)
+    public static IEnumerable<FileInfo> EnumerateFiles(DirectoryInfo fileDirectory)
     {
         return fileDirectory.EnumerateFiles("*", accessibleEntries);
     }
@@ -20,7 +20,7 @@ public static class FileTools
     /// <summary>
     /// Every file directory directly inside another, the hidden ones and those the account can't access too
     /// </summary>
-    public static IEnumerable<DirectoryInfo> GetFileDirectories(DirectoryInfo fileDirectory)
+    public static IEnumerable<DirectoryInfo> EnumerateFileDirectories(DirectoryInfo fileDirectory)
     {
         return fileDirectory.EnumerateDirectories("*", accessibleEntries);
     }
@@ -28,7 +28,7 @@ public static class FileTools
     /// <summary>
     /// Both of the above in one pass, for what needs both: asking for each goes through everything in the file directory
     /// </summary>
-    public static IEnumerable<FileSystemInfo> GetFilesAndFileDirectories(DirectoryInfo fileDirectory)
+    public static IEnumerable<FileSystemInfo> EnumerateFilesAndFileDirectories(DirectoryInfo fileDirectory)
     {
         return fileDirectory.EnumerateFileSystemInfos("*", accessibleEntries);
     }

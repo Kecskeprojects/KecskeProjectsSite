@@ -30,11 +30,11 @@ public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : 
     }
 
     [Fact]
-    public async Task GetFileDirectoriesAsync_RowsWithRoles_LoadsTheirRoles()
+    public async Task GetFileDirectoryRowsAsync_RowsWithRoles_LoadsTheirRoles()
     {
         await using AsyncServiceScope scope = database.NewScope();
 
-        List<FileDirectoryResource> rows = await Service(scope).GetFileDirectoriesAsync();
+        List<FileDirectoryResource> rows = await Service(scope).GetFileDirectoryRowsAsync();
 
         Assert.Equal(
             [("Public", ""), ("Videos", "Family, Friends"), ("Videos/Private", "Family")],

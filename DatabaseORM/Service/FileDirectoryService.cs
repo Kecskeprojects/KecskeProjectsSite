@@ -10,7 +10,7 @@ internal sealed class FileDirectoryService(IGenericRepository<FileDirectory> rep
     /// <summary>
     /// Every row with its roles: there are only a few, and each one on a path counts
     /// </summary>
-    public async Task<List<FileDirectoryResource>> GetFileDirectoriesAsync()
+    public async Task<List<FileDirectoryResource>> GetFileDirectoryRowsAsync()
     {
         List<FileDirectory> fileDirectories = await repository.GetListAsync(includes: fileDirectory => fileDirectory.Roles);
 

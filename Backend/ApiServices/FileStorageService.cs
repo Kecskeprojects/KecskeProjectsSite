@@ -20,10 +20,10 @@ public class FileStorageService(
     /// </summary>
     public async Task<List<FileDirectoryData>> GetFileDirectories(LoggedInAccount loggedInAccount, string? fileDirectoryPath = null)
     {
-        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
+        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
         DirectoryInfo fileDirectory = new(GetFullPath(loggedInAccount, rows, fileDirectoryPath));
         IEnumerable<DirectoryInfo> accessibleFileDirectories =
-            FileAccessTools.GetAccessibleFileDirectories(loggedInAccount, rows, fileDirectoryPath, FileTools.GetFileDirectories(fileDirectory));
+            FileAccessTools.GetAccessibleFileDirectories(loggedInAccount, rows, fileDirectoryPath, FileTools.EnumerateFileDirectories(fileDirectory));
 
         List<FileDirectoryData> fileDirectories = [];
         foreach (DirectoryInfo childFileDirectory in accessibleFileDirectories)
@@ -44,10 +44,10 @@ public class FileStorageService(
 
     public async Task<List<FileData>> GetFiles(LoggedInAccount loggedInAccount, string fileDirectoryPath)
     {
-        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
+        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
         DirectoryInfo fileDirectory = new(GetFullPath(loggedInAccount, rows, fileDirectoryPath));
 
-        return FileTools.GetFiles(fileDirectory)
+        return FileTools.EnumerateFiles(fileDirectory)
             .Where(FileAccessTools.IsVisible)
             .Select(fileInfo => CreateFileData(fileInfo, fileDirectoryPath))
             .ToList();
@@ -57,13 +57,13 @@ public class FileStorageService(
     /// 400 if it isn't a plain file name</exception>
     public async Task<FileInfo> GetFile(LoggedInAccount loggedInAccount, string fileDirectoryPath, string? fileName)
     {
-        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
+        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
         FileInfo file = new(FileTools.GetFilePathInFileDirectory(GetFullPath(loggedInAccount, rows, fileDirectoryPath), fileName));
 
         // Files hidden from the listing must not be downloadable either
         return FileAccessTools.IsVisible(file)
             ? file
-            : throw FileAccessTools.NoAccessException(file.Exists ? "the file is hidden or a system one" : "no file in the file directory has this name");
+            : throw FileAccessTools.CreateNoAccessException(file.Exists ? "the file is hidden or a system one" : "no file in the file directory has this name");
     }
 
     /// <summary>
@@ -90,7 +90,7 @@ public class FileStorageService(
         Stream chunk,
         CancellationToken cancellationToken)
     {
-        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
+        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
         string filePath = FileTools.GetFilePathInFileDirectory(GetFullPath(loggedInAccount, rows, fileDirectoryPath), fileName);
         string partialFilePath = FileUploadTools.GetPartialFilePath(GetFullBaseFileDirectoryPath(), filePath, loggedInAccount.AccountId);
 
@@ -146,7 +146,7 @@ public class FileStorageService(
     // The files and file directories directly inside one that the account can see
     private static int CountItems(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, DirectoryInfo fileDirectory, string fileDirectoryPath)
     {
-        return FileTools.GetFilesAndFileDirectories(fileDirectory).Count(item => FileAccessTools.IsVisible(item)
+        return FileTools.EnumerateFilesAndFileDirectories(fileDirectory).Count(item => FileAccessTools.IsVisible(item)
             && (item is FileInfo || FileAccessTools.CanAccess(loggedInAccount, rows, FileTools.JoinFileDirectoryPath(fileDirectoryPath, item.Name))));
     }
 }

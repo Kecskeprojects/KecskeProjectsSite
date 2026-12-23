@@ -44,7 +44,7 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Open");
 
         IFileDirectoryService fileDirectoryService = Substitute.For<IFileDirectoryService>();
-        _ = fileDirectoryService.GetFileDirectoriesAsync().Returns(rows);
+        _ = fileDirectoryService.GetFileDirectoryRowsAsync().Returns(rows);
 
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath })

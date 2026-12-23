@@ -44,7 +44,7 @@ public static class FirewallTools
     }
 
     // Outside production the backend edits the developer's own firewall, so its rules are marked as such
-    public static string WhitelistRuleName(string ruleName, bool isProduction)
+    public static string GetWhitelistRuleName(string ruleName, bool isProduction)
     {
         return isProduction ? ruleName : $"[DEBUG] {ruleName}";
     }

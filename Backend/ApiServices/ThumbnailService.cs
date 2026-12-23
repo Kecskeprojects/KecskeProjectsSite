@@ -162,7 +162,7 @@ public sealed class ThumbnailService(
     {
         try
         {
-            string probe = await mediaToolService.RunFfprobeAsync(FfprobeTools.ProbeArguments(file.FullName));
+            string probe = await mediaToolService.RunFfprobeAsync(FfprobeTools.GetProbeArguments(file.FullName));
             return FfprobeTools.ReadFacts(probe, MediaTools.IsVideo(file.Extension));
         }
         catch (Exception ex)
@@ -178,7 +178,7 @@ public sealed class ThumbnailService(
         string unfinishedPath = GetPathInThumbnailDirectory(file, MediaConstants.UnfinishedThumbnailExtension);
         try
         {
-            await mediaToolService.RunFfmpegAsync(MediaTools.ThumbnailArguments(file.FullName, videoLengthInSeconds, unfinishedPath));
+            await mediaToolService.RunFfmpegAsync(MediaTools.GetThumbnailArguments(file.FullName, videoLengthInSeconds, unfinishedPath));
         }
         catch (Exception ex)
         {

@@ -71,18 +71,18 @@ public class FfprobeToolsTests
     #endregion
 
     [Fact]
-    public void ProbeArguments_AnyFile_AsksForJsonOfTheFile()
+    public void GetProbeArguments_AnyFile_AsksForJsonOfTheFile()
     {
-        List<string> arguments = FfprobeTools.ProbeArguments(FilePath);
+        List<string> arguments = FfprobeTools.GetProbeArguments(FilePath);
 
         Assert.Equal("json", CommandLine.ValueAfter(arguments, "-output_format"));
         Assert.Equal(FilePath, arguments[^1]);
     }
 
     [Fact]
-    public void ProbeArguments_AnyFile_AsksForItsFirstFrameOnly()
+    public void GetProbeArguments_AnyFile_AsksForItsFirstFrameOnly()
     {
-        List<string> arguments = FfprobeTools.ProbeArguments(FilePath);
+        List<string> arguments = FfprobeTools.GetProbeArguments(FilePath);
 
         Assert.Contains("-show_frames", arguments);
         Assert.Equal("%+#1", CommandLine.ValueAfter(arguments, "-read_intervals"));

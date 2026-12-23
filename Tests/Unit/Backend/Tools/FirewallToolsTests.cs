@@ -129,9 +129,9 @@ public class FirewallToolsTests
     [Theory]
     [InlineData(true, "RDP Whitelist TCP")]
     [InlineData(false, "[DEBUG] RDP Whitelist TCP")]
-    public void WhitelistRuleName_ProductionOrNot_MarksOnlyTheDevelopmentRules(bool isProduction, string expected)
+    public void GetWhitelistRuleName_ProductionOrNot_MarksOnlyTheDevelopmentRules(bool isProduction, string expected)
     {
-        Assert.Equal(expected, FirewallTools.WhitelistRuleName(FirewallConstants.ruleNameTCP, isProduction));
+        Assert.Equal(expected, FirewallTools.GetWhitelistRuleName(FirewallConstants.ruleNameTCP, isProduction));
     }
 
     // A rule that let traffic out instead of in, blocked it, or opened another port would break the whitelist silently

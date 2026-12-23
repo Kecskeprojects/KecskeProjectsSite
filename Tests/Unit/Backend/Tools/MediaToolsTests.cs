@@ -23,11 +23,11 @@ public class MediaToolsTests
         Assert.Equal(hasThumbnail, MediaTools.HasThumbnail(extension));
     }
 
-    #region ThumbnailArguments
+    #region GetThumbnailArguments
     [Fact]
-    public void ThumbnailArguments_Video_SeeksToATenthOfItsLength()
+    public void GetThumbnailArguments_Video_SeeksToATenthOfItsLength()
     {
-        List<string> arguments = MediaTools.ThumbnailArguments(FilePath, 3933.933333, ThumbnailPath);
+        List<string> arguments = MediaTools.GetThumbnailArguments(FilePath, 3933.933333, ThumbnailPath);
 
         Assert.Equal("393.393", CommandLine.ValueAfter(arguments, "-ss"));
         Assert.True(arguments.IndexOf("-ss") < arguments.IndexOf("-i"), "Seeking before the input jumps to a key frame instead of decoding up to it.");
@@ -36,17 +36,17 @@ public class MediaToolsTests
     [Theory]
     [InlineData(null)]
     [InlineData(0.0)]
-    public void ThumbnailArguments_NoLength_TakesTheFirstFrame(double? videoLengthInSeconds)
+    public void GetThumbnailArguments_NoLength_TakesTheFirstFrame(double? videoLengthInSeconds)
     {
-        List<string> arguments = MediaTools.ThumbnailArguments(FilePath, videoLengthInSeconds, ThumbnailPath);
+        List<string> arguments = MediaTools.GetThumbnailArguments(FilePath, videoLengthInSeconds, ThumbnailPath);
 
         Assert.DoesNotContain("-ss", arguments);
     }
 
     [Fact]
-    public void ThumbnailArguments_AnyFile_WritesOneSmallJpegToTheThumbnailPath()
+    public void GetThumbnailArguments_AnyFile_WritesOneSmallJpegToTheThumbnailPath()
     {
-        List<string> arguments = MediaTools.ThumbnailArguments(FilePath, 60, ThumbnailPath);
+        List<string> arguments = MediaTools.GetThumbnailArguments(FilePath, 60, ThumbnailPath);
 
         Assert.Equal(FilePath, CommandLine.ValueAfter(arguments, "-i"));
         Assert.Equal("1", CommandLine.ValueAfter(arguments, "-frames:v"));
@@ -58,14 +58,14 @@ public class MediaToolsTests
 
     // hu-HU writes a decimal comma, which ffmpeg would refuse
     [Fact]
-    public void ThumbnailArguments_CultureWithADecimalComma_WritesAPoint()
+    public void GetThumbnailArguments_CultureWithADecimalComma_WritesAPoint()
     {
         CultureInfo original = CultureInfo.CurrentCulture;
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("hu-HU");
 
-            Assert.Equal("1.5", CommandLine.ValueAfter(MediaTools.ThumbnailArguments(FilePath, 15, ThumbnailPath), "-ss"));
+            Assert.Equal("1.5", CommandLine.ValueAfter(MediaTools.GetThumbnailArguments(FilePath, 15, ThumbnailPath), "-ss"));
         }
         finally
         {

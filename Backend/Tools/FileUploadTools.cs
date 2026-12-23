@@ -75,7 +75,7 @@ public static class FileUploadTools
         // A file directory, or a file the account can't see, has a name too
         if (Path.Exists(filePath))
         {
-            throw ConflictException(fileName, "something has this name");
+            throw CreateConflictException(fileName, "something has this name");
         }
     }
 
@@ -85,7 +85,7 @@ public static class FileUploadTools
         long receivedBytes = partialFile.Exists ? partialFile.Length : 0;
         if (receivedBytes < offset)
         {
-            throw ConflictException(fileName, $"the chunk starts at byte {offset}, but {receivedBytes} bytes of the upload have arrived");
+            throw CreateConflictException(fileName, $"the chunk starts at byte {offset}, but {receivedBytes} bytes of the upload have arrived");
         }
     }
 
@@ -115,7 +115,7 @@ public static class FileUploadTools
     }
 
     // One answer for every clash, so it doesn't tell what has the name; the log gets the reason
-    private static ApiException ConflictException(string fileName, string logReason)
+    private static ApiException CreateConflictException(string fileName, string logReason)
     {
         return new ApiException(
             StatusCodes.Status409Conflict,

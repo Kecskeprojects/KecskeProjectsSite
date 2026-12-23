@@ -8,7 +8,7 @@ namespace Backend.Tools;
 // The arguments for ffprobe, and what its answer says of a video or a picture
 public static class FfprobeTools
 {
-    public static List<string> ProbeArguments(string filePath)
+    public static List<string> GetProbeArguments(string filePath)
     {
         return
         [
