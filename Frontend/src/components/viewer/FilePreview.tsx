@@ -29,7 +29,7 @@ export default function FilePreview({ file }: IFilePreviewProps): JSX.Element {
 
   // A browser doesn't know every format: HEIC shows in Safari only
   function renderPicture(): JSX.Element {
-    const address = FileRouteTools.getDownloadAddress(file.FileDirectoryPath, file.Name);
+    const address = FileRouteTools.getBackendFileAddress(file.FileDirectoryPath, file.Name);
     return <img src={address} alt={file.Name} onError={() => setHasFailed(true)} />;
   }
 

@@ -51,7 +51,7 @@ export default class FileDirectoryData implements IListItem {
       details: [FormatTools.itemCount(this.ItemCount)],
       // A category has its letter, as in the sidebar
       icon: this.IsCategory ? undefined : "fileDirectory",
-      address: FileRouteTools.getAddress(this.Path),
+      address: FileRouteTools.getPageAddress(this.Path),
       className: "file-directory",
     };
   }

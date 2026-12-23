@@ -16,13 +16,21 @@ import { requests } from "../../mocks/AxiosMock";
 // Opened from its file directory's page, as jsdom has no modal dialogs
 setUpFakeBackend();
 
+const { getBackendFileAddress } = FileRouteTools;
+
 // One pixel, so no picture is asked for from anywhere
 const pixel = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 beforeEach(() => {
   catchNotifications();
   localStorage.clear();
-  vi.spyOn(FileRouteTools, "getDownloadAddress").mockImplementation((_, name) => (name.startsWith("broken") ? "data:," : pixel));
+  vi.spyOn(FileRouteTools, "getBackendFileAddress").mockImplementation((path, name) => {
+    if (name.endsWith(".jpg")) {
+      return pixel;
+    }
+
+    return name.startsWith("broken") ? "data:," : getBackendFileAddress(path, name);
+  });
 });
 
 afterEach(() => {

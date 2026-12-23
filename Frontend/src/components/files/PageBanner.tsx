@@ -15,7 +15,7 @@ export default function PageBanner(props: IPageBannerProps): JSX.Element {
     return (
       <Fragment key={path}>
         <span aria-hidden="true"> / </span>
-        <Link to={FileRouteTools.getAddress(path)} aria-current={isCurrent ? "page" : undefined}>
+        <Link to={FileRouteTools.getPageAddress(path)} aria-current={isCurrent ? "page" : undefined}>
           {name}
         </Link>
       </Fragment>

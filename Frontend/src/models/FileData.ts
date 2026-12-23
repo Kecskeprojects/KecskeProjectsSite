@@ -66,9 +66,9 @@ export default class FileData implements IListItem {
       detailsTitle: `Added ${FormatTools.dateTime(this.CreatedAtUtc)}`,
       icon: FileTypeIcons[this.Type],
       iconCaption: this.Extension,
-      pictureAddress: this.HasThumbnail ? FileRouteTools.getThumbnailAddress(this.FileDirectoryPath, this.Name) : undefined,
+      pictureAddress: this.HasThumbnail ? FileRouteTools.getBackendThumbnailAddress(this.FileDirectoryPath, this.Name) : undefined,
       address: FileRouteTools.getViewerAddress(this.FileDirectoryPath, this.Name),
-      downloadAddress: FileRouteTools.getDownloadAddress(this.FileDirectoryPath, this.Name),
+      downloadAddress: FileRouteTools.getBackendFileAddress(this.FileDirectoryPath, this.Name),
     };
   }
 

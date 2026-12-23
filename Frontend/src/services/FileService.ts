@@ -5,6 +5,7 @@ import Constants from "../enum/Constants";
 import FileData from "../models/FileData";
 import FileDirectoryData from "../models/FileDirectoryData";
 import ResponseObject from "../models/ResponseObject";
+import FileRouteTools from "../tools/files/FileRouteTools";
 import FileTools from "../tools/files/FileTools";
 import BackendServiceTools from "../tools/services/BackendServiceTools";
 import ConvertTools from "../tools/services/ConvertTools";
@@ -39,8 +40,8 @@ export default class FileService {
       return "";
     }
 
-    const route = BackendServiceTools.BuildWithTargetPath("/File/GetSingle", file.FileDirectoryPath);
-    const bytes = await BaseService.GetFirstBytes(route, { fileName: file.Name }, Constants.TextPreviewLength);
+    const address = FileRouteTools.getBackendFileAddress(file.FileDirectoryPath, file.Name);
+    const bytes = await BaseService.GetFirstBytes(address, Constants.TextPreviewLength);
     return bytes && FileTools.decodeText(bytes);
   }
 

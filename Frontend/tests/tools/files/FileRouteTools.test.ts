@@ -24,9 +24,9 @@ describe("getFileDirectoryPath", () => {
   });
 });
 
-describe("getAddress", () => {
+describe("getPageAddress", () => {
   it.each(["Videos", "Videók/Summer 2024", "Who?/#1/100%"])("gives %s an address that leads back to it", (fileDirectoryPath) => {
-    const address = FileRouteTools.getAddress(fileDirectoryPath);
+    const address = FileRouteTools.getPageAddress(fileDirectoryPath);
 
     expect(new URL(address, "https://example.com").pathname).toBe(address);
     expect(FileRouteTools.getFileDirectoryPath(address)).toBe(fileDirectoryPath);
@@ -42,18 +42,18 @@ describe("getViewerAddress", () => {
   });
 });
 
-describe("getDownloadAddress", () => {
+describe("getBackendFileAddress", () => {
   // The name goes into the query, encoded, as it can hold what means something else in an address
   it("gives the file's address on the backend", () => {
-    expect(FileRouteTools.getDownloadAddress("Videos/Summer 2024", "a+b & c #1.mp4")).toBe(
+    expect(FileRouteTools.getBackendFileAddress("Videos/Summer 2024", "a+b & c #1.mp4")).toBe(
       `${backendUrl}/File/GetSingle/Videos/Summer%202024?fileName=a%2Bb%20%26%20c%20%231.mp4`,
     );
   });
 });
 
-describe("getThumbnailAddress", () => {
+describe("getBackendThumbnailAddress", () => {
   it("gives the address of the file's thumbnail on the backend", () => {
-    expect(FileRouteTools.getThumbnailAddress("Videos/Summer 2024", "trip.mp4")).toBe(
+    expect(FileRouteTools.getBackendThumbnailAddress("Videos/Summer 2024", "trip.mp4")).toBe(
       `${backendUrl}/File/GetThumbnail/Videos/Summer%202024?fileName=trip.mp4`,
     );
   });
