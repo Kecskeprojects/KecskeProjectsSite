@@ -72,6 +72,34 @@ public class FileDownloadTests
         Assert.Equal(video[2..6], await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
+    // The browser asks again each time it shows the file, also for a part of it, as the preview of a text does
+    [Theory]
+    [InlineData(null)]
+    [InlineData(5L)]
+    public async Task GetSingle_TheBrowserHasIt_Answers304UntilTheFileChanges(long? lastByte)
+    {
+        await using TestBackend backend = await StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        using HttpResponseMessage first = await AskAsync(null);
+        DateTimeOffset? lastModified = first.Content.Headers.LastModified;
+
+        using HttpResponseMessage unchanged = await AskAsync(lastModified);
+        File.SetLastWriteTimeUtc(backend.Files.PathOf("Videos", "a.mp4"), lastModified!.Value.UtcDateTime.AddMinutes(1));
+        using HttpResponseMessage changed = await AskAsync(lastModified);
+
+        Assert.Equal("no-cache, private", first.Headers.CacheControl?.ToString());
+        Assert.Equal(HttpStatusCode.NotModified, unchanged.StatusCode);
+        Assert.Equal(first.StatusCode, changed.StatusCode);
+
+        async Task<HttpResponseMessage> AskAsync(DateTimeOffset? ifModifiedSince)
+        {
+            using HttpRequestMessage request = new(HttpMethod.Get, SingleFileUrl("a.mp4"));
+            request.Headers.Range = lastByte is null ? null : new RangeHeaderValue(0, lastByte);
+            request.Headers.IfModifiedSince = ifModifiedSince;
+            return await client.SendAsync(request, TestContext.Current.CancellationToken);
+        }
+    }
+
     [Fact]
     public async Task GetSingle_HiddenFile_Answers404()
     {

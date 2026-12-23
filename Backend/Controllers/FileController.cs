@@ -44,13 +44,15 @@ public class FileController(
         return ContentResult(files);
     }
 
-    // The name is in the query, as IIS refuses some in a path, such as "a+b.txt" and "web.config"
+    // The name is in the query, as IIS refuses some in a path, such as "a+b.txt" and "web.config". The browser may keep the file,
+    // but asks each time whether it has changed: left to itself, it shows an old file for days without asking
     [Authorize]
     [HttpGet("{*fileDirectoryPath}")]
     public async Task<IActionResult> GetSingle(string fileDirectoryPath, [FromQuery] string? fileName)
     {
         FileInfo file = await service.GetFile(LoggedInAccount!, fileDirectoryPath, fileName);
 
+        Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue { Private = true, NoCache = true };
         return PhysicalFile(file.FullName, "application/octet-stream", file.Name, enableRangeProcessing: true);
     }
 
