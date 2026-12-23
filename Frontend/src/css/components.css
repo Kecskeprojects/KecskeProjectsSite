@@ -362,6 +362,11 @@ html:has(dialog:modal) {
   scrollbar-gutter: stable;
 }
 
+/* A film in fullscreen takes that room too */
+html:has(dialog:modal :fullscreen) {
+  scrollbar-gutter: auto;
+}
+
 /* ---- Toasts ---- */
 
 /* A popover, so it lies above everything else on the page */
