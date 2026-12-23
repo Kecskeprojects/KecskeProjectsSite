@@ -6,7 +6,6 @@ public static class ConfigurationKeys
     public const string RDPAccessExpirationMinutesKey = "RDPAccessExpirationMinutes";
     public const string LogPathKey = "LogPath";
     public const string FfmpegDirectoryKey = "FfmpegDirectory";
-    public const string FrontendDomains = "FrontendDomains";
     public const string CookieDomainKey = "CookieDomain";
     public const string DatabaseConnection = "DatabaseConnection";
     public const string Environment = "Environment";

@@ -14,11 +14,16 @@ internal static class FirewallFakes
         return rule;
     }
 
-    // Runs each change on the given rules in order, stopping at the first that returns false, as FirewallRuleService does
-    // on the TCP and the UDP rule
+    // Runs each change on the given rules in order, as FirewallRuleService does on the TCP and the UDP rule, and has no open
+    // RDP connections
     public static void ChangesRules(this IFirewallRuleService firewallRules, params INetFwRule[] rules)
     {
         _ = firewallRules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>())
-            .Returns(call => rules.All(rule => call.Arg<WhitelistRuleChange>()(rule)));
+            .Returns(call =>
+            {
+                Array.ForEach(rules, rule => call.Arg<WhitelistRuleChange>()(rule));
+                return true;
+            });
+        _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => []);
     }
 }

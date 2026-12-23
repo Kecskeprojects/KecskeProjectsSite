@@ -6,30 +6,26 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// AccountController allows RateLimitPolicies.AuthenticationPermitLimit requests a minute per address. The limiter runs
-// after CORS, so a rejection still carries the CORS headers and the frontend can read it
+// AccountController allows RateLimitPolicies.AuthenticationPermitLimit requests a minute per address
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class RateLimitingTests
 {
     [Fact]
-    public async Task AccountRequest_OverTheLimit_Answers429WithRetryAfterAndTheCorsHeaders()
+    public async Task AccountRequest_OverTheLimit_Answers429WithRetryAfter()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = backend.CreateClient();
 
         for (int attempt = 0; attempt < RateLimitPolicies.AuthenticationPermitLimit; attempt++)
         {
-            using HttpRequestMessage login = LoginFromTheFrontend();
-            using HttpResponseMessage allowed = await client.SendAsync(login, TestContext.Current.CancellationToken);
+            using HttpResponseMessage allowed = await TestBackend.LoginAsync(client, "nobody", "wrong password");
             Assert.NotEqual(HttpStatusCode.TooManyRequests, allowed.StatusCode);
         }
 
-        using HttpRequestMessage lastLogin = LoginFromTheFrontend();
-        using HttpResponseMessage rejected = await client.SendAsync(lastLogin, TestContext.Current.CancellationToken);
+        using HttpResponseMessage rejected = await TestBackend.LoginAsync(client, "nobody", "wrong password");
 
         Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
         Assert.True(rejected.Headers.RetryAfter?.Delta > TimeSpan.Zero);
-        Assert.Equal(TestBackend.FrontendOrigin, Assert.Single(rejected.Headers.GetValues("Access-Control-Allow-Origin")));
         Assert.StartsWith("Too many attempts.", await JsonResponses.ErrorOf(rejected));
     }
 
@@ -40,14 +36,12 @@ public class RateLimitingTests
         using HttpClient client = backend.CreateClient();
         for (int attempt = 0; attempt < RateLimitPolicies.AuthenticationPermitLimit; attempt++)
         {
-            using HttpRequestMessage login = LoginFromTheFrontend();
-            using HttpResponseMessage allowed = await client.SendAsync(login, TestContext.Current.CancellationToken);
+            using HttpResponseMessage allowed = await TestBackend.LoginAsync(client, "nobody", "wrong password");
         }
 
         Assert.DoesNotContain(backend.TakeLogEntries(), IsRateLimitEntry);
 
-        using HttpRequestMessage lastLogin = LoginFromTheFrontend();
-        using HttpResponseMessage rejected = await client.SendAsync(lastLogin, TestContext.Current.CancellationToken);
+        using HttpResponseMessage rejected = await TestBackend.LoginAsync(client, "nobody", "wrong password");
 
         Log entry = Assert.Single(backend.TakeLogEntries(), IsRateLimitEntry);
         Assert.Equal(LogLevel.Warning, entry.Level);
@@ -71,15 +65,5 @@ public class RateLimitingTests
     private static bool IsRateLimitEntry(Log entry)
     {
         return entry.Content.Contains("over the rate limit", StringComparison.Ordinal);
-    }
-
-    private static HttpRequestMessage LoginFromTheFrontend()
-    {
-        HttpRequestMessage request = new(HttpMethod.Post, "/api/Account/Login")
-        {
-            Content = TestBackend.LoginForm("nobody", "wrong password")
-        };
-        request.Headers.Add("Origin", TestBackend.FrontendOrigin);
-        return request;
     }
 }

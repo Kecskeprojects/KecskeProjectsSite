@@ -3,6 +3,7 @@ using Backend.Interface.SystemServices;
 using Backend.Tools;
 using DatabaseORM.Tools.Extensions;
 using NetFwTypeLib;
+using System.Net.NetworkInformation;
 
 namespace Backend.SystemServices;
 
@@ -30,8 +31,19 @@ public class FirewallRuleService(ILogger<FirewallRuleService> logger, IConfigura
         INetFwRule? firewallRuleTCP = GetOrCreateFirewallRule(firewallPolicy, FirewallTools.WhitelistRuleName(FirewallConstants.ruleNameTCP, isProduction), NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP);
         INetFwRule? firewallRuleUDP = GetOrCreateFirewallRule(firewallPolicy, FirewallTools.WhitelistRuleName(FirewallConstants.ruleNameUDP, isProduction), NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP);
 
-        return firewallRuleTCP is not null && change(firewallRuleTCP)
-            && firewallRuleUDP is not null && change(firewallRuleUDP);
+        if (firewallRuleTCP is null || firewallRuleUDP is null)
+        {
+            return false;
+        }
+
+        change(firewallRuleTCP);
+        change(firewallRuleUDP);
+        return true;
+    }
+
+    public HashSet<string> GetConnectedRdpAddresses()
+    {
+        return FirewallTools.GetConnectedRdpAddresses(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections());
     }
 
     private INetFwRule? GetOrCreateFirewallRule(INetFwPolicy2 firewallPolicy, string ruleName, NET_FW_IP_PROTOCOL_ protocol)

@@ -11,7 +11,6 @@ using DatabaseORM;
 using DatabaseORM.Constants;
 using DatabaseORM.Tools.Extensions;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
@@ -60,15 +59,9 @@ public static class Program
             });
         }
 
-        string[] frontendDomains = app.Configuration.GetSection(ConfigurationKeys.FrontendDomains).Get<string[]>()
-            ?? throw new InvalidOperationException("FrontendDomain configuration value is missing");
-
         // Security headers - runs before other middleware so every response gets them
         _ = app.UseMiddleware<SecurityHeadersMiddleware>();
 
-        _ = app.UseCors(policy => ConfigureCors(policy, frontendDomains));
-
-        // Must come after UseCors, otherwise rejected (429) responses lack CORS headers and the frontend can't read them
         _ = app.UseRateLimiter();
 
         _ = app.UseHttpsRedirection();
@@ -83,8 +76,6 @@ public static class Program
     // Every service the app registers. Internal for the test that builds the container (ServiceRegistrationTests)
     internal static void ConfigureServices(ConfigurationManager configuration, IServiceCollection services)
     {
-        bool isProduction = configuration.IsProduction();
-
         //Removing built-in logging providers, and logging to a file: from Warning up, unless the settings give another level
         _ = services.AddLogging(logging => logging.ClearProviders().SetMinimumLevel(LogLevel.Warning).AddFileLogger());
 
@@ -117,15 +108,14 @@ public static class Program
         _ = services.AddSingleton<ThumbnailService>();
         _ = services.AddScoped<FirewallApiService>();
 
-        //Firewall rules, RDP connections and ffmpeg, behind interfaces so the tests can replace them
+        //The firewall and ffmpeg, behind interfaces so the tests can replace them
         _ = services.AddSingleton<IFirewallRuleService, FirewallRuleService>();
-        _ = services.AddSingleton<IRdpConnectionService, RdpConnectionService>();
         _ = services.AddSingleton<IMediaToolService, MediaToolService>();
 
         //Authentication
         _ = services
             .AddAuthentication(options => options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme)
-            .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options => ConfigureCookieAuthentication(options, isProduction, configuration[ConfigurationKeys.CookieDomainKey]));
+            .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options => ConfigureCookieAuthentication(options, configuration[ConfigurationKeys.CookieDomainKey]));
 
         DatabaseStartup.ConfigureDatabaseServices(configuration, services);
     }
@@ -143,18 +133,6 @@ public static class Program
 
         string error = messages.Count > 0 ? string.Join(" ", messages) : "The request is not valid.";
         return new BadRequestObjectResult(new GenericResponse(error, isError: true));
-    }
-
-    private static void ConfigureCors(CorsPolicyBuilder policy, string[] frontendDomains)
-    {
-        _ = policy
-            .WithOrigins(frontendDomains)
-            .AllowCredentials()
-            // Only what the API uses: no DELETE endpoint yet, and the login is a cookie, not an Authorization header
-            .WithMethods("GET", "POST", "PUT")
-            .WithHeaders("Content-Type")
-            .WithExposedHeaders("Content-Disposition")
-            .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
     }
 
     private static void ConfigureRateLimiter(RateLimiterOptions options)
@@ -197,7 +175,7 @@ public static class Program
         await httpContext.Response.WriteAsJsonAsync(new GenericResponse(message, isError: true), cancellationToken);
     }
 
-    private static void ConfigureCookieAuthentication(CookieAuthenticationOptions options, bool isProduction, string? cookieDomain)
+    private static void ConfigureCookieAuthentication(CookieAuthenticationOptions options, string? cookieDomain)
     {
         // Not the default name: a browser would send a login from before the domain was set beside the new one, also after a logout
         options.Cookie.Name = AuthenticationConstants.CookieName;
@@ -206,9 +184,8 @@ public static class Program
         options.Cookie.Path = "/";
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-        options.Cookie.SameSite = isProduction
-            ? SameSiteMode.Strict
-            : SameSiteMode.None; //Chrome checks the Same Site mode of the cookie, otherwise the site cannot be tested in chrome
+        // The protection against CSRF: a browser never sends the cookie with a request another site starts
+        options.Cookie.SameSite = SameSiteMode.Strict;
         options.EventsType = typeof(CustomCookieAuthenticationEvents);
         options.ExpireTimeSpan = AuthenticationConstants.LoginLifetime;
         options.SlidingExpiration = true;

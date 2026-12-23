@@ -6,7 +6,7 @@ namespace Backend.Tools;
 
 public static class FirewallTools
 {
-    public static bool RemoveExpiredIpAddresses(ILogger logger, INetFwRule firewallRule, List<string> expiredIps)
+    public static void RemoveExpiredIpAddresses(ILogger logger, INetFwRule firewallRule, List<string> expiredIps)
     {
         List<string> remainingEntries = GetRemoteAddressEntries(firewallRule);
         _ = remainingEntries.RemoveAll(entry => expiredIps.Contains(GetAddressPart(entry)));
@@ -14,15 +14,14 @@ public static class FirewallTools
         firewallRule.RemoteAddresses = remainingEntries.Count > 0 ? string.Join(',', remainingEntries) : FirewallConstants.DefaultRemoteAddress;
 
         logger.LogInformation($"Removed the following IP addresses from the whitelist: {string.Join(", ", expiredIps)}");
-        return true;
     }
 
-    public static bool AddIpAddress(ILogger logger, INetFwRule firewallRule, string ipAddress)
+    public static void AddIpAddress(ILogger logger, INetFwRule firewallRule, string ipAddress)
     {
         List<string> entries = GetRemoteAddressEntries(firewallRule);
         if (entries.Any(entry => GetAddressPart(entry) == ipAddress))
         {
-            return true;
+            return;
         }
 
         // "*" (any address) would make the whitelist pointless, so it is dropped when an address is added
@@ -31,7 +30,6 @@ public static class FirewallTools
         firewallRule.RemoteAddresses = string.Join(',', entries);
 
         logger.LogInformation($"Added the following IP address to the whitelist: {ipAddress}");
-        return true;
     }
 
     private static List<string> GetRemoteAddressEntries(INetFwRule firewallRule)

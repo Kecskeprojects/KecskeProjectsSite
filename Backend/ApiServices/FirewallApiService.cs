@@ -9,13 +9,11 @@ namespace Backend.ApiServices;
 public class FirewallApiService(
     IPermittedIpAddressService permittedIpAddressService,
     IFirewallRuleService firewallRuleService,
-    IRdpConnectionService rdpConnectionService,
     ILogger<FirewallApiService> logger,
     IConfiguration configuration,
     TimeProvider timeProvider)
 {
     // Whitelisting and expiry runs go one at a time, so neither undoes the other's change halfway
-
     private static readonly SemaphoreSlim whitelistChangeLock = new(1, 1);
 
     /// <exception cref="ApiException">400 for an address Windows Firewall doesn't accept</exception>
@@ -52,7 +50,7 @@ public class FirewallApiService(
             List<string> expiredIPs = await permittedIpAddressService.GetExpiredIPAddressesAsync(nowUtc);
 
             // An expired address with an open RDP connection stays whitelisted until the connection ends
-            HashSet<string> currentlyConnected = rdpConnectionService.GetConnectedAddresses();
+            HashSet<string> currentlyConnected = firewallRuleService.GetConnectedRdpAddresses();
             _ = expiredIPs.RemoveAll(currentlyConnected.Contains);
 
             if (CollectionTools.IsNullOrEmpty(expiredIPs))
@@ -70,7 +68,7 @@ public class FirewallApiService(
                 return false;
             }
 
-            await permittedIpAddressService.RemoveExpiredIPAddressesAsync(expiredIPs, nowUtc);
+            await permittedIpAddressService.RemoveIPAddressesAsync(expiredIPs);
             return true;
         }
         finally

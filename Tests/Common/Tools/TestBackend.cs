@@ -31,15 +31,13 @@ namespace Tests.Common.Tools;
 /// test configuration from the start. Nothing reaches outside the test:
 /// - the repositories answer from the lists below (RepositoryFakes), so no query reaches a database;
 /// - the hosted services are removed, so the firewall watcher never runs and no log file is written;
-/// - the firewall and the open RDP connections are substitutes (FirewallRules, RdpConnections), so an admin's
-///   whitelisting changes the two rules below instead of this PC's firewall;
+/// - the firewall is a substitute (FirewallRules), so an admin's whitelisting changes the two rules below instead of
+///   this PC's firewall;
 /// - ffmpeg is a substitute too (Ffmpeg), which writes MediaToolFakes.Thumbnail for every file.
 /// The services map through Mapster's global settings, so a test class using this joins MapsterGlobalSettingsCollection.
 /// </summary>
 public sealed class TestBackend : IAsyncDisposable
 {
-    public const string FrontendOrigin = "https://frontend.test";
-
     private readonly WebApplication app;
     private readonly IGenericRepository<Account> accountRepository;
 
@@ -51,7 +49,6 @@ public sealed class TestBackend : IAsyncDisposable
         List<FileDirectory> fileDirectories,
         List<PermittedIpAddress> permittedIpAddresses,
         IFirewallRuleService firewallRules,
-        IRdpConnectionService rdpConnections,
         IMediaToolService ffmpeg)
     {
         this.app = app;
@@ -61,7 +58,6 @@ public sealed class TestBackend : IAsyncDisposable
         FileDirectories = fileDirectories;
         PermittedIpAddresses = permittedIpAddresses;
         FirewallRules = firewallRules;
-        RdpConnections = rdpConnections;
         Ffmpeg = ffmpeg;
     }
 
@@ -80,9 +76,6 @@ public sealed class TestBackend : IAsyncDisposable
     public INetFwRule TcpRule { get; } = FirewallFakes.RuleWith(FirewallConstants.DefaultRemoteAddress);
 
     public INetFwRule UdpRule { get; } = FirewallFakes.RuleWith(FirewallConstants.DefaultRemoteAddress);
-
-    // No open RDP connections, unless a test says otherwise
-    public IRdpConnectionService RdpConnections { get; }
 
     // MediaToolFakes.MakingThumbnails
     public IMediaToolService Ffmpeg { get; }
@@ -127,7 +120,6 @@ public sealed class TestBackend : IAsyncDisposable
         {
             [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] = "Server=localhost;Database=NotUsed;Integrated Security=true",
             [ConfigurationKeys.Environment] = environment,
-            [$"{ConfigurationKeys.FrontendDomains}:0"] = FrontendOrigin,
             [ConfigurationKeys.BaseFileDirectoryKey] = files.FullPath,
         });
         if (settings is not null)
@@ -154,12 +146,8 @@ public sealed class TestBackend : IAsyncDisposable
         _ = builder.Services.AddSingleton(ipAddressRepository);
 
         IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
-        IRdpConnectionService rdpConnections = Substitute.For<IRdpConnectionService>();
-        _ = rdpConnections.GetConnectedAddresses().Returns(_ => []);
         _ = builder.Services.RemoveAll<IFirewallRuleService>();
-        _ = builder.Services.RemoveAll<IRdpConnectionService>();
         _ = builder.Services.AddSingleton(firewallRules);
-        _ = builder.Services.AddSingleton(rdpConnections);
 
         IMediaToolService ffmpeg = MediaToolFakes.MakingThumbnails();
         _ = builder.Services.RemoveAll<IMediaToolService>();
@@ -185,7 +173,7 @@ public sealed class TestBackend : IAsyncDisposable
         Program.ConfigurePipeline(app);
         await app.StartAsync(TestContext.Current.CancellationToken);
 
-        TestBackend backend = new(app, files, accountRepository, accounts, fileDirectories, permittedIpAddresses, firewallRules, rdpConnections, ffmpeg);
+        TestBackend backend = new(app, files, accountRepository, accounts, fileDirectories, permittedIpAddresses, firewallRules, ffmpeg);
         firewallRules.ChangesRules(backend.TcpRule, backend.UdpRule);
         return backend;
     }

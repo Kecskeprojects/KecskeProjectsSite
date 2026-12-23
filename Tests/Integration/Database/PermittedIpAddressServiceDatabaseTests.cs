@@ -60,19 +60,18 @@ public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase databas
         Assert.Equal(expectedAddresses, expired.Order(StringComparer.Ordinal));
     }
 
-    // The address list becomes a parameter that SQL Server reads as a table; the time check keeps a renewed address
+    // The address list becomes a parameter that SQL Server reads as a table
     [Fact]
-    public async Task RemoveExpiredIPAddressesAsync_ListedAddresses_RemovesOnlyTheStillExpiredOnes()
+    public async Task RemoveIPAddressesAsync_ListedAddresses_RemovesOnlyThose()
     {
         await AddEntriesAsync(("1.1.1.1", nowUtc.AddMinutes(-5)), ("2.2.2.2", nowUtc.AddMinutes(60)), ("3.3.3.3", nowUtc.AddMinutes(-5)));
 
         await using (AsyncServiceScope scope = database.NewScope())
         {
-            await Service(scope).RemoveExpiredIPAddressesAsync(["1.1.1.1", "2.2.2.2"], nowUtc);
+            await Service(scope).RemoveIPAddressesAsync(["1.1.1.1", "2.2.2.2"]);
         }
 
-        string[] expectedRemaining = ["2.2.2.2", "3.3.3.3"];
-        Assert.Equal(expectedRemaining, (await RowsAsync()).Select(entry => entry.IpAddress).Order(StringComparer.Ordinal));
+        Assert.Equal("3.3.3.3", Assert.Single(await RowsAsync()).IpAddress);
     }
 
     private static IPermittedIpAddressService Service(AsyncServiceScope scope)

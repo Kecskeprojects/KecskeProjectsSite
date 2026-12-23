@@ -44,12 +44,12 @@ Choices made on purpose, and facts about the code that explain why something loo
   - *The Discord bot's naming rule* for private fields (camelCase, static and readonly ones included) stays here too.
 
 **Security (2026-11-30):**
-- **A CSRF token** (double-submit, or `[ValidateAntiForgeryToken]`, which is made for MVC forms). The login cookie is `SameSite=Strict` in production (`Program.ConfigureCookieAuthentication`; the pipeline tests check it), so a browser never sends it with a request another site starts, which is what a CSRF attack needs. The page and the backend are on one site (subdomains of one domain count as the same site), or the login itself wouldn't work under `Strict`. Development uses `SameSite=None`, so a local frontend on another port can log in; that only affects the developer's own browser. Reopen this if the backend ever has to accept requests from another site.
+- **A CSRF token** (double-submit, or `[ValidateAntiForgeryToken]`, which is made for MVC forms). The login cookie is `SameSite=Strict` (`Program.ConfigureCookieAuthentication`; the pipeline tests check it), so a browser never sends it with a request another site starts, which is what a CSRF attack needs. The page and the backend are at one address, also in development. Reopen this if the backend ever has to accept requests from another site: it would then need CORS back too, which was removed on 2026-12-23 (the owner), as nothing calls it from another address any more.
 - **A sanitizer for messages from the backend.** `Notification` renders messages as JSX text, which React escapes, nothing in `Frontend/src/` uses `innerHTML`, `dangerouslySetInnerHTML` or `insertAdjacentHTML`, and the backend sends only messages written for the user (`ErrorLoggingFilterAttribute`). A pattern-based sanitizer would be the weaker defense: escaping covers every case, a pattern list only the ones it names.
 
 **Code and design:**
 - **Deleting the members nothing uses yet (2026-12-01).** The coverage report found them unused (2026-11-27); they are kept for later use:
-  - Frontend: `BaseService.Put` and `Delete`, and `RoleEnum.ts`. A `DELETE` request also needs the method back in `ConfigureCors`, which allows only GET, POST and PUT since 2026-12-01.
+  - Frontend: `BaseService.Put` and `Delete`, and `RoleEnum.ts`.
   - Backend: the `GenericResponse<T>(string, bool)` constructor (constructors aren't inherited, so a typed response with an error or a message needs its own).
   - DatabaseORM: `GenericRepository`'s `AddAsync(ICollection)`, `RemoveAsync(TEntity)`, `RemoveAsync(predicate)` and `UpdateAsync(ICollection)`, and `MapperUtilities`' `IEnumerable` and array `Map` overloads.
 - **Memory caching in `GenericRepository`** (a former code TODO in `GenericRepository.cs`, https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory; 2026-11-26): the tables hold a handful of rows, and clearing the cache when roles or approvals change would take more code than the queries it saves. Reconsider when the database grows.
@@ -86,7 +86,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 - EF Core 11's new features (vector search, full-text search, JSON indexes) don't fit the schema. Its breaking changes don't apply: no split queries, no migrations, and `DatabaseORM` already references `Microsoft.EntityFrameworkCore.Design` directly. The compatibility level is the exception (section 5 of the notes).
 
 **Tests:**
-- **Tests of `FirewallRuleService` and `RdpConnectionService`:** they only call into Windows, and running them edits the firewall. What a change does to a rule, and which connections are RDP ones, is tested in `FirewallTools`.
+- **Tests of `FirewallRuleService`:** it only calls into Windows, and running it edits the firewall. What a change does to a rule, and which connections are RDP ones, is tested in `FirewallTools`.
 - **Removing `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio` (2026-12-08):** with Microsoft.Testing.Platform turned on in `global.json`, `dotnet test` doesn't use them, but they are the VSTest side, which Visual Studio's Test Explorer can run the tests through, and the owner works in Visual Studio. The same goes for anything else in the project files that is there for Visual Studio.
 
 **Linting rules (2026-11-30):** the analyzer rules that stay off, as in the Discord bot, whose `docs/decisions.md` has the reasons: CA2007 (`ConfigureAwait`), CA1031 (catching `Exception`), CA1062 (nullable covers it), CA1307, CA1820, and `Microsoft.VisualStudio.Threading.Analyzers`.

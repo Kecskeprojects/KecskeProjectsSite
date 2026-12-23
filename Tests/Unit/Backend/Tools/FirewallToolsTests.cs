@@ -21,7 +21,7 @@ public class FirewallToolsTests
     {
         INetFwRule rule = RuleWith($"1.2.3.4{Mask},5.6.7.8{Mask}");
 
-        Assert.True(FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]));
+        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
 
         Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
     }
@@ -32,7 +32,7 @@ public class FirewallToolsTests
     {
         INetFwRule rule = RuleWith($"11.2.3.45{Mask},1.2.3.4{Mask},21.2.3.4{Mask}");
 
-        _ = FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
+        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
 
         Assert.Equal($"11.2.3.45{Mask},21.2.3.4{Mask}", rule.RemoteAddresses);
     }
@@ -42,7 +42,7 @@ public class FirewallToolsTests
     {
         INetFwRule rule = RuleWith($"1.2.3.4{Mask},5.6.7.8{Mask},9.9.9.9{Mask}");
 
-        _ = FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4", "9.9.9.9"]);
+        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4", "9.9.9.9"]);
 
         Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
     }
@@ -52,7 +52,7 @@ public class FirewallToolsTests
     {
         INetFwRule rule = RuleWith($"1.2.3.4, 5.6.7.8{Mask}");
 
-        _ = FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
+        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
 
         Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
     }
@@ -63,7 +63,7 @@ public class FirewallToolsTests
     {
         INetFwRule rule = RuleWith($"1.2.3.4{Mask}");
 
-        _ = FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
+        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
 
         Assert.Equal(FirewallConstants.DefaultRemoteAddress, rule.RemoteAddresses);
     }
@@ -73,7 +73,7 @@ public class FirewallToolsTests
     {
         INetFwRule rule = RuleWith($"5.6.7.8{Mask}");
 
-        _ = FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
+        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
 
         Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
     }
@@ -85,7 +85,7 @@ public class FirewallToolsTests
     {
         INetFwRule rule = RuleWith($"{FirewallConstants.DefaultRemoteAddress}{Mask}");
 
-        Assert.True(FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4"));
+        FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4");
 
         Assert.Equal($"{FirewallConstants.DefaultRemoteAddress}{Mask},1.2.3.4", rule.RemoteAddresses);
     }
@@ -98,7 +98,7 @@ public class FirewallToolsTests
         INetFwRule rule = RuleWith($"5.6.7.8{Mask},{existingEntry}");
         rule.ClearReceivedCalls();
 
-        Assert.True(FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4"));
+        FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4");
 
         rule.DidNotReceive().RemoteAddresses = Arg.Any<string>();
     }
@@ -109,7 +109,7 @@ public class FirewallToolsTests
     {
         INetFwRule rule = RuleWith($"11.2.3.45{Mask}");
 
-        _ = FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4");
+        FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4");
 
         Assert.Equal($"11.2.3.45{Mask},1.2.3.4", rule.RemoteAddresses);
     }
@@ -119,7 +119,7 @@ public class FirewallToolsTests
     {
         INetFwRule rule = RuleWith("*");
 
-        _ = FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4");
+        FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4");
 
         Assert.Equal("1.2.3.4", rule.RemoteAddresses);
     }

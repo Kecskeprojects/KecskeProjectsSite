@@ -36,12 +36,11 @@ internal sealed class PermittedIpAddressService(IGenericRepository<PermittedIpAd
     }
 
     /// <summary>
-    /// Deletes the given addresses' entries still expired at that time; one whitelisted again meanwhile stays
+    /// Deletes the given addresses' entries.
     /// </summary>
-    public async Task RemoveExpiredIPAddressesAsync(List<string> ipAddresses, DateTime nowUtc)
+    public async Task RemoveIPAddressesAsync(List<string> ipAddresses)
     {
-        List<PermittedIpAddress> entriesToRemove =
-            await repository.GetListAsync(entry => ipAddresses.Contains(entry.IpAddress) && entry.ExpiresOnUtc <= nowUtc);
+        List<PermittedIpAddress> entriesToRemove = await repository.GetListAsync(entry => ipAddresses.Contains(entry.IpAddress));
         _ = await repository.RemoveAsync(entriesToRemove);
     }
 }

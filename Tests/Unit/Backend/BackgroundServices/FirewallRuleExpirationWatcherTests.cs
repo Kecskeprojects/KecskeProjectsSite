@@ -26,7 +26,6 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
     private readonly IGenericRepository<PermittedIpAddress> repository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
     private readonly List<PermittedIpAddress> rows;
     private readonly IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
-    private readonly IRdpConnectionService rdpConnections = Substitute.For<IRdpConnectionService>();
     private readonly INetFwRule rule = FirewallFakes.RuleWith("127.0.0.1");
     private ServiceProvider? services;
     private FirewallRuleExpirationWatcher? watcher;
@@ -36,7 +35,7 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
     {
         rows = repository.HasRows();
         firewallRules.ChangesRules(rule);
-        _ = rdpConnections.GetConnectedAddresses().Returns(call =>
+        _ = firewallRules.GetConnectedRdpAddresses().Returns(call =>
         {
             _ = Interlocked.Increment(ref runs);
             return [];
@@ -88,7 +87,7 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
     [Fact]
     public async Task RunThatFails_DoesNotStopTheWatcher()
     {
-        _ = rdpConnections.GetConnectedAddresses().Returns(
+        _ = firewallRules.GetConnectedRdpAddresses().Returns(
             call =>
             {
                 _ = Interlocked.Increment(ref runs);
@@ -137,7 +136,6 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
         _ = collection.AddSingleton(repository);
         _ = collection.AddScoped<IPermittedIpAddressService, PermittedIpAddressService>();
         _ = collection.AddSingleton(firewallRules);
-        _ = collection.AddSingleton(rdpConnections);
         _ = collection.AddScoped<FirewallApiService>();
         services = collection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 

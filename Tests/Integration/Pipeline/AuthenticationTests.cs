@@ -49,19 +49,6 @@ public class AuthenticationTests
         Assert.Contains("path=/;", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
-    // So the site can be tested in Chrome from another origin during development
-    [Fact]
-    public async Task Login_InDevelopment_SetsACrossSiteCookie()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync(EnvironmentConstants.Development);
-        _ = await backend.AddAccountAsync("kecske", Password);
-        using HttpClient client = backend.CreateClient();
-
-        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
-
-        Assert.Contains("samesite=none", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.OrdinalIgnoreCase);
-    }
-
     // The live site has two addresses. CookieContainer keeps the cookies as a browser does: by the address and the domain
     [Theory]
     [InlineData("https://www.site.test/", "https://site.test/")]

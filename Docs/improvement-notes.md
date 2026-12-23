@@ -79,7 +79,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 **Smaller points.**
 - The theme is kept per device in `localStorage` and applied at the top of `main.tsx`; the CSP forbids inline scripts. The rail's folded state is kept in `localStorage` too.
 - The two Firewall tabs share one page component. The whitelist adds the countdown, the caller's address and "still connected"; the blocklist adds a link to the rejected account.
-- Removing an entry (an address, a file directory's row) is a `DELETE` request: `BaseService.Delete` was kept for it, and `ConfigureCors` needs the method back.
+- Removing an entry (an address, a file directory's row) is a `DELETE` request: `BaseService.Delete` was kept for it.
 - A new secret key's button is disabled while its request runs (the double-click case in `known-issues.md`).
 - New admin actions in `AccountController` opt out of its rate limit with `[DisableRateLimiting]`; a password change keeps it.
 
@@ -120,7 +120,6 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
 
-- **6. CORS and the firewall.** CORS goes, with `FrontendDomains`: login, lists, uploads and `PUT` worked without it through the dev server, in Chrome and Firefox (tried 2026-12-23, also with the strict cookie of production). `RdpConnectionService` joins `FirewallRuleService`, and the expiry is no longer checked a second time inside the lock.
 - **7. Small things in the backend.** One check of a file name in place of two (tried on 26 names), plain sets in place of `[with(...)]`, `RegistrationStatusEnum`, the stale lines of `.editorconfig`, and every log message as `$"..."`, with `ex` for a caught error.
 - **8. Names in the backend.** A verb first (`CreateNoAccessException`, `GetThumbnailArguments`), and three names for the three `GetFileDirectories`.
 - **9 and 10. The backend's comments:** one line, and only where the reason isn't in the code. They were 3% of the lines in September and are 13%.

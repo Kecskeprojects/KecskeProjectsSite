@@ -25,7 +25,6 @@ public class FirewallApiServiceTests
     private readonly IGenericRepository<PermittedIpAddress> repository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
     private readonly List<PermittedIpAddress> rows;
     private readonly IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
-    private readonly IRdpConnectionService rdpConnections = Substitute.For<IRdpConnectionService>();
     private readonly INetFwRule tcpRule = FirewallFakes.RuleWith("127.0.0.1");
     private readonly INetFwRule udpRule = FirewallFakes.RuleWith("127.0.0.1");
     private readonly FirewallApiService service;
@@ -34,7 +33,6 @@ public class FirewallApiServiceTests
     {
         rows = repository.HasRows();
         firewallRules.ChangesRules(tcpRule, udpRule);
-        _ = rdpConnections.GetConnectedAddresses().Returns(_ => []);
 
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.RDPAccessExpirationMinutesKey] = "60" })
@@ -42,7 +40,6 @@ public class FirewallApiServiceTests
         service = new FirewallApiService(
             new PermittedIpAddressService(repository),
             firewallRules,
-            rdpConnections,
             NullLogger<FirewallApiService>.Instance,
             configuration,
             new FakeTimeProvider(now));
@@ -64,12 +61,7 @@ public class FirewallApiServiceTests
     public async Task AddRDPRule_ValidAddress_SavesItsExpiryThenWhitelistsIt()
     {
         int rowsWhenTheRulesChanged = -1;
-        _ = firewallRules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>()).Returns(call =>
-        {
-            rowsWhenTheRulesChanged = rows.Count;
-            WhitelistRuleChange change = call.Arg<WhitelistRuleChange>();
-            return change(tcpRule) && change(udpRule);
-        });
+        firewallRules.When(rules => rules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>())).Do(_ => rowsWhenTheRulesChanged = rows.Count);
 
         Assert.True(await service.AddRDPRule(1, "1.2.3.4"));
 
@@ -111,7 +103,7 @@ public class FirewallApiServiceTests
     {
         AddRows(("1.1.1.1", now.AddMinutes(-1)));
         WhitelistInTheRules("1.1.1.1");
-        _ = rdpConnections.GetConnectedAddresses().Returns(_ => ["1.1.1.1"]);
+        _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => ["1.1.1.1"]);
 
         Assert.True(await service.RemoveExpiredRDPRules());
 
