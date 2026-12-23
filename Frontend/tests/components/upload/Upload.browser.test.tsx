@@ -41,34 +41,31 @@ describe("the dialog", () => {
     sentFiles[0].reportProgress(megabyte);
 
     await waitFor(() =>
-      expect(rows()).toEqual(["a.mp4Videos/2024 · 1.0 MB of 4.0 MB · 25%", "b.mp4Videos/2024 · Waiting · 1.0 MB"]),
+      expect(rows()).toEqual(["a.mp41.0 MB of 4.0 MB · 25%", "b.mp4Waiting · 1.0 MB"]),
     );
     expect(sentFiles.map((file) => file.path)).toEqual(["Videos/2024"]);
     expect(screen.getByRole<HTMLProgressElement>("progressbar", { name: "a.mp4" }).position).toBe(0.25);
   });
 
-  it("shows why a file failed, and lets the same one be picked again", async () => {
-    const reason = "'a.mp4' can't be saved here: its name may be taken.";
+  it("lets a file that failed be picked again", async () => {
     await userEvent.upload(picker(), fileOfSize(3, "a.mp4"));
     await waitFor(() => expect(sentFiles).toHaveLength(1));
 
-    sentFiles[0].finish(reason);
+    sentFiles[0].finish(false);
 
-    await waitFor(() => expect(rows()).toEqual([`a.mp4Videos/2024 · ${reason}`]));
-    expect(screen.queryByRole("button", { name: "Cancel a.mp4" })).toBeNull();
+    await waitFor(() => expect(screen.queryAllByRole("listitem")).toEqual([]));
     await userEvent.upload(picker(), fileOfSize(3, "a.mp4"));
     await waitFor(() => expect(sentFiles).toHaveLength(2));
   });
 
-  it("cancels one file, or all of them", async () => {
+  it("cancels all of them", async () => {
     await userEvent.upload(picker(), ["a.mp4", "b.mp4", "c.mp4"].map((name) => fileOfSize(3, name)));
 
-    await userEvent.click(await screen.findByRole("button", { name: "Cancel a.mp4" }));
-    await waitFor(() => expect(sentFiles.map((file) => file.name)).toEqual(["a.mp4", "b.mp4"]));
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel all" }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Cancel all" }));
     await waitFor(() => expect(screen.queryAllByRole("listitem")).toEqual([]));
-    expect(sentFiles).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Cancel all" })).toBeNull();
+    expect(sentFiles).toHaveLength(1);
   });
 
   // A file picker closed without a choice sends a cancel event, which goes up to the dialog
@@ -115,16 +112,17 @@ describe("the pill", () => {
     return screen.getByRole("button", { name: /^Uploading/ });
   }
 
-  it("is there while files are on their way, and tells how far they all are", async () => {
+  it("is there while files are on their way, and tells how far the first one is", async () => {
     render(<UploadPill isInert={false} />);
     expect(screen.queryByRole("button")).toBeNull();
 
     UploadStore.add([fileOfSize(30, "a.mp4"), fileOfSize(70, "b.mp4")], "Videos");
-    await waitFor(() => expect(pill().textContent).toBe("Uploading 2 files · 0%"));
+    await waitFor(() => expect(pill().textContent).toBe("Uploading 2 files"));
+    sentFiles[0].reportProgress(15);
+    await waitFor(() => expect(pill().querySelector("progress")?.position).toBe(0.5));
 
-    sentFiles[0].reportProgress(30);
     sentFiles[0].finish();
-    await waitFor(() => expect(pill().textContent).toBe("Uploading 1 file · 30%"));
+    await waitFor(() => expect(pill().textContent).toBe("Uploading 1 file"));
 
     sentFiles[1].finish();
     await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
@@ -138,9 +136,9 @@ describe("the pill", () => {
     await userEvent.click(pill());
     const dialog = screen.getByRole("dialog", { name: "Uploads" });
     expect(within(dialog).queryByLabelText("Files to upload")).toBeNull();
-    sentFiles[0].reportProgress(30);
+    expect(rows()).toHaveLength(1);
     sentFiles[0].finish();
 
-    await waitFor(() => expect(rows()).toEqual(["a.mp4Videos · Uploaded · 30 B"]));
+    await waitFor(() => expect(dialog.textContent).toContain("Nothing is being uploaded."));
   });
 });

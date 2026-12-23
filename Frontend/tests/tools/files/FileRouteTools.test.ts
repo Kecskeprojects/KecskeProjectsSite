@@ -24,13 +24,12 @@ describe("getFileDirectoryPath", () => {
   });
 });
 
-describe("getName and getParentPath", () => {
+describe("getName", () => {
   it.each([
-    ["Videos/2024/Summer", "Summer", "Videos/2024"],
-    ["Videos", "Videos", ""],
-  ])("split %s", (path, name, parentPath) => {
+    ["Videos/2024/Summer", "Summer"],
+    ["Videos", "Videos"],
+  ])("gives the last part of %s", (path, name) => {
     expect(FileRouteTools.getName(path)).toBe(name);
-    expect(FileRouteTools.getParentPath(path)).toBe(parentPath);
   });
 });
 

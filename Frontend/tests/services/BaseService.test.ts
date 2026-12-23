@@ -6,7 +6,7 @@ import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import LogTools from "../../src/tools/LogTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { catchNotifications } from "../common/Notifications";
-import { answer, answerEveryRequestWith as answerWith, requests, type Answer } from "../mocks/AxiosMock";
+import { answer, answerEveryRequestWith as answerWith, requests } from "../mocks/AxiosMock";
 
 const replaceLocation = vi.fn();
 
@@ -31,7 +31,7 @@ describe("requests", () => {
     expect(requests[0].url).toBe(`${backendUrl}/File/GetFileList?offset=0`);
     expect(requests[0].method).toBe("get");
     expect(requests[0].withCredentials).toBe(true);
-    expect(body).toMatchObject({ content: ["a"] });
+    expect(body).toEqual({ content: ["a"] });
   });
 
   it("get a leading slash when the route has none", async () => {
@@ -54,7 +54,7 @@ describe("requests", () => {
     const body = await BaseService.Post("/Account/Register");
 
     expect(body).toBeInstanceOf(ResponseObject);
-    expect(body).toMatchObject(data);
+    expect(body).toEqual(data);
   });
 
   it("return no response as a ResponseObject too", async () => {
@@ -73,7 +73,7 @@ describe("error responses", () => {
 
     expect(LogTools.setErrorNotification).toHaveBeenCalledWith("You are not logged in!");
     expect(replaceLocation).toHaveBeenCalledWith(`${Constants.LoginRoute}?expired=true`);
-    expect(body).toMatchObject({ error: "You are not logged in!" });
+    expect(body).toEqual({ error: "You are not logged in!" });
   });
 
   // App.tsx asks on every load whether someone is logged in; a 401 there is only the answer "no"
@@ -103,37 +103,20 @@ describe("error responses", () => {
 
     expect(LogTools.setErrorNotification).toHaveBeenCalledWith("You do not have the right roles for this page!");
     expect(replaceLocation).not.toHaveBeenCalled();
-    expect(body).toMatchObject({ error: "You do not have the right roles for this page!" });
-  });
-});
-
-describe("a caller that shows the error itself", () => {
-  it.each<[string, Answer]>([
-    ["a refusal", { status: 409, data: { error: "The name is taken." } }],
-    ["no response", "no response"],
-  ])("gets %s without a message", async (_, result) => {
-    answer(() => result);
-
-    const body = await BaseService.Post("/File/Upload", null, undefined, { isErrorSilent: true });
-
-    expect(body.error).toBeDefined();
-    expect(body.status).toBe(result === "no response" ? undefined : result.status);
-    expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
-  });
-
-  // The browser would ask about the uploads, which can't go on
-  it("is still sent to the login page by a 401, without the browser asking first", async () => {
-    window.onbeforeunload = (e) => e.preventDefault();
-    answerWith(401, { error: "You are not logged in!" });
-
-    await BaseService.Post("/File/Upload", null, undefined, { isErrorSilent: true });
-
-    expect(replaceLocation).toHaveBeenCalledOnce();
-    expect(window.onbeforeunload).toBeNull();
+    expect(body).toEqual({ error: "You do not have the right roles for this page!" });
   });
 });
 
 describe("failures without a response", () => {
+  it("say nothing when the caller cancelled the request", async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    await BaseService.Post("/File/Upload", null, undefined, undefined, controller.signal);
+
+    expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
+  });
+
   // The user learns why the page stays empty, and callers that read the result's message or content don't throw
   it("tell the user and return the error when the backend doesn't answer", async () => {
     answer(() => "no response");
@@ -141,7 +124,7 @@ describe("failures without a response", () => {
     const body = await BaseService.Get("/File/GetCategories");
 
     expect(LogTools.setErrorNotification).toHaveBeenCalledWith(BaseService.NoResponseError);
-    expect(body).toMatchObject({ error: BaseService.NoResponseError });
+    expect(body).toEqual({ error: BaseService.NoResponseError });
     expect(replaceLocation).not.toHaveBeenCalled();
   });
 
@@ -153,6 +136,6 @@ describe("failures without a response", () => {
     const body = await BaseService.Get("/File/GetCategories");
 
     expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Unexpected error before request!");
-    expect(body).toMatchObject({ error: "Unexpected error before request!" });
+    expect(body).toEqual({ error: "Unexpected error before request!" });
   });
 });

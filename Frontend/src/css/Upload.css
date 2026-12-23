@@ -43,33 +43,20 @@
 }
 
 .upload-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 38px;
-}
-
-.upload-text {
   display: grid;
-  flex: 1;
   gap: var(--space-1);
   min-width: 0;
 }
 
-.upload-text strong {
+.upload-row strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.upload-text small {
+.upload-row small {
   color: var(--muted);
   font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-
-.upload-row.failed small {
-  color: var(--danger);
 }
 
 /* ---- The pill ---- */

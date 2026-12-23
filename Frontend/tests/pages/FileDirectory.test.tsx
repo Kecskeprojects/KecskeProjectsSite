@@ -139,16 +139,6 @@ describe("after an upload", () => {
     await waitFor(() => expect(listedNames()).toEqual(["a.mp3", "b.mp3"]));
   });
 
-  it("to another file directory doesn't load the list again", async () => {
-    await renderMusic(["Live"]);
-
-    UploadStore.add([fileOfSize(3, "b.mp3")], "Videos");
-    sentFiles[0].finish();
-
-    await waitFor(() => expect(LogTools.setSuccessNotification).toHaveBeenCalled());
-    expect(requestedFileLists()).toEqual(["Music"]);
-  });
-
   // The old list is still right, and better than none
   it("keeps the list when it can't be loaded again", async () => {
     await renderMusic(["Live"]);

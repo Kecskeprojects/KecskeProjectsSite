@@ -20,7 +20,9 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 - Styled subtitles stand still in picture-in-picture while the site's tab is hidden, because Movi has them drawn only with the page's own frames (read in its code, not tried). With *Fill*, *Stretch* and *Zoom* (the button beside the settings), they stay where they are in the whole picture.
 - After the login has ended, a video says "Access Expired" instead of leading to the login page, as the site's own requests do.
 
-**Uploads (2026-12-23):** if the connection breaks after the last chunk has arrived but before the answer to it, the chunk is sent again and refused, because the file is already there. The upload then shows as failed with "its name may be taken", although the file is saved, and the list shows it only when the page is opened again.
+**Uploads (2026-12-23):**
+- If the login ends during an upload, such as by signing out in another tab, the browser asks before it goes to the login page. If the user stays, it asks again for each file still waiting.
+- If the connection breaks after the last chunk has arrived but before the answer to it, the chunk is sent again and refused, because the file is already there. A message then says that "its name may be taken", although the file is saved and in the list.
 
 **Concurrency (accepted 2026-12-01):** both remaining races are very unlikely and cheap to recover from.
 - An IIS overlapped recycle runs the old and the new worker process side by side for a few seconds, so a whitelisting in one could meet an expiry run in the other, past the static `SemaphoreSlim` in `FirewallApiService`. Only an admin whitelists, the overlap comes about once a day and on deploys, and the expiry run has to fire in the same seconds with an address to remove: roughly one in a few hundred thousand whitelistings. The worst case is a new address missing from the rule, which whitelisting again fixes. "Disable Overlapped Recycle" on the app pool would close it, at the cost of a short pause in requests during a recycle.

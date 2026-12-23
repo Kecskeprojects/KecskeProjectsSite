@@ -27,11 +27,6 @@ export default class FileRouteTools {
     return fileDirectoryPath.substring(fileDirectoryPath.lastIndexOf("/") + 1);
   }
 
-  // The path of the one it is in; empty for a category
-  static getParentPath(fileDirectoryPath: string): string {
-    return fileDirectoryPath.substring(0, Math.max(0, fileDirectoryPath.lastIndexOf("/")));
-  }
-
   static getPageAddress(fileDirectoryPath: string): string {
     const segments = fileDirectoryPath.split("/").map((segment) => encodeURIComponent(segment));
     return `${Constants.FileBaseRoute}/${segments.join("/")}`;

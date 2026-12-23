@@ -19,14 +19,17 @@ export default function Layout(): JSX.Element {
   const [isFolded, setIsFolded] = useState<boolean>(() => StorageTools.read(Constants.SidebarFoldedKey) === "true");
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [categories, setCategories] = useState<Array<FileDirectoryData>>();
-  const changeCount = useSyncExternalStore(UploadStore.subscribe, () => UploadStore.getChangeCount(""));
+  const finishedCount = useSyncExternalStore(UploadStore.subscribe, UploadStore.getFinishedCount);
 
-  // For the sidebar and the pages alike. Again after an upload to one, for its item count
+  // For the sidebar and the pages alike. Again after the uploads, for the item counts
   useEffect(() => {
     FileService.GetCategories()
       .then((data) => setCategories((current) => data ?? current))
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
-  }, [changeCount]);
+  }, [finishedCount]);
+
+  // Signing out ends the uploads. Not sooner than this, as the lists still on the page would load again
+  useEffect(() => UploadStore.cancelAll, []);
 
   // Every page starts at its top. Not in short form: some browsers return a promise, which React would take for a cleanup
   useEffect(() => {

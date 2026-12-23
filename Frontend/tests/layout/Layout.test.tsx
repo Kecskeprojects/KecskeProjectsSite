@@ -11,7 +11,8 @@ import { renderFrame } from "../common/Frame";
 import { answerLibrary, category } from "../common/Library";
 import { loggedInUser, renderAt } from "../common/Rendering";
 import { setUpVisibleSidebar } from "../common/Sidebar";
-import { fileOfSize, sentFiles, setUpFakeUploads } from "../common/Uploads";
+import { fileOfSize, sentFiles, settleUploads, setUpFakeUploads } from "../common/Uploads";
+import { requests } from "../mocks/AxiosMock";
 import { isPopoverOpen, setUpFakePopovers } from "../mocks/PopoverMock";
 import { setUpFakeScrolling } from "../mocks/ScrollMock";
 
@@ -122,12 +123,26 @@ describe("Layout", () => {
     expect(await screen.findByRole("button", { name: /^Uploading 1 file/ })).toBeDefined();
 
     await userEvent.click(within(sidebar()).getByRole("link", { name: "Categories" }));
-    expect(button("Uploading 1 file · 0%")).toBeDefined();
+    expect(button("Uploading 1 file")).toBeDefined();
 
     answerLibrary([category("Videos", 13)]);
     sentFiles[0].finish();
     await waitFor(() => expect(within(sidebar()).getByRole("link", { name: /^Videos/ }).textContent).toBe("VVideos13"));
     expect(screen.queryByRole("button", { name: /^Uploading/ })).toBeNull();
+  });
+
+  // The lists must not load again: without a login that would lead to the login page as an expired one
+  it("ends the uploads when it leaves the page, as after a sign-out", async () => {
+    await renderFrame("/files/Videos");
+    UploadStore.add([fileOfSize(3, "a.mp4"), fileOfSize(3, "b.mp4")], "Videos");
+    const requestCount = requests.length;
+
+    cleanup();
+    await settleUploads();
+
+    expect(UploadStore.getSnapshot()).toEqual([]);
+    expect(sentFiles.map((file) => file.signal.aborted)).toEqual([true]);
+    expect(requests).toHaveLength(requestCount);
   });
 
   it("skips to the page", async () => {

@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import FileService from "../../src/services/FileService";
+import { beforeEach, describe, expect, it } from "vitest";
 import LogTools from "../../src/tools/LogTools";
 import UploadStore from "../../src/utilities/UploadStore";
 import { catchNotifications } from "../common/Notifications";
-import { fileOfSize, sentFiles, setUpFakeUploads } from "../common/Uploads";
+import { fileOfSize, sentFiles, settleUploads, setUpFakeUploads } from "../common/Uploads";
 
 setUpFakeUploads();
 
@@ -16,173 +15,107 @@ function sentNames(): Array<string> {
   return sentFiles.map((file) => file.name);
 }
 
-// What the page would show of each
 function shown(): Array<string> {
-  return UploadStore.getSnapshot().map((upload) => `${upload.file.name} ${upload.status} ${upload.sentBytes}`);
+  return UploadStore.getSnapshot().map((upload) => `${upload.file.name} ${upload.sentBytes}`);
 }
 
-// Finishes the one on its way, and waits until the store has taken note
-async function finish(error?: string): Promise<void> {
-  sentFiles.at(-1)?.finish(error);
-  await settle();
+async function finish(isSaved?: boolean): Promise<void> {
+  sentFiles.at(-1)?.finish(isSaved);
+  await settleUploads();
 }
 
-function settle(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve));
-}
-
-describe("the order", () => {
-  it("is one file after the other, also for those added later", async () => {
+describe("the files", () => {
+  it("go one after the other, also those added later", async () => {
     UploadStore.add([a, b], "Videos");
-    UploadStore.add([c], "Music");
+    UploadStore.add([c], "Videos");
     expect(sentNames()).toEqual(["a.mp4"]);
 
     await finish();
     expect(sentNames()).toEqual(["a.mp4", "b.mp4"]);
 
+    // A file that failed doesn't stop the others
+    await finish(false);
+    expect(sentNames()).toEqual(["a.mp4", "b.mp4", "c.mp4"]);
+    expect(sentFiles[2].path).toBe("Videos");
+  });
+
+  it("are listed until they are through, with how far the first one is", async () => {
+    UploadStore.add([a, b], "Videos");
+    sentFiles[0].reportProgress(4);
+    expect(shown()).toEqual(["a.mp4 4", "b.mp4 0"]);
+
     await finish();
-    expect(sentFiles.map(({ name, path }) => [name, path])).toEqual([
-      ["a.mp4", "Videos"],
-      ["b.mp4", "Videos"],
-      ["c.mp4", "Music"],
-    ]);
-  });
+    expect(shown()).toEqual(["b.mp4 0"]);
 
-  it("goes on after a file that failed, whose reason is shown once", async () => {
-    UploadStore.add([a, b], "Videos");
-
-    await finish("'a.mp4' can't be saved here.");
-
-    expect(shown()).toEqual(["a.mp4 failed 0", "b.mp4 uploading 0"]);
-    expect(UploadStore.getSnapshot()[0].error).toBe("'a.mp4' can't be saved here.");
-    expect(LogTools.setErrorNotification).toHaveBeenCalledExactlyOnceWith("'a.mp4' can't be saved here.");
-  });
-
-  it("goes on after an unexpected error too", async () => {
-    vi.spyOn(LogTools, "DebugLog").mockImplementation(() => {});
-    vi.mocked(FileService.Upload).mockRejectedValueOnce(new Error("Max file upload size parameter is incorrect!"));
-    UploadStore.add([a, b], "Videos");
-
-    await settle();
-
-    expect(shown()).toEqual(["a.mp4 failed 0", "b.mp4 uploading 0"]);
+    await finish();
+    expect(shown()).toEqual([]);
   });
 });
 
-describe("the list", () => {
-  it("shows how far each file is", async () => {
+describe("when all files are through", () => {
+  // The count goes on from test to test
+  it("the lists have to load again, once", async () => {
+    const before = UploadStore.getFinishedCount();
     UploadStore.add([a, b], "Videos");
-    sentFiles[0].reportProgress(4);
-    expect(shown()).toEqual(["a.mp4 uploading 4", "b.mp4 waiting 0"]);
-
-    sentFiles[0].reportProgress(10);
     await finish();
+    expect(UploadStore.getFinishedCount()).toBe(before);
 
-    expect(shown()).toEqual(["a.mp4 done 10", "b.mp4 uploading 0"]);
+    await finish();
+    expect(UploadStore.getFinishedCount()).toBe(before + 1);
   });
 
-  it("keeps what is finished until the next files start anew", async () => {
-    UploadStore.add([a], "Videos");
-    await finish("No.");
-    expect(shown()).toEqual(["a.mp4 failed 0"]);
+  it.each([
+    { saved: [true, true], message: "2 files uploaded." },
+    { saved: [true, false], message: "1 of 2 files uploaded." },
+  ])("one message says $message", async ({ saved, message }) => {
+    UploadStore.add([a, b], "Videos");
 
-    UploadStore.add([b], "Videos");
-    expect(shown()).toEqual(["b.mp4 uploading 0"]);
+    await finish(saved[0]);
+    expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
+    await finish(saved[1]);
+
+    expect(LogTools.setSuccessNotification).toHaveBeenCalledExactlyOnceWith(message);
+  });
+
+  it("there is no message when none was saved", async () => {
+    UploadStore.add([a], "Videos");
+    await finish(false);
+
+    expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
   });
 });
 
 describe("cancelling", () => {
-  it("ends the file on its way, and the next one starts", async () => {
-    UploadStore.add([a, b], "Videos");
-
-    UploadStore.cancel(UploadStore.getSnapshot()[0].id);
-    await settle();
-
-    expect(sentFiles[0].signal.aborted).toBe(true);
-    expect(shown()).toEqual(["b.mp4 uploading 0"]);
-    expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
-  });
-
-  it("takes out a waiting file and leaves the others alone", async () => {
+  it("ends the file on its way and sends no more", async () => {
     UploadStore.add([a, b, c], "Videos");
 
-    UploadStore.cancel(UploadStore.getSnapshot()[1].id);
-    expect(sentFiles[0].signal.aborted).toBe(false);
-    await finish();
+    UploadStore.cancelAll();
+    await settleUploads();
 
-    expect(sentNames()).toEqual(["a.mp4", "c.mp4"]);
+    expect(sentFiles[0].signal.aborted).toBe(true);
+    expect(sentNames()).toEqual(["a.mp4"]);
+    expect(shown()).toEqual([]);
   });
 
-  it("of all of them leaves only what is finished", async () => {
+  it("counts only what was sent before", async () => {
     UploadStore.add([a, b, c], "Videos");
     await finish();
 
     UploadStore.cancelAll();
-    await settle();
+    await settleUploads();
 
-    expect(shown()).toEqual(["a.mp4 done 0"]);
-    expect(sentNames()).toEqual(["a.mp4", "b.mp4"]);
+    expect(LogTools.setSuccessNotification).toHaveBeenCalledExactlyOnceWith("1 file uploaded.");
   });
 
-  // The cancelled one is still ending when the next one is added
+  // The cancelled one is still ending when the next ones are added
   it("doesn't let two files go at the same time", async () => {
     UploadStore.add([a], "Videos");
     UploadStore.cancelAll();
     UploadStore.add([b, c], "Videos");
-    await settle();
+    expect(sentNames()).toEqual(["a.mp4"]);
 
+    await settleUploads();
     expect(sentNames()).toEqual(["a.mp4", "b.mp4"]);
-  });
-});
-
-describe("when the files of a file directory are through", () => {
-  function changeCounts(): Array<number> {
-    return ["", "Videos", "Videos/2024", "Music"].map((path) => UploadStore.getChangeCount(path));
-  }
-
-  // The counts go on from test to test
-  it("its list and the one it is in are out of date, once for all of them", async () => {
-    const before = changeCounts();
-    UploadStore.add([a, b], "Videos/2024");
-    await finish();
-    expect(changeCounts()).toEqual(before);
-    expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
-
-    await finish();
-
-    expect(changeCounts().map((count, index) => count - before[index])).toEqual([0, 1, 1, 0]);
-    expect(LogTools.setSuccessNotification).toHaveBeenCalledExactlyOnceWith("2 files uploaded to 2024.");
-  });
-
-  it("doesn't wait for files to another one", async () => {
-    const before = changeCounts();
-    UploadStore.add([a], "Music");
-    UploadStore.add([b], "Videos");
-
-    await finish();
-
-    // Without a path are the categories
-    expect(changeCounts().map((count, index) => count - before[index])).toEqual([1, 0, 0, 1]);
-  });
-
-  it("counts what was saved before the rest failed or was cancelled", async () => {
-    UploadStore.add([a, b, c], "Videos");
-    await finish();
-    await finish("No.");
-    expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
-
-    UploadStore.cancelAll();
-
-    expect(LogTools.setSuccessNotification).toHaveBeenCalledExactlyOnceWith("1 file uploaded to Videos.");
-  });
-
-  it("changes nothing when none was saved", async () => {
-    const before = changeCounts();
-    UploadStore.add([a], "Videos");
-    await finish("No.");
-
-    expect(changeCounts()).toEqual(before);
-    expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
   });
 });
 

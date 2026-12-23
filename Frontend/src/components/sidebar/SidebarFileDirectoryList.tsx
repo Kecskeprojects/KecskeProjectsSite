@@ -16,14 +16,14 @@ export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryLis
   const currentPath = FileRouteTools.getFileDirectoryPath(useLocation().pathname);
   const [fileDirectories, setFileDirectories] = useState<Array<FileDirectoryData>>([]);
   const [showsAll, setShowsAll] = useState<boolean>(false);
-  const changeCount = useSyncExternalStore(UploadStore.subscribe, () => UploadStore.getChangeCount(props.path));
+  const finishedCount = useSyncExternalStore(UploadStore.subscribe, UploadStore.getFinishedCount);
 
-  // Kept as long as the list is on the page, so going back up doesn't load it again. Only an upload does, for the item counts
+  // Kept as long as the list is on the page, so going back up doesn't load it again. Only uploads do, for the item counts
   useEffect(() => {
     FileService.GetFileDirectories(props.path)
       .then((data) => setFileDirectories((current) => (data ? SortTools.sortByName(data) : current)))
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
-  }, [props.path, changeCount]);
+  }, [props.path, finishedCount]);
 
   // The open one is always among them: past the limit, it takes the last place
   function getShownFileDirectories(): Array<FileDirectoryData> {

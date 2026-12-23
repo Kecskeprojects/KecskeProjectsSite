@@ -101,10 +101,10 @@ describe("GetFileDirectories and GetFiles", () => {
   });
 });
 
-// Each chunk says where it starts and how big the whole file is, so the backend appends it only right after the previous one
+// Each chunk says where it starts and how big the whole file is, so the backend can tell when one before it is missing
 describe("Upload", () => {
   const onProgress = vi.fn();
-  const tries = 1 + Constants.UploadRetryDelaysInMs.length;
+  const received: Answer = { status: 200, data: { message: "Part of the file received." } };
 
   // The waiting before another try passes at once
   beforeEach(() => {
@@ -116,7 +116,7 @@ describe("Upload", () => {
     vi.useRealTimers();
   });
 
-  async function upload(file: File, signal = new AbortController().signal): Promise<string | undefined> {
+  async function upload(file: File, signal = new AbortController().signal): Promise<boolean> {
     const result = FileService.Upload(file, "Videos", onProgress, signal);
     await vi.runAllTimersAsync();
     return result;
@@ -125,7 +125,7 @@ describe("Upload", () => {
   it("sends a small file in one request, with its name before the file part", async () => {
     answerEveryRequestWith(200, { message: "File uploaded." });
 
-    expect(await upload(fileOfSize(5, "a.bin"))).toBeUndefined();
+    expect(await upload(fileOfSize(5, "a.bin"))).toBe(true);
 
     expect(requests.map((request) => request.url)).toEqual([
       `${backendUrl}/File/Upload/Videos?offset=0&totalSize=5`,
@@ -135,7 +135,7 @@ describe("Upload", () => {
   });
 
   it("sends a larger file in chunks, each starting where the previous one ended", async () => {
-    answerEveryRequestWith(200, { message: "Part of the file received." });
+    answer(() => received);
 
     await upload(fileOfSize(25, "a.bin"));
 
@@ -159,50 +159,42 @@ describe("Upload", () => {
   it("tells how much of the file is sent, and never more than there is", async () => {
     answer((config) => {
       [4, 999].forEach((loaded) => config.onUploadProgress?.({ loaded } as AxiosProgressEvent));
-      return { status: 200, data: {} };
+      return received;
     });
 
     await upload(fileOfSize(15, "a.bin"));
 
-    expect(onProgress.mock.calls.flat()).toEqual([4, 10, 10, 14, 15, 15]);
+    expect(onProgress.mock.calls.flat()).toEqual([4, 10, 14, 15]);
   });
 
-  it("sends a chunk again when the server doesn't answer or has an error of its own", async () => {
-    const answers: Array<Answer> = [{ status: 200 }, "no response", { status: 500 }, { status: 200 }, { status: 200 }];
-    answer((_, index) => answers[index]);
+  it("sends a chunk again when the server doesn't answer", async () => {
+    answer((_, index) => (index === 1 || index === 2 ? "no response" : received));
 
-    expect(await upload(fileOfSize(25, "a.bin"))).toBeUndefined();
+    expect(await upload(fileOfSize(25, "a.bin"))).toBe(true);
 
     expect(requests.map((request) => sent(request).offset)).toEqual(["0", "10", "10", "10", "20"]);
-    expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
   });
 
-  // The caller shows it, so there is one message
-  it.each<[string, Answer, string]>([
-    ["no answer", "no response", BaseService.NoResponseError],
-    ["an error", { status: 500, data: { error: "An unexpected error occurred." } }, "An unexpected error occurred."],
-  ])("gives up after a few tries that end with %s, and gives the reason without showing it", async (_, answerOfAll, reason) => {
-    answer(() => answerOfAll);
+  it("gives up after a few tries", async () => {
+    answer(() => "no response");
 
-    expect(await upload(fileOfSize(25, "a.bin"))).toBe(reason);
+    expect(await upload(fileOfSize(25, "a.bin"))).toBe(false);
 
-    expect(requests).toHaveLength(tries);
-    expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
-  });
-
-  it("doesn't send again what the backend refuses", async () => {
-    answer((_, index) => (index === 1 ? { status: 409, data: { error: "'a.bin' can't be saved here." } } : { status: 200 }));
-
-    expect(await upload(fileOfSize(25, "a.bin"))).toBe("'a.bin' can't be saved here.");
-
-    expect(requests).toHaveLength(2);
+    expect(requests).toHaveLength(1 + Constants.UploadRetryDelaysInMs.length);
+    expect(LogTools.setErrorNotification).toHaveBeenLastCalledWith(BaseService.NoResponseError);
   });
 
   // IIS answers with a page of its own when a request is larger than it allows
-  it("doesn't take an error without a reason for a success", async () => {
-    answerEveryRequestWith(413, "<html></html>");
+  it.each<[string, Answer, string]>([
+    ["the backend refuses", { status: 409, data: { error: "'a.bin' can't be saved here." } }, "'a.bin' can't be saved here."],
+    ["IIS refuses", { status: 413, data: "<html></html>" }, "a.bin couldn't be uploaded."],
+  ])("doesn't send again what %s, and shows one message", async (_, refusal, message) => {
+    answer((_, index) => (index === 1 ? refusal : received));
 
-    expect(await upload(fileOfSize(5, "a.bin"))).toBe("a.bin couldn't be uploaded.");
+    expect(await upload(fileOfSize(25, "a.bin"))).toBe(false);
+
+    expect(requests).toHaveLength(2);
+    expect(LogTools.setErrorNotification).toHaveBeenCalledExactlyOnceWith(message);
   });
 
   it("stops trying when it is cancelled", async () => {
@@ -214,7 +206,7 @@ describe("Upload", () => {
     controller.abort();
     await vi.advanceTimersByTimeAsync(10);
 
-    await result;
+    expect(await result).toBe(false);
     expect(requests).toHaveLength(1);
   });
 });

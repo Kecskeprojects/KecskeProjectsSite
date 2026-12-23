@@ -26,14 +26,14 @@ export default function FileDirectory(): JSX.Element {
 
   const [items, setItems] = useState<Array<FileDirectoryData | FileData>>();
   const [hasFailed, setHasFailed] = useState<boolean>(false);
-  const changeCount = useSyncExternalStore(UploadStore.subscribe, () => UploadStore.getChangeCount(path));
+  const finishedCount = useSyncExternalStore(UploadStore.subscribe, UploadStore.getFinishedCount);
 
   const settings = useListSettings("files", [SortOptions.CreatedOn, SortOptions.Name, SortOptions.Size]);
   const sortedItems = settings.sort(items);
   const files = sortedItems?.filter((item) => item instanceof FileData) ?? [];
   const openFile = files.find((file) => file.Name === query.get(Constants.FileQueryName));
 
-  // Again after an upload. A request that failed gives nothing, and BaseService has told the user why
+  // Again after the uploads. A request that failed gives nothing, and BaseService has told the user why
   useEffect(() => {
     Promise.all([FileService.GetFileDirectories(path), FileService.GetFiles(path)])
       .then(([fileDirectories, files]) => {
@@ -44,7 +44,7 @@ export default function FileDirectory(): JSX.Element {
         }
       })
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
-  }, [path, changeCount]);
+  }, [path, finishedCount]);
 
   function describe(): string | undefined {
     if (!items) {
