@@ -40,7 +40,7 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
     // Each styled subtitle track gets its own renderer, and every other track is Movi's to show
     element?.addEventListener("subtitletrackchange", () => {
       const isStyled = element.player?.trackManager.getActiveSubtitleTrack()?.codec === "ass";
-      element.setSubtitleRenderer(isStyled ? new StyledSubtitles() : null);
+      element.setSubtitleRenderer(isStyled ? new StyledSubtitles(element) : null);
     });
 
     // Movi asks Google for a font unless this is there. It can come too late, and then only the site's CSP stops that

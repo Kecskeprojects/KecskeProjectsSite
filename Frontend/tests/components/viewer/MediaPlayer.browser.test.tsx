@@ -107,9 +107,11 @@ describe("the size of the buffer", () => {
   });
 });
 
-// The film has two subtitle tracks: a styled one, a green box over the picture's top left quarter, and a plain one
+// The film has two subtitle tracks: a styled one and a plain one. The styled one has a green box over the picture's top
+// left quarter, and in the bottom right one a red A of a font inside the film, in which that letter is a full square
 describe("styled subtitles", () => {
   const green = [0, 255, 0, 255];
+  const red = [255, 0, 0, 255];
   const nothing = [0, 0, 0, 0];
   const ownSubtitles = () => player().shadowRoot?.querySelector<HTMLElement>(".movi-subtitle-overlay");
   const styledSubtitles = () => {
@@ -145,6 +147,18 @@ describe("styled subtitles", () => {
     await waitFor(() => expect(colorAt(0.25, 0.25)).toEqual(green), { timeout: 10_000 });
     expect(colorAt(0.75, 0.25)).toEqual(nothing);
     expect(colorAt(0.25, 0.75)).toEqual(nothing);
+  });
+
+  it("are written in the font inside the film", async () => {
+    await open("subtitles.mkv");
+
+    await turnOn("ass");
+    await userEvent.keyboard(" ");
+
+    await waitFor(() => expect(colorAt(0.75, 0.75)).toEqual(red), { timeout: 10_000 });
+    // The square's corners, where the A of any other font has nothing
+    expect(colorAt(0.65, 0.56)).toEqual(red);
+    expect(colorAt(0.85, 0.56)).toEqual(red);
   });
 
   // libass doesn't draw a line again that was taken away and comes back looking the same

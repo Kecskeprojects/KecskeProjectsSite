@@ -18,6 +18,8 @@ export default class Constants {
   static PlayerBufferInMB = 64;
   // It reads a file up to this size whole. Of a larger one it keeps only 8%, which has to hold the largest font inside
   static PlayerWholeFileInMB = 250;
+  // The player's number for a stream that is a file attached to the film, such as a font
+  static PlayerAttachmentType = 3;
   // The sidebar's id, by which its buttons open it
   static SidebarId = "sidebar";
   // File directories per level of the sidebar's tree, until "Show all"
