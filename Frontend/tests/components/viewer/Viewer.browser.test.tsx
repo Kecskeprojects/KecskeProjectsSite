@@ -97,7 +97,7 @@ describe("opening and closing", () => {
     await screen.findByRole("heading", { name: "Live" });
     await openFromList("a.zip");
     await userEvent.click(button("Next"));
-    expect(address()).toBe("/files/Music?file=b.jpg");
+    await waitFor(() => expect(address()).toBe("/files/Music?file=b.jpg"));
 
     await userEvent.keyboard("{Escape}");
 

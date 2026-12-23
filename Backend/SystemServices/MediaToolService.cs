@@ -12,14 +12,14 @@ public class MediaToolService(ILogger<MediaToolService> logger, IConfiguration c
 
     public bool IsAvailable => toolDirectory is not null;
 
-    public Task<string> RunFfprobeAsync(IEnumerable<string> arguments, CancellationToken cancellationToken)
+    public Task<string> RunFfprobeAsync(IEnumerable<string> arguments)
     {
-        return RunAsync(MediaConstants.FfprobeFileName, arguments, cancellationToken);
+        return RunAsync(MediaConstants.FfprobeFileName, arguments);
     }
 
-    public async Task RunFfmpegAsync(IEnumerable<string> arguments, CancellationToken cancellationToken)
+    public async Task RunFfmpegAsync(IEnumerable<string> arguments)
     {
-        _ = await RunAsync(MediaConstants.FfmpegFileName, arguments, cancellationToken);
+        _ = await RunAsync(MediaConstants.FfmpegFileName, arguments);
     }
 
     private static string? FindToolDirectory(ILogger logger, IConfiguration configuration)
@@ -42,7 +42,7 @@ public class MediaToolService(ILogger<MediaToolService> logger, IConfiguration c
     }
 
     // Returns what the tool writes, or throws with what it wrote about the error
-    private async Task<string> RunAsync(string toolFileName, IEnumerable<string> arguments, CancellationToken cancellationToken)
+    private async Task<string> RunAsync(string toolFileName, IEnumerable<string> arguments)
     {
         if (toolDirectory is null)
         {
@@ -62,25 +62,19 @@ public class MediaToolService(ILogger<MediaToolService> logger, IConfiguration c
         }
 
         using CancellationTokenSource timeout = new(MediaConstants.ToolTimeout, timeProvider);
-        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
         using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException($"{toolFileName} didn't start.");
 
         // Both are read at once, or a tool that fills one waits for it forever
-        Task<string> output = process.StandardOutput.ReadToEndAsync(stop.Token);
-        Task<string> errors = process.StandardError.ReadToEndAsync(stop.Token);
+        Task<string> output = process.StandardOutput.ReadToEndAsync(timeout.Token);
+        Task<string> errors = process.StandardError.ReadToEndAsync(timeout.Token);
         try
         {
-            await process.WaitForExitAsync(stop.Token);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            process.Kill(true);
-            throw new TimeoutException($"{toolFileName} took longer than {MediaConstants.ToolTimeout.TotalSeconds} seconds.");
+            await process.WaitForExitAsync(timeout.Token);
         }
         catch (OperationCanceledException)
         {
             process.Kill(true);
-            throw;
+            throw new TimeoutException($"{toolFileName} took longer than {MediaConstants.ToolTimeout.TotalSeconds} seconds.");
         }
 
         string result = await output;

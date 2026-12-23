@@ -9,19 +9,17 @@ using System.Text.Json;
 namespace Backend.ApiServices;
 
 // Makes the thumbnails of videos and pictures, and reads their media facts, into the hidden thumbnail folder, which has the
-// same folders as the base file directory: Videos\a.mp4's are .thumbnails\Videos\a.mp4.jpg and a.mp4.json. Each file's job
-// runs once however many ask for it, MaxRunningThumbnailJobs at a time, and one a request stops waiting for still finishes
+// same folders as the base file directory: Videos\a.mp4's are .thumbnails\Videos\a.mp4.jpg and a.mp4.json
 public sealed class ThumbnailService(
     ILogger<ThumbnailService> logger,
     IConfiguration configuration,
-    IMediaToolService mediaToolService,
-    IHostApplicationLifetime lifetime
+    IMediaToolService mediaToolService
     ) : IDisposable
 {
     // By the file's path, whose case Windows ignores
-    private readonly ConcurrentDictionary<string, Lazy<Task>> jobs = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, MediaFacts> knownFacts = new(StringComparer.OrdinalIgnoreCase);
-    private readonly SemaphoreSlim runningJobs = new(MediaConstants.MaxRunningThumbnailJobs);
+    // One thumbnail is made at a time, to spare the drive
+    private readonly SemaphoreSlim thumbnailLock = new(1, 1);
     private string? baseFileDirectoryPath;
 
     public bool CanMakeThumbnail(FileInfo file)
@@ -41,7 +39,7 @@ public sealed class ThumbnailService(
     }
 
     /// <summary>
-    /// Makes it first if it isn't made yet
+    /// Makes it first if it isn't made yet. A request that stops waiting for its turn makes nothing
     /// </summary>
     /// <returns>Its full path, or null if the file has none: it isn't a video or a picture, ffmpeg isn't available, or it failed on it</returns>
     public async Task<string?> GetThumbnailAsync(FileInfo file, CancellationToken cancellationToken)
@@ -53,8 +51,19 @@ public sealed class ThumbnailService(
 
         if (!IsJobDone(file))
         {
-            Lazy<Task> job = jobs.GetOrAdd(file.FullName, _ => new Lazy<Task>(() => MakeAsync(file)));
-            await job.Value.WaitAsync(cancellationToken);
+            await thumbnailLock.WaitAsync(cancellationToken);
+            try
+            {
+                // Another request may have made it meanwhile
+                if (!IsJobDone(file))
+                {
+                    await MakeAsync(file);
+                }
+            }
+            finally
+            {
+                _ = thumbnailLock.Release();
+            }
         }
 
         return ReadKnownFacts(file) is { HasThumbnail: true } ? GetThumbnailPath(file) : null;
@@ -62,7 +71,7 @@ public sealed class ThumbnailService(
 
     public void Dispose()
     {
-        runningJobs.Dispose();
+        thumbnailLock.Dispose();
     }
 
     // Looked up once, as a listing asks for every file
@@ -132,61 +141,31 @@ public sealed class ThumbnailService(
         return facts;
     }
 
-    // Catches every error. A file ffmpeg can't read is remembered by a facts file without a thumbnail; a job that fails
-    // otherwise, such as on a thumbnail folder it can't write, is logged and runs again on the next request
+    // A file ffmpeg can't read is remembered by a facts file without a thumbnail. Any other error is the request's to report
     private async Task MakeAsync(FileInfo file)
     {
-        CancellationToken stopping = lifetime.ApplicationStopping;
-        try
-        {
-            await runningJobs.WaitAsync(stopping);
-            try
-            {
-                // A request that came just before the last job ended started this one
-                if (IsJobDone(file))
-                {
-                    return;
-                }
+        string factsPath = GetPathInThumbnailDirectory(file, MediaConstants.MediaFactsExtension);
+        FileTools.CreateHiddenDirectory(GetThumbnailDirectoryPath());
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(factsPath)!);
 
-                string factsPath = GetPathInThumbnailDirectory(file, MediaConstants.MediaFactsExtension);
-                FileTools.CreateHiddenDirectory(GetThumbnailDirectoryPath());
-                _ = Directory.CreateDirectory(Path.GetDirectoryName(factsPath)!);
+        MediaFacts facts = await ReadFactsAsync(file);
+        facts.LastWriteTimeUtc = file.LastWriteTimeUtc;
+        facts.HasThumbnail = await MakeThumbnailAsync(file, facts.LengthInSeconds);
 
-                MediaFacts facts = await ReadFactsAsync(file, stopping);
-                facts.LastWriteTimeUtc = file.LastWriteTimeUtc;
-                facts.HasThumbnail = await MakeThumbnailAsync(file, MediaTools.IsVideo(file.Extension) ? facts.LengthInSeconds : null, stopping);
-
-                // Last, as it says the job is done
-                await File.WriteAllTextAsync(factsPath, JsonSerializer.Serialize(facts), stopping);
-                knownFacts[file.FullName] = facts;
-            }
-            finally
-            {
-                _ = runningJobs.Release();
-            }
-        }
-        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
-        {
-            // The app is stopping
-        }
-        catch (Exception exception)
-        {
-            logger.LogError(exception, "An error occurred while making the thumbnail of '{FilePath}'.", file.FullName);
-        }
-        finally
-        {
-            _ = jobs.TryRemove(file.FullName, out _);
-        }
+        // Last, as it says the job is done
+        await File.WriteAllTextAsync(factsPath, JsonSerializer.Serialize(facts));
+        knownFacts[file.FullName] = facts;
     }
 
     // Without facts, ffmpeg still tries the first frame
-    private async Task<MediaFacts> ReadFactsAsync(FileInfo file, CancellationToken cancellationToken)
+    private async Task<MediaFacts> ReadFactsAsync(FileInfo file)
     {
         try
         {
-            return FfprobeTools.ReadFacts(await mediaToolService.RunFfprobeAsync(FfprobeTools.ProbeArguments(file.FullName), cancellationToken));
+            string probe = await mediaToolService.RunFfprobeAsync(FfprobeTools.ProbeArguments(file.FullName));
+            return FfprobeTools.ReadFacts(probe, MediaTools.IsVideo(file.Extension));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             logger.LogWarning(exception, "ffprobe couldn't read '{FilePath}'.", file.FullName);
             return new MediaFacts();
@@ -194,14 +173,14 @@ public sealed class ThumbnailService(
     }
 
     // Written under another name first, so a half-written one is never served
-    private async Task<bool> MakeThumbnailAsync(FileInfo file, double? videoLengthInSeconds, CancellationToken cancellationToken)
+    private async Task<bool> MakeThumbnailAsync(FileInfo file, double? videoLengthInSeconds)
     {
         string unfinishedPath = GetPathInThumbnailDirectory(file, MediaConstants.UnfinishedThumbnailExtension);
         try
         {
-            await mediaToolService.RunFfmpegAsync(MediaTools.ThumbnailArguments(file.FullName, videoLengthInSeconds, unfinishedPath), cancellationToken);
+            await mediaToolService.RunFfmpegAsync(MediaTools.ThumbnailArguments(file.FullName, videoLengthInSeconds, unfinishedPath));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             logger.LogWarning(exception, "ffmpeg couldn't make a thumbnail of '{FilePath}'.", file.FullName);
             File.Delete(unfinishedPath);

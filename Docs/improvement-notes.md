@@ -52,10 +52,10 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 **Thumbnails and media facts come from ffmpeg.**
 - ffmpeg and ffprobe run from a folder named by a new config key. The owner puts them there, on the server and on the dev PC; they aren't bundled with the app. Source: https://www.gyan.dev/ffmpeg/builds/ (`ffmpeg-release-essentials.zip`, 9.1 of 2026-11-20, with a `.sha256` next to it). It is the Windows build page ffmpeg.org links to, and the Discord bot's 6.1 came from there.
-- ffmpeg makes the thumbnails of videos and images, in one size (rows, cards, *Up next*). ffprobe gives the video lengths, photo sizes and tracks.
+- ffmpeg makes the thumbnails of videos and images, in one size (rows, cards, *Up next*). ffprobe gives the video lengths and photo sizes.
 - Both sit behind an interface in `SystemServices/`, so tests never start a process. Building the arguments and reading ffprobe's JSON are static methods with tests.
 - Thumbnails are cached in one hidden `.thumbnails` folder at the root of the base file directory. It has no row, so it is never listed or served. It has the same folders as the base file directory, with each thumbnail named after its file (`a.mp4.jpg`).
-- They are made when they are first asked for (the page only asks for those near the screen), with a cap on how many ffmpeg processes run at once. Until a thumbnail is ready, the frontend shows the type tile. A category keeps its letter tile (`decisions.md`). The entries of files that are gone stay (`decisions.md`).
+- They are made when they are first asked for (the page only asks for those near the screen), one at a time. Until a thumbnail is ready, the frontend shows the type tile. A category keeps its letter tile (`decisions.md`). The entries of files that are gone stay (`decisions.md`).
 - Timed 2026-12-21 on the dev PC with ffmpeg 9.1: ffprobe takes 50–90 ms, a thumbnail 60–400 ms and 6–17 KB (a 1080p H.264 film of 5 GB, a 12 MP photo, a made-up 4K HEVC video).
 
 **The player: Movi Player's ready-made element** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. Nobody has listened to the sound yet, and no phone or Firefox was tried.
@@ -96,7 +96,7 @@ What a step needs before it starts.
 Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, and put what several pages use in `components.css`. `Security.css` goes with the old Security page (step 9).
 
 6. **Thumbnails and media facts** (built 2026-12-21). What is left:
-   - Try real phone photos; only made-up ones were tried (2026-12-21). A portrait JPEG should show its size upright: ffprobe gives a photo's rotation on its first frame, which `FfprobeTools` reads. An iPhone's HEIC is stored as tiles, which ffprobe 7.1 and later may list as streams of their own, so its size could come out as one tile's (512 × 512). The whole picture's size would then be in `-show_stream_groups`.
+   - Try real phone photos; only made-up ones were tried (2026-12-21). A portrait JPEG should show its size upright: ffprobe gives a photo's rotation on its first frame, which `FfprobeTools` reads, also where the file keeps it beside the picture as HEIC and AVIF do (tried with a made-up AVIF, 2026-12-23). An iPhone's HEIC is stored as tiles, which ffprobe 7.1 and later may list as streams of their own, so its size could come out as one tile's (512 × 512). The whole picture's size would then be in `-show_stream_groups`.
    - On the server, time the first listing of a large folder after a restart: it reads a small `.json` per video or picture from `.thumbnails`. If that disk makes it slow, the facts could go in one file per file directory.
 7. **Viewer.** It shows pictures and texts since 2026-12-22, and plays video and audio since 2026-12-23. What is left:
    - The device test on real files: several audio and subtitle tracks, styled subtitles with fonts inside, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
@@ -120,7 +120,6 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
 
-- **2. Thumbnails.** One lock in `ThumbnailService` in place of the queue of jobs, so a job nobody waits for never starts. A video's width and height go, with what `FfprobeTools` does only for them.
 - **3. Upload chunks without the form.** The request's body is the chunk, with the file's name in the query as `GetSingle` has it. `BaseService.Post` takes a `Blob` too, and its `signal` moves to the end.
 - **4. Around the uploads.** Abandoned partial files are deleted when an upload starts, without a background service. The checks for more bytes than stated and for a name taken during the last chunk go, and so does the wording of what has the name.
 - **5. The file logger.** .NET's own filter in place of `MinLogLevel` and `EventId` (`Logging:FileLogger:LogLevel:Default`, which the live settings then need), and no count of the lost entries; the three tries stay. If `FileLoggerTests` and `FileLoggerProviderTests` both remain, they share their `Drain`.

@@ -8,7 +8,6 @@ using DatabaseORM.Constants;
 using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using System.Security.AccessControl;
@@ -52,7 +51,7 @@ public sealed class FileStorageServiceTests : IDisposable
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath })
             .Build();
 
-        thumbnailService = new ThumbnailService(NullLogger<ThumbnailService>.Instance, configuration, tools, Substitute.For<IHostApplicationLifetime>());
+        thumbnailService = new ThumbnailService(NullLogger<ThumbnailService>.Instance, configuration, tools);
         service = new FileStorageService(NullLogger<FileStorageService>.Instance, configuration, fileDirectoryService, thumbnailService);
     }
 
@@ -233,7 +232,7 @@ public sealed class FileStorageServiceTests : IDisposable
     [Fact]
     public async Task GetFiles_VideoFfmpegFailedOn_HasNoThumbnail()
     {
-        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>()).Returns(Task.CompletedTask);
         _ = WriteFile(1, "Videos", "a.mp4");
         _ = await Assert.ThrowsAsync<ApiException>(
             () => service.GetThumbnailPath(admin, "Videos", "a.mp4", TestContext.Current.CancellationToken));

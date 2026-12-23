@@ -31,9 +31,6 @@ public static class MediaConstants
     // Windows allows 255 characters, so a file with a longer name than this has no room for the extensions above
     public const int MaxThumbnailFileNameLength = 250;
 
-    // ffmpeg and ffprobe pairs at once; a pair takes up to half a second on the dev PC
-    public const int MaxRunningThumbnailJobs = 2;
-
     // As the frontend's FileTypes
     public static readonly HashSet<string> VideoExtensions =
     [

@@ -17,7 +17,7 @@ internal static class MediaToolFakes
     {
         IMediaToolService tools = Substitute.For<IMediaToolService>();
         _ = tools.IsAvailable.Returns(true);
-        _ = tools.RunFfprobeAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(VideoProbe);
+        _ = tools.RunFfprobeAsync(Arg.Any<IEnumerable<string>>()).Returns(VideoProbe);
         tools.WritesThumbnailsAfter(Task.CompletedTask);
         return tools;
     }
@@ -25,7 +25,7 @@ internal static class MediaToolFakes
     // ffmpeg waits for the task before it writes, so a test can hold its jobs
     public static void WritesThumbnailsAfter(this IMediaToolService tools, Task waitFor)
     {
-        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>())
             .Returns(call => WriteThumbnailAsync(call.Arg<IEnumerable<string>>().Last(), waitFor));
     }
 

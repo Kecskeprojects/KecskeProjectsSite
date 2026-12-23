@@ -11,7 +11,7 @@ export default interface IFileJson {
   hasThumbnail: boolean;
   // A video's, once its thumbnail was asked for
   lengthInSeconds: number | null;
-  // A video's or a picture's, as it is shown, once its thumbnail was asked for
+  // A picture's, as it is shown, once its thumbnail was asked for
   width: number | null;
   height: number | null;
 }

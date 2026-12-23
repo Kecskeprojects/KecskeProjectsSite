@@ -3,7 +3,6 @@ using Backend.Communication.Internal;
 using Backend.Interface.SystemServices;
 using DatabaseORM.Constants;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -46,7 +45,7 @@ public sealed class ThumbnailServiceTests : IDisposable
     [Fact]
     public async Task GetThumbnailAsync_Picture_MakesItOfItsOnlyFrame()
     {
-        _ = tools.RunFfprobeAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+        _ = tools.RunFfprobeAsync(Arg.Any<IEnumerable<string>>())
             .Returns(/*lang=json,strict*/ """{ "streams": [ { "codec_type": "video", "width": 4032, "height": 3024 } ], "format": { "duration": "0.040000" } }""");
 
         string? thumbnail = await service.GetThumbnailAsync(WriteFile("a.jpg"), Token);
@@ -110,7 +109,7 @@ public sealed class ThumbnailServiceTests : IDisposable
         string? second = await service.GetThumbnailAsync(video, Token);
 
         Assert.Equal(first, second);
-        _ = await tools.Received(1).RunFfprobeAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>());
+        _ = await tools.Received(1).RunFfprobeAsync(Arg.Any<IEnumerable<string>>());
         _ = Assert.Single(FfmpegCalls());
     }
 
@@ -131,7 +130,7 @@ public sealed class ThumbnailServiceTests : IDisposable
 
     // The fake ffprobe answers at once, so a job that may run reaches ffmpeg before GetThumbnailAsync returns
     [Fact]
-    public async Task GetThumbnailAsync_ManyFilesAtOnce_RunsTwoJobsAtATime()
+    public async Task GetThumbnailAsync_ManyFilesAtOnce_MakesOneAtATime()
     {
         TaskCompletionSource ffmpegMayWrite = new();
         tools.WritesThumbnailsAfter(ffmpegMayWrite.Task);
@@ -139,34 +138,49 @@ public sealed class ThumbnailServiceTests : IDisposable
 
         List<Task<string?>> asking = names.Select(name => service.GetThumbnailAsync(WriteFile(name), Token)).ToList();
 
-        Assert.Equal(2, FfmpegCalls().Count);
+        _ = Assert.Single(FfmpegCalls());
         ffmpegMayWrite.SetResult();
         Assert.All(await Task.WhenAll(asking), Assert.NotNull);
         Assert.Equal(3, FfmpegCalls().Count);
     }
 
-    // The user scrolled past it: it is ready the next time
+    // The user scrolled on or left the page: what is started finishes, and the rest is never read from the drive
     [Fact]
-    public async Task GetThumbnailAsync_RequestStopsWaiting_TheJobStillFinishes()
+    public async Task GetThumbnailAsync_RequestsStopWaiting_OnlyTheStartedOneIsMade()
     {
         TaskCompletionSource ffmpegMayWrite = new();
         tools.WritesThumbnailsAfter(ffmpegMayWrite.Task);
-        FileInfo video = WriteFile("a.mp4");
-        using CancellationTokenSource request = new();
+        FileInfo started = WriteFile("a.mp4");
+        using CancellationTokenSource requests = new();
 
-        Task<string?> asking = service.GetThumbnailAsync(video, request.Token);
-        await request.CancelAsync();
-        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => asking);
+        Task<string?> asking = service.GetThumbnailAsync(started, requests.Token);
+        Task<string?> waiting = service.GetThumbnailAsync(WriteFile("b.mp4"), requests.Token);
+        await requests.CancelAsync();
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
         ffmpegMayWrite.SetResult();
 
-        Assert.NotNull(await service.GetThumbnailAsync(video, Token));
+        Assert.NotNull(await asking);
+        Assert.True(service.GetFacts(started)?.HasThumbnail);
         _ = Assert.Single(FfmpegCalls());
+    }
+
+    // Such as a folder the app may not write to: here a file has the thumbnail folder's name
+    [Fact]
+    public async Task GetThumbnailAsync_ThumbnailFolderCantBeMade_ThrowsAndTheNextRequestTriesAgain()
+    {
+        FileInfo video = WriteFile("a.mp4");
+        await File.WriteAllTextAsync(directory.PathOf(".thumbnails"), "", Token);
+
+        _ = await Assert.ThrowsAnyAsync<IOException>(() => service.GetThumbnailAsync(video, Token));
+        File.Delete(directory.PathOf(".thumbnails"));
+
+        Assert.NotNull(await service.GetThumbnailAsync(video, Token));
     }
 
     [Fact]
     public async Task GetThumbnailAsync_FfmpegFails_RemembersTheFileHasNone()
     {
-        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>())
             .ThrowsAsync(new InvalidOperationException("ffmpeg.exe failed with exit code 1: Invalid data found when processing input"));
         FileInfo video = WriteFile("a.mp4");
 
@@ -179,7 +193,7 @@ public sealed class ThumbnailServiceTests : IDisposable
     [Fact]
     public async Task GetThumbnailAsync_FfmpegWritesNothing_RemembersTheFileHasNone()
     {
-        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>()).Returns(Task.CompletedTask);
         FileInfo video = WriteFile("a.mp4");
 
         Assert.Null(await service.GetThumbnailAsync(video, Token));
@@ -190,7 +204,7 @@ public sealed class ThumbnailServiceTests : IDisposable
     [Fact]
     public async Task GetThumbnailAsync_FfprobeFails_MakesItOfTheFirstFrame()
     {
-        _ = tools.RunFfprobeAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>())
+        _ = tools.RunFfprobeAsync(Arg.Any<IEnumerable<string>>())
             .ThrowsAsync(new TimeoutException("ffprobe.exe took longer than 60 seconds."));
 
         Assert.NotNull(await service.GetThumbnailAsync(WriteFile("a.mp4"), Token));
@@ -217,7 +231,7 @@ public sealed class ThumbnailServiceTests : IDisposable
     {
         FileInfo video = WriteFile("a.mp4");
         _ = await service.GetThumbnailAsync(video, Token);
-        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>()).Returns(Task.CompletedTask);
         Change(video);
 
         Assert.Null(await service.GetThumbnailAsync(video, Token));
@@ -246,7 +260,7 @@ public sealed class ThumbnailServiceTests : IDisposable
     {
         Assert.Null(await service.GetThumbnailAsync(WriteFile(fileName), Token));
 
-        _ = await tools.DidNotReceive().RunFfprobeAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>());
+        _ = await tools.DidNotReceive().RunFfprobeAsync(Arg.Any<IEnumerable<string>>());
         Assert.Empty(FfmpegCalls());
     }
 
@@ -277,15 +291,13 @@ public sealed class ThumbnailServiceTests : IDisposable
         MediaFacts? facts = service.GetFacts(video);
 
         Assert.Equal(60, facts?.LengthInSeconds);
-        Assert.Equal(1920, facts?.Width);
-        Assert.Equal(1080, facts?.Height);
         Assert.True(facts?.HasThumbnail);
     }
 
     [Fact]
     public async Task GetFacts_FfmpegFailed_HasNoThumbnail()
     {
-        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>()).Returns(Task.CompletedTask);
         FileInfo video = WriteFile("a.mp4");
         _ = await service.GetThumbnailAsync(video, Token);
 
@@ -341,7 +353,7 @@ public sealed class ThumbnailServiceTests : IDisposable
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath })
             .Build();
 
-        return new ThumbnailService(NullLogger<ThumbnailService>.Instance, configuration, tools, Substitute.For<IHostApplicationLifetime>());
+        return new ThumbnailService(NullLogger<ThumbnailService>.Instance, configuration, tools);
     }
 
     private FileInfo WriteFile(string name)

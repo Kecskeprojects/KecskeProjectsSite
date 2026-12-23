@@ -18,7 +18,7 @@ export default class FileData implements IListItem {
   // The path of the file directory it is in
   FileDirectoryPath: string;
   HasThumbnail: boolean;
-  // Once the backend knows them: a video's length, and a video's or a picture's size
+  // Once the backend knows them: a video's length, and a picture's size
   LengthInSeconds?: number;
   Width?: number;
   Height?: number;

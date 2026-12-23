@@ -18,7 +18,7 @@ public class FileData
     public double? LengthInSeconds { get; set; }
 
     /// <summary>
-    /// A video's or a picture's, as it is shown, once its thumbnail was asked for
+    /// A picture's, as it is shown, once its thumbnail was asked for
     /// </summary>
     public int? Width { get; set; }
     public int? Height { get; set; }

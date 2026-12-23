@@ -13,9 +13,9 @@ public interface IMediaToolService
     /// <returns>What ffprobe writes</returns>
     /// <exception cref="InvalidOperationException">If it isn't available or fails</exception>
     /// <exception cref="TimeoutException">If it takes longer than MediaConstants.ToolTimeout</exception>
-    Task<string> RunFfprobeAsync(IEnumerable<string> arguments, CancellationToken cancellationToken);
+    Task<string> RunFfprobeAsync(IEnumerable<string> arguments);
 
     /// <exception cref="InvalidOperationException">If it isn't available or fails</exception>
     /// <exception cref="TimeoutException">If it takes longer than MediaConstants.ToolTimeout</exception>
-    Task RunFfmpegAsync(IEnumerable<string> arguments, CancellationToken cancellationToken);
+    Task RunFfmpegAsync(IEnumerable<string> arguments);
 }

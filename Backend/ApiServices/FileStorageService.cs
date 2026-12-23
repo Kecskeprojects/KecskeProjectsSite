@@ -148,7 +148,7 @@ public class FileStorageService(
             SizeInBytes = fileInfo.Length,
             CreatedAtUtc = fileInfo.CreationTimeUtc,
             FileDirectoryPath = fileDirectoryPath,
-            LengthInSeconds = MediaTools.IsVideo(fileInfo.Extension) ? facts?.LengthInSeconds : null,
+            LengthInSeconds = facts?.LengthInSeconds,
             Width = facts?.Width,
             Height = facts?.Height,
             HasThumbnail = facts?.HasThumbnail ?? thumbnailService.CanMakeThumbnail(fileInfo)

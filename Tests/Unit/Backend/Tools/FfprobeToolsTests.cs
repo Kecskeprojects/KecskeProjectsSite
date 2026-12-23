@@ -12,97 +12,51 @@ public class FfprobeToolsTests
 
     #region ReadFacts
     [Fact]
-    public void ReadFacts_Video_ReadsItsLengthAndSize()
+    public void ReadFacts_Video_ReadsItsLengthOnly()
     {
-        MediaFacts facts = FfprobeTools.ReadFacts(Probe(
-            /*lang=json,strict*/ """{ "codec_type": "video", "width": 1920, "height": 1080, "disposition": { "attached_pic": 0 } }""",
-            /*lang=json,strict*/ """{ "codec_type": "audio" }"""));
-
-        Assert.Equal(3933.933333, facts.LengthInSeconds);
-        Assert.Equal(1920, facts.Width);
-        Assert.Equal(1080, facts.Height);
-    }
-
-    [Fact]
-    public void ReadFacts_CoverBeforeTheVideo_ReadsTheVideosSize()
-    {
-        MediaFacts facts = FfprobeTools.ReadFacts(Probe(
-            /*lang=json,strict*/ """{ "codec_type": "video", "width": 600, "height": 600, "disposition": { "attached_pic": 1 } }""",
-            /*lang=json,strict*/ """{ "codec_type": "video", "width": 1280, "height": 720, "disposition": { "attached_pic": 0 } }"""));
-
-        Assert.Equal(1280, facts.Width);
-        Assert.Equal(720, facts.Height);
-    }
-
-    [Theory]
-    [InlineData(-90)]
-    [InlineData(90)]
-    [InlineData(270)]
-    public void ReadFacts_VideoTurnedSideways_SwapsItsSize(int rotation)
-    {
-        MediaFacts facts = FfprobeTools.ReadFacts(Probe(
-            "{ \"codec_type\": \"video\", \"width\": 1920, \"height\": 1080, \"side_data_list\": [ { \"side_data_type\": \"Display Matrix\", \"rotation\": " + rotation + " } ] }"));
-
-        Assert.Equal(1080, facts.Width);
-        Assert.Equal(1920, facts.Height);
-    }
-
-    [Fact]
-    public void ReadFacts_VideoTurnedUpsideDown_KeepsItsSize()
-    {
-        MediaFacts facts = FfprobeTools.ReadFacts(Probe(
-            /*lang=json,strict*/ """{ "codec_type": "video", "width": 1920, "height": 1080, "side_data_list": [ { "rotation": 180 } ] }"""));
-
-        Assert.Equal(1920, facts.Width);
-        Assert.Equal(1080, facts.Height);
-    }
-
-    [Fact]
-    public void ReadFacts_PhotoTurnedSidewaysOnItsFrame_SwapsItsSize()
-    {
-        MediaFacts facts = FfprobeTools.ReadFacts(/*lang=json,strict*/ """
-            {
-                "frames": [ { "media_type": "video", "stream_index": 0, "side_data_list": [ { "side_data_type": "3x3 displaymatrix", "rotation": -90 }, { "side_data_type": "EXIF metadata" } ] } ],
-                "streams": [ { "index": 0, "codec_type": "video", "width": 4032, "height": 3024 } ],
-                "format": { "format_name": "image2" }
-            }
-            """);
-
-        Assert.Equal(3024, facts.Width);
-        Assert.Equal(4032, facts.Height);
-    }
-
-    [Fact]
-    public void ReadFacts_FrameOfAnotherStreamTurnedSideways_KeepsItsSize()
-    {
-        MediaFacts facts = FfprobeTools.ReadFacts(/*lang=json,strict*/ """
-            {
-                "frames": [ { "stream_index": 1, "side_data_list": [ { "rotation": 90 } ] } ],
-                "streams": [ { "index": 0, "codec_type": "video", "width": 1920, "height": 1080 }, { "index": 1, "codec_type": "audio" } ]
-            }
-            """);
-
-        Assert.Equal(1920, facts.Width);
-        Assert.Equal(1080, facts.Height);
-    }
-
-    [Fact]
-    public void ReadFacts_OnlyAudio_HasNoSize()
-    {
-        MediaFacts facts = FfprobeTools.ReadFacts(Probe(/*lang=json,strict*/ """{ "codec_type": "audio" }"""));
+        MediaFacts facts = FfprobeTools.ReadFacts(
+            /*lang=json,strict*/ """{ "streams": [ { "codec_type": "video", "width": 1920, "height": 1080 } ], "format": { "duration": "3933.933333" } }""",
+            isVideo: true);
 
         Assert.Equal(3933.933333, facts.LengthInSeconds);
         Assert.Null(facts.Width);
         Assert.Null(facts.Height);
     }
 
-    [Theory]
-    [InlineData(/*lang=json,strict*/ "{}")]
-    [InlineData(/*lang=json,strict*/ """{ "streams": [], "format": {} }""")]
-    [InlineData(/*lang=json,strict*/ """{ "streams": [ { "codec_type": "video" } ], "format": { "duration": "N/A" } }""")]
-    public void ReadFacts_FactsMissing_LeavesThemOut(string probeJson)
+    [Fact]
+    public void ReadFacts_Picture_ReadsItsSizeOnly()
     {
-        MediaFacts facts = FfprobeTools.ReadFacts(probeJson);
+        MediaFacts facts = FfprobeTools.ReadFacts(PictureProbe(/*lang=json,strict*/ """{ "stream_index": 0 }"""), isVideo: false);
+
+        Assert.Null(facts.LengthInSeconds);
+        Assert.Equal(4032, facts.Width);
+        Assert.Equal(3024, facts.Height);
+    }
+
+    // As ffprobe describes a phone's portrait photo
+    [Theory]
+    [InlineData(-90, true)]
+    [InlineData(90, true)]
+    [InlineData(270, true)]
+    [InlineData(180, false)]
+    public void ReadFacts_TurnedPicture_ReadsTheSizeItIsShownIn(int rotation, bool isSideways)
+    {
+        string frame = "{ \"side_data_list\": [ { \"side_data_type\": \"3x3 displaymatrix\", \"rotation\": " + rotation + " }, { \"side_data_type\": \"EXIF metadata\" } ] }";
+
+        MediaFacts facts = FfprobeTools.ReadFacts(PictureProbe(frame), isVideo: false);
+
+        Assert.Equal(isSideways ? 3024 : 4032, facts.Width);
+        Assert.Equal(isSideways ? 4032 : 3024, facts.Height);
+    }
+
+    [Theory]
+    [InlineData(/*lang=json,strict*/ "{}", true)]
+    [InlineData(/*lang=json,strict*/ """{ "streams": [], "format": {} }""", true)]
+    [InlineData(/*lang=json,strict*/ "{}", false)]
+    [InlineData(/*lang=json,strict*/ """{ "frames": [], "streams": [], "format": {} }""", false)]
+    public void ReadFacts_FactsMissing_LeavesThemOut(string probeJson, bool isVideo)
+    {
+        MediaFacts facts = FfprobeTools.ReadFacts(probeJson, isVideo);
 
         Assert.Null(facts.LengthInSeconds);
         Assert.Null(facts.Width);
@@ -112,7 +66,7 @@ public class FfprobeToolsTests
     [Fact]
     public void ReadFacts_NotJson_Throws()
     {
-        _ = Assert.ThrowsAny<JsonException>(() => FfprobeTools.ReadFacts("Invalid data found when processing input"));
+        _ = Assert.ThrowsAny<JsonException>(() => FfprobeTools.ReadFacts("Invalid data found when processing input", isVideo: true));
     }
     #endregion
 
@@ -134,8 +88,9 @@ public class FfprobeToolsTests
         Assert.Equal("%+#1", CommandLine.ValueAfter(arguments, "-read_intervals"));
     }
 
-    private static string Probe(params string[] streams)
+    // A picture has a length too, which means nothing
+    private static string PictureProbe(string frame)
     {
-        return $$"""{ "streams": [ {{string.Join(", ", streams)}} ], "format": { "format_name": "mov,mp4,m4a,3gp,3g2,mj2", "duration": "3933.933333" } }""";
+        return $$"""{ "frames": [ {{frame}} ], "streams": [ { "codec_type": "video", "width": 4032, "height": 3024 } ], "format": { "duration": "0.040000" } }""";
     }
 }

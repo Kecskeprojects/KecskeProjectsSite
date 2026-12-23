@@ -55,11 +55,11 @@ public class ThumbnailTests
         Assert.Equal(
             await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
             await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        _ = await backend.Ffmpeg.DidNotReceive().RunFfprobeAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>());
+        _ = await backend.Ffmpeg.DidNotReceive().RunFfprobeAsync(Arg.Any<IEnumerable<string>>());
     }
 
     [Fact]
-    public async Task GetFileList_AfterTheThumbnail_SendsTheVideosLengthAndSize()
+    public async Task GetFileList_AfterTheThumbnail_SendsTheVideosLength()
     {
         await using TestBackend backend = await StartWithAVideoAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
@@ -69,8 +69,6 @@ public class ThumbnailTests
 
         JsonElement file = (await JsonResponses.ContentOf(response))[0];
         Assert.Equal(60, file.GetProperty("lengthInSeconds").GetDouble());
-        Assert.Equal(1920, file.GetProperty("width").GetInt32());
-        Assert.Equal(1080, file.GetProperty("height").GetInt32());
         Assert.True(file.GetProperty("hasThumbnail").GetBoolean());
     }
 

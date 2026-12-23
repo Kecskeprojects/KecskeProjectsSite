@@ -8,10 +8,10 @@ public class MediaFacts
 
     public bool HasThumbnail { get; set; }
 
-    // A still picture has one too, which means nothing
+    // A video's
     public double? LengthInSeconds { get; set; }
 
-    // As it is shown, so a phone's portrait video is higher than wide
+    // A picture's as it is shown, so a phone's portrait photo is higher than wide
     public int? Width { get; set; }
     public int? Height { get; set; }
 }
