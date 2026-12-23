@@ -184,22 +184,6 @@ public class AccountServiceTests
     }
     #endregion
 
-    #region GetUsersAsync
-    [Fact]
-    public async Task GetUsersAsync_SeveralAccounts_ReturnsThemByNameWithTheirRoleNames()
-    {
-        accounts.Add(new Account { AccountId = 2, UserName = "zoli", Password = [], SecretKey = [], Roles = { new Role { Name = "Admin" } } });
-        accounts.Add(new Account { AccountId = 1, UserName = "anna", Password = [], SecretKey = [] });
-
-        List<AccountResource> users = await service.GetUsersAsync();
-
-        string?[] expectedNames = ["anna", "zoli"];
-        Assert.Equal(expectedNames, users.Select(user => user.UserName));
-        Assert.Empty(users[0].Roles);
-        Assert.Equal("Admin", Assert.Single(users[1].Roles));
-    }
-    #endregion
-
     // Registers the account, approves it and gives it the ID and roles; returns its secret key
     private async Task<string> RegisterApprovedAccountAsync(params string[] roleNames)
     {

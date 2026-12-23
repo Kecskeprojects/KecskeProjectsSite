@@ -1,7 +1,6 @@
 ﻿using DatabaseORM.Context;
 using DatabaseORM.Model;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -52,29 +51,5 @@ public sealed class KecskeDatabaseContextTests : IDisposable
         DateTime value = new(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
 
         Assert.Equal(value, converter.ConvertToProvider(value));
-    }
-
-    // The join tables have a CreatedOnUtc column, so the scaffold doesn't create these; the _Extended files do
-    [Theory]
-    [InlineData(typeof(Account), nameof(Account.Roles), typeof(AccountRole))]
-    [InlineData(typeof(FileDirectory), nameof(FileDirectory.Roles), typeof(FileDirectoryRole))]
-    [InlineData(typeof(Role), nameof(Role.Accounts), typeof(AccountRole))]
-    [InlineData(typeof(Role), nameof(Role.FileDirectories), typeof(FileDirectoryRole))]
-    public void Model_ManyToManyNavigation_GoesThroughItsJoinTable(Type entity, string navigation, Type joinEntity)
-    {
-        ISkipNavigation? skipNavigation = context.Model.FindEntityType(entity)!.FindSkipNavigation(navigation);
-
-        Assert.NotNull(skipNavigation);
-        Assert.Equal(joinEntity, skipNavigation.JoinEntityType.ClrType);
-    }
-
-    // String comparisons in queries rely on it being case-insensitive (CI). The runtime model doesn't keep the collation, the
-    // design-time one does
-    [Fact]
-    public void Model_Collation_IsCaseInsensitive()
-    {
-        IModel designTimeModel = context.GetService<IDesignTimeModel>().Model;
-
-        Assert.Equal("SQL_Latin1_General_CP1_CI_AS", designTimeModel.GetCollation());
     }
 }

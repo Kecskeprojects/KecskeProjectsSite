@@ -1,6 +1,7 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Tools;
 using System.Text.Json;
+using Tests.Common.Tools;
 
 namespace Tests.Unit.Backend.Tools;
 
@@ -120,7 +121,7 @@ public class FfprobeToolsTests
     {
         List<string> arguments = FfprobeTools.ProbeArguments(FilePath);
 
-        Assert.Equal("json", ValueAfter(arguments, "-output_format"));
+        Assert.Equal("json", CommandLine.ValueAfter(arguments, "-output_format"));
         Assert.Equal(FilePath, arguments[^1]);
     }
 
@@ -130,12 +131,7 @@ public class FfprobeToolsTests
         List<string> arguments = FfprobeTools.ProbeArguments(FilePath);
 
         Assert.Contains("-show_frames", arguments);
-        Assert.Equal("%+#1", ValueAfter(arguments, "-read_intervals"));
-    }
-
-    private static string ValueAfter(List<string> arguments, string option)
-    {
-        return arguments[arguments.IndexOf(option) + 1];
+        Assert.Equal("%+#1", CommandLine.ValueAfter(arguments, "-read_intervals"));
     }
 
     private static string Probe(params string[] streams)

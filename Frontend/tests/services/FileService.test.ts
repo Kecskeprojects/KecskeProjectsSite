@@ -146,6 +146,14 @@ describe("Upload", () => {
     ]);
   });
 
+  it("sends no empty chunk after a file that fills its last one", async () => {
+    answer(() => received);
+
+    await upload(fileOfSize(20, "a.bin"));
+
+    expect(requests.map((request) => sent(request).chunkSize)).toEqual([10, 10]);
+  });
+
   // An empty file has no chunks, but the backend still has to create it
   it("sends an empty file once", async () => {
     answerEveryRequestWith(200, { message: "File uploaded." });

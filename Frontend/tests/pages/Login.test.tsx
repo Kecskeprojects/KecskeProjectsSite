@@ -65,11 +65,18 @@ describe("Login", () => {
     answerEveryRequestWith(200, { content: { accountId: 1, userName: "kecske", roles: ["Admin"] } });
     renderAt("/login", routes);
 
+    await userEvent.click(screen.getByLabelText("Remember this device"));
     await logIn("kecske", "correct horse");
 
     expect(await screen.findByText("Home page")).toBeDefined();
     expect(requests[0].url).toBe(`${backendUrl}${Constants.LoginEndpoint}`);
     expect(requests[0].method).toBe("post");
+    const form = requests[0].data as FormData;
+    expect([...form.entries()]).toEqual([
+      ["username", "kecske"],
+      ["password", "correct horse"],
+      ["rememberMe", "true"],
+    ]);
   });
 
   it("stays on the login page after a wrong password, with the backend's reason shown", async () => {

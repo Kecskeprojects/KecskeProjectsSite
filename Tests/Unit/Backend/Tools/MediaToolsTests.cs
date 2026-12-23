@@ -1,5 +1,6 @@
 ﻿using Backend.Tools;
 using System.Globalization;
+using Tests.Common.Tools;
 
 namespace Tests.Unit.Backend.Tools;
 
@@ -28,7 +29,7 @@ public class MediaToolsTests
     {
         List<string> arguments = MediaTools.ThumbnailArguments(FilePath, 3933.933333, ThumbnailPath);
 
-        Assert.Equal("393.393", ValueAfter(arguments, "-ss"));
+        Assert.Equal("393.393", CommandLine.ValueAfter(arguments, "-ss"));
         Assert.True(arguments.IndexOf("-ss") < arguments.IndexOf("-i"), "Seeking before the input jumps to a key frame instead of decoding up to it.");
     }
 
@@ -47,11 +48,11 @@ public class MediaToolsTests
     {
         List<string> arguments = MediaTools.ThumbnailArguments(FilePath, 60, ThumbnailPath);
 
-        Assert.Equal(FilePath, ValueAfter(arguments, "-i"));
-        Assert.Equal("1", ValueAfter(arguments, "-frames:v"));
-        Assert.Equal("scale='min(640,iw)':-2", ValueAfter(arguments, "-filter:v"));
-        Assert.Equal("4", ValueAfter(arguments, "-qscale:v"));
-        Assert.Equal("mjpeg", ValueAfter(arguments, "-f"));
+        Assert.Equal(FilePath, CommandLine.ValueAfter(arguments, "-i"));
+        Assert.Equal("1", CommandLine.ValueAfter(arguments, "-frames:v"));
+        Assert.Equal("scale='min(640,iw)':-2", CommandLine.ValueAfter(arguments, "-filter:v"));
+        Assert.Equal("4", CommandLine.ValueAfter(arguments, "-qscale:v"));
+        Assert.Equal("mjpeg", CommandLine.ValueAfter(arguments, "-f"));
         Assert.Equal(ThumbnailPath, arguments[^1]);
     }
 
@@ -64,7 +65,7 @@ public class MediaToolsTests
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("hu-HU");
 
-            Assert.Equal("1.5", ValueAfter(MediaTools.ThumbnailArguments(FilePath, 15, ThumbnailPath), "-ss"));
+            Assert.Equal("1.5", CommandLine.ValueAfter(MediaTools.ThumbnailArguments(FilePath, 15, ThumbnailPath), "-ss"));
         }
         finally
         {
@@ -72,9 +73,4 @@ public class MediaToolsTests
         }
     }
     #endregion
-
-    private static string ValueAfter(List<string> arguments, string option)
-    {
-        return arguments[arguments.IndexOf(option) + 1];
-    }
 }

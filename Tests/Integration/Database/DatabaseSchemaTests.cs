@@ -1,5 +1,4 @@
 ﻿using DatabaseORM.Context;
-using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -45,63 +44,37 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
     }
 
     [Fact]
-    public async Task AccountUpdated_LastLoginSaved_SetsModifiedOnUtc()
+    public async Task EveryTableWithATrigger_RowUpdated_SetsModifiedOnUtc()
     {
         int accountId = await AddAccountAsync();
+        await database.AddAsync(
+            new Role { Name = "Family", CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc },
+            new FileDirectory { Path = "Videos", CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc },
+            new PermittedIpAddress { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = expiresOnUtc, CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc });
+        CancellationToken token = TestContext.Current.CancellationToken;
         DateTime beforeUpdateUtc = DateTime.UtcNow;
 
         await using (AsyncServiceScope scope = database.NewScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IAccountService>().UpdateLastLoginAsync(accountId);
+            KecskeDatabaseContext context = LocalDatabase.Context(scope);
+            (await context.Accounts.SingleAsync(token)).UserName = "anna";
+            (await context.Roles.SingleAsync(token)).Name = "Relatives";
+            (await context.FileDirectories.SingleAsync(token)).Path = "Family videos";
+            (await context.PermittedIpAddresses.SingleAsync(token)).ExpiresOnUtc = expiresOnUtc.AddHours(1);
+            _ = await context.SaveChangesAsync(token);
         }
 
-        AssertSetSince(beforeUpdateUtc, await ModifiedOnUtcAsync<Account>(accountId));
-    }
-
-    [Fact]
-    public async Task PermittedIpAddressUpdated_AddressRenewed_SetsModifiedOnUtc()
-    {
-        int accountId = await AddAccountAsync();
-        PermittedIpAddress entry = new() { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = expiresOnUtc, CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
-        await database.AddAsync(entry);
-        DateTime beforeUpdateUtc = DateTime.UtcNow;
-
-        await using (AsyncServiceScope scope = database.NewScope())
-        {
-            await scope.ServiceProvider.GetRequiredService<IPermittedIpAddressService>().AddAsync(accountId, "1.2.3.4", expiresOnUtc.AddHours(1));
-        }
-
-        AssertSetSince(beforeUpdateUtc, await ModifiedOnUtcAsync<PermittedIpAddress>(entry.PermittedIpAddressId));
-    }
-
-    [Fact]
-    public async Task RoleUpdated_NameChanged_SetsModifiedOnUtc()
-    {
-        Role role = new() { Name = "Family", CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
-        await database.AddAsync(role);
-        DateTime beforeUpdateUtc = DateTime.UtcNow;
-
-        await UpdateAsync<Role>(role.RoleId, row => row.Name = "Relatives");
-
-        AssertSetSince(beforeUpdateUtc, await ModifiedOnUtcAsync<Role>(role.RoleId));
-    }
-
-    [Fact]
-    public async Task FileDirectoryUpdated_PathChanged_SetsModifiedOnUtc()
-    {
-        FileDirectory fileDirectory = new() { Path = "Videos", CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
-        await database.AddAsync(fileDirectory);
-        DateTime beforeUpdateUtc = DateTime.UtcNow;
-
-        await UpdateAsync<FileDirectory>(fileDirectory.FileDirectoryId, row => row.Path = "Family videos");
-
-        AssertSetSince(beforeUpdateUtc, await ModifiedOnUtcAsync<FileDirectory>(fileDirectory.FileDirectoryId));
-    }
-
-    // GETUTCDATE() reads this PC's clock, as DateTime.UtcNow does; datetime rounds to 1/300 of a second, hence the slack
-    private static void AssertSetSince(DateTime beforeUpdateUtc, DateTime modifiedOnUtc)
-    {
-        Assert.InRange(modifiedOnUtc, beforeUpdateUtc.AddSeconds(-1), DateTime.UtcNow.AddSeconds(1));
+        await using AsyncServiceScope readScope = database.NewScope();
+        KecskeDatabaseContext saved = LocalDatabase.Context(readScope);
+        DateTime[] modifiedOnUtc =
+        [
+            (await saved.Accounts.SingleAsync(token)).ModifiedOnUtc,
+            (await saved.Roles.SingleAsync(token)).ModifiedOnUtc,
+            (await saved.FileDirectories.SingleAsync(token)).ModifiedOnUtc,
+            (await saved.PermittedIpAddresses.SingleAsync(token)).ModifiedOnUtc,
+        ];
+        // GETUTCDATE() reads this PC's clock, as DateTime.UtcNow does; datetime rounds to 1/300 of a second, hence the slack
+        Assert.All(modifiedOnUtc, date => Assert.InRange(date, beforeUpdateUtc.AddSeconds(-1), DateTime.UtcNow.AddSeconds(1)));
     }
 
     private async Task<int> AddAccountAsync()
@@ -109,21 +82,5 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
         Account account = new() { UserName = "kecske", Password = [1], SecretKey = [2], CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
         await database.AddAsync(account);
         return account.AccountId;
-    }
-
-    private async Task UpdateAsync<TEntity>(int id, Action<TEntity> change) where TEntity : class
-    {
-        await using AsyncServiceScope scope = database.NewScope();
-        KecskeDatabaseContext context = LocalDatabase.Context(scope);
-        change((await context.FindAsync<TEntity>([id], TestContext.Current.CancellationToken))!);
-        _ = await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-    }
-
-    private async Task<DateTime> ModifiedOnUtcAsync<TEntity>(int id) where TEntity : class
-    {
-        await using AsyncServiceScope scope = database.NewScope();
-        KecskeDatabaseContext context = LocalDatabase.Context(scope);
-        TEntity row = (await context.FindAsync<TEntity>([id], TestContext.Current.CancellationToken))!;
-        return context.Entry(row).Property<DateTime>(nameof(Account.ModifiedOnUtc)).CurrentValue;
     }
 }

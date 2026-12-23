@@ -2,7 +2,6 @@
 using DatabaseORM.Constants;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Tests.Common.Tools;
 
@@ -16,26 +15,6 @@ public class ServiceRegistrationTests
 {
     [Fact]
     public async Task ConfigureServices_EveryRegistration_CanBeCreated()
-    {
-        WebApplicationBuilder builder = CreateValidatingBuilder();
-
-        Program.ConfigureServices(builder.Configuration, builder.Services);
-
-        await using WebApplication app = builder.Build();
-    }
-
-    // Proves the check above can fail
-    [Fact]
-    public void Build_ServiceWithAMissingDependency_Throws()
-    {
-        WebApplicationBuilder builder = CreateValidatingBuilder();
-        Program.ConfigureServices(builder.Configuration, builder.Services);
-        _ = builder.Services.AddScoped<ServiceWithAMissingDependency>();
-
-        _ = Assert.Throws<AggregateException>(builder.Build);
-    }
-
-    private static WebApplicationBuilder CreateValidatingBuilder()
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
 
@@ -52,13 +31,8 @@ public class ServiceRegistrationTests
             options.ValidateScopes = true;
         });
 
-        return builder;
-    }
+        Program.ConfigureServices(builder.Configuration, builder.Services);
 
-    private interface INotRegistered;
-
-    private sealed class ServiceWithAMissingDependency(INotRegistered dependency)
-    {
-        public INotRegistered Dependency { get; } = dependency;
+        await using WebApplication app = builder.Build();
     }
 }

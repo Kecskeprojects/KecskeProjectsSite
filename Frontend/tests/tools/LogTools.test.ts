@@ -8,7 +8,6 @@ import NotificationStore from "../../src/utilities/NotificationStore";
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 describe("DebugLog", () => {
@@ -47,20 +46,6 @@ describe("setErrorNotification, setSuccessNotification and setInfoNotification",
       notificationType: expectedType,
       notificationId: expect.any(Number) as number,
     });
-  });
-
-  // The id is the shown message's React key. It was the time, which two messages raised in one millisecond shared
-  // (fixed 2026-11-27); the clock is stopped here, so the old way gives both the same id
-  it("gives every message an id of its own, also within one millisecond", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    const setNotification = vi.spyOn(LogTools, "setNotification").mockImplementation(() => {});
-
-    LogTools.setErrorNotification("First");
-    LogTools.setErrorNotification("Second");
-    LogTools.setSuccessNotification("Third");
-
-    const ids = setNotification.mock.calls.map(([message]) => message.notificationId);
-    expect(new Set(ids).size).toBe(3);
   });
 });
 

@@ -39,7 +39,7 @@ public sealed class ThumbnailServiceTests : IDisposable
         string? thumbnail = await service.GetThumbnailAsync(WriteFile("a.mp4"), Token);
 
         Assert.Equal(MediaToolFakes.Thumbnail, await File.ReadAllBytesAsync(thumbnail!, Token));
-        Assert.Equal("6", ValueAfter(FfmpegCalls().Single(), "-ss"));
+        Assert.Equal("6", CommandLine.ValueAfter(FfmpegCalls().Single(), "-ss"));
     }
 
     // Seeking into a picture's 0.04 seconds would skip its only frame
@@ -368,10 +368,5 @@ public sealed class ThumbnailServiceTests : IDisposable
             .Where(call => call.GetMethodInfo().Name == nameof(IMediaToolService.RunFfmpegAsync))
             .Select(call => ((IEnumerable<string>) call.GetArguments()[0]!).ToList())
             .ToList();
-    }
-
-    private static string ValueAfter(List<string> arguments, string option)
-    {
-        return arguments[arguments.IndexOf(option) + 1];
     }
 }

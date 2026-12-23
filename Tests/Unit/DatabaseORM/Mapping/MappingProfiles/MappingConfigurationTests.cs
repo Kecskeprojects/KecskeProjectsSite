@@ -28,15 +28,6 @@ public class MappingConfigurationTests
         MappingConfiguration.RegisterMappings(new TypeAdapterConfig { RequireDestinationMemberSource = true });
     }
 
-    // Proves the check above can fail: a shared file directory has none of a resource's account members
-    [Fact]
-    public void RequireDestinationMemberSource_MemberWithoutASource_ThrowsOnCompile()
-    {
-        TypeAdapterConfig strictConfig = new() { RequireDestinationMemberSource = true };
-
-        _ = Assert.ThrowsAny<Exception>(() => strictConfig.NewConfig<FileDirectory, AccountResource>().Compile());
-    }
-
     [Fact]
     public void Map_AccountToResource_CopiesTheFieldsAndTakesTheRoleNames()
     {

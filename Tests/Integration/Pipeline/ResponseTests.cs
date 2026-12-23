@@ -15,10 +15,7 @@ public class ResponseTests
             settings: new Dictionary<string, string?> { ["Logging:FileLogger:MinLogLevel"] = "Warnig" });
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.PostAsync(
-            "/api/Account/Login",
-            TestBackend.LoginForm("nobody", "wrong password"),
-            TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "nobody", "wrong password");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -37,6 +34,11 @@ public class ResponseTests
 
         Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
         Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
+        Assert.Equal("0", Assert.Single(response.Headers.GetValues("X-XSS-Protection")));
+        Assert.Equal("strict-origin-when-cross-origin", Assert.Single(response.Headers.GetValues("Referrer-Policy")));
+        Assert.Equal(
+            "geolocation=(), microphone=(), camera=(), payment=(), usb=(), accelerometer=(), gyroscope=()",
+            Assert.Single(response.Headers.GetValues("Permissions-Policy")));
     }
 
     // As an application of the site, the backend gets the path from IIS without its /api; without IIS it comes with it

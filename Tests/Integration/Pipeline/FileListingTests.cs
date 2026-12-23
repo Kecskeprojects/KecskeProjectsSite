@@ -12,8 +12,6 @@ public class FileListingTests
 {
     private const string Password = "correct horse";
 
-    private const string NoAccessMessage = "This file or directory does not exist, or you have no access to it.";
-
     [Fact]
     public async Task GetCategories_AccountWithARole_ListsItsCategoriesAndTheOnesWithoutRoles()
     {
@@ -139,7 +137,7 @@ public class FileListingTests
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Videos/2099", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(NoAccessMessage, await JsonResponses.ErrorOf(response));
+        Assert.Equal(NoAccess.Message, await JsonResponses.ErrorOf(response));
     }
 
     // "Videos" for Admin, "Family" for Family and "Public" for everyone; "kecske" is an admin and "anna" is in the family

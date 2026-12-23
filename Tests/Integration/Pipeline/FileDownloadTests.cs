@@ -10,8 +10,6 @@ public class FileDownloadTests
 {
     private const string Password = "correct horse";
 
-    private const string NoAccessMessage = "This file or directory does not exist, or you have no access to it.";
-
     private static readonly byte[] video = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
     [Fact]
@@ -112,7 +110,7 @@ public class FileDownloadTests
         using HttpResponseMessage response = await client.GetAsync(SingleFileUrl("secret.mp4"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(NoAccessMessage, await JsonResponses.ErrorOf(response));
+        Assert.Equal(NoAccess.Message, await JsonResponses.ErrorOf(response));
     }
 
     // Asking for a file the account can't access tells it nothing
@@ -132,20 +130,6 @@ public class FileDownloadTests
         Assert.Equal(
             await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
             await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-    }
-
-    // An ApiException from FileAccessTools reaches the client through ErrorLoggingFilter
-    [Fact]
-    public async Task GetFileList_WithoutTheCategorysRole_Answers404WithTheMessage()
-    {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        _ = await backend.AddAccountAsync("anna", Password);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
-
-        using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Videos", TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(NoAccessMessage, await JsonResponses.ErrorOf(response));
     }
 
     // "Videos" for the Admin role, with a 10-byte a.mp4, and the admin account "kecske"

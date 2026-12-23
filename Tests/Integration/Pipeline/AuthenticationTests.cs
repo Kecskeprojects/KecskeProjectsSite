@@ -35,10 +35,7 @@ public class AuthenticationTests
         _ = await backend.AddAccountAsync("kecske", Password, "Admin");
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.PostAsync(
-            "/api/Account/Login",
-            TestBackend.LoginForm("kecske", Password),
-            TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement account = await JsonResponses.ContentOf(response);
@@ -60,10 +57,7 @@ public class AuthenticationTests
         _ = await backend.AddAccountAsync("kecske", Password);
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.PostAsync(
-            "/api/Account/Login",
-            TestBackend.LoginForm("kecske", Password),
-            TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
 
         Assert.Contains("samesite=none", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.OrdinalIgnoreCase);
     }
@@ -79,10 +73,7 @@ public class AuthenticationTests
         CookieContainer browser = new();
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage login = await client.PostAsync(
-            "/api/Account/Login",
-            TestBackend.LoginForm("kecske", Password),
-            TestContext.Current.CancellationToken);
+        using HttpResponseMessage login = await TestBackend.LoginAsync(client, "kecske", Password);
         browser.SetCookies(new Uri(loginAddress), Assert.Single(login.Headers.GetValues("Set-Cookie")));
 
         string cookieAtTheOther = browser.GetCookieHeader(new Uri(otherAddress));
@@ -105,10 +96,7 @@ public class AuthenticationTests
         _ = await backend.AddAccountAsync("kecske", Password);
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.PostAsync(
-            "/api/Account/Login",
-            TestBackend.LoginForm("kecske", Password),
-            TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
 
         Assert.DoesNotContain("domain=", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.OrdinalIgnoreCase);
     }
@@ -120,10 +108,7 @@ public class AuthenticationTests
         _ = await backend.AddAccountAsync("kecske", Password);
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.PostAsync(
-            "/api/Account/Login",
-            TestBackend.LoginForm("kecske", "wrong password"),
-            TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", "wrong password");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("Username or Password incorrect!", await JsonResponses.ErrorOf(response));
@@ -183,10 +168,7 @@ public class AuthenticationTests
         _ = await backend.AddAccountAsync("kecske", Password);
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.PostAsync(
-            "/api/Account/Login",
-            TestBackend.LoginForm("kecske", Password),
-            TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
 
         string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
         Assert.DoesNotContain("expires=", cookie, StringComparison.OrdinalIgnoreCase);
@@ -202,10 +184,7 @@ public class AuthenticationTests
         _ = await backend.AddAccountAsync("kecske", Password);
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.PostAsync(
-            "/api/Account/Login",
-            TestBackend.LoginForm("kecske", Password, rememberMe: true),
-            TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password, rememberMe: true);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(clock.GetUtcNow() + AuthenticationConstants.LoginLifetime, ExpiryOf(Assert.Single(response.Headers.GetValues("Set-Cookie"))));
@@ -219,10 +198,7 @@ public class AuthenticationTests
         await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
         _ = await backend.AddAccountAsync("kecske", Password);
         using HttpClient client = backend.CreateClient();
-        using HttpResponseMessage login = await client.PostAsync(
-            "/api/Account/Login",
-            TestBackend.LoginForm("kecske", Password, rememberMe: true),
-            TestContext.Current.CancellationToken);
+        using HttpResponseMessage login = await TestBackend.LoginAsync(client, "kecske", Password, rememberMe: true);
         string loginCookie = Assert.Single(login.Headers.GetValues("Set-Cookie")).Split(';')[0];
 
         clock.Advance((AuthenticationConstants.LoginLifetime / 2) + TimeSpan.FromHours(1));
@@ -290,10 +266,7 @@ public class AuthenticationTests
     private static async Task<string> LoginCookieAsync(TestBackend backend)
     {
         using HttpClient client = backend.CreateClient();
-        using HttpResponseMessage response = await client.PostAsync(
-            "/api/Account/Login",
-            TestBackend.LoginForm("kecske", Password),
-            TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
         return Assert.Single(response.Headers.GetValues("Set-Cookie")).Split(';')[0];
     }
 

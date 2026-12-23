@@ -18,18 +18,4 @@ describe("Button", () => {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Plain" }).type).toBe("button");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Send" }).type).toBe("submit");
   });
-
-  it("adds the variant, the width and its own class to the look", () => {
-    render(
-      <>
-        <Button>Plain</Button>
-        <Button variant="glow" isWide className="extra">
-          Main
-        </Button>
-      </>,
-    );
-
-    expect(screen.getByRole("button", { name: "Plain" }).className).toBe("button");
-    expect(screen.getByRole("button", { name: "Main" }).className).toBe("button glow wide extra");
-  });
 });

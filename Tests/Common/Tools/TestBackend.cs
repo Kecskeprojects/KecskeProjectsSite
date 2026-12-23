@@ -202,12 +202,17 @@ public sealed class TestBackend : IAsyncDisposable
     public async Task<HttpClient> CreateLoggedInClientAsync(string userName, string password)
     {
         HttpClient client = CreateClient();
-        using HttpResponseMessage response = await client.PostAsync("/api/Account/Login", LoginForm(userName, password), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await LoginAsync(client, userName, password);
         _ = response.EnsureSuccessStatusCode();
 
         string cookie = response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
         client.DefaultRequestHeaders.Add("Cookie", cookie);
         return client;
+    }
+
+    public static Task<HttpResponseMessage> LoginAsync(HttpClient client, string userName, string password, bool rememberMe = false)
+    {
+        return client.PostAsync("/api/Account/Login", LoginForm(userName, password, rememberMe), TestContext.Current.CancellationToken);
     }
 
     // As the login form sends it; a checked "Remember me" adds rememberMe=true, an unchecked one sends nothing

@@ -23,7 +23,7 @@ public class AccountTests
         using HttpClient client = backend.CreateClient();
 
         using HttpResponseMessage response = await client.PostAsync("/api/Account/Register", TestBackend.LoginForm("kecske", Password), TestContext.Current.CancellationToken);
-        using HttpResponseMessage login = await client.PostAsync("/api/Account/Login", TestBackend.LoginForm("kecske", Password), TestContext.Current.CancellationToken);
+        using HttpResponseMessage login = await TestBackend.LoginAsync(client, "kecske", Password);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         string? secretKey = (await JsonResponses.ContentOf(response)).GetString();
@@ -76,8 +76,8 @@ public class AccountTests
         using HttpClient client = backend.CreateClient();
 
         using HttpResponseMessage response = await client.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", secretKey, NewPassword), TestContext.Current.CancellationToken);
-        using HttpResponseMessage newLogin = await client.PostAsync("/api/Account/Login", TestBackend.LoginForm("kecske", NewPassword), TestContext.Current.CancellationToken);
-        using HttpResponseMessage oldLogin = await client.PostAsync("/api/Account/Login", TestBackend.LoginForm("kecske", Password), TestContext.Current.CancellationToken);
+        using HttpResponseMessage newLogin = await TestBackend.LoginAsync(client, "kecske", NewPassword);
+        using HttpResponseMessage oldLogin = await TestBackend.LoginAsync(client, "kecske", Password);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Your password has been reset!", await JsonResponses.MessageOf(response));

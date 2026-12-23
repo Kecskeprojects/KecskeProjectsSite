@@ -32,13 +32,14 @@ describe("InputBase", () => {
     [InputTypesEnum.File, "file", false],
     [InputTypesEnum.MultiFile, "file", true],
     [InputTypesEnum.Checkbox, "checkbox", false],
+    [InputTypesEnum.Disabled, "text", false],
   ])("renders the %s type as an input of type %s", (inputType, expectedType, expectedMultiple) => {
     renderField({ inputType });
 
     const input = screen.getByLabelText<HTMLInputElement>("Name");
     expect(input.type).toBe(expectedType);
     expect(input.multiple).toBe(expectedMultiple);
-    expect(input.disabled).toBe(false);
+    expect(input.disabled).toBe(inputType === InputTypesEnum.Disabled);
   });
 
   // Checked, the form sends "true", which the backend reads as a bool; the browser's default would be "on"

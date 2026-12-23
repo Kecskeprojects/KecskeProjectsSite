@@ -43,6 +43,7 @@ public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase databas
         }
 
         PermittedIpAddress entry = Assert.Single(await RowsAsync());
+        Assert.Equal(accountId, entry.AccountId);
         Assert.Equal(nowUtc.AddMinutes(60), entry.ExpiresOnUtc);
         Assert.Equal(DateTimeKind.Utc, entry.ExpiresOnUtc.Kind);
     }

@@ -23,86 +23,31 @@ public class ErrorLoggingFilterAttributeTests
     private static readonly IServiceProvider noServices = new ServiceCollection().BuildServiceProvider();
 
     [Fact]
-    public void OnException_ApiException_ReturnsItsStatusAndMessage()
+    public void OnException_ExceptionForTheUser_ReturnsItsStatusAndMessage()
     {
-        ObjectResult result = Filter(new ApiException(StatusCodes.Status409Conflict, "File 'a.mp4' already exists."));
+        AssertAnswer(StatusCodes.Status409Conflict, "File 'a.mp4' already exists.", new ApiException(StatusCodes.Status409Conflict, "File 'a.mp4' already exists."));
+        AssertAnswer(StatusCodes.Status404NotFound, "No such account.", new NotFoundException("No such account."));
+        AssertAnswer(StatusCodes.Status409Conflict, "Username already exists.", new ConflictException("Username already exists."));
+        // Not 401: the frontend treats a 401 as an expired session and redirects to the login page
+        AssertAnswer(StatusCodes.Status400BadRequest, "Key is incorrect.", new InvalidSecretException("Key is incorrect."));
+        AssertAnswer(StatusCodes.Status400BadRequest, "Something to read.", new UnmappedServiceException("Something to read."));
+    }
 
-        Assert.Equal(StatusCodes.Status409Conflict, result.StatusCode);
-        AssertError("File 'a.mp4' already exists.", result);
+    [Fact]
+    public void OnException_AnyOtherException_Returns500WithoutItsMessage()
+    {
+        AssertAnswer(StatusCodes.Status500InternalServerError, GenericErrorMessage, new InvalidOperationException("Invalid column name 'Password' in SELECT * FROM Account"));
+        AssertAnswer(StatusCodes.Status500InternalServerError, GenericErrorMessage, new IOException(@"The process cannot access the file 'D:\Shared\Videos\a.mp4'."));
     }
 
     // The reason may tell what the message keeps from the client on purpose, so only the log gets it
     [Fact]
     public void OnException_ApiExceptionWithALogReason_ReturnsOnlyItsMessage()
     {
-        ObjectResult result = Filter(new ApiException(StatusCodes.Status404NotFound, "Not here.", "the roles of 'Videos/Private' don't let the account in"));
+        ApiException exception = new(StatusCodes.Status404NotFound, "Not here.", "the roles of 'Videos/Private' don't let the account in");
 
-        Assert.Equal(StatusCodes.Status404NotFound, result.StatusCode);
-        AssertError("Not here.", result);
-        Assert.DoesNotContain("Videos/Private", JsonSerializer.Serialize(result.Value), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void OnException_NotFoundException_Returns404WithItsMessage()
-    {
-        ObjectResult result = Filter(new NotFoundException("Account with that ID doesn't exist."));
-
-        Assert.Equal(StatusCodes.Status404NotFound, result.StatusCode);
-        AssertError("Account with that ID doesn't exist.", result);
-    }
-
-    [Fact]
-    public void OnException_ConflictException_Returns409WithItsMessage()
-    {
-        ObjectResult result = Filter(new ConflictException("Username already exists."));
-
-        Assert.Equal(StatusCodes.Status409Conflict, result.StatusCode);
-        AssertError("Username already exists.", result);
-    }
-
-    // Not 401: the frontend treats a 401 as an expired session and redirects to the login page
-    [Fact]
-    public void OnException_InvalidSecretException_Returns400WithItsMessage()
-    {
-        ObjectResult result = Filter(new InvalidSecretException("Key is incorrect."));
-
-        Assert.Equal(StatusCodes.Status400BadRequest, result.StatusCode);
-        AssertError("Key is incorrect.", result);
-    }
-
-    [Fact]
-    public void OnException_ServiceExceptionWithoutItsOwnMapping_Returns400WithItsMessage()
-    {
-        ObjectResult result = Filter(new UnmappedServiceException("Something the user should read."));
-
-        Assert.Equal(StatusCodes.Status400BadRequest, result.StatusCode);
-        AssertError("Something the user should read.", result);
-    }
-
-    [Fact]
-    public void OnException_OtherException_Returns500WithoutItsMessage()
-    {
-        ObjectResult result = Filter(new InvalidOperationException("Invalid column name 'Password' in SELECT * FROM Account"));
-
-        Assert.Equal(StatusCodes.Status500InternalServerError, result.StatusCode);
-        AssertError(GenericErrorMessage, result);
-    }
-
-    [Fact]
-    public void OnException_ExceptionWithAPathInItsMessage_Returns500WithoutIt()
-    {
-        ObjectResult result = Filter(new IOException(@"The process cannot access the file 'D:\Shared\Videos\a.mp4'."));
-
-        Assert.Equal(StatusCodes.Status500InternalServerError, result.StatusCode);
-        AssertError(GenericErrorMessage, result);
-    }
-
-    [Fact]
-    public void OnException_AnyException_AnswersWithJson()
-    {
-        ObjectResult result = Filter(new InvalidOperationException());
-
-        Assert.Contains("application/json", result.ContentTypes);
+        AssertAnswer(StatusCodes.Status404NotFound, "Not here.", exception);
+        Assert.DoesNotContain("Videos/Private", JsonSerializer.Serialize(Filter(exception).Value), StringComparison.Ordinal);
     }
 
     // Leaving a page drops the requests it is waiting for
@@ -130,9 +75,18 @@ public class ErrorLoggingFilterAttributeTests
     [Fact]
     public void OnException_CanceledWhileTheBrowserWaits_Returns500()
     {
-        ObjectResult result = Filter(new TaskCanceledException());
+        AssertAnswer(StatusCodes.Status500InternalServerError, GenericErrorMessage, new TaskCanceledException());
+    }
 
-        Assert.Equal(StatusCodes.Status500InternalServerError, result.StatusCode);
+    private static void AssertAnswer(int expectedStatus, string expectedError, Exception exception)
+    {
+        ObjectResult result = Filter(exception);
+
+        Assert.Equal(expectedStatus, result.StatusCode);
+        Assert.Contains("application/json", result.ContentTypes);
+        GenericResponse response = Assert.IsType<GenericResponse>(result.Value);
+        Assert.Equal(expectedError, response.Error);
+        Assert.Null(response.Message);
     }
 
     private static ObjectResult Filter(Exception exception)
@@ -146,13 +100,6 @@ public class ErrorLoggingFilterAttributeTests
         new ErrorLoggingFilterAttribute().OnException(context);
 
         return Assert.IsType<ObjectResult>(context.Result);
-    }
-
-    private static void AssertError(string expectedError, ObjectResult result)
-    {
-        GenericResponse response = Assert.IsType<GenericResponse>(result.Value);
-        Assert.Equal(expectedError, response.Error);
-        Assert.Null(response.Message);
     }
 
     private sealed class UnmappedServiceException(string message) : ServiceException(message);
