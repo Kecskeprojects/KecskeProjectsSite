@@ -1,6 +1,6 @@
 # Known issues
 
-What is known not to work quite right but is left as it is, so it doesn't come up again as a new finding. Open work is in `improvement-notes.md`, and decisions and code facts are in `decisions.md`. New known issues go here, and an item leaves this file when it is fixed or picked up again as open work. Last brought up to date 2026-12-19.
+What is known not to work quite right but is left as it is, so it doesn't come up again as a new finding. Open work is in `improvement-notes.md`, and decisions and code facts are in `decisions.md`. New known issues go here, and an item leaves this file when it is fixed or picked up again as open work. Last brought up to date 2026-12-23.
 
 **Login:**
 - **Logout only deletes the browser's cookie (2026-11-27).** The cookie is self-contained, so a copy taken before the logout stays valid: the login lasts `AuthenticationConstants.LoginLifetime` (5 days) and slides, so a copy that keeps being used never expires, and an unused one ends 2.5 to 5 days after its last request. Without "Remember me" it is a browser-session cookie, which the owner's browser drops on closing, but a copy doesn't care either way. Ways to revoke it, if that changes:
@@ -11,6 +11,11 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 **The sidebar on iOS 17 to 18.2 (accepted by the owner 2026-12-19):** a tap beside the drawer or the theme list doesn't close it, because of a Safari bug fixed in 18.3 (https://bugs.webkit.org/show_bug.cgi?id=267688). The drawer's X and a followed link close it, and so does choosing a theme or tapping the theme button for the list.
 
 **Long lists (accepted with the plan, 2026-12-17):** the browser's find-in-page and a screen reader only see the part of a long list that is near the screen, because the rest isn't on the page. A name filter in the list would cover most of it (`improvement-notes.md`, *After the work*).
+
+**The video player (2026-12-23):** Movi Player's own behavior, version 0.4.1.
+- Esc closes the whole viewer while the player's right-click menu is open, not only the menu. A click beside the menu closes it.
+- Its buttons show no ring when the Tab key reaches them, because its CSS removes it.
+- After the login has ended, a video says "Access Expired" instead of leading to the login page, as the site's own requests do.
 
 **Concurrency (accepted 2026-12-01):** both remaining races are very unlikely and cheap to recover from.
 - An IIS overlapped recycle runs the old and the new worker process side by side for a few seconds, so a whitelisting in one could meet an expiry run in the other, past the static `SemaphoreSlim` in `FirewallApiService`. Only an admin whitelists, the overlap comes about once a day and on deploys, and the expiry run has to fire in the same seconds with an address to remove: roughly one in a few hundred thousand whitelistings. The worst case is a new address missing from the rule, which whitelisting again fixes. "Disable Overlapped Recycle" on the app pool would close it, at the cost of a short pause in requests during a recycle.

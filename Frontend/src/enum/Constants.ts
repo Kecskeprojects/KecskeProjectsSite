@@ -14,6 +14,8 @@ export default class Constants {
   static UpNextLength = 20;
   // In bytes: how much of a text file the viewer shows
   static TextPreviewLength = 64 * 1024;
+  // How far the player reads ahead, also before Play. With 16 it read parts of a film twice; its own default is about 250
+  static PlayerBufferInMB = 32;
   // The sidebar's id, by which its buttons open it
   static SidebarId = "sidebar";
   // File directories per level of the sidebar's tree, until "Show all"
