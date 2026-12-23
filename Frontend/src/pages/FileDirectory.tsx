@@ -8,7 +8,7 @@ import Viewer from "../components/viewer/Viewer";
 import Constants from "../enum/Constants";
 import SortOptions from "../enum/list/SortOptions";
 import useListSettings from "../hooks/useListSettings";
-import FileData from "../models/FileData";
+import type FileData from "../models/FileData";
 import type FileDirectoryData from "../models/FileDirectoryData";
 import FileService from "../services/FileService";
 import FormatTools from "../tools/FormatTools";
@@ -24,21 +24,23 @@ export default function FileDirectory(): JSX.Element {
   const [query] = useSearchParams();
   const category = useContext(CategoryContext)?.find((item) => item.Path === path);
 
-  const [items, setItems] = useState<Array<FileDirectoryData | FileData>>();
+  const [fileDirectories, setFileDirectories] = useState<Array<FileDirectoryData>>();
+  const [files, setFiles] = useState<Array<FileData>>();
   const [hasFailed, setHasFailed] = useState<boolean>(false);
   const finishedCount = useSyncExternalStore(UploadStore.subscribe, UploadStore.getFinishedCount);
 
   const settings = useListSettings("files", [SortOptions.CreatedOn, SortOptions.Name, SortOptions.Size]);
-  const sortedItems = settings.sort(items);
-  const files = sortedItems?.filter((item) => item instanceof FileData) ?? [];
-  const openFile = files.find((file) => file.Name === query.get(Constants.FileQueryName));
+  const sortedFiles = settings.sort(files ?? []);
+  const items = fileDirectories && files && [...settings.sort(fileDirectories), ...sortedFiles];
+  const openFile = sortedFiles.find((file) => file.Name === query.get(Constants.FileQueryName));
 
   // Again after the uploads. A request that failed gives nothing, and BaseService has told the user why
   useEffect(() => {
     Promise.all([FileService.GetFileDirectories(path), FileService.GetFiles(path)])
-      .then(([fileDirectories, files]) => {
-        if (fileDirectories && files) {
-          setItems([...fileDirectories, ...files]);
+      .then(([loadedFileDirectories, loadedFiles]) => {
+        if (loadedFileDirectories && loadedFiles) {
+          setFileDirectories(loadedFileDirectories);
+          setFiles(loadedFiles);
         } else {
           setHasFailed(true);
         }
@@ -73,8 +75,8 @@ export default function FileDirectory(): JSX.Element {
       <PageBanner path={path} details={describe()}>
         <UploadButton path={path} />
       </PageBanner>
-      <List settings={settings} items={sortedItems} emptyText="This folder is empty." />
-      {openFile ? <Viewer files={files} file={openFile} /> : <></>}
+      <List settings={settings} items={items} emptyText="This folder is empty." />
+      {openFile ? <Viewer files={sortedFiles} file={openFile} /> : <></>}
       <FileDrop path={path} />
     </>
   );

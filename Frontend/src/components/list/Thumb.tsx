@@ -4,9 +4,9 @@ import Icon from "../Icon";
 import LetterTile from "../LetterTile";
 
 // The picture of a list's item: its thumbnail over its icon, or its name's first letter. The CSS around it gives it its size
-export default function Thumb({ name, view }: IThumbProps): JSX.Element {
-  if (!view.icon) {
-    return <LetterTile className="thumb" name={name} />;
+export default function Thumb({ item }: IThumbProps): JSX.Element {
+  if (!item.Icon) {
+    return <LetterTile className="thumb" name={item.Name} />;
   }
 
   // A browser may draw a broken picture's own icon, so it goes
@@ -25,9 +25,9 @@ export default function Thumb({ name, view }: IThumbProps): JSX.Element {
 
   return (
     <span className="thumb tile">
-      <Icon name={view.icon} />
-      {view.iconCaption ? <span className="caption">{view.iconCaption}</span> : <></>}
-      {view.pictureAddress ? renderPicture(view.pictureAddress) : <></>}
+      <Icon name={item.Icon} />
+      {item.IconCaption ? <span className="caption">{item.IconCaption}</span> : <></>}
+      {item.PictureAddress ? renderPicture(item.PictureAddress) : <></>}
     </span>
   );
 }

@@ -1,7 +1,6 @@
 import SortOptions from "../enum/list/SortOptions";
 import type IFileDirectoryJson from "../interface/json/IFileDirectoryJson";
 import type IListItem from "../interface/list/IListItem";
-import type IListItemView from "../interface/list/IListItemView";
 import FileRouteTools from "../tools/files/FileRouteTools";
 import FormatTools from "../tools/FormatTools";
 
@@ -13,8 +12,15 @@ export default class FileDirectoryData implements IListItem {
   // Who it is shared with, if it is shared itself. Empty also when that is everyone
   Roles: Array<string>;
   ItemCount: number;
-  // Before the files
-  SortGroup = 0;
+  // The ones on the first level are the categories
+  IsCategory: boolean;
+  // What a list shows
+  Key: string;
+  Details: string;
+  CardDetails: string;
+  Icon: IListItem["Icon"];
+  Address: string;
+  ClassName = "file-directory";
 
   constructor(data: IFileDirectoryJson) {
     this.Name = data.name;
@@ -23,15 +29,14 @@ export default class FileDirectoryData implements IListItem {
     this.Path = data.path;
     this.Roles = data.roles;
     this.ItemCount = data.itemCount;
-  }
+    this.IsCategory = !data.path.includes("/");
 
-  get Key(): string {
-    return this.Path;
-  }
-
-  // The ones on the first level are the categories
-  get IsCategory(): boolean {
-    return !this.Path.includes("/");
+    this.Key = data.path;
+    this.Details = FormatTools.itemCount(data.itemCount);
+    this.CardDetails = this.Details;
+    // A category has its letter, as in the sidebar
+    this.Icon = this.IsCategory ? undefined : "fileDirectory";
+    this.Address = FileRouteTools.getPageAddress(data.path);
   }
 
   getSortValue(sort: string): string | number {
@@ -44,19 +49,5 @@ export default class FileDirectoryData implements IListItem {
       default:
         return this.Name;
     }
-  }
-
-  getRow(): IListItemView {
-    return {
-      details: [FormatTools.itemCount(this.ItemCount)],
-      // A category has its letter, as in the sidebar
-      icon: this.IsCategory ? undefined : "fileDirectory",
-      address: FileRouteTools.getPageAddress(this.Path),
-      className: "file-directory",
-    };
-  }
-
-  getCard(): IListItemView {
-    return this.getRow();
   }
 }

@@ -20,7 +20,7 @@ export function UserState(props: { initialUser?: UserData; children: ReactNode }
 // A page with nothing but a list, whose settings it keeps as every page with one does
 export function ListPage(props: { name: string; items?: Array<IListItem>; sortOptions?: Array<ISortOption> }): ReactNode {
   const settings = useListSettings(props.name, props.sortOptions);
-  return <List settings={settings} items={settings.sort(props.items)} emptyText="Nothing here." />;
+  return <List settings={settings} items={props.items && settings.sort(props.items)} emptyText="Nothing here." />;
 }
 
 // The router's current path and query, for the tests to read

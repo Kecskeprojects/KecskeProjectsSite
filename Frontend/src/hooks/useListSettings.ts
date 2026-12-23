@@ -1,6 +1,4 @@
 import { useState } from "react";
-import LayoutEnum from "../enum/list/LayoutEnum";
-import SortDirectionEnum from "../enum/list/SortDirectionEnum";
 import type IListItem from "../interface/list/IListItem";
 import type IListSettings from "../interface/list/IListSettings";
 import type ISortOption from "../interface/list/ISortOption";
@@ -10,15 +8,15 @@ import SortTools from "../tools/SortTools";
 // share them. The first order is the default; without any, the items stay in the order they come in
 export default function useListSettings(name: string, sortOptions: Array<ISortOption> = []): IListSettings {
   const sortKey = `list-${name}-sort`;
-  const directionKey = `list-${name}-direction`;
-  const layoutKey = `list-${name}-layout`;
-  const [sortName, setSortName] = useState<string | null>(() => localStorage.getItem(sortKey));
-  // Nothing until one is picked: until then, the order's own
-  const [direction, setDirection] = useState<string | null>(() => localStorage.getItem(directionKey));
-  const [isGrid, setIsGrid] = useState<boolean>(() => localStorage.getItem(layoutKey) === LayoutEnum.Grid);
+  const descendingKey = `list-${name}-descending`;
+  const gridKey = `list-${name}-grid`;
 
+  const [sortName, setSortName] = useState<string | null>(() => localStorage.getItem(sortKey));
   const sortOption = sortOptions.find((option) => option.name === sortName) ?? sortOptions.at(0);
-  const isDescending = direction ? direction === SortDirectionEnum.Descending : sortOption?.isDescendingByDefault === true;
+  const [isDescending, setIsDescending] = useState<boolean>(
+    () => (localStorage.getItem(descendingKey) ?? String(sortOption?.isDescendingByDefault)) === "true",
+  );
+  const [isGrid, setIsGrid] = useState<boolean>(() => localStorage.getItem(gridKey) === "true");
 
   function changeSort(option: ISortOption): void {
     setSortName(option.name);
@@ -27,18 +25,17 @@ export default function useListSettings(name: string, sortOptions: Array<ISortOp
   }
 
   function changeDirection(descending: boolean): void {
-    const newDirection = descending ? SortDirectionEnum.Descending : SortDirectionEnum.Ascending;
-    setDirection(newDirection);
-    localStorage.setItem(directionKey, newDirection);
+    setIsDescending(descending);
+    localStorage.setItem(descendingKey, String(descending));
   }
 
-  function changeLayout(layout: string): void {
-    setIsGrid(layout === LayoutEnum.Grid);
-    localStorage.setItem(layoutKey, layout);
+  function changeLayout(grid: boolean): void {
+    setIsGrid(grid);
+    localStorage.setItem(gridKey, String(grid));
   }
 
-  function sort<T extends IListItem>(items?: Array<T>): Array<T> | undefined {
-    return items && sortOption ? SortTools.sortItems(items, sortOption.name, isDescending) : items;
+  function sort<T extends IListItem>(items: Array<T>): Array<T> {
+    return sortOption ? SortTools.sortItems(items, sortOption.name, isDescending) : items;
   }
 
   return {

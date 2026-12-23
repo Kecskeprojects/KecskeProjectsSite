@@ -17,32 +17,45 @@ describe("sortByName", () => {
 });
 
 describe("sortItems", () => {
-  const items = [
+  const files = [
     new FileData(file("Videos", "b.mp4", 10, "2026-12-01T10:00:00Z")),
-    new FileDirectoryData(fileDirectory("Videos/Old name", 3, "2026-12-05T10:00:00Z")),
     new FileData(file("Videos", "c.mp4", 300, "2026-12-06T10:00:00Z")),
     new FileData(file("Videos", "a.mp4", 10, "2026-12-01T10:00:00Z")),
-    new FileDirectoryData(fileDirectory("Videos/Album 1", 5, "2026-12-01T10:00:00Z")),
   ];
 
-  // The size of a file directory isn't known, so they are all alike in it
   it.each([
-    { option: SortOptions.CreatedOn, names: ["Old name", "Album 1", "c.mp4", "a.mp4", "b.mp4"] },
-    { option: SortOptions.Name, names: ["Album 1", "Old name", "a.mp4", "b.mp4", "c.mp4"] },
-    { option: SortOptions.Size, names: ["Album 1", "Old name", "c.mp4", "a.mp4", "b.mp4"] },
-  ])("puts the file directories first, each by $option.name in its own direction, and those alike by name", ({ option, names }) => {
-    const sorted = SortTools.sortItems(items, option.name, option.isDescendingByDefault);
+    { option: SortOptions.CreatedOn, names: ["c.mp4", "a.mp4", "b.mp4"] },
+    { option: SortOptions.Name, names: ["a.mp4", "b.mp4", "c.mp4"] },
+    { option: SortOptions.Size, names: ["c.mp4", "a.mp4", "b.mp4"] },
+  ])("sorts files by $option.name in its own direction, and those alike by name", ({ option, names }) => {
+    const sorted = SortTools.sortItems(files, option.name, option.isDescendingByDefault);
 
     expect(sorted.map((item) => item.Name)).toEqual(names);
     // The list it was given stays as it was
-    expect(items[0].Name).toBe("b.mp4");
+    expect(files[0].Name).toBe("b.mp4");
   });
 
   it.each([
-    { option: SortOptions.Name, names: ["Old name", "Album 1", "c.mp4", "b.mp4", "a.mp4"] },
-    { option: SortOptions.Size, names: ["Album 1", "Old name", "a.mp4", "b.mp4", "c.mp4"] },
-  ])("turns the order by $option.name around, with the file directories still first", ({ option, names }) => {
-    const sorted = SortTools.sortItems(items, option.name, !option.isDescendingByDefault);
+    { option: SortOptions.Name, names: ["c.mp4", "b.mp4", "a.mp4"] },
+    { option: SortOptions.Size, names: ["a.mp4", "b.mp4", "c.mp4"] },
+  ])("turns the order by $option.name around", ({ option, names }) => {
+    const sorted = SortTools.sortItems(files, option.name, !option.isDescendingByDefault);
+
+    expect(sorted.map((item) => item.Name)).toEqual(names);
+  });
+
+  // The size of a file directory isn't known, so they are all alike in it
+  it.each([
+    { option: SortOptions.CreatedOn, names: ["Old name", "Album 1"] },
+    { option: SortOptions.Name, names: ["Album 1", "Old name"] },
+    { option: SortOptions.Size, names: ["Album 1", "Old name"] },
+  ])("sorts file directories by $option.name", ({ option, names }) => {
+    const fileDirectories = [
+      new FileDirectoryData(fileDirectory("Videos/Old name", 3, "2026-12-05T10:00:00Z")),
+      new FileDirectoryData(fileDirectory("Videos/Album 1", 5, "2026-12-01T10:00:00Z")),
+    ];
+
+    const sorted = SortTools.sortItems(fileDirectories, option.name, option.isDescendingByDefault);
 
     expect(sorted.map((item) => item.Name)).toEqual(names);
   });

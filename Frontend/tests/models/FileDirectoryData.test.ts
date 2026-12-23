@@ -26,12 +26,17 @@ describe("in a list", () => {
   it("shows in both layouts how many items it has, and leads to its page", () => {
     const summer = new FileDirectoryData(fileDirectory("Videos/Summer 2024", 37));
 
-    const view = { details: ["37 items"], icon: "fileDirectory", address: "/files/Videos/Summer%202024", className: "file-directory" };
-    expect(summer.getRow()).toEqual(view);
-    expect(summer.getCard()).toEqual(view);
+    expect(summer).toMatchObject({
+      Key: "Videos/Summer 2024",
+      Details: "37 items",
+      CardDetails: "37 items",
+      Icon: "fileDirectory",
+      Address: "/files/Videos/Summer%202024",
+      ClassName: "file-directory",
+    });
   });
 
   it("has no icon as a category, which is shown with its letter", () => {
-    expect(new FileDirectoryData(category("Videos")).getRow().icon).toBeUndefined();
+    expect(new FileDirectoryData(category("Videos")).Icon).toBeUndefined();
   });
 });

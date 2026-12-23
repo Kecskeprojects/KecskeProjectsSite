@@ -50,7 +50,7 @@ export default function FilePreview({ file }: IFilePreviewProps): JSX.Element {
   function renderTile(): JSX.Element {
     return (
       <>
-        <Thumb name={file.Name} view={file.getRow()} />
+        <Thumb item={file} />
         <p>This file can't be shown here, but you can download it.</p>
       </>
     );

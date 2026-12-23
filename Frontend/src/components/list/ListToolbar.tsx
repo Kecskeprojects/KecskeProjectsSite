@@ -1,5 +1,4 @@
 import type { JSX } from "react";
-import LayoutEnum from "../../enum/list/LayoutEnum";
 import type IListToolbarProps from "../../interface/list/IListToolbarProps";
 import type ISortOption from "../../interface/list/ISortOption";
 import IconButton from "../IconButton";
@@ -42,13 +41,13 @@ export default function ListToolbar({ settings }: IListToolbarProps): JSX.Elemen
           icon="list"
           label="List"
           isPressed={!settings.isGrid}
-          onClick={() => settings.changeLayout(LayoutEnum.List)}
+          onClick={() => settings.changeLayout(false)}
         />
         <IconButton
           icon="grid"
           label="Grid"
           isPressed={settings.isGrid}
-          onClick={() => settings.changeLayout(LayoutEnum.Grid)}
+          onClick={() => settings.changeLayout(true)}
         />
       </div>
     </div>

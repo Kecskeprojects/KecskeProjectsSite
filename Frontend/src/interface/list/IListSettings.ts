@@ -12,7 +12,7 @@ export default interface IListSettings {
   // Each order starts in its own direction
   changeSort: (option: ISortOption) => void;
   reverse: () => void;
-  changeLayout: (layout: string) => void;
-  // In the current order; nothing until they are loaded
-  sort: <T extends IListItem>(items?: Array<T>) => Array<T> | undefined;
+  changeLayout: (isGrid: boolean) => void;
+  // In the current order
+  sort: <T extends IListItem>(items: Array<T>) => Array<T>;
 }

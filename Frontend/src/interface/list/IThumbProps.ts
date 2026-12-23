@@ -1,7 +1,5 @@
-import type IListItemView from "./IListItemView";
+import type IListItem from "./IListItem";
 
 export default interface IThumbProps {
-  // The item's name
-  name: string;
-  view: IListItemView;
+  item: IListItem;
 }

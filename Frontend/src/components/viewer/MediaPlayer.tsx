@@ -55,7 +55,7 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
   // because the player starts with it
   return (
     <>
-      {isBar ? <Thumb name={name} view={file.getRow()} /> : <></>}
+      {isBar ? <Thumb item={file} /> : <></>}
       <div ref={frame} className={StyleTools.joinClasses("player", isBar && "bar")}>
         <MoviPlayer
           ref={player}
@@ -67,7 +67,7 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
           showtitle
           titlemode={isSound ? undefined : "fullscreen"}
           thumb={isSound}
-          poster={file.HasThumbnail ? FileRouteTools.getBackendThumbnailAddress(path, name) : undefined}
+          poster={file.PictureAddress}
           src={FileRouteTools.getBackendFileAddress(path, name)}
         />
       </div>

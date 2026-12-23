@@ -36,7 +36,7 @@ export default function useFileNavigation(files: Array<FileData>, file: FileData
 
   function open(target: FileData | undefined): void {
     if (target) {
-      void navigate(target.getRow().address, { replace: true, state });
+      void navigate(target.Address, { replace: true, state });
     }
   }
 

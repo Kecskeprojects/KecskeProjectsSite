@@ -9,13 +9,12 @@ export default function UpNext({ files }: IUpNextProps): JSX.Element {
   const location = useLocation();
 
   function renderFile(file: FileData): JSX.Element {
-    const view = file.getCard();
     return (
-      <Link key={file.Key} className="next-file" to={view.address} replace state={location.state as unknown}>
-        <Thumb name={file.Name} view={view} />
+      <Link key={file.Key} className="next-file" to={file.Address} replace state={location.state as unknown}>
+        <Thumb item={file} />
         <div className="item-text">
           <h3 title={file.Name}>{file.Name}</h3>
-          <p>{view.details.join(" · ")}</p>
+          <p>{file.CardDetails}</p>
         </div>
       </Link>
     );

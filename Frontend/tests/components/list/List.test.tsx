@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type IListItem from "../../../src/interface/list/IListItem";
-import type IListItemView from "../../../src/interface/list/IListItemView";
 import type ISortOption from "../../../src/interface/list/ISortOption";
 import { renderAt } from "../../common/Rendering";
 import { ListPage } from "../../common/TestComponents";
@@ -17,14 +16,16 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 // An item with the given name, whose row and card say which one they are
-function item(name: string, size = 0, view: Partial<IListItemView> = {}): IListItem {
+function item(name: string, size = 0, properties: Partial<IListItem> = {}): IListItem {
   return {
     Key: name,
     Name: name,
-    SortGroup: 0,
+    Details: `Row · Size ${size}`,
+    CardDetails: "Card",
+    Icon: "file",
+    Address: `/${name}`,
     getSortValue: (sort) => (sort === "size" ? size : name),
-    getRow: () => ({ details: ["Row", `Size ${size}`], icon: "file", address: `/${name}`, ...view }),
-    getCard: () => ({ details: ["Card"], icon: "file", address: `/${name}`, ...view }),
+    ...properties,
   };
 }
 
@@ -146,7 +147,7 @@ describe("what the device remembers", () => {
 
 describe("an item", () => {
   it("is a link to where it leads, with an arrow", () => {
-    renderList({ items: [item("Videos", 0, { address: "/files/Videos", className: "file-directory" })] });
+    renderList({ items: [item("Videos", 0, { Address: "/files/Videos", ClassName: "file-directory" })] });
 
     const link = screen.getByRole("link", { name: /^Videos/ });
     expect(link.getAttribute("href")).toBe("/files/Videos");
@@ -156,7 +157,7 @@ describe("an item", () => {
 
   // Beside the link, not in it: a link in a link is no HTML
   it("has a download button in place of the arrow when there is something to download", () => {
-    renderList({ items: [item("a.zip", 0, { downloadAddress: "https://example.com/a", detailsTitle: "Added today" }), item("b")] });
+    renderList({ items: [item("a.zip", 0, { DownloadAddress: "https://example.com/a", DetailsTitle: "Added today" }), item("b")] });
 
     const download = screen.getByRole("link", { name: "Download a.zip" });
     expect(download.closest(".item-link")).toBeNull();
@@ -167,7 +168,7 @@ describe("an item", () => {
   });
 
   it("has its icon with a caption, or the first letter of its name", () => {
-    renderList({ items: [item("a.zip", 0, { iconCaption: ".zip" }), item("music", 0, { icon: undefined })] });
+    renderList({ items: [item("a.zip", 0, { IconCaption: ".zip" }), item("music", 0, { Icon: undefined })] });
 
     const pictures = [...document.querySelectorAll(".thumb")];
     expect(pictures.map((picture) => picture.textContent)).toEqual([".zip", "M"]);
@@ -178,7 +179,7 @@ describe("an item", () => {
 describe("an item's picture", () => {
   // It has an empty alt, as the name is beside it, so it has no role to find it by
   it("lies over its icon, and loads when it comes near the screen", () => {
-    renderList({ items: [item("a.mp4", 0, { pictureAddress: "https://example.com/thumbnail" }), item("b.txt")] });
+    renderList({ items: [item("a.mp4", 0, { PictureAddress: "https://example.com/thumbnail" }), item("b.txt")] });
 
     const picture = getPicture();
     expect(picture.getAttribute("src")).toBe("https://example.com/thumbnail");
@@ -189,7 +190,7 @@ describe("an item's picture", () => {
   });
 
   it("goes when there is none, leaving the icon", () => {
-    renderList({ items: [item("a.mp4", 0, { pictureAddress: "https://example.com/thumbnail" })] });
+    renderList({ items: [item("a.mp4", 0, { PictureAddress: "https://example.com/thumbnail" })] });
 
     fireEvent.error(getPicture());
 

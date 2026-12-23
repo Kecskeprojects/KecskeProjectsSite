@@ -3,7 +3,6 @@ import FileTypeIcons from "../enum/files/FileTypeIcons";
 import SortOptions from "../enum/list/SortOptions";
 import type IFileJson from "../interface/json/IFileJson";
 import type IListItem from "../interface/list/IListItem";
-import type IListItemView from "../interface/list/IListItemView";
 import FileRouteTools from "../tools/files/FileRouteTools";
 import FileTools from "../tools/files/FileTools";
 import FormatTools from "../tools/FormatTools";
@@ -17,13 +16,20 @@ export default class FileData implements IListItem {
   CreatedAtUtc: Date;
   // The path of the file directory it is in
   FileDirectoryPath: string;
-  HasThumbnail: boolean;
   // Once the backend knows them: a video's length, and a picture's size
   LengthInSeconds?: number;
   Width?: number;
   Height?: number;
-  // After the file directories
-  SortGroup = 1;
+  // What a list shows
+  Key: string;
+  Details: string;
+  CardDetails: string;
+  DetailsTitle: string;
+  Icon: IListItem["Icon"];
+  IconCaption: string;
+  PictureAddress?: string;
+  Address: string;
+  DownloadAddress: string;
 
   constructor(data: IFileJson) {
     this.Name = data.name;
@@ -33,20 +39,26 @@ export default class FileData implements IListItem {
     // The backend sends an ISO string in UTC (ending in "Z")
     this.CreatedAtUtc = new Date(data.createdAtUtc);
     this.FileDirectoryPath = data.fileDirectoryPath;
-    this.HasThumbnail = data.hasThumbnail;
     this.LengthInSeconds = data.lengthInSeconds ?? undefined;
     this.Width = data.width ?? undefined;
     this.Height = data.height ?? undefined;
-  }
 
-  get Key(): string {
-    return `${this.FileDirectoryPath}/${this.Name}`;
-  }
-
-  // A file of no known type goes by its extension, such as "ZIP"
-  get TypeName(): string {
-    const isNamedByExtension = this.Type === FileTypeEnum.Other && this.Extension.length > 1;
-    return isNamedByExtension ? this.Extension.substring(1).toUpperCase() : this.Type;
+    this.Key = `${data.fileDirectoryPath}/${data.name}`;
+    // Without the type, which the picture already shows
+    this.CardDetails = [
+      ...this.getMediaDetails(),
+      FormatTools.size(this.SizeInBytes),
+      FormatTools.date(this.CreatedAtUtc),
+    ].join(" · ");
+    this.Details = `${this.getTypeName()} · ${this.CardDetails}`;
+    this.DetailsTitle = `Added ${FormatTools.dateTime(this.CreatedAtUtc)}`;
+    this.Icon = FileTypeIcons[this.Type];
+    this.IconCaption = data.extension;
+    this.PictureAddress = data.hasThumbnail
+      ? FileRouteTools.getBackendThumbnailAddress(data.fileDirectoryPath, data.name)
+      : undefined;
+    this.Address = FileRouteTools.getViewerAddress(data.fileDirectoryPath, data.name);
+    this.DownloadAddress = FileRouteTools.getBackendFileAddress(data.fileDirectoryPath, data.name);
   }
 
   getSortValue(sort: string): string | number {
@@ -60,24 +72,10 @@ export default class FileData implements IListItem {
     }
   }
 
-  getRow(): IListItemView {
-    return {
-      details: [this.TypeName, ...this.getMediaDetails(), FormatTools.size(this.SizeInBytes), FormatTools.date(this.CreatedAtUtc)],
-      detailsTitle: `Added ${FormatTools.dateTime(this.CreatedAtUtc)}`,
-      icon: FileTypeIcons[this.Type],
-      iconCaption: this.Extension,
-      pictureAddress: this.HasThumbnail ? FileRouteTools.getBackendThumbnailAddress(this.FileDirectoryPath, this.Name) : undefined,
-      address: FileRouteTools.getViewerAddress(this.FileDirectoryPath, this.Name),
-      downloadAddress: FileRouteTools.getBackendFileAddress(this.FileDirectoryPath, this.Name),
-    };
-  }
-
-  // A card is narrow, and its picture already shows the type
-  getCard(): IListItemView {
-    return {
-      ...this.getRow(),
-      details: [...this.getMediaDetails(), FormatTools.size(this.SizeInBytes), FormatTools.date(this.CreatedAtUtc)],
-    };
+  // A file of no known type goes by its extension, such as "ZIP"
+  private getTypeName(): string {
+    const isNamedByExtension = this.Type === FileTypeEnum.Other && this.Extension.length > 1;
+    return isNamedByExtension ? this.Extension.substring(1).toUpperCase() : this.Type;
   }
 
   // A video's length or a picture's size, once the backend knows it

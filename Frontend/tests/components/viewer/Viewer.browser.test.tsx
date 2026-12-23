@@ -42,7 +42,7 @@ afterEach(() => {
 async function renderMusicAt(address: string, contents: Array<IFileJson>, width = 1200, awaitedText = "Live"): Promise<void> {
   await page.viewport(width, 700);
   localStorage.setItem("list-files-sort", "name");
-  localStorage.setItem("list-files-direction", "ascending");
+  localStorage.setItem("list-files-descending", "false");
   answerLibrary([], { Music: [fileDirectory("Music/Live", 3), ...contents] }, () => ({
     status: 206,
     data: new TextEncoder().encode("First line\nSecond line").buffer,
