@@ -14,13 +14,10 @@ export default class FileData implements IListItem {
   Type: string;
   SizeInBytes: number;
   CreatedAtUtc: Date;
-  // The path of the file directory it is in
   FileDirectoryPath: string;
-  // Once the backend knows them: a video's length, and a picture's size
   LengthInSeconds?: number;
   Width?: number;
   Height?: number;
-  // What a list shows
   Key: string;
   Details: string;
   CardDetails: string;
@@ -36,7 +33,6 @@ export default class FileData implements IListItem {
     this.Extension = data.extension;
     this.Type = FileTools.getType(data.extension);
     this.SizeInBytes = data.sizeInBytes;
-    // The backend sends an ISO string in UTC (ending in "Z")
     this.CreatedAtUtc = new Date(data.createdAtUtc);
     this.FileDirectoryPath = data.fileDirectoryPath;
     this.LengthInSeconds = data.lengthInSeconds ?? undefined;
@@ -72,13 +68,11 @@ export default class FileData implements IListItem {
     }
   }
 
-  // A file of no known type goes by its extension, such as "ZIP"
   private getTypeName(): string {
     const isNamedByExtension = this.Type === FileTypeEnum.Other && this.Extension.length > 1;
     return isNamedByExtension ? this.Extension.substring(1).toUpperCase() : this.Type;
   }
 
-  // A video's length or a picture's size, once the backend knows it
   private getMediaDetails(): Array<string> {
     if (this.Type === FileTypeEnum.Video && this.LengthInSeconds !== undefined) {
       return [FormatTools.length(this.LengthInSeconds)];

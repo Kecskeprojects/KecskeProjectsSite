@@ -1,6 +1,6 @@
 import type ITheme from "../interface/ITheme";
 
-// The themes a user can choose, the dark ones first. Each has a [data-theme] block with its colors in css/variables.css
+// Each has a [data-theme] block with its colors in css/variables.css
 export default class Themes {
   static readonly All: ReadonlyArray<ITheme> = [
     { key: "midnight", label: "Midnight", description: "Deep blue, violet glow", isLight: false },
@@ -15,7 +15,6 @@ export default class Themes {
 
   static readonly Default: ITheme = Themes.All[0];
 
-  // The default one for a key that isn't, or is no longer, a theme
   static get(key: string | null): ITheme {
     return Themes.All.find((theme) => theme.key === key) ?? Themes.Default;
   }

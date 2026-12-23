@@ -1,4 +1,4 @@
-// The logged-in account as the backend sends it (LoggedInAccount, camelCase); UserData is built from it
+// The backend's LoggedInAccount
 export default interface IAccountJson {
   accountId: number;
   userName: string;

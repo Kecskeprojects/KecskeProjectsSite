@@ -120,7 +120,6 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
 
-- **17. The comments of the rest of the frontend** (`enum`, `hooks`, `interface`, `models`, `services`, `tools`, `utilities`), as in the backend: one line, and only where the code doesn't show the reason. They are 192 lines now.
 - **18. Prettier** over `src/` at 80 characters, as the code was in September, and in the lint step.
 - **19. The constants** (*Minor improvements*).
 

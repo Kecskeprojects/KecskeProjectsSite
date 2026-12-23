@@ -1,15 +1,13 @@
 import Themes from "../enum/Themes";
 import type ITheme from "../interface/ITheme";
 
-// The theme in use, outside React, so main.tsx can apply it before the first render. It is kept per device.
-// The methods React calls take this: void, so they can be passed on unbound
+// Outside React, so main.tsx can apply the theme before the first render
 export default class ThemeStore {
   static readonly StorageKey = "theme";
 
   private static current: ITheme = Themes.Default;
   private static readonly listeners = new Set<() => void>();
 
-  // Puts the saved theme on the page
   static apply(): void {
     ThemeStore.show(Themes.get(localStorage.getItem(ThemeStore.StorageKey)));
   }
@@ -20,7 +18,6 @@ export default class ThemeStore {
     ThemeStore.show(theme);
   }
 
-  // For useSyncExternalStore
   static getSnapshot(this: void): ITheme {
     return ThemeStore.current;
   }

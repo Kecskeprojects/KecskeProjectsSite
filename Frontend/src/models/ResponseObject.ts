@@ -1,4 +1,4 @@
-// The backend's answer ({ error, message, content }); T is the content's JSON shape
+// T is the JSON shape of the content
 export default class ResponseObject<T = unknown> {
   message?: string;
   error?: string;

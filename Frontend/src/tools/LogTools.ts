@@ -14,7 +14,6 @@ export default class LogTools {
     }
   }
 
-  // The Notification component shows it, from the NotificationStore
   static setNotification(message: INotificationMessage) {
     NotificationStore.add(message);
   }
@@ -27,10 +26,8 @@ export default class LogTools {
     });
   }
 
-  // Shown for a caught error that carries no text of its own
   static readonly UnexpectedError = "Unexpected error!";
 
-  // For a .catch: an Error's message or a thrown text, and the general message for anything else
   static setCaughtErrorNotification(error: unknown): void {
     LogTools.DebugLog("[Error] Caught:", error);
 

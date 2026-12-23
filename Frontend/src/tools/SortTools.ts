@@ -8,12 +8,10 @@ export default class SortTools {
     return items.toSorted((a, b) => SortTools.compareNames(a.Name, b.Name));
   }
 
-  // The sort name is an ISortOption's
   static sortItems<T extends IListItem>(items: Array<T>, sortName: string, isDescending: boolean): Array<T> {
     return items.toSorted((a, b) => SortTools.compareItems(a, b, sortName, isDescending));
   }
 
-  // In the chosen order, and by name where that finds no difference
   private static compareItems(a: IListItem, b: IListItem, sortName: string, isDescending: boolean): number {
     const difference = SortTools.compareValues(a.getSortValue(sortName), b.getSortValue(sortName));
     if (difference !== 0) {

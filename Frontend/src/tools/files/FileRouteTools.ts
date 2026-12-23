@@ -2,10 +2,8 @@ import Constants from "../../enum/Constants";
 import EnvironmentTools from "../EnvironmentTools";
 import BackendServiceTools from "../services/BackendServiceTools";
 
-// The address of a file directory's page ("/files/Videos/Summer%202024" for "Videos/Summer 2024"), and those of a file: its
-// page, which is the viewer, and on the backend the file itself and its thumbnail
+// The page of "Videos/Summer 2024" is "/files/Videos/Summer%202024"
 export default class FileRouteTools {
-  // The last part of the path
   static getName(fileDirectoryPath: string): string {
     return fileDirectoryPath.substring(fileDirectoryPath.lastIndexOf("/") + 1);
   }
@@ -15,13 +13,11 @@ export default class FileRouteTools {
     return `${Constants.FileBaseRoute}/${segments.join("/")}`;
   }
 
-  // The file directory's page with the file open in the viewer
   static getViewerAddress(fileDirectoryPath: string, fileName: string): string {
     const query = BackendServiceTools.BuildQuery({ [Constants.FileQueryName]: fileName });
     return `${FileRouteTools.getPageAddress(fileDirectoryPath)}${query}`;
   }
 
-  // To show or to download
   static getBackendFileAddress(fileDirectoryPath: string, fileName: string): string {
     return FileRouteTools.getBackendAddress("/File/GetSingle", fileDirectoryPath, fileName);
   }
@@ -31,7 +27,6 @@ export default class FileRouteTools {
     return FileRouteTools.getBackendAddress("/File/GetThumbnail", fileDirectoryPath, fileName);
   }
 
-  // Whether the current path is this one, or somewhere inside it
   static isOnCurrentPath(fileDirectoryPath: string, currentPath: string | undefined): boolean {
     return currentPath === fileDirectoryPath || (currentPath?.startsWith(`${fileDirectoryPath}/`) ?? false);
   }

@@ -5,9 +5,7 @@ import EnvironmentTools from "../tools/EnvironmentTools";
 import LogTools from "../tools/LogTools";
 import BackendServiceTools, { type QueryItems } from "../tools/services/BackendServiceTools";
 
-// T is the JSON shape of the answer's content; unknown without one
 export default class BaseService {
-  // Shown, and returned as the error, when a request gets no response: the backend is down or can't be reached
   static readonly NoResponseError = "The server can't be reached. Please try again later.";
 
   static async Get<T = unknown>(
@@ -133,7 +131,7 @@ export default class BaseService {
     return responseBody;
   }
 
-  // The first bytes of a file. Nothing when the request failed: only a missing server is shown, the rest is the caller's
+  // Shows no error but that of a missing server: the rest is the caller's to show
   static async GetFirstBytes(address: string, length: number): Promise<ArrayBuffer | undefined> {
     try {
       const response = await axios<ArrayBuffer>(address, {
@@ -191,7 +189,6 @@ export default class BaseService {
       window.location.replace(`${Constants.LoginRoute}?expired=true`);
     }
 
-    // 403 Forbidden: the user is logged in but lacks the role. The error notification above
-    // is enough, the user must not be logged out
+    // 403 Forbidden: only the role is missing, so the user stays logged in
   }
 }

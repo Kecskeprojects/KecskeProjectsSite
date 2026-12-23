@@ -6,5 +6,5 @@ export const UserContext = createContext<UserContextModel>(
   new UserContextModel()
 );
 
-// The categories the user can open, by name, which Layout loads; nothing until they arrive
+// Nothing until Layout has loaded them
 export const CategoryContext = createContext<Array<FileDirectoryData> | undefined>(undefined);

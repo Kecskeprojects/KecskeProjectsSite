@@ -1,4 +1,3 @@
-// The query string's values by name
 export type QueryItems = Record<string, string | number | boolean | undefined>;
 
 export default class BackendServiceTools {

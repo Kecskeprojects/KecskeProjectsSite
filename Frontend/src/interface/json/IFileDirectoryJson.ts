@@ -1,4 +1,3 @@
-// A category or any other file directory, as the backend sends it
 export default interface IFileDirectoryJson {
   name: string;
   // An ISO date in UTC, ending in "Z"

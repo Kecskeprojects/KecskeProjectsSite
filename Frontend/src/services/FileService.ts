@@ -13,17 +13,15 @@ import SortTools from "../tools/SortTools";
 import BaseService from "./BaseService";
 
 export default class FileService {
-  // The requests of GetFileDirectories still on their way, by the path
+  // Those still on their way, by the path
   private static readonly fileDirectoryRequests = new Map<string, Promise<Array<FileDirectoryData> | undefined>>();
 
-  // The categories the account can open, by name. Nothing when the request failed
   static async GetCategories(): Promise<Array<FileDirectoryData> | undefined> {
     const { content } = await BaseService.Get<Array<IFileDirectoryJson>>("/File/GetCategories");
     return content && SortTools.sortByName(ConvertTools.ConvertListToType(FileDirectoryData, content));
   }
 
-  // Those inside the one with this path, in no order. Nothing when the request failed. The page and the sidebar ask at the
-  // same time, and share one request
+  // The page and the sidebar ask at the same time, and share one request
   static async GetFileDirectories(path: string): Promise<Array<FileDirectoryData> | undefined> {
     let request = FileService.fileDirectoryRequests.get(path);
     if (!request) {
@@ -40,14 +38,12 @@ export default class FileService {
     return content && ConvertTools.ConvertListToType(FileDirectoryData, content);
   }
 
-  // The files in a file directory, in no order. Nothing when the request failed
   static async GetFiles(path: string): Promise<Array<FileData> | undefined> {
     const route = BackendServiceTools.BuildWithTargetPath("/File/GetFileList", path);
     const { content } = await BaseService.Get<Array<IFileJson>>(route);
     return content && ConvertTools.ConvertListToType(FileData, content);
   }
 
-  // The first part of a text file. Nothing when the request failed
   static async GetTextStart(file: FileData): Promise<string | undefined> {
     // There is no first byte to ask for
     if (file.SizeInBytes === 0) {
@@ -59,7 +55,7 @@ export default class FileService {
     return bytes && FileTools.decodeText(bytes);
   }
 
-  // Sends the file in chunks, one after the other, and tells whether it was saved. The user has been told why not
+  // Tells whether the file was saved. The user has been told why not
   static async Upload(
     file: File,
     path: string,
@@ -67,7 +63,6 @@ export default class FileService {
     signal: AbortSignal,
   ): Promise<boolean> {
     const route = BackendServiceTools.BuildWithTargetPath("/File/Upload", path);
-    // Each chunk says where it starts, so the backend can tell when one before it is missing
     let offset = 0;
 
     for (const chunk of FileTools.getBlobChunksByLimit(file)) {

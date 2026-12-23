@@ -9,12 +9,9 @@ export default class FileDirectoryData implements IListItem {
   CreatedAtUtc: Date;
   // Such as "Videos/2024"
   Path: string;
-  // Who it is shared with, if it is shared itself. Empty also when that is everyone
   Roles: Array<string>;
   ItemCount: number;
-  // The ones on the first level are the categories
   IsCategory: boolean;
-  // What a list shows
   Key: string;
   Details: string;
   CardDetails: string;
@@ -24,7 +21,6 @@ export default class FileDirectoryData implements IListItem {
 
   constructor(data: IFileDirectoryJson) {
     this.Name = data.name;
-    // The backend sends an ISO string in UTC (ending in "Z")
     this.CreatedAtUtc = new Date(data.createdAtUtc);
     this.Path = data.path;
     this.Roles = data.roles;

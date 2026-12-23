@@ -4,8 +4,7 @@ import type IListSettings from "../interface/list/IListSettings";
 import type ISortOption from "../interface/list/ISortOption";
 import SortTools from "../tools/SortTools";
 
-// The order, its direction and the layout of a List, which the device remembers by the list's name, so lists of the same kind
-// share them. The first order is the default; without any, the items stay in the order they come in
+// The device remembers them by the list's name, so lists of the same kind share them
 export default function useListSettings(name: string, sortOptions: Array<ISortOption> = []): IListSettings {
   const sortKey = `list-${name}-sort`;
   const descendingKey = `list-${name}-descending`;

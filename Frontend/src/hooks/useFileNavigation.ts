@@ -4,8 +4,6 @@ import Constants from "../enum/Constants";
 import type IFileNavigation from "../interface/viewer/IFileNavigation";
 import type FileData from "../models/FileData";
 
-// From the open file to the ones before and after it in the list, also with the arrow keys, and back to the list. Whatever
-// shows the file has no part in it. Another file takes the place of the last one in the browser's history
 export default function useFileNavigation(files: Array<FileData>, file: FileData): IFileNavigation {
   const navigate = useNavigate();
   const location = useLocation();
@@ -36,6 +34,7 @@ export default function useFileNavigation(files: Array<FileData>, file: FileData
 
   function open(target: FileData | undefined): void {
     if (target) {
+      // In place of the last one, so a single step back closes the viewer
       void navigate(target.Address, { replace: true, state });
     }
   }

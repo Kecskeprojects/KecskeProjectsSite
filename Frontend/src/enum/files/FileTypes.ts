@@ -1,6 +1,5 @@
 import FileTypeEnum from "./FileTypeEnum";
 
-// The extensions of each type of file; every other one is FileTypeEnum.Other
 const FileTypes: Record<string, Array<string>> = {
   [FileTypeEnum.Video]: [".mp4", ".mkv", ".avi", ".mov", ".webm", ".m4v", ".wmv", ".mpg", ".mpeg", ".ts", ".m2ts", ".flv"],
   [FileTypeEnum.Image]: [".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".heic", ".bmp", ".svg", ".tif", ".tiff"],

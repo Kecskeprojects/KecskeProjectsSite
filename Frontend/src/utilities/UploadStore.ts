@@ -3,9 +3,7 @@ import FileService from "../services/FileService";
 import FormatTools from "../tools/FormatTools";
 import LogTools from "../tools/LogTools";
 
-// The files still to upload, outside React, so they go on when the user changes pages. The first one is on its way, as one
-// at a time is the least work for the server's drive.
-// The methods React calls take this: void, so they can be passed on unbound
+// Outside React, so the uploads go on when the page changes. One at a time is the least work for the server's drive
 export default class UploadStore {
   private static uploads: ReadonlyArray<IUpload> = [];
   private static readonly listeners = new Set<() => void>();

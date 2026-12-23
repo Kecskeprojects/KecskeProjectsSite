@@ -1,12 +1,11 @@
 import type INotificationMessage from "../interface/INotificationMessage";
 
-// The notifications being shown, outside React, so one raised before Notification renders waits for it.
-// The methods React calls take this: void, so they can be passed on unbound
+// Outside React, so a message raised before Notification renders waits for it
 export default class NotificationStore {
   private static queue: ReadonlyArray<INotificationMessage> = [];
   private static readonly listeners = new Set<() => void>();
 
-  // Leaves out an empty message. A repeated one replaces the one still shown, so the same text is never there twice
+  // A repeated one replaces the one still shown, so the same text is never there twice
   static add(message: INotificationMessage): void {
     if (!message.message) {
       return;
@@ -22,7 +21,6 @@ export default class NotificationStore {
     NotificationStore.notifyListeners();
   }
 
-  // Drops every message
   static clear(): void {
     NotificationStore.queue = [];
     NotificationStore.notifyListeners();
