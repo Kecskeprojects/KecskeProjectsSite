@@ -120,7 +120,7 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
 
-- **9 and 10. The backend's comments:** one line, and only where the reason isn't in the code. They were 3% of the lines in September and are 13%.
+- **10. The rest of the backend's comments** (the code for files and thumbnails is done): one line, and only where the reason isn't in the code.
 - **11. Small things in the frontend.** `RoleEnum.Admin` in `App`, unused CSS variables, the `preconnect` tags, `StorageTools`' guard, the `Math.max` of the progress bars, one effect in `Notification` with the same behavior, the router's own decoding in `FileRouteTools`, and one request where the page and the sidebar ask for the same file directories.
 - **12. File input, viewer, player.** `InputBase` hands over the picked files, and the upload dialog uses it, behaving as now. The viewer is dark through the CSS alone. Movi's right-click menu in one line, if a try shows that it works.
 - **13. Lists.** An item's display as plain properties in place of `getRow` and `getCard`, and yes or no in place of `LayoutEnum` and `SortDirectionEnum`.

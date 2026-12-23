@@ -15,9 +15,7 @@ public class FileStorageService(
     ThumbnailService thumbnailService,
     TimeProvider timeProvider)
 {
-    /// <summary>
-    /// What the account can access inside a file directory. Without a path, the categories
-    /// </summary>
+    // Without a path, the categories
     public async Task<List<FileDirectoryData>> GetFileDirectories(LoggedInAccount loggedInAccount, string? fileDirectoryPath = null)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
@@ -53,8 +51,6 @@ public class FileStorageService(
             .ToList();
     }
 
-    /// <exception cref="ApiException">404, as for a file directory the account can't access, if no visible file in it has the name;
-    /// 400 if it isn't a plain file name</exception>
     public async Task<FileInfo> GetFile(LoggedInAccount loggedInAccount, string fileDirectoryPath, string? fileName)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
@@ -66,10 +62,6 @@ public class FileStorageService(
             : throw FileAccessTools.CreateNoAccessException(file.Exists ? "the file is hidden or a system one" : "no file in the file directory has this name");
     }
 
-    /// <summary>
-    /// A video's or a picture's thumbnail, made first if it isn't made yet
-    /// </summary>
-    /// <exception cref="ApiException">404 as GetFile's, or if the file has no thumbnail</exception>
     public async Task<string> GetThumbnailPath(LoggedInAccount loggedInAccount, string fileDirectoryPath, string? fileName, CancellationToken cancellationToken)
     {
         FileInfo file = await GetFile(loggedInAccount, fileDirectoryPath, fileName);
@@ -77,10 +69,6 @@ public class FileStorageService(
             ?? throw new ApiException(StatusCodes.Status404NotFound, "This file has no thumbnail.");
     }
 
-    /// <summary>
-    /// Saves one chunk of an uploaded file
-    /// </summary>
-    /// <returns>True when the chunk completed the file</returns>
     public async Task<bool> SaveUploadChunk(
         LoggedInAccount loggedInAccount,
         string fileDirectoryPath,
@@ -111,7 +99,6 @@ public class FileStorageService(
         return isComplete;
     }
 
-    // The base file directory's without a path
     private string GetFullPath(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, string? fileDirectoryPath)
     {
         string fullBaseFileDirectoryPath = GetFullBaseFileDirectoryPath();
@@ -125,7 +112,6 @@ public class FileStorageService(
         return FileTools.GetFullBaseFileDirectoryPath(configuration.GetValue<string>(ConfigurationKeys.BaseFileDirectoryKey));
     }
 
-    // A video's or a picture's facts are known once its thumbnail was asked for
     private FileData CreateFileData(FileInfo fileInfo, string fileDirectoryPath)
     {
         MediaFacts? facts = thumbnailService.GetFacts(fileInfo);
@@ -143,7 +129,6 @@ public class FileStorageService(
         };
     }
 
-    // The files and file directories directly inside one that the account can see
     private static int CountItems(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, DirectoryInfo fileDirectory, string fileDirectoryPath)
     {
         return FileTools.EnumerateFilesAndFileDirectories(fileDirectory).Count(item => FileAccessTools.IsVisible(item)

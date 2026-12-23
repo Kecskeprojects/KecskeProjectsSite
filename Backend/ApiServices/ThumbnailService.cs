@@ -8,15 +8,13 @@ using System.Text.Json;
 
 namespace Backend.ApiServices;
 
-// Makes the thumbnails of videos and pictures, and reads their media facts, into the hidden thumbnail folder, which has the
-// same folders as the base file directory: Videos\a.mp4's are .thumbnails\Videos\a.mp4.jpg and a.mp4.json
+// The hidden thumbnail folder has the same folders as the shared files: Videos\a.mp4 has Videos\a.mp4.jpg and a.mp4.json there
 public sealed class ThumbnailService(
     ILogger<ThumbnailService> logger,
     IConfiguration configuration,
     IMediaToolService mediaToolService
     ) : IDisposable
 {
-    // By the file's path, whose case Windows ignores
     private readonly ConcurrentDictionary<string, MediaFacts> knownFacts = new(StringComparer.OrdinalIgnoreCase);
     // One thumbnail is made at a time, to spare the drive
     private readonly SemaphoreSlim thumbnailLock = new(1, 1);
@@ -29,19 +27,12 @@ public sealed class ThumbnailService(
             && file.Name.Length <= MediaConstants.MaxThumbnailFileNameLength;
     }
 
-    /// <summary>
-    /// What is known of a file without making anything
-    /// </summary>
-    /// <returns>Null until its thumbnail was asked for, also after it changed, and for a file that can't have one</returns>
+    // Null until the thumbnail was asked for, and again after the file changed
     public MediaFacts? GetFacts(FileInfo file)
     {
         return CanMakeThumbnail(file) ? ReadKnownFacts(file) : null;
     }
 
-    /// <summary>
-    /// Makes it first if it isn't made yet. A request that stops waiting for its turn makes nothing
-    /// </summary>
-    /// <returns>Its full path, or null if the file has none: it isn't a video or a picture, ffmpeg isn't available, or it failed on it</returns>
     public async Task<string?> GetThumbnailAsync(FileInfo file, CancellationToken cancellationToken)
     {
         if (!CanMakeThumbnail(file))
@@ -102,14 +93,12 @@ public sealed class ThumbnailService(
         return ReadKnownFacts(file) is MediaFacts facts && (!facts.HasThumbnail || File.Exists(GetThumbnailPath(file)));
     }
 
-    // Null if the job hasn't run since the file last changed
     private MediaFacts? ReadKnownFacts(FileInfo file)
     {
         MediaFacts? facts = ReadLastFacts(file);
         return facts?.LastWriteTimeUtc == file.LastWriteTimeUtc ? facts : null;
     }
 
-    // Kept in memory once read; null if no job has run, or its facts file can't be read, which the next job writes again
     private MediaFacts? ReadLastFacts(FileInfo file)
     {
         if (knownFacts.TryGetValue(file.FullName, out MediaFacts? facts))
@@ -141,7 +130,7 @@ public sealed class ThumbnailService(
         return facts;
     }
 
-    // A file ffmpeg can't read is remembered by a facts file without a thumbnail. Any other error is the request's to report
+    // A file ffmpeg can't read gets its facts file too, so it isn't tried again
     private async Task MakeAsync(FileInfo file)
     {
         string factsPath = GetPathInThumbnailDirectory(file, MediaConstants.MediaFactsExtension);

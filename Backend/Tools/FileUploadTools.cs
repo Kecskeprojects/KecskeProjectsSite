@@ -6,22 +6,14 @@ namespace Backend.Tools;
 
 public static class FileUploadTools
 {
-    /// <summary>
-    /// Where an account's unfinished upload of a file is kept: in the one hidden folder for all of them, so the cleanup looks
-    /// nowhere else. Named by the file's path, and by the account, so nobody can continue, replace or measure another one's
-    /// </summary>
+    // Named by the account too, so nobody can continue, replace or measure another one's upload
     public static string GetPartialFilePath(string fullBaseFileDirectoryPath, string filePath, int accountId)
     {
         string name = $"{FileTools.GetPathHash(filePath)}.{accountId}";
         return Path.Combine(fullBaseFileDirectoryPath, UploadConstants.PartialUploadDirectoryName, name);
     }
 
-    /// <summary>
-    /// Adds a chunk to the partial file of the upload, moved to its own path once complete. A chunk replaces what had arrived
-    /// from its offset on: one sent again after its connection broke, or at offset 0 the whole of an upload that starts over
-    /// </summary>
-    /// <returns>True when the file is complete</returns>
-    /// <exception cref="ApiException">400 for an invalid offset or size, 409 if the name is taken or the chunk doesn't continue the upload</exception>
+    // True once the file is complete. A chunk replaces what had arrived from its offset on, as a broken one is sent again
     public static async Task<bool> WriteUploadChunkAsync(string filePath, string partialFilePath, long offset, long totalSize, Stream content, CancellationToken cancellationToken)
     {
         ValidateUploadChunk(filePath, offset, totalSize);
@@ -38,9 +30,6 @@ public static class FileUploadTools
         return true;
     }
 
-    /// <summary>
-    /// Deletes the partial files last written before the given time
-    /// </summary>
     public static void DeleteAbandonedPartialUploads(ILogger logger, string fullBaseFileDirectoryPath, DateTime lastWriteBeforeUtc)
     {
         DirectoryInfo partialUploadDirectory = new(Path.Combine(fullBaseFileDirectoryPath, UploadConstants.PartialUploadDirectoryName));
@@ -63,7 +52,6 @@ public static class FileUploadTools
         }
     }
 
-    /// <exception cref="ApiException">400 for an invalid offset or size, 409 if anything has the name</exception>
     private static void ValidateUploadChunk(string filePath, long offset, long totalSize)
     {
         string fileName = Path.GetFileName(filePath);
@@ -79,7 +67,6 @@ public static class FileUploadTools
         }
     }
 
-    /// <exception cref="ApiException">409 if the chunk starts after what has arrived</exception>
     private static void ValidateNothingIsMissing(FileInfo partialFile, string fileName, long offset)
     {
         long receivedBytes = partialFile.Exists ? partialFile.Length : 0;
@@ -89,9 +76,6 @@ public static class FileUploadTools
         }
     }
 
-    /// <summary>
-    /// Writes the content to the partial file from the offset on, in place of what was there, and returns the file's new length
-    /// </summary>
     private static async Task<long> WriteToPartialFileAsync(string partialFilePath, long offset, Stream content, CancellationToken cancellationToken)
     {
         await using FileStream stream = new(partialFilePath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, bufferSize: 16 * 1024 * 1024, useAsync: true);
@@ -101,20 +85,17 @@ public static class FileUploadTools
         return stream.Length;
     }
 
-    /// <summary>
-    /// Moves a complete upload to its own path. On the same drive that only renames it
-    /// </summary>
     private static void MoveFinishedUpload(string partialFilePath, string filePath)
     {
         File.Move(partialFilePath, filePath);
 
-        // Windows lets a moved file keep the permissions of the folder it was made in, so it is told to inherit the new one's
+        // Windows lets a moved file keep the permissions of its old folder, so it is told to inherit the new one's
         FileSecurity inherited = new();
         inherited.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
         new FileInfo(filePath).SetAccessControl(inherited);
     }
 
-    // One answer for every clash, so it doesn't tell what has the name; the log gets the reason
+    // One answer for every clash, so it doesn't tell what has the name
     private static ApiException CreateConflictException(string fileName, string logReason)
     {
         return new ApiException(
