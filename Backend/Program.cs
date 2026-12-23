@@ -132,7 +132,7 @@ public static class Program
         //Authentication
         _ = services
             .AddAuthentication(options => options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme)
-            .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options => ConfigureCookieAuthentication(options, isProduction));
+            .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options => ConfigureCookieAuthentication(options, isProduction, configuration[ConfigurationKeys.CookieDomainKey]));
 
         DatabaseStartup.ConfigureDatabaseServices(configuration, services);
     }
@@ -204,9 +204,12 @@ public static class Program
         await httpContext.Response.WriteAsJsonAsync(new GenericResponse(message, isError: true), cancellationToken);
     }
 
-    private static void ConfigureCookieAuthentication(CookieAuthenticationOptions options, bool isProduction)
+    private static void ConfigureCookieAuthentication(CookieAuthenticationOptions options, bool isProduction, string? cookieDomain)
     {
-        // Not /api, the default: a browser would go on sending a login from before that address beside the new one
+        // Not the default name: a browser would send a login from before the domain was set beside the new one, also after a logout
+        options.Cookie.Name = AuthenticationConstants.CookieName;
+        // So that one login counts with www and without. Without a domain (localhost) it is for the address that set it
+        options.Cookie.Domain = cookieDomain;
         options.Cookie.Path = "/";
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;

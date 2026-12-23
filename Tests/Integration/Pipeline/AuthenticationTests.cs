@@ -68,6 +68,51 @@ public class AuthenticationTests
         Assert.Contains("samesite=none", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.OrdinalIgnoreCase);
     }
 
+    // The live site has two addresses. CookieContainer keeps the cookies as a browser does: by the address and the domain
+    [Theory]
+    [InlineData("https://www.site.test/", "https://site.test/")]
+    [InlineData("https://site.test/", "https://www.site.test/")]
+    public async Task Login_WithACookieDomain_CountsAtBothAddressesUntilTheLogoutAtEither(string loginAddress, string otherAddress)
+    {
+        await using TestBackend backend = await TestBackend.StartAsync(settings: new Dictionary<string, string?> { [ConfigurationKeys.CookieDomainKey] = "site.test" });
+        _ = await backend.AddAccountAsync("kecske", Password);
+        CookieContainer browser = new();
+        using HttpClient client = backend.CreateClient();
+
+        using HttpResponseMessage login = await client.PostAsync(
+            "/api/Account/Login",
+            TestBackend.LoginForm("kecske", Password),
+            TestContext.Current.CancellationToken);
+        browser.SetCookies(new Uri(loginAddress), Assert.Single(login.Headers.GetValues("Set-Cookie")));
+
+        string cookieAtTheOther = browser.GetCookieHeader(new Uri(otherAddress));
+        Assert.Equal(browser.GetCookieHeader(new Uri(loginAddress)), cookieAtTheOther);
+        using HttpResponseMessage atTheOther = await GetLoggedInAccountAsync(backend, cookieAtTheOther);
+        Assert.Equal(HttpStatusCode.OK, atTheOther.StatusCode);
+
+        client.DefaultRequestHeaders.Add("Cookie", cookieAtTheOther);
+        using HttpResponseMessage logout = await client.PostAsync("/api/Account/Logout", null, TestContext.Current.CancellationToken);
+        browser.SetCookies(new Uri(otherAddress), Assert.Single(logout.Headers.GetValues("Set-Cookie")));
+
+        Assert.Empty(browser.GetCookieHeader(new Uri(loginAddress)));
+        Assert.Empty(browser.GetCookieHeader(new Uri(otherAddress)));
+    }
+
+    [Fact]
+    public async Task Login_WithoutACookieDomain_SetsACookieForItsOwnAddressOnly()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        _ = await backend.AddAccountAsync("kecske", Password);
+        using HttpClient client = backend.CreateClient();
+
+        using HttpResponseMessage response = await client.PostAsync(
+            "/api/Account/Login",
+            TestBackend.LoginForm("kecske", Password),
+            TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("domain=", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public async Task Login_WrongPassword_Answers401WithoutACookie()
     {

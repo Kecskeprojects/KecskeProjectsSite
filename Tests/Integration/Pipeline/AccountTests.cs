@@ -1,4 +1,5 @@
 ﻿using DatabaseORM.Enums;
+using Backend.Constants;
 using DatabaseORM.Model;
 using System.Net;
 using System.Text.Json;
@@ -63,7 +64,7 @@ public class AccountTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("You have been logged out!", await JsonResponses.MessageOf(response));
         string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
-        Assert.StartsWith(".AspNetCore.Cookies=;", cookie);
+        Assert.StartsWith($"{AuthenticationConstants.CookieName}=;", cookie);
         Assert.Contains("expires=Thu, 01 Jan 1970", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
