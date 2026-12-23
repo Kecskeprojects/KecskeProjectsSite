@@ -2,8 +2,6 @@ import { useLayoutEffect, useRef, type JSX, type MouseEvent } from "react";
 import type IDialogProps from "../interface/IDialogProps";
 import StyleTools from "../tools/StyleTools";
 
-// Something over the page, which can't be used meanwhile. It is open as long as it is on the page. Esc, a phone's Back
-// button and a click beside it close it
 export default function Dialog(props: IDialogProps): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
   const isPressedBeside = useRef<boolean>(false);
@@ -20,8 +18,6 @@ export default function Dialog(props: IDialogProps): JSX.Element {
     return e.target === e.currentTarget;
   }
 
-  // Text selected in the dialog and let go beside it sends a click there too, so the press has to be there as well.
-  // The close event comes late: when the dialog is open again (React's second mount in development) or gone, it is over
   return (
     <dialog
       ref={dialog}
@@ -31,11 +27,13 @@ export default function Dialog(props: IDialogProps): JSX.Element {
         isPressedBeside.current = isBeside(e);
       }}
       onClick={(e) => {
+        // Text selected in the dialog and let go beside it sends a click there too
         if (isPressedBeside.current && isBeside(e)) {
           props.onClose();
         }
       }}
       onClose={(e) => {
+        // The event comes late: by then the dialog can be gone, or open again (React's second mount in development)
         if (e.currentTarget.isConnected && !e.currentTarget.open) {
           props.onClose();
         }

@@ -11,7 +11,6 @@ import { CategoryContext } from "../utilities/Contexts";
 import UploadStore from "../utilities/UploadStore";
 import TopBar from "./TopBar";
 
-// The frame around every page behind the login. The CSS decides by the window's width what of it shows, and in what form
 export default function Layout(): JSX.Element {
   const { pathname } = useLocation();
   const content = useRef<HTMLElement>(null);
@@ -20,17 +19,17 @@ export default function Layout(): JSX.Element {
   const [categories, setCategories] = useState<Array<FileDirectoryData>>();
   const finishedCount = useSyncExternalStore(UploadStore.subscribe, UploadStore.getFinishedCount);
 
-  // For the sidebar and the pages alike. Again after the uploads, for the item counts
+  // Again after the uploads, for the item counts
   useEffect(() => {
     FileService.GetCategories()
       .then((data) => setCategories((current) => data ?? current))
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
   }, [finishedCount]);
 
-  // Signing out ends the uploads. Not sooner than this, as the lists still on the page would load again
+  // Signing out ends the uploads
   useEffect(() => UploadStore.cancelAll, []);
 
-  // Every page starts at its top. Not in short form: some browsers return a promise, which React would take for a cleanup
+  // In braces, as some browsers' scrollTo returns a promise, which React would take for a cleanup
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -40,8 +39,7 @@ export default function Layout(): JSX.Element {
     localStorage.setItem(Constants.SidebarFoldedKey, String(!isFolded));
   }
 
-  // While the drawer is open, the page can't be clicked or reached with Tab. The key makes a page anew for each address,
-  // so a file directory's page never starts with the last one's list
+  // The key makes a page anew for each address, so it never starts with the last one's list
   return (
     <CategoryContext.Provider value={categories}>
       <div className={StyleTools.joinClasses("layout", isFolded && "folded")}>

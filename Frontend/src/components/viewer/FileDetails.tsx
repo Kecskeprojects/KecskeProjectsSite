@@ -3,7 +3,6 @@ import type IFileDetailsProps from "../../interface/viewer/IFileDetailsProps";
 import Icon from "../Icon";
 import IconButton from "../IconButton";
 
-// What the viewer tells about the open file, with its buttons
 export default function FileDetails(props: IFileDetailsProps): JSX.Element {
   const { previous, next, open, close } = props.navigation;
 

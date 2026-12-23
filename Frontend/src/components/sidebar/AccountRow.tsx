@@ -6,7 +6,6 @@ import { UserContext } from "../../utilities/Contexts";
 import IconButton from "../IconButton";
 import LetterTile from "../LetterTile";
 
-// Who is logged in, and the way out
 export default function AccountRow(): JSX.Element {
   const context = useContext(UserContext);
   const userName = context.user?.UserName ?? "";

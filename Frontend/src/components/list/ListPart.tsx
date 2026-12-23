@@ -4,8 +4,7 @@ import type IListPartProps from "../../interface/list/IListPartProps";
 // How far from the window a part still has its items on the page: two screens each way
 const nearMargin = "200% 0px";
 
-// A part of a List. Far from the screen it has empty boxes in place of its items. The CSS gives both the same height,
-// so the page doesn't jump
+// The CSS gives an empty box the same height as an item, so the page doesn't jump
 export default function ListPart(props: IListPartProps): JSX.Element {
   const element = useRef<HTMLDivElement>(null);
   const [isNear, setIsNear] = useState<boolean>(props.startsNear);

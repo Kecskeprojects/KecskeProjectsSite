@@ -13,7 +13,7 @@ export default function EditWindowBase<
   windowDescriptionType extends IWindowDescription,
 >(props: IEditWindowBaseProps<windowDescriptionType>): JSX.Element {
   const windowDescription = new props.windowDescriptionClass();
-  // The values entered so far, as state, so the fields' callbacks see them while typing
+  // As state, so the fields' callbacks see the values while typing
   const [editedItem, setEditedItem] = useState<Record<string, string>>({});
   // Until the answer comes the button is off, so a double click doesn't send the form twice
   const [isSending, setIsSending] = useState<boolean>(false);

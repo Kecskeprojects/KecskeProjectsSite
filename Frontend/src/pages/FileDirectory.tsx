@@ -16,8 +16,6 @@ import LogTools from "../tools/LogTools";
 import { CategoryContext } from "../utilities/Contexts";
 import UploadStore from "../utilities/UploadStore";
 
-// The page of one file directory, with the file directories and then the files in it, and the viewer over it while the address
-// names a file. Layout makes it anew for each file directory
 export default function FileDirectory(): JSX.Element {
   // Without the / an address may end in
   const path = useParams()["*"]?.replace(/\/$/, "") ?? "";
@@ -34,7 +32,7 @@ export default function FileDirectory(): JSX.Element {
   const items = fileDirectories && files && [...settings.sort(fileDirectories), ...sortedFiles];
   const openFile = sortedFiles.find((file) => file.Name === query.get(Constants.FileQueryName));
 
-  // Again after the uploads. A request that failed gives nothing, and BaseService has told the user why
+  // A failed request gives nothing, and BaseService has told the user why
   useEffect(() => {
     Promise.all([FileService.GetFileDirectories(path), FileService.GetFiles(path)])
       .then(([loadedFileDirectories, loadedFiles]) => {

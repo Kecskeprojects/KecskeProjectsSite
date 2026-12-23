@@ -2,8 +2,7 @@ import { useContext, type JSX } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { UserContext } from "../utilities/Contexts";
 
-// The scene around signing in, registering and resetting a password. They share it, so the intro plays once and only the
-// card's content changes between them
+// The pages share it, so its intro plays only once
 export default function LoginScene(): JSX.Element {
   const context = useContext(UserContext);
 

@@ -3,7 +3,6 @@ import type IListToolbarProps from "../../interface/list/IListToolbarProps";
 import type ISortOption from "../../interface/list/ISortOption";
 import IconButton from "../IconButton";
 
-// The buttons above a List: the order of its items, its direction, and the layout
 export default function ListToolbar(props: IListToolbarProps): JSX.Element {
   function renderSortButton(option: ISortOption): JSX.Element {
     return (

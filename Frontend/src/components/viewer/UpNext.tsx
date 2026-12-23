@@ -4,7 +4,6 @@ import type IUpNextProps from "../../interface/viewer/IUpNextProps";
 import type FileData from "../../models/FileData";
 import Thumb from "../Thumb";
 
-// The files after the open one, as links that open in its place
 export default function UpNext(props: IUpNextProps): JSX.Element {
   const location = useLocation();
 

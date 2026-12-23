@@ -4,7 +4,6 @@ import Constants from "../../enum/Constants";
 import type IPageBannerProps from "../../interface/files/IPageBannerProps";
 import FileRouteTools from "../../tools/files/FileRouteTools";
 
-// The top of a file directory's page: the way to it, its name, and what can be done there. Without a path, the categories'
 export default function PageBanner(props: IPageBannerProps): JSX.Element {
   const names = props.path?.split("/") ?? [];
 

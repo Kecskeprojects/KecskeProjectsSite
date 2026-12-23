@@ -5,7 +5,6 @@ import UploadStore from "../../utilities/UploadStore";
 import Icon from "../Icon";
 import UploadDialog from "./UploadDialog";
 
-// Shows on every page that files are being uploaded, with a meter for the one on its way, and opens the list of them
 export default function UploadPill(props: IUploadPillProps): JSX.Element {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const uploads = useSyncExternalStore(UploadStore.subscribe, UploadStore.getSnapshot);

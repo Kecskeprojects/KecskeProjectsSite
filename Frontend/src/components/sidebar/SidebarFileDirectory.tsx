@@ -7,7 +7,6 @@ import LetterTile from "../LetterTile";
 import SidebarFileDirectoryList from "./SidebarFileDirectoryList";
 import SidebarItem from "./SidebarItem";
 
-// One in the sidebar's tree. While the current page is this one or inside it, what it holds is listed below
 export default function SidebarFileDirectory(props: ISidebarFileDirectoryProps): JSX.Element {
   const { Name: name, Path: path } = props.fileDirectory;
   const currentPath = useParams()["*"];

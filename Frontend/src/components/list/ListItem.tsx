@@ -5,8 +5,6 @@ import StyleTools from "../../tools/StyleTools";
 import Icon from "../Icon";
 import Thumb from "../Thumb";
 
-// An item of a List, drawn as it describes itself: a link with its picture, its name and the details, and a download button
-// or an arrow. The CSS makes it a row or a card
 export default function ListItem(props: IListItemProps): JSX.Element {
   function renderDownloadButton(address: string): JSX.Element {
     return (
@@ -16,7 +14,7 @@ export default function ListItem(props: IListItemProps): JSX.Element {
     );
   }
 
-  // The state tells what it opens that the list is one step back (Viewer)
+  // The state tells the viewer that the list is one step back
   return (
     <div className={StyleTools.joinClasses("list-item", props.item.ClassName)}>
       <Link className="item-link" to={props.item.Address} state={{ isFromList: true }}>

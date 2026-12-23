@@ -5,7 +5,7 @@ import LetterTile from "../components/LetterTile";
 import Constants from "../enum/Constants";
 import { UserContext } from "../utilities/Contexts";
 
-// On a phone only, in place of the sidebar, which its button opens
+// On a phone only, in place of the sidebar
 export default function TopBar(): JSX.Element {
   const context = useContext(UserContext);
 

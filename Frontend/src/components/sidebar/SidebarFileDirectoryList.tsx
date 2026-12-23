@@ -11,14 +11,13 @@ import StyleTools from "../../tools/StyleTools";
 import UploadStore from "../../utilities/UploadStore";
 import SidebarFileDirectory from "./SidebarFileDirectory";
 
-// What one file directory holds, by name. SidebarFileDirectory puts the next such list below the one that is open
 export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryListProps): JSX.Element {
   const currentPath = useParams()["*"];
   const [fileDirectories, setFileDirectories] = useState<Array<FileDirectoryData>>([]);
   const [showsAll, setShowsAll] = useState<boolean>(false);
   const finishedCount = useSyncExternalStore(UploadStore.subscribe, UploadStore.getFinishedCount);
 
-  // Kept as long as the list is on the page, so going back up doesn't load it again. Only uploads do, for the item counts
+  // Again only after uploads, for the item counts
   useEffect(() => {
     FileService.GetFileDirectories(props.path)
       .then((data) => setFileDirectories((current) => (data ? SortTools.sortByName(data) : current)))

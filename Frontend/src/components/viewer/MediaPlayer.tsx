@@ -10,8 +10,6 @@ import StyleTools from "../../tools/StyleTools";
 import Thumb from "../Thumb";
 import StyledSubtitles from "./StyledSubtitles";
 
-// A video or a sound in Movi Player, which plays more formats than the browser and switches between a file's tracks. Only
-// this file and StyledSubtitles know the player, so another one would replace just these. It is made anew for each file
 export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
   const frame = useRef<HTMLDivElement>(null);
   const player = useRef<MoviElement>(null);
@@ -37,7 +35,7 @@ export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
       element.setSubtitleRenderer(isStyled ? new StyledSubtitles(element) : null);
     });
 
-    // Movi asks Google for a font unless this is there. It can come too late, and then only the site's CSP stops that
+    // Without this Movi asks Google for a font
     const font = document.createElement("style");
     font.dataset.moviFont = "";
     element.shadowRoot?.append(font);
@@ -50,9 +48,6 @@ export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
     return keepMenuIn(frame.current);
   }, [bufferInMB]);
 
-  // The title: a video's is beside it already, but a sound's bar needs the row, for a button on a phone. The thumb: a
-  // sound's cover. For a video it would be previews on the seek bar, which read more of the file. The src comes last,
-  // because the player starts with it
   return (
     <>
       {isBar ? <Thumb item={props.file} /> : <></>}
@@ -65,9 +60,12 @@ export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
           themecolor="var(--accent) var(--accent-2)"
           title={name}
           showtitle
+          // A video's name is beside it already, but a sound's bar needs the row, for a button on a phone
           titlemode={isSound ? undefined : "fullscreen"}
+          // A sound's cover. For a video it would be previews on the seek bar, which read more of the file
           thumb={isSound}
           poster={props.file.PictureAddress}
+          // Last, because the player starts with it
           src={FileRouteTools.getBackendFileAddress(path, name)}
         />
       </div>
@@ -86,7 +84,7 @@ function setBufferSize(element: MoviElement, bufferInMB: number): void {
   });
 }
 
-// The player puts its right-click menu at the end of the page, where the viewer would cover it. Gives what ends this
+// The player puts its right-click menu at the end of the page, where the viewer would cover it
 function keepMenuIn(frame: HTMLElement): () => void {
   const menuMover = new MutationObserver(() => {
     const menu = document.body.querySelector(":scope > [data-movi-menu-portal]");

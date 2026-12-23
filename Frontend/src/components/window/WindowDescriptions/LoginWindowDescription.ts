@@ -27,7 +27,6 @@ export default class LoginWindowDescription implements IWindowDescription {
       autoComplete: "current-password",
     },
     {
-      // Keeps the login after the browser closes
       label: "Remember this device",
       name: "rememberMe",
       inputType: InputTypesEnum.Checkbox,

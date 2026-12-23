@@ -6,7 +6,7 @@ import RegisterWindowDescription from "../components/window/WindowDescriptions/R
 import ResponseObject from "../models/ResponseObject";
 
 export default function Register(): JSX.Element {
-  // Only here: the backend keeps its hash, so the key can't be shown again
+  // The backend keeps only the key's hash, so it can't be shown again
   const [secretKey, setSecretKey] = useState<string>();
 
   function handleRegisterResponse(response: unknown): void {

@@ -9,8 +9,6 @@ import LogTools from "../../tools/LogTools";
 import Thumb from "../Thumb";
 import MediaPlayer from "./MediaPlayer";
 
-// The file itself in the viewer: a picture, the first part of a text, a video or a sound in its player, or the file's tile
-// when it can't be shown. It is made anew for each file
 export default function FilePreview(props: IFilePreviewProps): JSX.Element {
   const [text, setText] = useState<string>();
   const [hasFailed, setHasFailed] = useState<boolean>(false);

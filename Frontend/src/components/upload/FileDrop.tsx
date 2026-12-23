@@ -5,8 +5,7 @@ import FileTools from "../../tools/files/FileTools";
 import LogTools from "../../tools/LogTools";
 import UploadStore from "../../utilities/UploadStore";
 
-// Uploads files dropped anywhere in the window, and shows where they go while they are dragged over it. The sign is a popover,
-// so it lies above a dialog too
+// The sign is a popover, so it lies above a dialog too
 export default function FileDrop(props: IFileDropProps): JSX.Element {
   const sign = useRef<HTMLDivElement>(null);
 

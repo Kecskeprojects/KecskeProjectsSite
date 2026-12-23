@@ -6,9 +6,7 @@ import ListItem from "./ListItem";
 import ListPart from "./ListPart";
 import ListToolbar from "./ListToolbar";
 
-// A list of anything that describes itself (IListItem), as rows or as cards. The page keeps its settings (useListSettings),
-// which the toolbar changes, and gives it the items in their order. Drawing thousands of items at once is slow, so they are
-// split into parts, and only those near the screen have their items on the page
+// Drawing thousands of items at once is slow, so only the parts near the screen have theirs on the page
 export default function List(props: IListProps): JSX.Element {
   function renderItems(): JSX.Element {
     if (!props.items) {
@@ -24,7 +22,6 @@ export default function List(props: IListProps): JSX.Element {
       return <p className="empty">{props.emptyText}</p>;
     }
 
-    // One ListPart for each ListPartLength items, the last one shorter
     const parts: Array<JSX.Element> = [];
     for (let start = 0; start < props.items.length; start += Constants.ListPartLength) {
       const partItems = props.items.slice(start, start + Constants.ListPartLength);

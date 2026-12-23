@@ -10,7 +10,6 @@ import Dialog from "../Dialog";
 import Icon from "../Icon";
 import InputBase from "../input/InputBase";
 
-// The files still to upload, and with a path the way to add some. They go on when it is closed
 export default function UploadDialog(props: IUploadDialogProps): JSX.Element {
   const uploads = useSyncExternalStore(UploadStore.subscribe, UploadStore.getSnapshot);
   const title = props.path ? `Upload to ${FileRouteTools.getName(props.path)}` : "Uploads";

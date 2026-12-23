@@ -7,14 +7,12 @@ import Icon from "../Icon";
 // Between the button and the list above it, in pixels
 const gap = 8;
 
-// The theme in use as a button, which opens the list. The list is a popover: Esc or a click elsewhere closes it
 export default function ThemeMenu(): JSX.Element {
   const current = useSyncExternalStore(ThemeStore.subscribe, ThemeStore.getSnapshot);
   const button = useRef<HTMLButtonElement>(null);
   const listId = useId();
 
-  // A popover lies outside the page's layout, so it is placed above its button as it opens. The place is given from the
-  // window's lower left corner, like the button's own, so resizing the window doesn't part them
+  // From the window's lower left corner, like the button itself, so resizing the window doesn't part them
   function placeList(e: React.ToggleEvent<HTMLDivElement>): void {
     const box = button.current?.getBoundingClientRect();
     if (e.newState === "open" && box) {

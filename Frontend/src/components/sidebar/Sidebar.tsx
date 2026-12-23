@@ -13,8 +13,7 @@ import SidebarFileDirectory from "./SidebarFileDirectory";
 import SidebarItem from "./SidebarItem";
 import ThemeMenu from "./ThemeMenu";
 
-// One element in three forms, which the CSS picks: the full column, the rail, and the drawer over the page. The drawer is
-// the sidebar opened as a popover, so the browser closes it on Esc and on a click beside it
+// The CSS picks its form: the full column, the rail, or the drawer, which is the sidebar opened as a popover
 export default function Sidebar(props: ISidebarProps): JSX.Element {
   const { pathname, key: locationKey } = useLocation();
   const isAtCategories = useMatch(Constants.FileBaseRoute) !== null;

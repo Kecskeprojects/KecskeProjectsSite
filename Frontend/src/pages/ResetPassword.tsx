@@ -9,7 +9,6 @@ import ResponseObject from "../models/ResponseObject";
 export default function ResetPassword(): JSX.Element {
   const navigate = useNavigate();
 
-  // The window has shown the backend's message; with the new password set, the next thing to do is sign in
   function handleResetResponse(response: unknown): void {
     if (response instanceof ResponseObject && !response.error) {
       void navigate(Constants.LoginRoute);

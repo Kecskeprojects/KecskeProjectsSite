@@ -11,7 +11,6 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
     return <></>;
   }
 
-  // A disabled field keeps its label and its place in the form; only the input itself changes
   const isDisabled = props.isDisabled
     ? props.isDisabled(props.name, props.editedItem)
     : false;
@@ -39,8 +38,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
       return <></>;
     }
 
-    // The label's htmlFor points at the id, so clicking the label focuses the input. The placeholder is never seen: the
-    // CSS tells an empty text field by it
+    // The placeholder is never seen: the CSS tells an empty text field by it
     return (
       <input
         onInput={innerUpdatedHandler}

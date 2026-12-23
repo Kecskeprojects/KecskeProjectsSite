@@ -3,8 +3,7 @@ import type { Demuxer } from "movi-player/demuxer";
 import type { MoviElement, Packet, SubtitleRenderer, SubtitleTrack } from "movi-player/element/slim";
 import Constants from "../../enum/Constants";
 
-// Draws one styled (ASS) subtitle track over the picture, with its fonts, colors and places. Movi would show only its text.
-// Movi calls it: with the track's styles, then with each line as it reads the file, and for every frame
+// Draws a styled (ASS) subtitle track with its fonts, colors and places; Movi would show only its text
 export default class StyledSubtitles implements SubtitleRenderer {
   private readonly player: MoviElement;
   private readonly canvas = document.createElement("canvas");
@@ -72,7 +71,7 @@ export default class StyledSubtitles implements SubtitleRenderer {
     await this.jassub?.destroy();
   }
 
-  // What is attached to the film, mostly fonts. Movi has read it all with the film's start, but doesn't pass it on yet
+  // Movi has read the fonts attached to the film with its start, but doesn't pass them on yet
   private getFonts(): Array<Uint8Array> {
     // eslint-disable-next-line @typescript-eslint/dot-notation -- private in Movi, and TypeScript allows it only like this
     const demuxer = this.player.player?.["demuxer"] as Demuxer | null | undefined;
