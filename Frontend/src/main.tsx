@@ -17,5 +17,5 @@ window.history.scrollRestoration = "manual";
 createRoot(rootElement).render(
   <StrictMode>
     <App />
-  </StrictMode>
+  </StrictMode>,
 );

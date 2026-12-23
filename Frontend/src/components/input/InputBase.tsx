@@ -4,24 +4,16 @@ import type IInputBaseProps from "../../interface/input/IInputBaseProps";
 import InputTypeDefinitions from "./InputTypeDefinitions";
 
 export default function InputBase(props: IInputBaseProps): JSX.Element {
-  const isHidden = props.isHidden
-    ? props.isHidden(props.name, props.editedItem)
-    : false;
+  const isHidden = props.isHidden ? props.isHidden(props.name, props.editedItem) : false;
   if (isHidden) {
     return <></>;
   }
 
-  const isDisabled = props.isDisabled
-    ? props.isDisabled(props.name, props.editedItem)
-    : false;
+  const isDisabled = props.isDisabled ? props.isDisabled(props.name, props.editedItem) : false;
 
-  const validationMessage = props.validation
-    ? props.validation(props.name, props.editedItem)
-    : undefined;
+  const validationMessage = props.validation ? props.validation(props.name, props.editedItem) : undefined;
 
-  const type = InputTypeDefinitions.getType(
-    isDisabled ? InputTypesEnum.Disabled : props.inputType,
-  );
+  const type = InputTypeDefinitions.getType(isDisabled ? InputTypesEnum.Disabled : props.inputType);
 
   function innerUpdatedHandler(e: React.InputEvent<HTMLInputElement>) {
     e.preventDefault();

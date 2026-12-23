@@ -8,7 +8,13 @@ import Thumb from "../Thumb";
 export default function ListItem(props: IListItemProps): JSX.Element {
   function renderDownloadButton(address: string): JSX.Element {
     return (
-      <a className="icon-button" href={address} download={props.item.Name} title="Download" aria-label={`Download ${props.item.Name}`}>
+      <a
+        className="icon-button"
+        href={address}
+        download={props.item.Name}
+        title="Download"
+        aria-label={`Download ${props.item.Name}`}
+      >
         <Icon name="download" />
       </a>
     );

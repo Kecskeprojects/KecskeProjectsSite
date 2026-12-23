@@ -2,7 +2,10 @@
 export default class FormatTools {
   private static readonly units = ["B", "KB", "MB", "GB", "TB"];
   private static readonly dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
-  private static readonly dateTimeFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  private static readonly dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
   private static readonly countFormat = new Intl.NumberFormat("en-GB");
 
   // As Windows counts: 1024 bytes are a KB

@@ -101,12 +101,13 @@ dotnet_diagnostic.CA1716.severity = none
 # these assemblies
 dotnet_diagnostic.CA1051.severity = none
 
-#### The frontend's CSS ####
+#### The frontend ####
 
-# Prettier reads these, and `npm run lint` checks Frontend/src/css with it
-[*.css]
+# Prettier reads these, and `npm run lint` checks Frontend/src with it
+[*.{css,ts,tsx}]
 indent_style = space
 indent_size = 2
+max_line_length = 120
 
 #### Generated code: nullable-oblivious and skipped by the analyzers ####
 

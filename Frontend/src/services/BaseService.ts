@@ -13,15 +13,7 @@ export default class BaseService {
     queryItems?: QueryItems | null,
     additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>(
-      "GET",
-      route,
-      queryItems,
-      undefined,
-      undefined,
-      undefined,
-      additionalHeaders,
-    );
+    return BaseService.BaseFetch<T>("GET", route, queryItems, undefined, undefined, undefined, additionalHeaders);
   }
 
   static async Post<T = unknown>(
@@ -51,15 +43,7 @@ export default class BaseService {
     body?: FormData,
     additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>(
-      "PUT",
-      route,
-      queryItems,
-      body,
-      undefined,
-      undefined,
-      additionalHeaders,
-    );
+    return BaseService.BaseFetch<T>("PUT", route, queryItems, body, undefined, undefined, additionalHeaders);
   }
 
   static async Delete<T = unknown>(
@@ -68,15 +52,7 @@ export default class BaseService {
     body?: FormData,
     additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>(
-      "DELETE",
-      route,
-      queryItems,
-      body,
-      undefined,
-      undefined,
-      additionalHeaders,
-    );
+    return BaseService.BaseFetch<T>("DELETE", route, queryItems, body, undefined, undefined, additionalHeaders);
   }
 
   static async BaseFetch<T = unknown>(

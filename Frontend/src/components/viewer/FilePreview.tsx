@@ -40,7 +40,11 @@ export default function FilePreview(props: IFilePreviewProps): JSX.Element {
         <pre tabIndex={0} aria-busy={text === undefined}>
           {text}
         </pre>
-        {isCut ? <p>{`The first ${FormatTools.size(Constants.TextPreviewLength)}. Download the file for the rest.`}</p> : <></>}
+        {isCut ? (
+          <p>{`The first ${FormatTools.size(Constants.TextPreviewLength)}. Download the file for the rest.`}</p>
+        ) : (
+          <></>
+        )}
       </>
     );
   }

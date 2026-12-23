@@ -1,10 +1,7 @@
 export type QueryItems = Record<string, string | number | boolean | undefined>;
 
 export default class BackendServiceTools {
-  static BuildWithTargetPath(
-    action: string,
-    targetPath?: string,
-  ): string {
+  static BuildWithTargetPath(action: string, targetPath?: string): string {
     if (!targetPath) {
       return action;
     }
@@ -14,9 +11,7 @@ export default class BackendServiceTools {
       .filter((segment) => segment.length > 0)
       .map((segment) => encodeURIComponent(segment));
 
-    return encodedSegments.length > 0
-      ? `${action}/${encodedSegments.join("/")}`
-      : action;
+    return encodedSegments.length > 0 ? `${action}/${encodedSegments.join("/")}` : action;
   }
 
   // 0 and false are values too; only a missing or empty value is left out

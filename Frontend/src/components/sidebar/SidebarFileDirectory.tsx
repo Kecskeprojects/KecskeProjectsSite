@@ -17,7 +17,13 @@ export default function SidebarFileDirectory(props: ISidebarFileDirectoryProps):
       <SidebarItem
         address={FileRouteTools.getPageAddress(path)}
         label={name}
-        picture={props.fileDirectory.IsCategory ? <LetterTile className="sidebar-picture" name={name} /> : <Icon name="fileDirectory" />}
+        picture={
+          props.fileDirectory.IsCategory ? (
+            <LetterTile className="sidebar-picture" name={name} />
+          ) : (
+            <Icon name="fileDirectory" />
+          )
+        }
         count={props.fileDirectory.ItemCount}
         isCurrent={path === currentPath}
         isOnCurrentPath={isOnCurrentPath}

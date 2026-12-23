@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && npm run lint && vite build",
-    "lint": "eslint . --max-warnings 0 && prettier --check src/css",
+    "lint": "eslint . --max-warnings 0 && prettier --check src",
     "preview": "vite preview",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --coverage.include=src/**"

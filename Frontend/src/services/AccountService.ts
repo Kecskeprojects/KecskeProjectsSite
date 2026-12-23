@@ -12,11 +12,7 @@ export default class AccountService {
 
   // this: void here and below, because the window descriptions pass them on unbound
   static async Login(this: void, LoginData: FormData): Promise<UserData> {
-    const data = await BaseService.Post<IAccountJson>(
-      Constants.LoginEndpoint,
-      null,
-      LoginData
-    );
+    const data = await BaseService.Post<IAccountJson>(Constants.LoginEndpoint, null, LoginData);
     return new UserData(data.content);
   }
 

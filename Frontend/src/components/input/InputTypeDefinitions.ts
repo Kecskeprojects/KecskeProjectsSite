@@ -17,6 +17,6 @@ export default class InputTypeDefinitions {
     new FileInput(),
     new MultiFileInput(),
     new DisabledInput(),
-    new CheckboxInput()
+    new CheckboxInput(),
   );
 }

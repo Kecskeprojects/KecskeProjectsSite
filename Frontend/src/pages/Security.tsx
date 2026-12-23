@@ -6,10 +6,7 @@ import SecurityService from "../services/SecurityService";
 import LogTools from "../tools/LogTools";
 
 export default function Security(): JSX.Element {
-  function submitIP(
-    e: React.SyntheticEvent<HTMLButtonElement>,
-    checkInput?: boolean,
-  ) {
+  function submitIP(e: React.SyntheticEvent<HTMLButtonElement>, checkInput?: boolean) {
     e.preventDefault();
 
     let inputValue;

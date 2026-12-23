@@ -32,7 +32,9 @@ export default function FileDrop(props: IFileDropProps): JSX.Element {
     );
 
     // Out of the window, or given up with Esc
-    window.addEventListener("dragleave", (e) => e.relatedTarget === null && sign.current?.togglePopover(false), { signal });
+    window.addEventListener("dragleave", (e) => e.relatedTarget === null && sign.current?.togglePopover(false), {
+      signal,
+    });
 
     return () => listeners.abort();
   }, [props.path]);

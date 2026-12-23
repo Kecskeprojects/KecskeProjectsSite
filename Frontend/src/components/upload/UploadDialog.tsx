@@ -50,11 +50,7 @@ export default function UploadDialog(props: IUploadDialogProps): JSX.Element {
             ? `${FormatTools.size(sentBytes)} of ${size} · ${FormatTools.share(sentBytes, file.size)}`
             : `Waiting · ${size}`}
         </small>
-        {index === 0 ? (
-          <progress className="meter" aria-label={file.name} value={sentBytes} max={file.size} />
-        ) : (
-          <></>
-        )}
+        {index === 0 ? <progress className="meter" aria-label={file.name} value={sentBytes} max={file.size} /> : <></>}
       </li>
     );
   }

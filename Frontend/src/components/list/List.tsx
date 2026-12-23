@@ -27,7 +27,9 @@ export default function List(props: IListProps): JSX.Element {
       const partItems = props.items.slice(start, start + Constants.ListPartLength);
       parts.push(
         <ListPart key={start} length={partItems.length} startsNear={start === 0}>
-          {partItems.map((item) => <ListItem key={item.Key} item={item} isGrid={props.settings.isGrid} />)}
+          {partItems.map((item) => (
+            <ListItem key={item.Key} item={item} isGrid={props.settings.isGrid} />
+          ))}
         </ListPart>,
       );
     }

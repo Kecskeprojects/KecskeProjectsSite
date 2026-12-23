@@ -9,9 +9,9 @@ import StyleTools from "../../tools/StyleTools";
 import Button from "../Button";
 import InputBase from "../input/InputBase";
 
-export default function EditWindowBase<
-  windowDescriptionType extends IWindowDescription,
->(props: IEditWindowBaseProps<windowDescriptionType>): JSX.Element {
+export default function EditWindowBase<windowDescriptionType extends IWindowDescription>(
+  props: IEditWindowBaseProps<windowDescriptionType>,
+): JSX.Element {
   const windowDescription = new props.windowDescriptionClass();
   // As state, so the fields' callbacks see the values while typing
   const [editedItem, setEditedItem] = useState<Record<string, string>>({});
@@ -47,14 +47,7 @@ export default function EditWindowBase<
   }
 
   function renderInput(input: IInputForEdit, ind: number): JSX.Element {
-    return (
-      <InputBase
-        {...input}
-        updatedHandler={inputUpdatedHandler}
-        editedItem={editedItem}
-        key={ind}
-      />
-    );
+    return <InputBase {...input} updatedHandler={inputUpdatedHandler} editedItem={editedItem} key={ind} />;
   }
 
   return (
