@@ -194,13 +194,13 @@ describe("the file", () => {
 
 describe("the look", () => {
   it.each([
-    ["daylight", "midnight"],
-    ["ember", null],
-  ])("is dark also in the theme %s", async (theme, viewerTheme) => {
+    ["daylight", "#090b14"],
+    ["ember", "#110907"],
+  ])("is dark also in the theme %s", async (theme, background) => {
     ThemeStore.set(theme);
     await renderMusicAt("/files/Music?file=a.zip", threeFiles);
 
-    expect(viewer().getAttribute("data-theme")).toBe(viewerTheme);
+    expect(getComputedStyle(viewer()).getPropertyValue("--bg")).toBe(background);
     expect(getComputedStyle(viewer()).colorScheme).toBe("dark");
   });
 

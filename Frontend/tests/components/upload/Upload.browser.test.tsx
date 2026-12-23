@@ -1,5 +1,5 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import UploadButton from "../../../src/components/upload/UploadButton";
 import UploadPill from "../../../src/components/upload/UploadPill";
@@ -24,7 +24,7 @@ function rows(): Array<string> {
 }
 
 function picker(): HTMLInputElement {
-  return screen.getByLabelText<HTMLInputElement>("Files to upload");
+  return screen.getByLabelText<HTMLInputElement>("Choose files");
 }
 
 describe("the dialog", () => {
@@ -45,6 +45,22 @@ describe("the dialog", () => {
     );
     expect(sentFiles.map((file) => file.path)).toEqual(["Videos/2024"]);
     expect(screen.getByRole<HTMLProgressElement>("progressbar", { name: "a.mp4" }).position).toBe(0.25);
+  });
+
+  // The input is unseen under its label, which looks like a button
+  it("opens the file picker with a click and with the keyboard", async () => {
+    const onPickerClick = vi.fn((e: Event) => e.preventDefault());
+    picker().addEventListener("click", onPickerClick);
+
+    await userEvent.click(screen.getByText("Choose files"));
+    expect(onPickerClick).toHaveBeenCalledTimes(1);
+
+    screen.getByRole("button", { name: "Close" }).focus();
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).toBe(picker());
+    expect(getComputedStyle(screen.getByText("Choose files")).outlineStyle).toBe("solid");
+    await userEvent.keyboard("{Enter}");
+    expect(onPickerClick).toHaveBeenCalledTimes(2);
   });
 
   it("lets a file that failed be picked again", async () => {
@@ -135,7 +151,7 @@ describe("the pill", () => {
 
     await userEvent.click(pill());
     const dialog = screen.getByRole("dialog", { name: "Uploads" });
-    expect(within(dialog).queryByLabelText("Files to upload")).toBeNull();
+    expect(within(dialog).queryByLabelText("Choose files")).toBeNull();
     expect(rows()).toHaveLength(1);
     sentFiles[0].finish();
 

@@ -72,7 +72,8 @@
 
 /* ---- Buttons ---- */
 
-.button {
+.button,
+.file-button label {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -129,7 +130,8 @@
 
 /* Only where a pointer hovers: on a phone a tap would leave these on */
 @media (hover: hover) {
-  .button:enabled:hover {
+  .button:enabled:hover,
+  .file-button label:hover {
     background: var(--hover-strong);
   }
 
@@ -243,6 +245,23 @@
 
 .file-field label {
   order: -1;
+}
+
+/* Or its label is the button, and the input lies unseen under the pointer, so the keyboard and screen readers still reach it */
+.file-button .file-field {
+  position: relative;
+}
+
+.file-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.file-button input:focus-visible + label {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* ---- Toggle ---- */

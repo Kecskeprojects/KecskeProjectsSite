@@ -1,4 +1,5 @@
-import { useRef, useSyncExternalStore, type ChangeEvent, type JSX } from "react";
+import { useSyncExternalStore, type JSX } from "react";
+import InputTypesEnum from "../../enum/InputTypesEnum";
 import type IUpload from "../../interface/upload/IUpload";
 import type IUploadDialogProps from "../../interface/upload/IUploadDialogProps";
 import FileRouteTools from "../../tools/files/FileRouteTools";
@@ -7,17 +8,17 @@ import UploadStore from "../../utilities/UploadStore";
 import Button from "../Button";
 import Dialog from "../Dialog";
 import Icon from "../Icon";
+import InputBase from "../input/InputBase";
 
 // The files still to upload, and with a path the way to add some. They go on when it is closed
 export default function UploadDialog({ path, onClose }: IUploadDialogProps): JSX.Element {
-  const picker = useRef<HTMLInputElement>(null);
   const uploads = useSyncExternalStore(UploadStore.subscribe, UploadStore.getSnapshot);
   const title = path ? `Upload to ${FileRouteTools.getName(path)}` : "Uploads";
 
-  function addPickedFiles(e: ChangeEvent<HTMLInputElement>, targetPath: string): void {
-    UploadStore.add(Array.from(e.target.files ?? []), targetPath);
+  function addPickedFiles(input: HTMLInputElement, targetPath: string): void {
+    UploadStore.add(Array.from(input.files ?? []), targetPath);
     // Otherwise picking the same files again, after a failed upload, changes nothing
-    e.target.value = "";
+    input.value = "";
   }
 
   // FileDrop takes the files dropped here, as anywhere on the page
@@ -26,15 +27,14 @@ export default function UploadDialog({ path, onClose }: IUploadDialogProps): JSX
       <div className="drop-target">
         <Icon name="upload" />
         <p className="drop-hint">Drop files here or anywhere on the folder's page, or</p>
-        <input
-          ref={picker}
-          type="file"
-          multiple
-          hidden
-          aria-label="Files to upload"
-          onChange={(e) => addPickedFiles(e, targetPath)}
+        <InputBase
+          className="file-button"
+          inputType={InputTypesEnum.MultiFile}
+          label="Choose files"
+          name="files"
+          editedItem={{}}
+          updatedHandler={(_key, _value, input) => addPickedFiles(input, targetPath)}
         />
-        <Button onClick={() => picker.current?.click()}>Choose files</Button>
       </div>
     );
   }

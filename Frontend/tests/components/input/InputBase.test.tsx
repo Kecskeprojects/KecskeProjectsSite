@@ -54,7 +54,7 @@ describe("InputBase", () => {
 
     await userEvent.type(screen.getByLabelText("Name"), "kecske");
 
-    expect(updatedHandler).toHaveBeenLastCalledWith("name", "kecske");
+    expect(updatedHandler).toHaveBeenLastCalledWith("name", "kecske", screen.getByLabelText("Name"));
   });
 
   // A checkbox's value is always "true"; whether it is ticked is what the form's other fields may depend on
@@ -62,10 +62,22 @@ describe("InputBase", () => {
     renderField({ inputType: InputTypesEnum.Checkbox });
 
     await userEvent.click(screen.getByLabelText("Name"));
-    expect(updatedHandler).toHaveBeenLastCalledWith("name", "true");
+    expect(updatedHandler).toHaveBeenLastCalledWith("name", "true", screen.getByLabelText("Name"));
 
     await userEvent.click(screen.getByLabelText("Name"));
-    expect(updatedHandler).toHaveBeenLastCalledWith("name", "");
+    expect(updatedHandler).toHaveBeenLastCalledWith("name", "", screen.getByLabelText("Name"));
+  });
+
+  it("passes the input on, for the files picked in it", async () => {
+    const files = [new File(["a"], "a.txt"), new File(["b"], "b.txt")];
+    updatedHandler.mockReset();
+    renderField({ inputType: InputTypesEnum.MultiFile });
+
+    await userEvent.upload(screen.getByLabelText("Name"), files);
+
+    expect(updatedHandler).toHaveBeenCalledTimes(1);
+    const [, , input] = updatedHandler.mock.lastCall as [string, string, HTMLInputElement];
+    expect(Array.from(input.files ?? [])).toEqual(files);
   });
 
   it("renders nothing for a hidden field, and asks with the field's name and the edited item", () => {

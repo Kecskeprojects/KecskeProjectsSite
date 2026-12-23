@@ -31,7 +31,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
     // A checkbox's value is always "true"; unticked, it counts as empty, as the form sends nothing
     const value = input.type === "checkbox" && !input.checked ? "" : input.value;
 
-    props.updatedHandler(input.name, value);
+    props.updatedHandler(input.name, value, input);
   }
 
   function renderInput(): JSX.Element {

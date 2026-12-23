@@ -41,6 +41,7 @@
 /* ---- Worked out from a theme's eight colors ---- */
 
 :root,
+.viewer,
 [data-theme] {
   color-scheme: dark;
 
@@ -85,7 +86,9 @@
 
 /* ---- The themes: eight colors each, listed in Themes.ts too ---- */
 
+/* The default, and the viewer's in a light theme: it is dark in every one, as a cinema is */
 :root,
+[data-scheme="light"] .viewer,
 [data-theme="midnight"] {
   --bg: #090b14;
   --bg-2: #12152b;

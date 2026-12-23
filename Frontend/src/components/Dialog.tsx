@@ -27,7 +27,6 @@ export default function Dialog(props: IDialogProps): JSX.Element {
       ref={dialog}
       className={StyleTools.joinClasses("dialog", props.className)}
       aria-label={props.label}
-      data-theme={props.theme}
       onMouseDown={(e) => {
         isPressedBeside.current = isBeside(e);
       }}
