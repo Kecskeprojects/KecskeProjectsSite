@@ -11,7 +11,7 @@ The tests live in Frontend/tests/, which mirrors src/. They run as two projects 
                "// @vitest-environment jsdom", which gives them a browser-like page (jsdom) to render React components
                in; a new component test needs that line first.
     browser    The *.browser.test.tsx files, in the Chrome installed on this PC, without a window. For what jsdom can't
-               show: the window's width, the Tab key, where a click lands. Without Chrome these fail.
+               show: the window's width, the Tab key, where a click lands, a modal dialog. Without Chrome these fail.
 
 
 Running the tests
