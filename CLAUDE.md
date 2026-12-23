@@ -36,7 +36,7 @@ Build the backend (it also builds `DatabaseORM`) with the .NET CLI. Build the pr
 dotnet build Backend/Backend.csproj
 ```
 
-Visual Studio's MSBuild builds it too, and the deploy script uses it. Run the backend from Visual Studio (`https` profile: `https://localhost:7129`). Warnings are errors, so a new one stops the build: fix it, or silence it with a written reason (see `.editorconfig` above). `dotnet format <project> --verify-no-changes` checks the formatting and code style of each project, including rules the build doesn't report (IDE0001, IDE0002).
+Visual Studio's MSBuild builds it too, and the deploy script uses it. Run the backend from Visual Studio with the `IIS Express` profile (`https://localhost:44393`), which the frontend's dev server passes `/api` on to. Warnings are errors, so a new one stops the build: fix it, or silence it with a written reason (see `.editorconfig` above). `dotnet format <project> --verify-no-changes` checks the formatting and code style of each project, including rules the build doesn't report (IDE0001, IDE0002).
 
 Run the tests (this builds the backend too):
 
@@ -97,7 +97,7 @@ Backend keys (constants in `DatabaseORM/Constants/ConfigurationKeys.cs`):
 
 Production vs development: Production gets `SameSite=Strict` cookies (the CSRF protection), no Swagger, no EF sensitive-data logging, a 5-minute firewall cleanup interval (1 minute in dev), and firewall rule names without the `[DEBUG] ` prefix. In development Swagger UI is served with the OpenAPI document at `/openapi/v1.json`.
 
-Frontend `.env` keys: `VITE_BACKEND_URL` (the backend base URL **including `/api`**, because the frontend calls routes like `/Account/Login`) and `VITE_MAX_FILE_UPLOAD_SIZE_IN_GB` (the upload **chunk** size, see Files). `src/vite-env.d.ts` declares them (as optional strings), and reading an undeclared key doesn't compile.
+Frontend `.env` keys: `VITE_BACKEND_URL` (the backend base URL **including `/api`**, because the frontend calls routes like `/Account/Login`; `/api` alone everywhere, as the video player sends the login cookie only to the page's own address, so in development Vite's proxy in `vite.config.ts` passes `/api` on to IIS Express) and `VITE_MAX_FILE_UPLOAD_SIZE_IN_GB` (the upload **chunk** size, see Files). `src/vite-env.d.ts` declares them (as optional strings), and reading an undeclared key doesn't compile.
 
 ## Deployment
 

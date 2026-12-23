@@ -30,7 +30,7 @@ dotnet build Backend/Backend.csproj
 dotnet test --project Tests/Tests.csproj
 ```
 
-Build the backend project rather than the solution: the solution includes `Database.sqlproj`, which only builds in Visual Studio. Run the backend from Visual Studio (the `https` profile, `https://localhost:7129`). The database tests make throwaway LocalDB databases; nothing else in the tests reaches the network, the firewall or a database.
+Build the backend project rather than the solution: the solution includes `Database.sqlproj`, which only builds in Visual Studio. Run the backend from Visual Studio with the `IIS Express` profile (`https://localhost:44393`), which the frontend's dev server passes `/api` on to. The database tests make throwaway LocalDB databases; nothing else in the tests reaches the network, the firewall or a database.
 
 The frontend, inside `Frontend/`:
 

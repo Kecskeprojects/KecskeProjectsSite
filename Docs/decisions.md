@@ -1,6 +1,6 @@
 # Decisions and code facts
 
-Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-22.
+Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-23.
 
 ## Code facts
 
@@ -14,6 +14,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 - **The folders of the site's files are called `FileDirectory` everywhere (the owner, 2026-12-20).** Only the table was, while the code said folder, directory and file directory for the same thing. *Folder* stays in the pages' texts, and *directory* in .NET's own names (`DirectoryInfo`), the log's folder and the tests' `TemporaryDirectory`.
 - **`FileData` and `FileDirectoryData` are built by hand, not by Mapster (the owner, 2026-12-21).** Only the name and the dates come from the `FileInfo` or `DirectoryInfo`; the path, the roles and the count come from the request and the rows. A mapping would need Mapster's runtime parameters (found by a text key, typed `object`) and would read the drive itself. So `FileStorageService` builds each in one object initializer, where the compiler checks every member.
 - **A refusal never tells what is there (the owner, 2026-12-21).** A path or a file the account can't see or access gives the same 404 and message as a missing one, never a 403, and every clash of an upload the same 409, whatever caused it; the message names the possible causes ("or you have no access to it", "its name may be taken, or its upload was interrupted"), not the one that happened. Otherwise typing paths, hashes or upload names would map out the restricted and hidden parts of the drive. The log gets the reason, the account and the address (`ApiException.LogReason`). That a name is taken can't be hidden, since two files can't share it, but not by what. The 400s of a malformed request (`totalSize` missing, not multipart, a name that isn't a plain file name) keep their own messages: they come from the frontend's code, not from what is on the drive.
+- **The frontend calls the backend at `/api`, never at a full address (2026-12-23).** Movi Player sends the login cookie only to the page's own address, and has no setting for another. With `https://www.kecske-projects.hu/api`, as before, nobody on `kecske-projects.hu` without `www` could have played a video.
 
 ## Decided against
 
