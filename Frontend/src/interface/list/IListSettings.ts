@@ -14,5 +14,5 @@ export default interface IListSettings {
   reverse: () => void;
   changeLayout: (layout: string) => void;
   // In the current order; nothing until they are loaded
-  sort: (items?: Array<IListItem>) => Array<IListItem> | undefined;
+  sort: <T extends IListItem>(items?: Array<T>) => Array<T> | undefined;
 }

@@ -9,7 +9,7 @@ export default class SortTools {
   }
 
   // The sort name is an ISortOption's
-  static sortItems(items: Array<IListItem>, sortName: string, isDescending: boolean): Array<IListItem> {
+  static sortItems<T extends IListItem>(items: Array<T>, sortName: string, isDescending: boolean): Array<T> {
     return items.toSorted((a, b) => SortTools.compareItems(a, b, sortName, isDescending));
   }
 

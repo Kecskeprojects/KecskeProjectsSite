@@ -4,6 +4,7 @@ import PageBanner from "../components/files/PageBanner";
 import UploadButton from "../components/files/UploadButton";
 import List from "../components/list/List";
 import SortOptions from "../enum/list/SortOptions";
+import useListSettings from "../hooks/useListSettings";
 import type FileData from "../models/FileData";
 import type FileDirectoryData from "../models/FileDirectoryData";
 import FileService from "../services/FileService";
@@ -20,6 +21,8 @@ export default function FileDirectory(): JSX.Element {
   const [items, setItems] = useState<Array<FileDirectoryData | FileData>>();
   const [hasFailed, setHasFailed] = useState<boolean>(false);
   const [uploadCount, setUploadCount] = useState<number>(0);
+
+  const settings = useListSettings("files", [SortOptions.CreatedOn, SortOptions.Name, SortOptions.Size]);
 
   // Again after an upload. A request that failed gives nothing, and BaseService has told the user why
   useEffect(() => {
@@ -61,12 +64,7 @@ export default function FileDirectory(): JSX.Element {
       <PageBanner path={path} details={describe()}>
         <UploadButton path={path} onUploaded={() => setUploadCount((count) => count + 1)} />
       </PageBanner>
-      <List
-        name="files"
-        items={items}
-        sortOptions={[SortOptions.CreatedOn, SortOptions.Name, SortOptions.Size]}
-        emptyText="This folder is empty."
-      />
+      <List settings={settings} items={settings.sort(items)} emptyText="This folder is empty." />
     </>
   );
 }

@@ -1,19 +1,15 @@
 import type { JSX } from "react";
 import Constants from "../../enum/Constants";
-import useListSettings from "../../hooks/useListSettings";
 import type IListProps from "../../interface/list/IListProps";
 import Icon from "../Icon";
 import ListItem from "./ListItem";
 import ListPart from "./ListPart";
 import ListToolbar from "./ListToolbar";
 
-// A list of anything that describes itself (IListItem), as rows or as cards, in the order and the layout picked in its
-// toolbar (useListSettings). Drawing thousands of items at once is slow, so they are split into parts, and only those
-// near the screen have their items on the page
-export default function List(props: IListProps): JSX.Element {
-  const settings = useListSettings(props.name, props.sortOptions ?? []);
-  const items = settings.sort(props.items);
-
+// A list of anything that describes itself (IListItem), as rows or as cards. The page keeps its settings (useListSettings),
+// which the toolbar changes, and gives it the items in their order. Drawing thousands of items at once is slow, so they are
+// split into parts, and only those near the screen have their items on the page
+export default function List({ settings, items, emptyText }: IListProps): JSX.Element {
   function renderItems(): JSX.Element {
     if (!items) {
       return (
@@ -25,7 +21,7 @@ export default function List(props: IListProps): JSX.Element {
     }
 
     if (items.length === 0) {
-      return <p className="empty">{props.emptyText}</p>;
+      return <p className="empty">{emptyText}</p>;
     }
 
     // One ListPart for each ListPartLength items, the last one shorter

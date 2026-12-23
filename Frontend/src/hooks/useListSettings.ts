@@ -7,8 +7,9 @@ import type ISortOption from "../interface/list/ISortOption";
 import SortTools from "../tools/SortTools";
 import StorageTools from "../tools/StorageTools";
 
-// The order, its direction and the layout of a List, which the device remembers for each name of a list
-export default function useListSettings(name: string, sortOptions: Array<ISortOption>): IListSettings {
+// The order, its direction and the layout of a List, which the device remembers by the list's name, so lists of the same kind
+// share them. The first order is the default; without any, the items stay in the order they come in
+export default function useListSettings(name: string, sortOptions: Array<ISortOption> = []): IListSettings {
   const sortKey = `list-${name}-sort`;
   const directionKey = `list-${name}-direction`;
   const layoutKey = `list-${name}-layout`;
@@ -37,7 +38,7 @@ export default function useListSettings(name: string, sortOptions: Array<ISortOp
     StorageTools.save(layoutKey, layout);
   }
 
-  function sort(items?: Array<IListItem>): Array<IListItem> | undefined {
+  function sort<T extends IListItem>(items?: Array<T>): Array<T> | undefined {
     return items && sortOption ? SortTools.sortItems(items, sortOption.name, isDescending) : items;
   }
 

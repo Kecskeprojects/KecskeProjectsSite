@@ -3,11 +3,11 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import List from "../../../src/components/list/List";
 import type IListItem from "../../../src/interface/list/IListItem";
 import type IListItemView from "../../../src/interface/list/IListItemView";
-import type IListProps from "../../../src/interface/list/IListProps";
+import type ISortOption from "../../../src/interface/list/ISortOption";
 import { renderAt } from "../../common/Rendering";
+import { ListPage } from "../../common/TestComponents";
 import { setNear, setUpFakeIntersections, startAwayFromScreen, startUntold } from "../../mocks/IntersectionMock";
 
 setUpFakeIntersections();
@@ -38,8 +38,8 @@ const twoItems = [item("b", 1), item("a", 2)];
 // Parts of 48, 48 and 4
 const hundredItems = Array.from({ length: 100 }, (_, index) => item(`Item ${index + 1}`));
 
-function renderList(props: Partial<IListProps>): void {
-  renderAt("/", <Route path="/" element={<List name="test" emptyText="Nothing here." {...props} />} />);
+function renderList(props: { name?: string; items?: Array<IListItem>; sortOptions?: Array<ISortOption> }): void {
+  renderAt("/", <Route path="/" element={<ListPage name="test" {...props} />} />);
 }
 
 function button(name: string): HTMLElement {
