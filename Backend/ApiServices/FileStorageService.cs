@@ -1,5 +1,6 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
+using Backend.Constants;
 using Backend.Tools;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
@@ -11,7 +12,8 @@ public class FileStorageService(
     ILogger<FileStorageService> logger,
     IConfiguration configuration,
     IFileDirectoryService fileDirectoryService,
-    ThumbnailService thumbnailService)
+    ThumbnailService thumbnailService,
+    TimeProvider timeProvider)
 {
     /// <summary>
     /// What the account can access inside a file directory. Without a path, the categories
@@ -91,6 +93,13 @@ public class FileStorageService(
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
         string filePath = FileTools.GetFilePathInFileDirectory(GetFullPath(loggedInAccount, rows, fileDirectoryPath), fileName);
         string partialFilePath = FileUploadTools.GetPartialFilePath(GetFullBaseFileDirectoryPath(), filePath, loggedInAccount.AccountId);
+
+        // An upload that starts clears away those nobody has continued
+        if (offset == 0)
+        {
+            DateTime lastWriteBeforeUtc = (timeProvider.GetUtcNow() - UploadConstants.AbandonedPartialUploadAge).UtcDateTime;
+            FileUploadTools.DeleteAbandonedPartialUploads(logger, GetFullBaseFileDirectoryPath(), lastWriteBeforeUtc);
+        }
 
         logger.LogInformation($"Receiving '{fileName}' from byte {offset} of {totalSize}.");
         bool isComplete = await FileUploadTools.WriteUploadChunkAsync(filePath, partialFilePath, offset, totalSize, chunk, cancellationToken);

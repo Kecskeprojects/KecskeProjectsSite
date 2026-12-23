@@ -272,8 +272,7 @@ public sealed class TestBackend : IAsyncDisposable
         {
             Type? implementation = services[index].ImplementationType;
             if (implementation == typeof(FirewallRuleExpirationWatcher)
-                || implementation == typeof(FileLoggerBackgroundService)
-                || implementation == typeof(PartialUploadCleanupService))
+                || implementation == typeof(FileLoggerBackgroundService))
             {
                 services.RemoveAt(index);
             }

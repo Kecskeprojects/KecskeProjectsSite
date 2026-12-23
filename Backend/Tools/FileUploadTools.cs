@@ -24,19 +24,11 @@ public static class FileUploadTools
     /// <exception cref="ApiException">400 for an invalid offset or size, 409 if the name is taken or the chunk doesn't continue the upload</exception>
     public static async Task<bool> WriteUploadChunkAsync(string filePath, string partialFilePath, long offset, long totalSize, Stream content, CancellationToken cancellationToken)
     {
-        string fileName = Path.GetFileName(filePath);
         ValidateUploadChunk(filePath, offset, totalSize);
-        ValidateNothingIsMissing(new FileInfo(partialFilePath), fileName, offset);
+        ValidateNothingIsMissing(new FileInfo(partialFilePath), Path.GetFileName(filePath), offset);
 
         FileTools.CreateHiddenDirectory(Path.GetDirectoryName(partialFilePath)!);
         long writtenLength = await WriteToPartialFileAsync(partialFilePath, offset, content, cancellationToken);
-
-        if (writtenLength > totalSize)
-        {
-            File.Delete(partialFilePath);
-            throw new ApiException(StatusCodes.Status400BadRequest, $"The upload of '{fileName}' is larger than its stated size of {totalSize} bytes.");
-        }
-
         if (writtenLength < totalSize)
         {
             return false;
@@ -47,32 +39,28 @@ public static class FileUploadTools
     }
 
     /// <summary>
-    /// Deletes the partial files last written before the given time; returns how many
+    /// Deletes the partial files last written before the given time
     /// </summary>
-    public static int DeleteAbandonedPartialUploads(ILogger logger, string fullBaseFileDirectoryPath, DateTime lastWriteBeforeUtc)
+    public static void DeleteAbandonedPartialUploads(ILogger logger, string fullBaseFileDirectoryPath, DateTime lastWriteBeforeUtc)
     {
         DirectoryInfo partialUploadDirectory = new(Path.Combine(fullBaseFileDirectoryPath, UploadConstants.PartialUploadDirectoryName));
         if (!partialUploadDirectory.Exists)
         {
-            return 0;
+            return;
         }
 
-        int deleted = 0;
         foreach (FileInfo file in partialUploadDirectory.EnumerateFiles().Where(file => file.LastWriteTimeUtc < lastWriteBeforeUtc))
         {
             try
             {
                 file.Delete();
-                deleted++;
-                logger.LogInformation("Deleted an abandoned partial upload, last written {LastWriteUtc:u}: {Path}", file.LastWriteTimeUtc, file.FullName);
+                logger.LogInformation($"Deleted an abandoned partial upload: {file.FullName}");
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                logger.LogWarning(exception, "Couldn't delete the abandoned partial upload {Path}; the next run tries again.", file.FullName);
+                logger.LogWarning(ex, $"Couldn't delete the abandoned partial upload {file.FullName}; the next upload tries again.");
             }
         }
-
-        return deleted;
     }
 
     /// <exception cref="ApiException">400 for an invalid offset or size, 409 if anything has the name</exception>
@@ -87,7 +75,7 @@ public static class FileUploadTools
         // A file directory, or a file the account can't see, has a name too
         if (Path.Exists(filePath))
         {
-            throw ConflictException(fileName, $"{DescribeWhatHasTheName(filePath)} has this name");
+            throw ConflictException(fileName, "something has this name");
         }
     }
 
@@ -116,17 +104,9 @@ public static class FileUploadTools
     /// <summary>
     /// Moves a complete upload to its own path. On the same drive that only renames it
     /// </summary>
-    /// <exception cref="ApiException">409 if something got the name during the upload, such as another upload</exception>
     private static void MoveFinishedUpload(string partialFilePath, string filePath)
     {
-        try
-        {
-            File.Move(partialFilePath, filePath);
-        }
-        catch (IOException) when (Path.Exists(filePath))
-        {
-            throw ConflictException(Path.GetFileName(filePath), $"{DescribeWhatHasTheName(filePath)} got this name during the upload");
-        }
+        File.Move(partialFilePath, filePath);
 
         // Windows lets a moved file keep the permissions of the folder it was made in, so it is told to inherit the new one's
         FileSecurity inherited = new();
@@ -141,16 +121,5 @@ public static class FileUploadTools
             StatusCodes.Status409Conflict,
             $"'{fileName}' can't be saved here: its name may be taken, or its upload was interrupted. Try another name, or upload it again.",
             logReason);
-    }
-
-    // What has the upload's name, for the log
-    private static string DescribeWhatHasTheName(string filePath)
-    {
-        if (Directory.Exists(filePath))
-        {
-            return "a file directory";
-        }
-
-        return FileAccessTools.IsVisible(new FileInfo(filePath)) ? "a file" : "a hidden or system file";
     }
 }

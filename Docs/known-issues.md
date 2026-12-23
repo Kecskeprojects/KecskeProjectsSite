@@ -22,6 +22,7 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 
 **Uploads (2026-12-23):**
 - If the login ends during an upload, such as by signing out in another tab, the browser asks before it goes to the login page. If the user stays, it asks again for each file still waiting.
+- If something gets an upload's name while its last chunk is on its way, such as another account's upload, the user sees only the general error message. The file that got the name first stays as it is.
 - If the connection breaks after the last chunk has arrived but before the answer to it, the chunk is sent again and refused, because the file is already there. A message then says that "its name may be taken", although the file is saved and in the list.
 
 **Concurrency (accepted 2026-12-01):** both remaining races are very unlikely and cheap to recover from.

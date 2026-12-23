@@ -9,6 +9,7 @@ using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -18,16 +19,15 @@ using Tests.Mocks.Media;
 namespace Tests.Unit.Backend.ApiServices;
 
 // The base file directory is a temp one with the categories "Videos" for Friends, with "Videos/Private" in it for Family,
-// and "Open" with no roles (accessible to every logged-in account). The upload tests send the multipart body a browser's FormData
-// sends: the "fileName" field, then the file part, with quoted names
+// and "Open" with no roles (accessible to every logged-in account)
 public sealed class FileStorageServiceTests : IDisposable
 {
-
     private static readonly LoggedInAccount admin = new() { AccountId = 1, UserName = "kecske", Roles = ["Admin"] };
     private static readonly LoggedInAccount friend = new() { AccountId = 3, UserName = "zoli", Roles = ["Friends"] };
     private static readonly LoggedInAccount guest = new() { AccountId = 2, UserName = "anna", Roles = [] };
 
     private readonly TemporaryDirectory directory = new();
+    private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
     private readonly List<FileDirectoryResource> rows =
     [
         new() { Path = "Videos", Roles = ["Friends"] },
@@ -51,7 +51,7 @@ public sealed class FileStorageServiceTests : IDisposable
             .Build();
 
         thumbnailService = new ThumbnailService(NullLogger<ThumbnailService>.Instance, configuration, tools);
-        service = new FileStorageService(NullLogger<FileStorageService>.Instance, configuration, fileDirectoryService, thumbnailService);
+        service = new FileStorageService(NullLogger<FileStorageService>.Instance, configuration, fileDirectoryService, thumbnailService, clock);
     }
 
     public void Dispose()
@@ -390,6 +390,24 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.True(adminComplete);
         Assert.Equal(adminBytes, await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
         Assert.Equal(friendBytes[..3], await File.ReadAllBytesAsync(FileUploadTools.GetPartialFilePath(directory.FullPath, directory.PathOf("Videos", "a.bin"), friend.AccountId), TestContext.Current.CancellationToken));
+    }
+
+    // An upload still running has written to its partial file within a day. The chunks after the first look for nothing
+    [Fact]
+    public async Task SaveUploadChunk_FirstChunk_DeletesThePartialFilesNobodyWroteToForADay()
+    {
+        DateTime dayAgoUtc = clock.GetUtcNow().UtcDateTime.AddDays(-1);
+        string abandoned = directory.CreateFile(FileAttributes.Normal, dayAgoUtc.AddMinutes(-1), ".uploads", "a.1");
+        string running = directory.CreateFile(FileAttributes.Normal, dayAgoUtc.AddMinutes(1), ".uploads", "b.1");
+
+        _ = await UploadAsync(admin, "Videos", "a.bin", 0, 6, [1, 2, 3]);
+
+        Assert.False(File.Exists(abandoned));
+        Assert.True(File.Exists(running));
+
+        abandoned = directory.CreateFile(FileAttributes.Normal, dayAgoUtc.AddMinutes(-1), ".uploads", "a.1");
+        Assert.True(await UploadAsync(admin, "Videos", "a.bin", 3, 6, [4, 5, 6]));
+        Assert.True(File.Exists(abandoned));
     }
 
     // The file name comes from the client, so it must not point outside the file directory

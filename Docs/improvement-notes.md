@@ -120,7 +120,6 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
 
-- **4. Around the uploads.** Abandoned partial files are deleted when an upload starts, without a background service. The checks for more bytes than stated and for a name taken during the last chunk go, and so does the wording of what has the name.
 - **5. The file logger.** .NET's own filter in place of `MinLogLevel` and `EventId` (`Logging:FileLogger:LogLevel:Default`, which the live settings then need), and no count of the lost entries; the three tries stay. If `FileLoggerTests` and `FileLoggerProviderTests` both remain, they share their `Drain`.
 - **6. CORS and the firewall.** CORS goes, with `FrontendDomains`: login, lists, uploads and `PUT` worked without it through the dev server, in Chrome and Firefox (tried 2026-12-23, also with the strict cookie of production). `RdpConnectionService` joins `FirewallRuleService`, and the expiry is no longer checked a second time inside the lock.
 - **7. Small things in the backend.** One check of a file name in place of two (tried on 26 names), plain sets in place of `[with(...)]`, `RegistrationStatusEnum`, the stale lines of `.editorconfig`, and every log message as `$"..."`, with `ex` for a caught error.
@@ -256,7 +255,7 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
   - It sends a general client name, without personal details.
   - An answer in an unexpected form changes nothing in the database: the fund is skipped and logged, and several in a row end the run as failed.
   - A 403 or 429 ends the run at once.
-- **Weekly:** a `BackgroundService` on a `PeriodicTimer`, like `PartialUploadCleanupService`, checks at startup and every hour whether the last successful update is over 7 days old. After a failed run it waits a day. Because it goes by age, an app pool that was asleep or restarted just catches up.
+- **Weekly:** a `BackgroundService` on a `PeriodicTimer`, like `FirewallRuleExpirationWatcher`, checks at startup and every hour whether the last successful update is over 7 days old. After a failed run it waits a day. Because it goes by age, an app pool that was asleep or restarted just catches up.
 - **By hand:** a `POST` starts the same update and returns at once, and a second endpoint tells the progress. One update runs at a time, and a new one can't start within an hour of the last; both hold for the weekly one too.
 - **The results** are calculated after each update and on the first request after a start, and kept in memory. They need no table.
 

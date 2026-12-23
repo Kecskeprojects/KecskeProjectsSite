@@ -75,11 +75,11 @@ public sealed class FileUploadToolsTests : IDisposable
 
     // A file the account can't see, or a file directory, takes the name too, and the answer doesn't tell what has it
     [Theory]
-    [InlineData(FileAttributes.Normal, "a file has this name")]
-    [InlineData(FileAttributes.Hidden, "a hidden or system file has this name")]
-    [InlineData(FileAttributes.System, "a hidden or system file has this name")]
-    [InlineData(FileAttributes.Directory, "a file directory has this name")]
-    public async Task WriteUploadChunkAsync_NameTaken_ThrowsTheSameConflictWhateverHasIt(FileAttributes whatHasTheName, string expectedLogReason)
+    [InlineData(FileAttributes.Normal)]
+    [InlineData(FileAttributes.Hidden)]
+    [InlineData(FileAttributes.System)]
+    [InlineData(FileAttributes.Directory)]
+    public async Task WriteUploadChunkAsync_NameTaken_ThrowsTheSameConflictWhateverHasIt(FileAttributes whatHasTheName)
     {
         if (whatHasTheName == FileAttributes.Directory)
         {
@@ -92,7 +92,7 @@ public sealed class FileUploadToolsTests : IDisposable
 
         ApiException exception = await FailedWriteAsync("a.bin", 0, wholeFile[..5]);
 
-        AssertConflict(exception, expectedLogReason);
+        AssertConflict(exception, "something has this name");
         Assert.False(File.Exists(PartialPathOf("a.bin")));
     }
 
@@ -165,13 +165,6 @@ public sealed class FileUploadToolsTests : IDisposable
         Assert.Equal(3, new FileInfo(PartialPathOf("a.bin")).Length);
     }
 
-    [Fact]
-    public async Task WriteUploadChunkAsync_MoreBytesThanTheStatedSize_Throws400AndDeletesThePartialFile()
-    {
-        Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedWriteAsync("a.bin", 0, wholeFile[..5], totalSize: 3));
-        Assert.False(File.Exists(PartialPathOf("a.bin")));
-    }
-
     // Two files of the same name in different file directories are different uploads
     [Fact]
     public async Task WriteUploadChunkAsync_SameNameInAnotherFileDirectory_IsAnotherUpload()
@@ -218,45 +211,22 @@ public sealed class FileUploadToolsTests : IDisposable
         Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedWriteAsync("a.bin", offset, wholeFile[..5], totalSize));
     }
 
-    [Fact]
-    public void DeleteAbandonedPartialUploads_FileWrittenBeforeTheCutoff_IsDeleted()
-    {
-        string partialFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddMinutes(-1), ".uploads", "a.1");
-
-        Assert.Equal(1, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
-        Assert.False(File.Exists(partialFile));
-    }
-
-    // An upload still running writes to its partial file
-    [Fact]
-    public void DeleteAbandonedPartialUploads_FileWrittenSinceTheCutoff_IsKept()
-    {
-        string partialFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddMinutes(1), ".uploads", "a.1");
-
-        Assert.Equal(0, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
-        Assert.True(File.Exists(partialFile));
-    }
-
     // The base file directory can be a whole drive, with much that has nothing to do with the site
     [Fact]
     public void DeleteAbandonedPartialUploads_FileElsewhere_IsKept()
     {
         string otherFile = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-30), "a.1");
         string otherFileInACategory = directory.CreateFile(FileAttributes.Hidden, cutoffUtc.AddDays(-30), "Videos", "a.1");
-        _ = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-30), ".uploads", "a.1");
+        string partialFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-30), ".uploads", "a.1");
 
-        Assert.Equal(1, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
+        FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc);
+
+        Assert.False(File.Exists(partialFile));
         Assert.True(File.Exists(otherFile));
         Assert.True(File.Exists(otherFileInACategory));
     }
 
-    [Fact]
-    public void DeleteAbandonedPartialUploads_NothingUploadedYet_DeletesNothing()
-    {
-        Assert.Equal(0, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
-    }
-
-    // A file that can't be deleted now is left for the next run, and doesn't stop the others
+    // A file that can't be deleted now is left for the next upload, and doesn't stop the others
     [Fact]
     public void DeleteAbandonedPartialUploads_FileStillOpen_IsKeptAndTheOthersAreDeleted()
     {
@@ -264,7 +234,8 @@ public sealed class FileUploadToolsTests : IDisposable
         string otherFile = directory.CreateFile(FileAttributes.Normal, cutoffUtc.AddDays(-1), ".uploads", "b.1");
         using FileStream openStream = new(openFile, FileMode.Open, FileAccess.Read, FileShare.None);
 
-        Assert.Equal(1, FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc));
+        FileUploadTools.DeleteAbandonedPartialUploads(NullLogger.Instance, directory.FullPath, cutoffUtc);
+
         Assert.True(File.Exists(openFile));
         Assert.False(File.Exists(otherFile));
     }

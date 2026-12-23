@@ -44,31 +44,6 @@ public class FileUploadTests
         Assert.Equal(ConflictMessage("a.bin"), await JsonResponses.ErrorOf(response));
     }
 
-    // The answer doesn't tell a file the account can see from one it can't; the log does
-    [Fact]
-    public async Task Upload_NameOfAHiddenFile_AnswersAsForAVisibleOneAndLogsWhichItIs()
-    {
-        await using TestBackend backend = await StartWithVideosAsync();
-        DateTime lastWriteUtc = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
-        _ = backend.Files.CreateFile(FileAttributes.Normal, lastWriteUtc, "Videos", "a.bin");
-        _ = backend.Files.CreateFile(FileAttributes.Hidden, lastWriteUtc, "Videos", "desktop.ini");
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-        _ = backend.TakeLogEntries();
-
-        using HttpResponseMessage visible = await client.PostAsync(UploadUrl("a.bin", 0), Chunk(bytes), TestContext.Current.CancellationToken);
-        using HttpResponseMessage hidden = await client.PostAsync(UploadUrl("desktop.ini", 0), Chunk(bytes), TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Conflict, visible.StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, hidden.StatusCode);
-        Assert.Equal(ConflictMessage("a.bin"), await JsonResponses.ErrorOf(visible));
-        Assert.Equal(ConflictMessage("desktop.ini"), await JsonResponses.ErrorOf(hidden));
-        // TestServer also warns that it has no request size limit to lift
-        Assert.Collection(
-            backend.TakeLogEntries().Where(entry => entry.Content.Contains("A request was rejected", StringComparison.Ordinal)),
-            entry => Assert.Contains("Reason: a file has this name", entry.Content),
-            entry => Assert.Contains("Reason: a hidden or system file has this name", entry.Content));
-    }
-
     [Theory]
     [InlineData("fileName=a.bin&offset=0", "The size of the uploaded file is missing.")]
     [InlineData("offset=0&totalSize=10", "The file name is not valid.")]
