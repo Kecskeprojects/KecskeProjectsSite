@@ -7,9 +7,10 @@ import type IMediaPlayerProps from "../../interface/viewer/IMediaPlayerProps";
 import FileRouteTools from "../../tools/files/FileRouteTools";
 import StyleTools from "../../tools/StyleTools";
 import Thumb from "../list/Thumb";
+import StyledSubtitles from "./StyledSubtitles";
 
 // A video or a sound in Movi Player, which plays more formats than the browser and switches between a file's tracks. Only
-// this file knows the player, so another one would replace it alone. It is made anew for each file
+// this file and StyledSubtitles know the player, so another one would replace just these. It is made anew for each file
 export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
   const frame = useRef<HTMLDivElement>(null);
   const player = useRef<MoviElement>(null);
@@ -21,6 +22,12 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
   useLayoutEffect(() => {
     const element = player.current;
     element?.addEventListener("audiostripchange", (e) => setIsBar((e as CustomEvent<{ strip: boolean }>).detail.strip));
+
+    // Each styled subtitle track gets its own renderer, and every other track is Movi's to show
+    element?.addEventListener("subtitletrackchange", () => {
+      const isStyled = element.player?.trackManager.getActiveSubtitleTrack()?.codec === "ass";
+      element.setSubtitleRenderer(isStyled ? new StyledSubtitles() : null);
+    });
 
     // Movi asks Google for a font unless this is there. It can come too late, and then only the site's CSP stops that
     const font = document.createElement("style");

@@ -60,11 +60,10 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 **The player: Movi Player's ready-made element** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. Nobody has listened to the sound yet, and no phone or Firefox was tried.
 - **In a hidden tab** it starts a worker from a `blob:`, which the CSP refuses, and it does without. The device test should show whether sound goes on well enough there. With several films playing at once, Chrome also reports a picture from a `data:` address (`connect-src`); they played on.
-- **Styled (ASS) subtitles** show as plain text. Movi takes another renderer for them (`setSubtitleRenderer`), and JASSUB (`jassub`, 2.5.38, libass as WebAssembly, LGPL with others) drew them with color, place and italics, also after a seek (tried 2026-12-22). What it takes:
-  - Set it only while an ASS track is on, as it gets every embedded track; `null` gives SRT back to Movi.
-  - Movi hands over the header (`configure`) and each line (`pushPacket`, without its times, which are the packet's `timestamp` and `duration`). Put together, they are the text for JASSUB's `setTrack`, and `render` calls its `manualRender`.
-  - The canvas goes beside the element `mount` gets, not into it: Movi hides that one while it has no lines of its own. Nothing may be drawn before JASSUB's `ready`.
-  - It costs about 2.5 MB more, loaded only for such a file. The fonts inside an MKV weren't handed over in the try, so a file that relies on them would show in the default font.
+- **The fonts inside an MKV** aren't used by the styled subtitles, which show in Liberation Sans. Movi's interface has a place for them, but 0.4.1 leaves it empty. Many styled subtitles bring their own fonts, so signs and songs look plainer than they should, and Japanese and Arabic letters are empty boxes. Ways to get them (2026-12-23), all for `addFonts` of JASSUB:
+  - The backend takes them out of the file with ffmpeg (`-dump_attachment`) and sends them, kept in `.thumbnails` or taken out each time.
+  - The frontend reads them from the file itself: an MKV says at its start where its attachments are, so a few range requests get them, without a backend change.
+  - A later version of Movi hands them over.
 - **On an iPhone** fullscreen only fills the browser's window, with its bars: Safari lets nothing but `<video>` do more there, and Movi draws on a canvas (its issue #24).
 - **Other files:** images use `<img>`, falling back to the type tile where the browser can't show the format (HEIC outside Safari). Text shows its first part. Anything else shows the type tile and *Download*. (Built 2026-12-22.)
 
@@ -104,8 +103,8 @@ Components, helpers and test fakes come with the first step that uses them, so n
    - Try real phone photos; only made-up ones were tried (2026-12-21). A portrait JPEG should show its size upright: ffprobe gives a photo's rotation on its first frame, which `FfprobeTools` reads. An iPhone's HEIC is stored as tiles, which ffprobe 7.1 and later may list as streams of their own, so its size could come out as one tile's (512 × 512). The whole picture's size would then be in `-show_stream_groups`.
    - On the server, time the first listing of a large folder after a restart: it reads a small `.json` per video or picture from `.thumbnails`. If that disk makes it slow, the facts could go in one file per file directory.
 7. **Viewer.** It shows pictures and texts since 2026-12-22, and plays video and audio since 2026-12-23. What is left:
-   - Styled subtitles through JASSUB, as their own change.
-   - Then the device test on real files: several audio and subtitle tracks, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
+   - The fonts of styled subtitles (above, *The player*), if the owner wants them.
+   - The device test on real files: several audio and subtitle tracks, styled subtitles, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
 8. **Uploads.** They replace `UploadButton`, which uploads the files picked in the file picker one after the other, with only a message at the end. An upload goes on while the user looks at another page of the site, but nothing there shows it.
    - An upload store outside React, like `NotificationStore`, so uploads go on when the user changes page.
    - `FileService.Upload` reports progress per chunk, and a failed chunk is retried.

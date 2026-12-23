@@ -11,6 +11,7 @@ import clipAddress from "../../common/clip.mp4?url";
 import { setUpFakeBackend } from "../../common/FakeBackend";
 import { file } from "../../common/Library";
 import soundAddress from "../../common/sound.mp3?url";
+import subtitlesAddress from "../../common/subtitles.mkv?url";
 
 // The real Movi Player with files of three seconds, in a dialog as in the viewer. A new version of it has to pass these
 setUpFakeBackend();
@@ -45,9 +46,13 @@ async function waitForFile(): Promise<void> {
 }
 
 async function open(name: string): Promise<(name: string) => void> {
-  vi.spyOn(FileRouteTools, "getBackendFileAddress").mockImplementation((_, fileName) =>
-    fileName.endsWith(".mp3") ? soundAddress : clipAddress,
-  );
+  const addresses = new Map([
+    ["clip.mp4", clipAddress],
+    ["other.mp4", clipAddress],
+    ["sound.mp3", soundAddress],
+    ["subtitles.mkv", subtitlesAddress],
+  ]);
+  vi.spyOn(FileRouteTools, "getBackendFileAddress").mockImplementation((_, file) => addresses.get(file) ?? "");
   const { rerender } = render(viewer(name));
   await waitForFile();
   return (next) => rerender(viewer(next));
@@ -78,6 +83,86 @@ describe("a video", () => {
     await userEvent.click(player(), { button: "right" });
 
     await waitFor(() => expect(document.querySelector("dialog [data-movi-menu-portal]")).not.toBeNull());
+  });
+});
+
+// The film has two subtitle tracks: a styled one, a green box over the picture's top left quarter, and a plain one
+describe("styled subtitles", () => {
+  const green = [0, 255, 0, 255];
+  const nothing = [0, 0, 0, 0];
+  const ownSubtitles = () => player().shadowRoot?.querySelector<HTMLElement>(".movi-subtitle-overlay");
+  const styledSubtitles = () => {
+    const element = ownSubtitles()?.previousElementSibling;
+    return element instanceof HTMLCanvasElement ? element : undefined;
+  };
+
+  async function turnOn(codec: string): Promise<void> {
+    const track = player()
+      .player?.getSubtitleTracks()
+      .find((t) => t.codec === codec);
+    await player().player?.selectSubtitleTrack(track?.id ?? null);
+  }
+
+  // The color at a place given in parts of the width and the height
+  function colorAt(x: number, y: number): Array<number> {
+    const copy = new OffscreenCanvas(100, 100);
+    const context = copy.getContext("2d");
+    const canvas = styledSubtitles();
+    if (canvas && canvas.width > 0) {
+      context?.drawImage(canvas, 0, 0, 100, 100);
+    }
+
+    return [...(context?.getImageData(x * 100, y * 100, 1, 1).data ?? [])];
+  }
+
+  it("are drawn in their color and place", async () => {
+    await open("subtitles.mkv");
+
+    await turnOn("ass");
+    await userEvent.keyboard(" ");
+
+    await waitFor(() => expect(colorAt(0.25, 0.25)).toEqual(green), { timeout: 10_000 });
+    expect(colorAt(0.75, 0.25)).toEqual(nothing);
+    expect(colorAt(0.25, 0.75)).toEqual(nothing);
+  });
+
+  // libass doesn't draw a line again that was taken away and comes back looking the same
+  it("stay when the film jumps to another moment of the same line", async () => {
+    await open("subtitles.mkv");
+    await turnOn("ass");
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(colorAt(0.25, 0.25)).toEqual(green), { timeout: 10_000 });
+
+    player().currentTime = 0.5;
+    await new Promise((resolve) => setTimeout(resolve, 700));
+
+    expect(colorAt(0.25, 0.25)).toEqual(green);
+  });
+
+  it("go with the player's own subtitles, which picture-in-picture moves to another window", async () => {
+    await open("subtitles.mkv");
+    await turnOn("ass");
+    await waitFor(() => expect(styledSubtitles()).toBeDefined());
+    const canvas = styledSubtitles();
+    const otherPlace = document.createElement("div");
+
+    otherPlace.append(ownSubtitles() ?? "");
+
+    await waitFor(() => expect(otherPlace.firstElementChild).toBe(canvas));
+  });
+
+  it("are gone when a plain track is chosen, which the player shows itself", async () => {
+    await open("subtitles.mkv");
+    await turnOn("ass");
+    await waitFor(() => expect(styledSubtitles()).toBeDefined());
+    const canvas = styledSubtitles();
+
+    await turnOn("subrip");
+    await userEvent.keyboard(" ");
+
+    await waitFor(() => expect(ownSubtitles()?.textContent).toContain("Plain"), { timeout: 10_000 });
+    expect(canvas?.isConnected).toBe(false);
+    expect(styledSubtitles()).toBeUndefined();
   });
 });
 

@@ -15,6 +15,8 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 **The video player (2026-12-23):** Movi Player's own behavior, version 0.4.1.
 - Esc closes the whole viewer while the player's right-click menu is open, not only the menu. A click beside the menu closes it.
 - Its buttons show no ring when the Tab key reaches them, because its CSS removes it.
+- Movi reads subtitles two to three seconds ahead, so a track switched on during play shows its first line only after that. After a jump, a line that began before the place jumped to is missing, unless a styled track had it already.
+- Styled subtitles stand still in picture-in-picture while the site's tab is hidden, because Movi has them drawn only with the page's own frames (read in its code, not tried). With *Fill*, *Stretch* and *Zoom* (the button beside the settings), they stay where they are in the whole picture.
 - After the login has ended, a video says "Access Expired" instead of leading to the login page, as the site's own requests do.
 
 **Concurrency (accepted 2026-12-01):** both remaining races are very unlikely and cheap to recover from.
