@@ -3,7 +3,7 @@ import EnvironmentTools from "../EnvironmentTools";
 import BackendServiceTools from "../services/BackendServiceTools";
 
 // Between a file directory's path ("Videos/Summer 2024") and its address on the site ("/files/Videos/Summer%202024"), and
-// the addresses of a file and its thumbnail on the backend
+// the addresses of a file: in the viewer, and on the backend with its thumbnail
 export default class FileRouteTools {
   // The file directory an address shows, or nothing on any other page
   static getFileDirectoryPath(address: string): string | undefined {
@@ -25,6 +25,12 @@ export default class FileRouteTools {
   static getAddress(fileDirectoryPath: string): string {
     const segments = fileDirectoryPath.split("/").map((segment) => encodeURIComponent(segment));
     return `${Constants.FileBaseRoute}/${segments.join("/")}`;
+  }
+
+  // The file directory's page with the file open in the viewer
+  static getViewerAddress(fileDirectoryPath: string, fileName: string): string {
+    const query = BackendServiceTools.BuildQuery({ [Constants.FileQueryName]: fileName });
+    return `${FileRouteTools.getAddress(fileDirectoryPath)}${query}`;
   }
 
   static getDownloadAddress(fileDirectoryPath: string, fileName: string): string {

@@ -41,6 +41,8 @@ const Icons = {
   loading: LuLoaderCircle,
   menu: LuMenu,
   more: LuChevronRight,
+  next: LuChevronRight,
+  previous: LuChevronLeft,
   security: LuShieldCheck,
   signOut: LuLogOut,
   text: LuFileText,

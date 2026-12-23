@@ -67,6 +67,7 @@ export default class FileData implements IListItem {
       icon: FileTypeIcons[this.Type],
       iconCaption: this.Extension,
       pictureAddress: this.HasThumbnail ? FileRouteTools.getThumbnailAddress(this.FileDirectoryPath, this.Name) : undefined,
+      address: FileRouteTools.getViewerAddress(this.FileDirectoryPath, this.Name),
       downloadAddress: FileRouteTools.getDownloadAddress(this.FileDirectoryPath, this.Name),
     };
   }

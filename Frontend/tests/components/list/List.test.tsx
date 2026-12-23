@@ -23,8 +23,8 @@ function item(name: string, size = 0, view: Partial<IListItemView> = {}): IListI
     Name: name,
     SortGroup: 0,
     getSortValue: (sort) => (sort === "size" ? size : name),
-    getRow: () => ({ details: ["Row", `Size ${size}`], icon: "file", ...view }),
-    getCard: () => ({ details: ["Card"], icon: "file", ...view }),
+    getRow: () => ({ details: ["Row", `Size ${size}`], icon: "file", address: `/${name}`, ...view }),
+    getCard: () => ({ details: ["Card"], icon: "file", address: `/${name}`, ...view }),
   };
 }
 
@@ -145,19 +145,22 @@ describe("what the device remembers", () => {
 });
 
 describe("an item", () => {
-  it("is a link as a whole when it leads to a page", () => {
+  it("is a link to where it leads, with an arrow", () => {
     renderList({ items: [item("Videos", 0, { address: "/files/Videos", className: "file-directory" })] });
 
     const link = screen.getByRole("link", { name: /^Videos/ });
     expect(link.getAttribute("href")).toBe("/files/Videos");
-    expect(link.className).toBe("list-item file-directory");
+    expect(link.parentElement?.className).toBe("list-item file-directory");
+    expect(link.querySelector(":scope > .icon")).not.toBeNull();
   });
 
-  it("has a download button when there is something to download", () => {
+  // Beside the link, not in it: a link in a link is no HTML
+  it("has a download button in place of the arrow when there is something to download", () => {
     renderList({ items: [item("a.zip", 0, { downloadAddress: "https://example.com/a", detailsTitle: "Added today" }), item("b")] });
 
-    const download = screen.getByRole("link");
-    expect(download.getAttribute("aria-label")).toBe("Download a.zip");
+    const download = screen.getByRole("link", { name: "Download a.zip" });
+    expect(download.closest(".item-link")).toBeNull();
+    expect(document.querySelectorAll(".item-link > .icon")).toHaveLength(1);
     expect(download.getAttribute("href")).toBe("https://example.com/a");
     expect(download.getAttribute("download")).toBe("a.zip");
     expect(screen.getByTitle("Added today").textContent).toBe("Row · Size 0");

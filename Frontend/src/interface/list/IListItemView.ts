@@ -12,9 +12,9 @@ export default interface IListItemView {
   iconCaption?: string;
   // Drawn over the icon, which shows until it has loaded, and stays if there is none
   pictureAddress?: string;
-  // The page it leads to, with the whole item as the link
-  address?: string;
-  // The file its download button saves
+  // Where it leads: a page, or a file in the viewer
+  address: string;
+  // The file its download button saves. Without one, it has an arrow
   downloadAddress?: string;
   // For the CSS
   className?: string;

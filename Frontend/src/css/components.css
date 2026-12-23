@@ -122,6 +122,11 @@
   cursor: pointer;
 }
 
+.icon-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
 /* Only where a pointer hovers: on a phone a tap would leave these on */
 @media (hover: hover) {
   .button:enabled:hover {
@@ -134,7 +139,7 @@
     transform: translateY(-1px);
   }
 
-  .icon-button:hover {
+  .icon-button:not(:disabled):hover {
     background: var(--hover-strong);
     color: var(--text);
   }

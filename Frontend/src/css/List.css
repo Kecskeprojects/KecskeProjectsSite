@@ -94,6 +94,14 @@
     border-color 0.2s;
 }
 
+.item-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border-radius: inherit;
+}
+
 .item-text {
   flex: 1;
   min-width: 0;
@@ -112,8 +120,8 @@
   font-size: var(--text-sm);
 }
 
-/* The arrow of an item that leads somewhere */
-.list-item > .icon {
+/* The arrow of an item without a download button */
+.item-link > .icon {
   color: var(--muted);
 }
 
@@ -189,6 +197,12 @@
   padding: 0 16px 0 10px;
 }
 
+.item-list .item-link {
+  align-items: center;
+  gap: inherit;
+  height: 100%;
+}
+
 .item-list .thumb {
   width: 176px;
   height: 99px;
@@ -209,9 +223,17 @@
 
 .item-grid .list-item {
   display: flex;
+  padding: 8px;
+}
+
+.item-grid .item-link {
   flex-direction: column;
   gap: var(--space-2);
-  padding: 8px;
+}
+
+/* Around the card, not along its text */
+.item-grid .item-link:focus-visible {
+  outline-offset: 5px;
 }
 
 .item-grid .thumb {
@@ -223,7 +245,7 @@
   flex: none;
 }
 
-.item-grid .list-item > .icon {
+.item-grid .item-link > .icon {
   display: none;
 }
 

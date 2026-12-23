@@ -3,50 +3,12 @@ import { Link } from "react-router-dom";
 import type IListItemProps from "../../interface/list/IListItemProps";
 import StyleTools from "../../tools/StyleTools";
 import Icon from "../Icon";
-import LetterTile from "../LetterTile";
+import Thumb from "./Thumb";
 
-// An item of a List, drawn as it describes itself: its picture, its name with the details, and a download button or an
-// arrow. The CSS makes it a row or a card
+// An item of a List, drawn as it describes itself: a link with its picture, its name and the details, and a download button
+// or an arrow. The CSS makes it a row or a card
 export default function ListItem({ item, isGrid }: IListItemProps): JSX.Element {
   const view = isGrid ? item.getCard() : item.getRow();
-  const className = StyleTools.joinClasses("list-item", view.className);
-
-  // A browser may draw a broken picture's own icon, so it goes
-  function renderPicture(address: string): JSX.Element {
-    return (
-      <img
-        src={address}
-        alt=""
-        loading="lazy"
-        onError={(e) => {
-          e.currentTarget.hidden = true;
-        }}
-      />
-    );
-  }
-
-  function renderThumb(): JSX.Element {
-    if (!view.icon) {
-      return <LetterTile className="thumb" name={item.Name} />;
-    }
-
-    return (
-      <span className="thumb tile">
-        <Icon name={view.icon} />
-        {view.iconCaption ? <span className="caption">{view.iconCaption}</span> : <></>}
-        {view.pictureAddress ? renderPicture(view.pictureAddress) : <></>}
-      </span>
-    );
-  }
-
-  function renderText(): JSX.Element {
-    return (
-      <div className="item-text">
-        <h3 title={item.Name}>{item.Name}</h3>
-        <p title={view.detailsTitle}>{view.details.join(" · ")}</p>
-      </div>
-    );
-  }
 
   function renderDownloadButton(address: string): JSX.Element {
     return (
@@ -56,20 +18,17 @@ export default function ListItem({ item, isGrid }: IListItemProps): JSX.Element 
     );
   }
 
-  if (view.address) {
-    return (
-      <Link className={className} to={view.address}>
-        {renderThumb()}
-        {renderText()}
-        <Icon name="more" />
-      </Link>
-    );
-  }
-
+  // The state tells what it opens that the list is one step back (Viewer)
   return (
-    <div className={className}>
-      {renderThumb()}
-      {renderText()}
+    <div className={StyleTools.joinClasses("list-item", view.className)}>
+      <Link className="item-link" to={view.address} state={{ isFromList: true }}>
+        <Thumb name={item.Name} view={view} />
+        <div className="item-text">
+          <h3 title={item.Name}>{item.Name}</h3>
+          <p title={view.detailsTitle}>{view.details.join(" · ")}</p>
+        </div>
+        {view.downloadAddress ? <></> : <Icon name="more" />}
+      </Link>
       {view.downloadAddress ? renderDownloadButton(view.downloadAddress) : <></>}
     </div>
   );

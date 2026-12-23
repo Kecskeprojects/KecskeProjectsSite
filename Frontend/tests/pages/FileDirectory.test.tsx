@@ -80,13 +80,14 @@ describe("the banner", () => {
 });
 
 describe("the list", () => {
-  it("links to a file directory and downloads a file", async () => {
+  it("links to a file directory, and opens or downloads a file", async () => {
     await renderMusic([fileDirectory("Music/Live", 37), file("Music", "song.mp3", 5 * 1024 ** 2)]);
 
     expect(listedNames()).toEqual(["Live", "song.mp3"]);
     expect(screen.getByText("37 items")).toBeDefined();
     expect(screen.getByRole("link", { name: /Live/ }).getAttribute("href")).toBe("/files/Music/Live");
     expect(screen.getByText("Audio · 5.0 MB · 2 Dec 2026")).toBeDefined();
+    expect(screen.getByRole("link", { name: /^\.mp3 song\.mp3/ }).getAttribute("href")).toBe("/files/Music?file=song.mp3");
     const download = screen.getByRole("link", { name: "Download song.mp3" });
     expect(download.getAttribute("href")).toBe(`${backendUrl}/File/GetSingle/Music?fileName=song.mp3`);
     expect(download.getAttribute("download")).toBe("song.mp3");

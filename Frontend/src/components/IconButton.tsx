@@ -11,6 +11,7 @@ export default function IconButton(props: IIconButtonProps): JSX.Element {
       title={props.label}
       aria-label={props.label}
       aria-pressed={props.isPressed}
+      disabled={props.isDisabled}
       popoverTarget={props.popoverTarget}
       onClick={props.onClick}
     >

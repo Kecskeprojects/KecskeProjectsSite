@@ -6,8 +6,12 @@ export default class Constants {
   static ResetPasswordRoute = "/reset-password";
   static FileBaseRoute = "/files";
   static SecurityRoute = "/security";
+  // In the address of a file directory: the name of the file open in the viewer
+  static FileQueryName = "file";
   // The items in a part of a list: whole rows of a grid with 2, 3, 4 or 6 columns
   static ListPartLength = 48;
+  // The files the viewer lists under "Up next"
+  static UpNextLength = 20;
   // In bytes: how much of a text file the viewer shows
   static TextPreviewLength = 64 * 1024;
   // The sidebar's id, by which its buttons open it

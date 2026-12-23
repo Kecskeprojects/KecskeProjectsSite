@@ -33,6 +33,15 @@ describe("getAddress", () => {
   });
 });
 
+describe("getViewerAddress", () => {
+  it("gives the file directory's address with the file's name, which can be read back", () => {
+    const address = new URL(FileRouteTools.getViewerAddress("Videos/Summer 2024", "a+b & c #1.mp4"), "https://example.com");
+
+    expect(FileRouteTools.getFileDirectoryPath(address.pathname)).toBe("Videos/Summer 2024");
+    expect([...address.searchParams]).toEqual([["file", "a+b & c #1.mp4"]]);
+  });
+});
+
 describe("getDownloadAddress", () => {
   // The name goes into the query, encoded, as it can hold what means something else in an address
   it("gives the file's address on the backend", () => {

@@ -38,12 +38,13 @@ describe("constructor", () => {
 describe("in a list", () => {
   const song = new FileData(file("Music/Live", "song.mp3", 5 * 1024 ** 2));
 
-  it("shows in a row its type, size and date, with the download", () => {
+  it("shows in a row its type, size and date, opens in the viewer, and has the download", () => {
     expect(song.getRow()).toEqual({
       details: ["Audio", "5.0 MB", "2 Dec 2026"],
       detailsTitle: expect.stringMatching(/^Added 2 Dec 2026, /) as string,
       icon: "audio",
       iconCaption: ".mp3",
+      address: "/files/Music/Live?file=song.mp3",
       downloadAddress: `${backendUrl}/File/GetSingle/Music/Live?fileName=song.mp3`,
     });
   });

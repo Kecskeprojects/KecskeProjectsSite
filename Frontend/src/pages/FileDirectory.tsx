@@ -1,11 +1,13 @@
 import { useContext, useEffect, useState, type JSX } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import PageBanner from "../components/files/PageBanner";
 import UploadButton from "../components/files/UploadButton";
 import List from "../components/list/List";
+import Viewer from "../components/viewer/Viewer";
+import Constants from "../enum/Constants";
 import SortOptions from "../enum/list/SortOptions";
 import useListSettings from "../hooks/useListSettings";
-import type FileData from "../models/FileData";
+import FileData from "../models/FileData";
 import type FileDirectoryData from "../models/FileDirectoryData";
 import FileService from "../services/FileService";
 import FileRouteTools from "../tools/files/FileRouteTools";
@@ -13,9 +15,11 @@ import FormatTools from "../tools/FormatTools";
 import LogTools from "../tools/LogTools";
 import { CategoryContext } from "../utilities/Contexts";
 
-// The page of one file directory, with the file directories and then the files in it. Layout makes it anew for each one
+// The page of one file directory, with the file directories and then the files in it, and the viewer over it while the address
+// names a file. Layout makes it anew for each file directory
 export default function FileDirectory(): JSX.Element {
   const path = FileRouteTools.getFileDirectoryPath(useLocation().pathname) ?? "";
+  const [query] = useSearchParams();
   const category = useContext(CategoryContext)?.find((item) => item.Path === path);
 
   const [items, setItems] = useState<Array<FileDirectoryData | FileData>>();
@@ -23,6 +27,9 @@ export default function FileDirectory(): JSX.Element {
   const [uploadCount, setUploadCount] = useState<number>(0);
 
   const settings = useListSettings("files", [SortOptions.CreatedOn, SortOptions.Name, SortOptions.Size]);
+  const sortedItems = settings.sort(items);
+  const files = sortedItems?.filter((item) => item instanceof FileData) ?? [];
+  const openFile = files.find((file) => file.Name === query.get(Constants.FileQueryName));
 
   // Again after an upload. A request that failed gives nothing, and BaseService has told the user why
   useEffect(() => {
@@ -64,7 +71,8 @@ export default function FileDirectory(): JSX.Element {
       <PageBanner path={path} details={describe()}>
         <UploadButton path={path} onUploaded={() => setUploadCount((count) => count + 1)} />
       </PageBanner>
-      <List settings={settings} items={settings.sort(items)} emptyText="This folder is empty." />
+      <List settings={settings} items={sortedItems} emptyText="This folder is empty." />
+      {openFile ? <Viewer files={files} file={openFile} /> : <></>}
     </>
   );
 }

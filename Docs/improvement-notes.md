@@ -75,7 +75,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - **Both are built.** A small player interface covers load, play and pause, seek, time and duration, volume, fullscreen, listing and choosing the audio and subtitle tracks, subtitles off, and the events. Each library has an adapter behind it, and one constant picks the adapter, so switching is one line. Each adapter is a dynamic import, so only the chosen library is downloaded; the other is still built, type-checked and linted.
 - **Our own controls** (a Lobby-styled bar and track menus) drive the interface, so switching doesn't change the look. Movi's built-in controls are off (no `controls` attribute).
 - **Later, perhaps:** choose the player per file from ffprobe's facts, such as Movi for files with PGS subtitles.
-- **Other files:** images use `<img>`, falling back to the type tile where the browser can't show the format (HEIC outside Safari). Text shows its first part. Anything else shows the type tile and *Download*.
+- **Other files:** images use `<img>`, falling back to the type tile where the browser can't show the format (HEIC outside Safari). Text shows its first part. Anything else shows the type tile and *Download*. (Built 2026-12-22.)
 
 **Accounts.**
 - `RegistrationStatus` replaces `IsRegistrationApproved`: 0 waiting, 1 approved, 2 rejected, so the old column's 0 and 1 keep their meaning.
@@ -114,13 +114,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 6. **Thumbnails and media facts** (built 2026-12-21). What is left:
    - Try real phone photos; only made-up ones were tried (2026-12-21). A portrait JPEG should show its size upright: ffprobe gives a photo's rotation on its first frame, which `FfprobeTools` reads. An iPhone's HEIC is stored as tiles, which ffprobe 7.1 and later may list as streams of their own, so its size could come out as one tile's (512 × 512). The whole picture's size would then be in `-show_stream_groups`.
    - On the server, time the first listing of a large folder after a restart: it reads a small `.json` per video or picture from `.thumbnails`. If that disk makes it slow, the facts could go in one file per file directory.
-7. **Viewer.** Until then, the file page only downloads files.
-   - A file's row or card opens it: `FileData.getRow` and `getCard` give no `address` yet, only the download button's.
-   - A theater-mode `<dialog>` with the details, *Download*, previous and next (the whole list is there, but `List` sorts it inside, so it has to hand out the order shown), *Up next*, the arrow keys and Esc.
-   - The first dialog, so it brings the shared component. Found while the sidebar's drawer was one (2026-12-19):
-     - A click beside it closes it only if the press started there too: text selected in it and let go outside sends a click beside it. `closedby="any"` would do it all, but Safari doesn't have it yet (26.5).
-     - React's double mount in development closes and opens it again, and the first `close` event arrives when it is open.
-     - Toasts already lie above an open dialog (`Notification`). Test it in the browser project: jsdom has no modal dialogs.
+7. **Viewer.** It opens files since 2026-12-22, with pictures, texts and the tile of anything else. What is left:
    - The player interface, our controls with their tests (against a fake engine), both adapters and the constant.
    - Then the device test with both players on real files: several audio and subtitle tracks, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
 8. **Uploads.** They replace `UploadButton`, which uploads the files picked in the file picker one after the other, with only a message at the end. An upload goes on while the user looks at another page of the site, but nothing there shows it.
