@@ -67,31 +67,18 @@ public class FileController(
         return PhysicalFile(thumbnailPath, "image/jpeg");
     }
 
-    // The web.config's maxAllowedContentLength is the upload limit; ASP.NET Core's own would refuse over 30 MB
+    // The body is the chunk itself. The web.config's maxAllowedContentLength is its limit; ASP.NET Core's own would refuse over 30 MB
     [Authorize]
     [HttpPost("{*fileDirectoryPath}")]
-    [DisableFormValueModelBinding]
     [DisableRequestSizeLimit]
-    public async Task<IActionResult> Upload([FromRoute] string fileDirectoryPath, [FromQuery] long offset, [FromQuery] long? totalSize)
+    public async Task<IActionResult> Upload(string fileDirectoryPath, [FromQuery] string? fileName, [FromQuery] long offset, [FromQuery] long? totalSize)
     {
         if (totalSize is null)
         {
             return ErrorResult(StatusCodes.Status400BadRequest, "The size of the uploaded file is missing.");
         }
 
-        if (!Request.ContentType?.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) ?? true)
-        {
-            return ErrorResult(StatusCodes.Status400BadRequest, "The request does not contain valid multipart form data.");
-        }
-
-        string? boundary = HeaderUtilities.RemoveQuotes(MediaTypeHeaderValue.Parse(Request.ContentType).Boundary).Value;
-        if (string.IsNullOrWhiteSpace(boundary))
-        {
-            return ErrorResult(StatusCodes.Status400BadRequest, "Missing boundary in multipart form data.");
-        }
-
-        CancellationToken cancellationToken = HttpContext.RequestAborted;
-        bool isComplete = await service.SaveViaMultipartReaderAsync(LoggedInAccount!, fileDirectoryPath, offset, totalSize.Value, boundary, Request.Body, cancellationToken);
+        bool isComplete = await service.SaveUploadChunk(LoggedInAccount!, fileDirectoryPath, fileName, offset, totalSize.Value, Request.Body, HttpContext.RequestAborted);
         return MessageResult(isComplete ? "File uploaded." : "Part of the file received.");
     }
 }

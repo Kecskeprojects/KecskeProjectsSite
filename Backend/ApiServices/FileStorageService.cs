@@ -4,8 +4,6 @@ using Backend.Tools;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Service;
-using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Net.Http.Headers;
 
 namespace Backend.ApiServices;
 
@@ -78,49 +76,30 @@ public class FileStorageService(
     }
 
     /// <summary>
-    /// Saves one chunk of an uploaded file, sent after the "fileName" form field
+    /// Saves one chunk of an uploaded file
     /// </summary>
     /// <returns>True when the chunk completed the file</returns>
-    public async Task<bool> SaveViaMultipartReaderAsync(
+    public async Task<bool> SaveUploadChunk(
         LoggedInAccount loggedInAccount,
         string fileDirectoryPath,
+        string? fileName,
         long offset,
         long totalSize,
-        string boundary,
-        Stream contentStream,
+        Stream chunk,
         CancellationToken cancellationToken)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoriesAsync();
-        string fullTargetFileDirectoryPath = GetFullPath(loggedInAccount, rows, fileDirectoryPath);
+        string filePath = FileTools.GetFilePathInFileDirectory(GetFullPath(loggedInAccount, rows, fileDirectoryPath), fileName);
+        string partialFilePath = FileUploadTools.GetPartialFilePath(GetFullBaseFileDirectoryPath(), filePath, loggedInAccount.AccountId);
 
-        MultipartReader reader = new(boundary, contentStream);
-        MultipartSection? section;
-
-        // Process each section in the multipart body
-        string? fileName = null;
-        bool? isComplete = null;
-        while ((section = await reader.ReadNextSectionAsync(cancellationToken)) != null)
+        logger.LogInformation($"Receiving '{fileName}' from byte {offset} of {totalSize}.");
+        bool isComplete = await FileUploadTools.WriteUploadChunkAsync(filePath, partialFilePath, offset, totalSize, chunk, cancellationToken);
+        if (isComplete)
         {
-            // Check if the section is a file
-            ContentDispositionHeaderValue? contentDisposition = section.GetContentDispositionHeader();
-            if (contentDisposition != null && contentDisposition.IsFileDisposition())
-            {
-                // The offset belongs to one chunk of one file
-                if (isComplete is not null)
-                {
-                    throw new ApiException(StatusCodes.Status400BadRequest, "Send one file per request.");
-                }
-
-                isComplete = await HandleFileReadAsync(loggedInAccount.AccountId, fullTargetFileDirectoryPath, offset, totalSize, section, fileName, cancellationToken);
-            }
-            else if (contentDisposition != null && contentDisposition.IsFormDisposition())
-            {
-                // Handle metadata (form fields)
-                fileName = await HandleMetadataAsync(section, fileName, contentDisposition, cancellationToken);
-            }
+            logger.LogInformation($"Upload of '{fileName}' completed, {totalSize} bytes.");
         }
 
-        return isComplete ?? throw new ApiException(StatusCodes.Status400BadRequest, "The request contains no file.");
+        return isComplete;
     }
 
     // The base file directory's without a path
@@ -160,48 +139,5 @@ public class FileStorageService(
     {
         return FileTools.GetFilesAndFileDirectories(fileDirectory).Count(item => FileAccessTools.IsVisible(item)
             && (item is FileInfo || FileAccessTools.CanAccess(loggedInAccount, rows, FileTools.JoinFileDirectoryPath(fileDirectoryPath, item.Name))));
-    }
-
-    private async Task<bool> HandleFileReadAsync(
-        int accountId,
-        string fullPath,
-        long offset,
-        long totalSize,
-        MultipartSection section,
-        string? fileName,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(fileName))
-        {
-            throw new ApiException(StatusCodes.Status400BadRequest, "File name must be earlier in the form data than the file content!");
-        }
-
-        // The file name comes from the client, so it must not be able to point outside the target file directory
-        string filePath = FileTools.GetFilePathInFileDirectory(fullPath, fileName);
-
-        logger.LogInformation($"Receiving '{fileName}' from byte {offset} of {totalSize}.");
-        string partialFilePath = FileUploadTools.GetPartialFilePath(GetFullBaseFileDirectoryPath(), filePath, accountId);
-        bool isComplete = await FileUploadTools.WriteUploadChunkAsync(filePath, partialFilePath, offset, totalSize, section.Body, cancellationToken);
-        if (isComplete)
-        {
-            logger.LogInformation($"Upload of '{fileName}' completed, {totalSize} bytes.");
-        }
-
-        return isComplete;
-    }
-
-    private async Task<string?> HandleMetadataAsync(
-        MultipartSection section,
-        string? fileName,
-        ContentDispositionHeaderValue contentDisposition,
-        CancellationToken cancellationToken)
-    {
-        string key = contentDisposition.Name.Value!;
-        using StreamReader streamReader = new(section.Body);
-        string value = await streamReader.ReadToEndAsync(cancellationToken);
-        logger.LogInformation($"Received metadata: {key}-{value}");
-
-        // Only the file name is used; any other field is logged and ignored
-        return key == "fileName" ? value : fileName;
     }
 }

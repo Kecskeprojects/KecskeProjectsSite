@@ -24,15 +24,14 @@ beforeEach(() => {
   catchNotifications();
 });
 
-// What each request sent: the query, the "fileName" field and the size of the chunk
+// What each request sent: the query and the size of the chunk
 function sent(config: InternalAxiosRequestConfig) {
   const query = new URL(config.url ?? "").searchParams;
-  const body = config.data as FormData;
   return {
     offset: query.get("offset"),
     totalSize: query.get("totalSize"),
-    fileName: body.get("fileName"),
-    chunkSize: (body.get("file") as Blob).size,
+    fileName: query.get("fileName"),
+    chunkSize: (config.data as Blob).size,
   };
 }
 
@@ -122,16 +121,17 @@ describe("Upload", () => {
     return result;
   }
 
-  it("sends a small file in one request, with its name before the file part", async () => {
+  // As a form, which axios calls a body without a type, the backend would read the chunk itself and save nothing
+  it("sends a small file in one request, as plain bytes", async () => {
     answerEveryRequestWith(200, { message: "File uploaded." });
 
-    expect(await upload(fileOfSize(5, "a.bin"))).toBe(true);
+    expect(await upload(fileOfSize(5, "a+b.bin"))).toBe(true);
 
     expect(requests.map((request) => request.url)).toEqual([
-      `${backendUrl}/File/Upload/Videos?offset=0&totalSize=5`,
+      `${backendUrl}/File/Upload/Videos?fileName=a%2Bb.bin&offset=0&totalSize=5`,
     ]);
-    expect([...(requests[0].data as FormData).keys()]).toEqual(["fileName", "file"]);
-    expect(sent(requests[0])).toEqual({ offset: "0", totalSize: "5", fileName: "a.bin", chunkSize: 5 });
+    expect(requests[0].headers.getContentType()).toBe("application/octet-stream");
+    expect(sent(requests[0])).toEqual({ offset: "0", totalSize: "5", fileName: "a+b.bin", chunkSize: 5 });
   });
 
   it("sends a larger file in chunks, each starting where the previous one ended", async () => {
@@ -163,16 +163,15 @@ describe("Upload", () => {
     expect(requests.map(sent)).toEqual([{ offset: "0", totalSize: "0", fileName: "empty.txt", chunkSize: 0 }]);
   });
 
-  // A request is larger than the chunk in it
-  it("tells how much of the file is sent, and never more than there is", async () => {
+  it("tells how much of the file is sent", async () => {
     answer((config) => {
-      [4, 999].forEach((loaded) => config.onUploadProgress?.({ loaded } as AxiosProgressEvent));
+      [4, 5].forEach((loaded) => config.onUploadProgress?.({ loaded } as AxiosProgressEvent));
       return received;
     });
 
     await upload(fileOfSize(15, "a.bin"));
 
-    expect(onProgress.mock.calls.flat()).toEqual([4, 10, 14, 15]);
+    expect(onProgress.mock.calls.flat()).toEqual([4, 5, 14, 15]);
   });
 
   it("sends a chunk again when the server doesn't answer", async () => {

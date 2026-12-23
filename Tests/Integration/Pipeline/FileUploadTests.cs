@@ -8,8 +8,7 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// POST Upload/{path}?offset=...&totalSize=... with one chunk of one file per request, as FileService.Upload sends it: a
-// multipart body with the "fileName" field before the file part
+// POST Upload/{path}?fileName=...&offset=...&totalSize=... with one chunk of one file as the body, as FileService.Upload sends it
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileUploadTests
 {
@@ -23,8 +22,8 @@ public class FileUploadTests
         await using TestBackend backend = await StartWithVideosAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
-        using HttpResponseMessage first = await client.PostAsync(UploadUrl(0, 10), Chunk("a.bin", bytes[..5]), TestContext.Current.CancellationToken);
-        using HttpResponseMessage second = await client.PostAsync(UploadUrl(5, 10), Chunk("a.bin", bytes[5..]), TestContext.Current.CancellationToken);
+        using HttpResponseMessage first = await client.PostAsync(UploadUrl("a.bin", 0), Chunk(bytes[..5]), TestContext.Current.CancellationToken);
+        using HttpResponseMessage second = await client.PostAsync(UploadUrl("a.bin", 5), Chunk(bytes[5..]), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Equal("Part of the file received.", await JsonResponses.MessageOf(first));
@@ -39,7 +38,7 @@ public class FileUploadTests
         await using TestBackend backend = await StartWithVideosAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
-        using HttpResponseMessage response = await client.PostAsync(UploadUrl(5, 10), Chunk("a.bin", bytes[5..]), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.PostAsync(UploadUrl("a.bin", 5), Chunk(bytes[5..]), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal(ConflictMessage("a.bin"), await JsonResponses.ErrorOf(response));
@@ -56,8 +55,8 @@ public class FileUploadTests
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
         _ = backend.TakeLogEntries();
 
-        using HttpResponseMessage visible = await client.PostAsync(UploadUrl(0, 10), Chunk("a.bin", bytes), TestContext.Current.CancellationToken);
-        using HttpResponseMessage hidden = await client.PostAsync(UploadUrl(0, 10), Chunk("desktop.ini", bytes), TestContext.Current.CancellationToken);
+        using HttpResponseMessage visible = await client.PostAsync(UploadUrl("a.bin", 0), Chunk(bytes), TestContext.Current.CancellationToken);
+        using HttpResponseMessage hidden = await client.PostAsync(UploadUrl("desktop.ini", 0), Chunk(bytes), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, visible.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, hidden.StatusCode);
@@ -70,45 +69,18 @@ public class FileUploadTests
             entry => Assert.Contains("Reason: a hidden or system file has this name", entry.Content));
     }
 
-    [Fact]
-    public async Task Upload_WithoutTotalSize_Answers400()
+    [Theory]
+    [InlineData("fileName=a.bin&offset=0", "The size of the uploaded file is missing.")]
+    [InlineData("offset=0&totalSize=10", "The file name is not valid.")]
+    public async Task Upload_WithoutTheSizeOrTheName_Answers400(string query, string error)
     {
         await using TestBackend backend = await StartWithVideosAsync();
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
 
-        using HttpResponseMessage response = await client.PostAsync("/api/File/Upload/Videos?offset=0", Chunk("a.bin", bytes), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.PostAsync($"/api/File/Upload/Videos?{query}", Chunk(bytes), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("The size of the uploaded file is missing.", await JsonResponses.ErrorOf(response));
-    }
-
-    [Fact]
-    public async Task Upload_BodyThatIsntMultipart_Answers400()
-    {
-        await using TestBackend backend = await StartWithVideosAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-
-        using HttpResponseMessage response = await client.PostAsync(
-            UploadUrl(0, 10),
-            new FormUrlEncodedContent([new("fileName", "a.bin")]),
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("The request does not contain valid multipart form data.", await JsonResponses.ErrorOf(response));
-    }
-
-    [Fact]
-    public async Task Upload_MultipartWithoutABoundary_Answers400()
-    {
-        await using TestBackend backend = await StartWithVideosAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-        using ByteArrayContent body = new(bytes);
-        body.Headers.ContentType = new MediaTypeHeaderValue("multipart/form-data");
-
-        using HttpResponseMessage response = await client.PostAsync(UploadUrl(0, 10), body, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("Missing boundary in multipart form data.", await JsonResponses.ErrorOf(response));
+        Assert.Equal(error, await JsonResponses.ErrorOf(response));
     }
 
     [Fact]
@@ -117,7 +89,7 @@ public class FileUploadTests
         await using TestBackend backend = await StartWithVideosAsync();
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.PostAsync(UploadUrl(0, 10), Chunk("a.bin", bytes), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.PostAsync(UploadUrl("a.bin", 0), Chunk(bytes), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Empty(Directory.EnumerateFileSystemEntries(backend.Files.PathOf("Videos")));
@@ -153,18 +125,13 @@ public class FileUploadTests
         return $"'{fileName}' can't be saved here: its name may be taken, or its upload was interrupted. Try another name, or upload it again.";
     }
 
-    private static string UploadUrl(long offset, long totalSize)
+    private static string UploadUrl(string fileName, long offset)
     {
-        return $"/api/File/Upload/Videos?offset={offset}&totalSize={totalSize}";
+        return $"/api/File/Upload/Videos?fileName={fileName}&offset={offset}&totalSize={bytes.Length}";
     }
 
-    // MultipartFormDataContent quotes the part names, as a browser's FormData does
-    private static MultipartFormDataContent Chunk(string fileName, byte[] bytes)
+    private static ByteArrayContent Chunk(byte[] chunk)
     {
-        return new MultipartFormDataContent
-        {
-            { new StringContent(fileName), "fileName" },
-            { new ByteArrayContent(bytes), "file", "blob" },
-        };
+        return new ByteArrayContent(chunk) { Headers = { ContentType = new MediaTypeHeaderValue("application/octet-stream") } };
     }
 }

@@ -29,11 +29,11 @@ export default class BaseService {
   static async Post<T = unknown>(
     route: string,
     queryItems?: QueryItems | null,
-    body?: FormData,
+    body?: FormData | Blob,
     onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
-    signal?: AbortSignal,
     onDownloadProgress?: (progressEvent: AxiosProgressEvent) => void,
     additionalHeaders?: AxiosHeaders,
+    signal?: AbortSignal,
   ): Promise<ResponseObject<T>> {
     return BaseService.BaseFetch<T>(
       "POST",
@@ -85,7 +85,7 @@ export default class BaseService {
     method: string,
     route: string,
     queryItems?: QueryItems | null,
-    body?: FormData,
+    body?: FormData | Blob,
     onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
     onDownloadProgress?: (progressEvent: AxiosProgressEvent) => void,
     additionalHeaders?: AxiosHeaders,

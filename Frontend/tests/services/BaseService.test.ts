@@ -112,7 +112,7 @@ describe("failures without a response", () => {
     const controller = new AbortController();
     controller.abort();
 
-    await BaseService.Post("/File/Upload", null, undefined, undefined, controller.signal);
+    await BaseService.Post("/File/Upload", null, undefined, undefined, undefined, undefined, controller.signal);
 
     expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
   });

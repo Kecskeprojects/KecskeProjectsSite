@@ -120,7 +120,6 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
 
-- **3. Upload chunks without the form.** The request's body is the chunk, with the file's name in the query as `GetSingle` has it. `BaseService.Post` takes a `Blob` too, and its `signal` moves to the end.
 - **4. Around the uploads.** Abandoned partial files are deleted when an upload starts, without a background service. The checks for more bytes than stated and for a name taken during the last chunk go, and so does the wording of what has the name.
 - **5. The file logger.** .NET's own filter in place of `MinLogLevel` and `EventId` (`Logging:FileLogger:LogLevel:Default`, which the live settings then need), and no count of the lost entries; the three tries stay. If `FileLoggerTests` and `FileLoggerProviderTests` both remain, they share their `Drain`.
 - **6. CORS and the firewall.** CORS goes, with `FrontendDomains`: login, lists, uploads and `PUT` worked without it through the dev server, in Chrome and Firefox (tried 2026-12-23, also with the strict cookie of production). `RdpConnectionService` joins `FirewallRuleService`, and the expiry is no longer checked a second time inside the lock.

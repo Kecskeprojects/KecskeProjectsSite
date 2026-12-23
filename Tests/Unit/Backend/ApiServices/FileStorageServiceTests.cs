@@ -22,7 +22,6 @@ namespace Tests.Unit.Backend.ApiServices;
 // sends: the "fileName" field, then the file part, with quoted names
 public sealed class FileStorageServiceTests : IDisposable
 {
-    private const string Boundary = "test-boundary";
 
     private static readonly LoggedInAccount admin = new() { AccountId = 1, UserName = "kecske", Roles = ["Admin"] };
     private static readonly LoggedInAccount friend = new() { AccountId = 3, UserName = "zoli", Roles = ["Friends"] };
@@ -365,13 +364,13 @@ public sealed class FileStorageServiceTests : IDisposable
     }
     #endregion
 
-    #region SaveViaMultipartReaderAsync
+    #region SaveUploadChunk
     [Fact]
-    public async Task SaveViaMultipartReaderAsync_WholeFileInOneRequest_SavesIt()
+    public async Task SaveUploadChunk_WholeFileInOneRequest_SavesIt()
     {
         byte[] bytes = [1, 2, 3, 4, 5];
 
-        bool isComplete = await UploadAsync(admin, "Videos", 0, bytes.Length, FileNameField("a.bin"), FilePart(bytes));
+        bool isComplete = await UploadAsync(admin, "Videos", "a.bin", 0, bytes.Length, bytes);
 
         Assert.True(isComplete);
         Assert.Equal(bytes, await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
@@ -379,96 +378,59 @@ public sealed class FileStorageServiceTests : IDisposable
 
     // Each account has its own partial file, so another account's upload of the same name neither continues nor replaces it
     [Fact]
-    public async Task SaveViaMultipartReaderAsync_TwoAccountsUploadingTheSameName_KeepTheirOwnPartialFiles()
+    public async Task SaveUploadChunk_TwoAccountsUploadingTheSameName_KeepTheirOwnPartialFiles()
     {
         byte[] adminBytes = [1, 2, 3, 4, 5, 6];
         byte[] friendBytes = [9, 8, 7, 6, 5, 4];
 
-        _ = await UploadAsync(admin, "Videos", 0, adminBytes.Length, FileNameField("a.bin"), FilePart(adminBytes[..3]));
-        _ = await UploadAsync(friend, "Videos", 0, friendBytes.Length, FileNameField("a.bin"), FilePart(friendBytes[..3]));
-        bool adminComplete = await UploadAsync(admin, "Videos", 3, adminBytes.Length, FileNameField("a.bin"), FilePart(adminBytes[3..]));
+        _ = await UploadAsync(admin, "Videos", "a.bin", 0, adminBytes.Length, adminBytes[..3]);
+        _ = await UploadAsync(friend, "Videos", "a.bin", 0, friendBytes.Length, friendBytes[..3]);
+        bool adminComplete = await UploadAsync(admin, "Videos", "a.bin", 3, adminBytes.Length, adminBytes[3..]);
 
         Assert.True(adminComplete);
         Assert.Equal(adminBytes, await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
         Assert.Equal(friendBytes[..3], await File.ReadAllBytesAsync(FileUploadTools.GetPartialFilePath(directory.FullPath, directory.PathOf("Videos", "a.bin"), friend.AccountId), TestContext.Current.CancellationToken));
     }
 
-    // A part without a Content-Disposition header is neither a field nor a file, and a field other than fileName is ignored
-    [Fact]
-    public async Task SaveViaMultipartReaderAsync_OtherParts_AreSkipped()
-    {
-        byte[] bytes = [1, 2, 3];
-        const string PartWithoutDisposition = "Content-Type: text/plain\r\n\r\nstray text";
-        const string OtherField = "Content-Disposition: form-data; name=\"comment\"\r\n\r\nb.bin";
-
-        bool isComplete = await UploadAsync(admin, "Videos", 0, bytes.Length, PartWithoutDisposition, FileNameField("a.bin"), OtherField, FilePart(bytes));
-
-        Assert.True(isComplete);
-        Assert.Equal(["a.bin"], Directory.EnumerateFileSystemEntries(directory.PathOf("Videos")).Select(Path.GetFileName));
-        Assert.Equal(bytes, await File.ReadAllBytesAsync(directory.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task SaveViaMultipartReaderAsync_FileBeforeItsName_Throws400()
-    {
-        Assert.Equal(
-            StatusCodes.Status400BadRequest,
-            await StatusOfFailedUploadAsync(admin, "Videos", FilePart([1, 2, 3]), FileNameField("a.bin")));
-    }
-
-    [Fact]
-    public async Task SaveViaMultipartReaderAsync_TwoFilesInOneRequest_Throws400()
-    {
-        Assert.Equal(
-            StatusCodes.Status400BadRequest,
-            await StatusOfFailedUploadAsync(admin, "Videos", FileNameField("a.bin"), FilePart([1, 2, 3]), FilePart([4, 5, 6])));
-    }
-
-    [Fact]
-    public async Task SaveViaMultipartReaderAsync_NoFilePart_Throws400()
-    {
-        Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedUploadAsync(admin, "Videos", FileNameField("a.bin")));
-    }
-
     // The file name comes from the client, so it must not point outside the file directory
     [Fact]
-    public async Task SaveViaMultipartReaderAsync_FileNameWithAPath_Throws400AndWritesNothingOutside()
+    public async Task SaveUploadChunk_FileNameWithAPath_Throws400AndWritesNothingOutside()
     {
         Assert.Equal(
             StatusCodes.Status400BadRequest,
-            await StatusOfFailedUploadAsync(admin, "Videos", FileNameField(@"..\Open\a.bin"), FilePart([1, 2, 3])));
+            await StatusOfFailedUploadAsync(admin, "Videos", @"..\Open\a.bin"));
         Assert.Empty(Directory.EnumerateFileSystemEntries(directory.PathOf("Open")));
     }
 
     [Fact]
-    public async Task SaveViaMultipartReaderAsync_NoRoleForTheCategory_Throws404AndWritesNothing()
+    public async Task SaveUploadChunk_NoRoleForTheCategory_Throws404AndWritesNothing()
     {
         Assert.Equal(
             StatusCodes.Status404NotFound,
-            await StatusOfFailedUploadAsync(guest, "Videos", FileNameField("a.bin"), FilePart([1, 2, 3])));
+            await StatusOfFailedUploadAsync(guest, "Videos", "a.bin"));
         Assert.Empty(Directory.EnumerateFileSystemEntries(directory.PathOf("Videos")));
     }
 
     [Fact]
-    public async Task SaveViaMultipartReaderAsync_RestrictedFileDirectory_Throws404AndWritesNothing()
+    public async Task SaveUploadChunk_RestrictedFileDirectory_Throws404AndWritesNothing()
     {
         string restricted = directory.CreateFileDirectory("Videos", "Private");
 
         Assert.Equal(
             StatusCodes.Status404NotFound,
-            await StatusOfFailedUploadAsync(friend, "Videos/Private", FileNameField("a.bin"), FilePart([1, 2, 3])));
+            await StatusOfFailedUploadAsync(friend, "Videos/Private", "a.bin"));
         Assert.Empty(Directory.EnumerateFileSystemEntries(restricted));
     }
 
     [Fact]
-    public async Task SaveViaMultipartReaderAsync_HiddenFileDirectory_Throws404AndWritesNothing()
+    public async Task SaveUploadChunk_HiddenFileDirectory_Throws404AndWritesNothing()
     {
         string hidden = directory.CreateFileDirectory("Videos", ".thumbnails");
         HideFile(hidden, FileAttributes.Hidden);
 
         Assert.Equal(
             StatusCodes.Status404NotFound,
-            await StatusOfFailedUploadAsync(admin, "Videos/.thumbnails", FileNameField("a.bin"), FilePart([1, 2, 3])));
+            await StatusOfFailedUploadAsync(admin, "Videos/.thumbnails", "a.bin"));
         Assert.Empty(Directory.EnumerateFileSystemEntries(hidden));
     }
     #endregion
@@ -485,36 +447,15 @@ public sealed class FileStorageServiceTests : IDisposable
         File.SetAttributes(path, File.GetAttributes(path) | attribute);
     }
 
-    private static string FileNameField(string fileName)
+    private async Task<bool> UploadAsync(LoggedInAccount account, string fileDirectory, string fileName, long offset, long totalSize, byte[] chunk)
     {
-        return $"Content-Disposition: form-data; name=\"fileName\"\r\n\r\n{fileName}";
+        await using MemoryStream content = new(chunk);
+        return await service.SaveUploadChunk(account, fileDirectory, fileName, offset, totalSize, content, TestContext.Current.CancellationToken);
     }
 
-    private static string FilePart(byte[] bytes)
+    private async Task<int> StatusOfFailedUploadAsync(LoggedInAccount account, string fileDirectory, string fileName)
     {
-        // Latin-1 keeps every byte as one character, so the body can be built as text
-        string content = System.Text.Encoding.Latin1.GetString(bytes);
-        return $"Content-Disposition: form-data; name=\"file\"; filename=\"blob\"\r\nContent-Type: application/octet-stream\r\n\r\n{content}";
-    }
-
-    private async Task<bool> UploadAsync(LoggedInAccount account, string fileDirectory, long offset, long totalSize, params string[] parts)
-    {
-        string body = string.Concat(parts.Select(part => $"--{Boundary}\r\n{part}\r\n")) + $"--{Boundary}--\r\n";
-        await using MemoryStream content = new(System.Text.Encoding.Latin1.GetBytes(body));
-
-        return await service.SaveViaMultipartReaderAsync(
-            account,
-            fileDirectory,
-            offset,
-            totalSize,
-            Boundary,
-            content,
-            TestContext.Current.CancellationToken);
-    }
-
-    private async Task<int> StatusOfFailedUploadAsync(LoggedInAccount account, string fileDirectory, params string[] parts)
-    {
-        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => UploadAsync(account, fileDirectory, 0, 3, parts));
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => UploadAsync(account, fileDirectory, fileName, 0, 3, [1, 2, 3]));
         return exception.StatusCode;
     }
 }

@@ -1,3 +1,4 @@
+import { AxiosHeaders } from "axios";
 import type IFileDirectoryJson from "../interface/json/IFileDirectoryJson";
 import type IFileJson from "../interface/json/IFileJson";
 import Constants from "../enum/Constants";
@@ -56,18 +57,15 @@ export default class FileService {
     let offset = 0;
 
     for (const chunk of FileTools.getBlobChunksByLimit(file)) {
-      // The backend needs the name before the content
-      const body = new FormData();
-      body.append("fileName", file.name);
-      body.append("file", chunk);
-
       const send = () =>
         BaseService.Post(
           route,
-          { offset, totalSize: file.size },
-          body,
-          // The request is a little larger than the chunk in it
-          ({ loaded }) => onProgress(offset + Math.min(loaded, chunk.size)),
+          { fileName: file.name, offset, totalSize: file.size },
+          chunk,
+          ({ loaded }) => onProgress(offset + loaded),
+          undefined,
+          // Otherwise axios sends the chunk as a form, and the backend would read it as one
+          new AxiosHeaders({ "Content-Type": "application/octet-stream" }),
           signal,
         );
 
