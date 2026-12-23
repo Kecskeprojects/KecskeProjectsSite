@@ -6,6 +6,7 @@ public static class EnvironmentConstants
     public const string Development = "Development";
     public const string Dev = "Dev";
     public const string Test = "Test";
+    public static readonly string[] NonProduction = [Development, Dev, Test];
 
     public const string Production = "Production";
 }

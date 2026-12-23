@@ -12,4 +12,7 @@ public static class FirewallConstants
     public const string RDPPort = "3389";
     public const string ApplicationName = "%SystemRoot%\\system32\\svchost.exe";
     public const string RuleDescription = "Allows RDP access from specified IP addresses. Created and modified by KecskeProjects Backend.";
+
+    public static readonly TimeSpan ExpirationCheckInterval = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan DevelopmentExpirationCheckInterval = TimeSpan.FromMinutes(1);
 }

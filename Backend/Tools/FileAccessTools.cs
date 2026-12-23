@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Constants;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 
@@ -7,9 +8,6 @@ namespace Backend.Tools;
 // What an account can see and access. Paths are relative to the base file directory, with "/" separators
 public static class FileAccessTools
 {
-    // One answer for whatever keeps the account out, so a typed path tells nothing about what is there
-    private const string NoAccessMessage = "This file or directory does not exist, or you have no access to it.";
-
     public static string GetFullPathIfAccessible(
         LoggedInAccount loggedInAccount,
         List<FileDirectoryResource> rows,
@@ -35,7 +33,7 @@ public static class FileAccessTools
 
     public static ApiException CreateNoAccessException(string logReason)
     {
-        return new ApiException(StatusCodes.Status404NotFound, NoAccessMessage, logReason);
+        return new ApiException(StatusCodes.Status404NotFound, ErrorMessageConstants.NoAccess, logReason);
     }
 
     public static IEnumerable<DirectoryInfo> GetAccessibleFileDirectories(

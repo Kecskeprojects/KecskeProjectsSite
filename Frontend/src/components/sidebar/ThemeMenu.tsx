@@ -1,11 +1,9 @@
 import { useId, useRef, useSyncExternalStore, type JSX } from "react";
+import Constants from "../../enum/Constants";
 import Themes from "../../enum/Themes";
 import type ITheme from "../../interface/ITheme";
 import ThemeStore from "../../utilities/ThemeStore";
 import Icon from "../Icon";
-
-// Between the button and the list above it, in pixels
-const gap = 8;
 
 export default function ThemeMenu(): JSX.Element {
   const current = useSyncExternalStore(ThemeStore.subscribe, ThemeStore.getSnapshot);
@@ -17,7 +15,7 @@ export default function ThemeMenu(): JSX.Element {
     const box = button.current?.getBoundingClientRect();
     if (e.newState === "open" && box) {
       e.currentTarget.style.left = `${box.left}px`;
-      e.currentTarget.style.bottom = `${document.documentElement.clientHeight - box.top + gap}px`;
+      e.currentTarget.style.bottom = `${document.documentElement.clientHeight - box.top + Constants.ThemeMenuGapInPixels}px`;
     }
   }
 

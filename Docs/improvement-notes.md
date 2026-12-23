@@ -116,12 +116,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 Closing edit windows (a former code TODO in `Frontend/src/components/window/EditWindowBase.tsx`) comes with the first edit window shown in a dialog: `hasCloseFunctionality` and the close behavior itself are not implemented.
 
-### Making it simpler, before step 9 (decided with the owner 2026-12-23)
-
-Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
-
-- **19. The constants** (*Minor improvements*).
-
 ### After the work
 
 - **Remove what is left of the old code:** the old `Security` page with its test, and `Security.css`.
@@ -286,12 +280,6 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
   - Visual Studio's publish dialog writes the property, so after removing it, edit the profile once in the dialog and check whether it comes back. If it does, keep it and update it with every .NET upgrade.
   - The dialog's other properties (`LastUsedPlatform`, `ProjectGuid`, `_TargetId`, `ExcludeApp_Data` and the rest) stay, and so does the profile's `SelfContained`.
   - `<SelfContained>false</SelfContained>` in `Backend.csproj` and `Tests.csproj` has been the default with a runtime identifier since .NET 8, so there it only says framework-dependent explicitly. It can stay for that.
-- **Constants and static values in the constants files** (asked for by the owner 2026-12-21, not started). Values declared in the class or component that uses them move to `Constants/` (backend) or `enum/` (frontend), as `ThumbnailService`'s file extensions did on 2026-12-21. A first grep for `private const`, `static readonly` and module-level `const` (2026-12-21) found:
-  - backend: `FileLoggerBackgroundService.MaxAttempts`, `ErrorLoggingFilterAttribute.GenericErrorMessage`, `Program.RateLimitLogCategory`, `FileAccessTools.NoAccessMessage`, `FileTools.accessibleEntries`, `CustomCookieAuthenticationEvents.defaultJsonSerializeOption`, and DatabaseORM's `IConfigurationExtensions.nonProductionEnvironments` (beside `EnvironmentConstants`?)
-  - frontend: `ListPart`'s `nearMargin`, `ThemeMenu`'s `gap`, `FormatTools`' `units` and `Intl` formats, `SortTools.names`
-  - found since (2026-12-23): `FileLoggerBackgroundService.RetryDelay`, `FileUploadTools`' 16 MB buffer and `FirewallRuleExpirationWatcher`'s 5 and 1 minutes; in the frontend `BaseService.NoResponseError`, `LogTools.UnexpectedError`, and the names under which the device keeps a setting, which are written in three ways
-  - The grep misses values written in place (numbers and texts inside the code, search patterns such as `"*"`), so the scan reads the files too.
-  - To decide on the way: objects that do work rather than hold a value (the `Intl` formats, `JsonSerializerOptions`, `EnumerationOptions`), and ffmpeg's and ffprobe's flags (`MediaTools`, `FfprobeTools`), which are commented where they are used. State stays where it is: `FirewallApiService`'s lock, the stores' listeners.
 - **The browser tests in Firefox and WebKit too** (asked for by the owner 2026-12-19, not started). They run in the installed Chrome only (`vitest.config.ts`). WebKit is the engine Safari is built on, so it is the closest to an iPhone without one, but Playwright's build isn't Safari itself: the real devices still have to be tried.
   - Playwright brings its own builds of both, downloaded once per PC (`npx playwright install firefox webkit`, again after each Playwright update). The installed Firefox can't be used.
   - Add `{ browser: "firefox" }` and `{ browser: "webkit" }` to `instances`. The `chrome` channel then moves from the shared launch options to the Chromium instance.

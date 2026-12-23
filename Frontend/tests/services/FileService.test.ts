@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Constants from "../../src/enum/Constants";
 import FileData from "../../src/models/FileData";
 import FileDirectoryData from "../../src/models/FileDirectoryData";
-import BaseService from "../../src/services/BaseService";
 import FileService from "../../src/services/FileService";
 import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import FileTools from "../../src/tools/files/FileTools";
@@ -202,7 +201,7 @@ describe("Upload", () => {
     expect(await upload(fileOfSize(25, "a.bin"))).toBe(false);
 
     expect(requests).toHaveLength(1 + Constants.UploadRetryDelaysInMs.length);
-    expect(LogTools.setErrorNotification).toHaveBeenLastCalledWith(BaseService.NoResponseError);
+    expect(LogTools.setErrorNotification).toHaveBeenLastCalledWith(Constants.NoResponseError);
   });
 
   // IIS answers with a page of its own when a request is larger than it allows

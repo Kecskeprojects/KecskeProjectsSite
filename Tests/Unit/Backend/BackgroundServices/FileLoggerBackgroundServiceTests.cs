@@ -1,5 +1,6 @@
 ﻿using Backend.BackgroundServices;
 using Backend.Communication.Internal;
+using Backend.Constants;
 using Backend.Logging;
 using DatabaseORM.Constants;
 using Microsoft.Extensions.Configuration;
@@ -167,7 +168,7 @@ public sealed class FileLoggerBackgroundServiceTests : IAsyncDisposable
     {
         for (TimeSpan waited = TimeSpan.Zero; waited < realTime; waited += TimeSpan.FromMilliseconds(20))
         {
-            clock.Advance(FileLoggerBackgroundService.RetryDelay);
+            clock.Advance(LoggingConstants.WriteRetryDelay);
             await Task.Delay(20, TestContext.Current.CancellationToken);
         }
     }

@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Constants;
 using Backend.Logging;
 using DatabaseORM.Constants;
 
@@ -11,14 +12,9 @@ public class FileLoggerBackgroundService(
     TimeProvider timeProvider
     ) : BackgroundService
 {
-    private const int MaxAttempts = 3;
-
-    // Internal for the tests, whose clock moves only when they move it
-    internal static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(100);
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        string logDirectoryPath = configuration.GetValue<string>(ConfigurationKeys.LogPathKey) ?? "log";
+        string logDirectoryPath = configuration.GetValue<string>(ConfigurationKeys.LogPathKey) ?? LoggingConstants.DefaultLogPath;
         if (!Path.IsPathFullyQualified(logDirectoryPath))
         {
             logDirectoryPath = Path.Combine(AppContext.BaseDirectory, logDirectoryPath);
@@ -43,7 +39,7 @@ public class FileLoggerBackgroundService(
     private async Task WriteAsync(string logDirectoryPath, Log log, CancellationToken stoppingToken)
     {
         string filePath = Path.Combine(logDirectoryPath, $"Backend-Log-{timeProvider.GetUtcNow():yyyy-MM-dd}.txt");
-        for (int attempt = 1; attempt <= MaxAttempts; attempt++)
+        for (int attempt = 1; attempt <= LoggingConstants.MaxWriteAttempts; attempt++)
         {
             try
             {
@@ -52,7 +48,7 @@ public class FileLoggerBackgroundService(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                await Task.Delay(RetryDelay, timeProvider, stoppingToken);
+                await Task.Delay(LoggingConstants.WriteRetryDelay, timeProvider, stoppingToken);
             }
         }
     }

@@ -7,4 +7,6 @@ public static class RateLimitPolicies
 
     public const int AuthenticationPermitLimit = 5;
     public static readonly TimeSpan AuthenticationWindow = TimeSpan.FromMinutes(1);
+
+    public const string LogCategory = "Backend.RateLimiting";
 }

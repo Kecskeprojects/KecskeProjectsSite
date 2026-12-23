@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Constants from "../../src/enum/Constants";
 import Themes from "../../src/enum/Themes";
 import ThemeStore from "../../src/utilities/ThemeStore";
 
@@ -22,7 +23,7 @@ describe("ThemeStore", () => {
   });
 
   it("puts the saved theme on the page", () => {
-    localStorage.setItem(ThemeStore.StorageKey, "ember");
+    localStorage.setItem(Constants.ThemeKey, "ember");
 
     ThemeStore.apply();
 
@@ -32,7 +33,7 @@ describe("ThemeStore", () => {
 
   // A theme can be renamed or removed after a device saved it
   it("falls back to the default theme when the saved one no longer exists", () => {
-    localStorage.setItem(ThemeStore.StorageKey, "sepia");
+    localStorage.setItem(Constants.ThemeKey, "sepia");
 
     ThemeStore.apply();
 
@@ -44,7 +45,7 @@ describe("ThemeStore", () => {
 
     expect(page.dataset.theme).toBe("paper");
     expect(page.dataset.scheme).toBe("light");
-    expect(localStorage.getItem(ThemeStore.StorageKey)).toBe("paper");
+    expect(localStorage.getItem(Constants.ThemeKey)).toBe("paper");
   });
 
   it("tells its listeners about a change until they unsubscribe", () => {

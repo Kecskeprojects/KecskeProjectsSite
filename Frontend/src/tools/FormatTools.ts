@@ -1,6 +1,7 @@
+import Constants from "../enum/Constants";
+
 // In English on every device
 export default class FormatTools {
-  private static readonly units = ["B", "KB", "MB", "GB", "TB"];
   private static readonly dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
   private static readonly dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
@@ -12,13 +13,13 @@ export default class FormatTools {
   static size(bytes: number): string {
     let value = bytes;
     let unit = 0;
-    while (Math.round(value) >= 1024 && unit < FormatTools.units.length - 1) {
+    while (Math.round(value) >= 1024 && unit < Constants.SizeUnits.length - 1) {
       value /= 1024;
       unit++;
     }
 
     const digits = unit === 0 || value >= 99.95 ? 0 : 1;
-    return `${value.toFixed(digits)} ${FormatTools.units[unit]}`;
+    return `${value.toFixed(digits)} ${Constants.SizeUnits[unit]}`;
   }
 
   // In the device's time zone, such as "5 Mar 2024"

@@ -7,8 +7,13 @@ export default class Constants {
   static FileBaseRoute = "/files";
   static SecurityRoute = "/security";
   static FileQueryName = "file";
+  static NoResponseError = "The server can't be reached. Please try again later.";
+  static UnexpectedError = "Unexpected error!";
+  static SizeUnits = ["B", "KB", "MB", "GB", "TB"];
   // Whole rows of a grid with 2, 3, 4 or 6 columns
   static ListPartLength = 48;
+  // How far from the window a part still has its items on the page: two screens each way
+  static ListPartNearMargin = "200% 0px";
   static UpNextLength = 20;
   static TextPreviewLength = 64 * 1024;
   // With 16 the player read parts of a film twice; its own default is about 250
@@ -23,6 +28,9 @@ export default class Constants {
   // On each level of the tree, until "Show all"
   static SidebarFileDirectoryLimit = 6;
   static SidebarFoldedKey = "sidebar-folded";
+  static ThemeKey = "theme";
+  // Between the button and the list above it
+  static ThemeMenuGapInPixels = 8;
   // The limits the backend checks (CredentialsData, ResetPasswordData)
   static MaxUserNameLength = 200;
   static MinPasswordLength = 6;

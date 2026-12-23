@@ -78,7 +78,7 @@ public static class FileUploadTools
 
     private static async Task<long> WriteToPartialFileAsync(string partialFilePath, long offset, Stream content, CancellationToken cancellationToken)
     {
-        await using FileStream stream = new(partialFilePath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, bufferSize: 16 * 1024 * 1024, useAsync: true);
+        await using FileStream stream = new(partialFilePath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, UploadConstants.WriteBufferSize, useAsync: true);
         stream.SetLength(offset);
         stream.Position = offset;
         await content.CopyToAsync(stream, cancellationToken);

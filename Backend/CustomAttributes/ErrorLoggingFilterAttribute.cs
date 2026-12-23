@@ -1,5 +1,6 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
+using Backend.Constants;
 using Backend.Tools;
 using DatabaseORM.Communication.Exceptions;
 using Microsoft.AspNetCore.Mvc;
@@ -11,8 +12,6 @@ namespace Backend.CustomAttributes;
 // Only an ApiException's or a ServiceException's message reaches the client: any other can hold internal details (paths, SQL)
 public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
 {
-    private const string GenericErrorMessage = "An unexpected error occurred.";
-
     public override void OnException(ExceptionContext context)
     {
         // The browser dropped the request: no error, and nobody waits for the answer
@@ -39,7 +38,7 @@ public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
         else
         {
             statusCode = StatusCodes.Status500InternalServerError;
-            message = GenericErrorMessage;
+            message = ErrorMessageConstants.UnexpectedError;
 
             logger?.LogError(context.Exception, $"An error occurred in the request.\nWith status code: {statusCode}\nWith request: {request.Method} {request.Path}\nFrom: {caller}");
         }

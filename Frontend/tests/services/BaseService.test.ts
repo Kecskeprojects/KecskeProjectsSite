@@ -123,8 +123,8 @@ describe("failures without a response", () => {
 
     const body = await BaseService.Get("/File/GetCategories");
 
-    expect(LogTools.setErrorNotification).toHaveBeenCalledWith(BaseService.NoResponseError);
-    expect(body).toEqual({ error: BaseService.NoResponseError });
+    expect(LogTools.setErrorNotification).toHaveBeenCalledWith(Constants.NoResponseError);
+    expect(body).toEqual({ error: Constants.NoResponseError });
     expect(replaceLocation).not.toHaveBeenCalled();
   });
 

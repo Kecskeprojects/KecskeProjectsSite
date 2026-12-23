@@ -80,7 +80,7 @@ export default class FileService {
 
       let response = await send();
       for (const delay of Constants.UploadRetryDelaysInMs) {
-        if (signal.aborted || response.error !== BaseService.NoResponseError) {
+        if (signal.aborted || response.error !== Constants.NoResponseError) {
           break;
         }
 

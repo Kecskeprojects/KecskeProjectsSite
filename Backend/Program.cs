@@ -19,8 +19,6 @@ namespace Backend;
 
 public static class Program
 {
-    private const string RateLimitLogCategory = "Backend.RateLimiting";
-
     public static void Main(string[] args)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -154,7 +152,7 @@ public static class Program
         HttpContext httpContext = context.HttpContext;
 
         // A static class can't be an ILogger<T> category, hence the factory
-        ILogger logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(RateLimitLogCategory);
+        ILogger logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(RateLimitPolicies.LogCategory);
         string ipAddress = httpContext.Connection.RemoteIpAddress?.ToString() ?? "an unknown address";
         logger.LogWarning($"Refused a request over the rate limit: {httpContext.Request.Method} {httpContext.Request.Path} from {ipAddress}");
 

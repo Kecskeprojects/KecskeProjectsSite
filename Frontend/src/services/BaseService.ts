@@ -6,8 +6,6 @@ import LogTools from "../tools/LogTools";
 import BackendServiceTools, { type QueryItems } from "../tools/services/BackendServiceTools";
 
 export default class BaseService {
-  static readonly NoResponseError = "The server can't be reached. Please try again later.";
-
   static async Get<T = unknown>(
     route: string,
     queryItems?: QueryItems | null,
@@ -95,7 +93,7 @@ export default class BaseService {
         // No response means no body, but the caller still gets an error to check
         responseBody = error.response
           ? new ResponseObject<T>(error.response.data)
-          : new ResponseObject<T>({ error: BaseService.NoResponseError });
+          : new ResponseObject<T>({ error: Constants.NoResponseError });
       } else {
         LogTools.setErrorNotification("Unexpected error before request!");
 
@@ -143,7 +141,7 @@ export default class BaseService {
     } else if (errorData.request) {
       // The request was made but no response was received; `error.request` is the XMLHttpRequest
       LogTools.DebugLog("[Error] No Response From Backend:", errorData.request);
-      LogTools.setErrorNotification(BaseService.NoResponseError);
+      LogTools.setErrorNotification(Constants.NoResponseError);
     } else {
       // Something happened in setting up the request that triggered an Error
       LogTools.DebugLog("[Error] Pre-Request Configuration Issue:", errorData.message);

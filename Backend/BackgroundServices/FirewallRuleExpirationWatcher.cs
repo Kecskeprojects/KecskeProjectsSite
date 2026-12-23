@@ -1,9 +1,10 @@
 ﻿using Backend.ApiServices;
+using Backend.Constants;
 using DatabaseORM.Tools.Extensions;
 
 namespace Backend.BackgroundServices;
 
-// Removes expired IP addresses from the RDP whitelist, at startup and then every 5 minutes (1 in development)
+// Removes expired IP addresses from the RDP whitelist, at startup and then at every interval
 public class FirewallRuleExpirationWatcher(
     IServiceScopeFactory scopeFactory,
     ILogger<FirewallRuleExpirationWatcher> logger,
@@ -13,7 +14,9 @@ public class FirewallRuleExpirationWatcher(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        TimeSpan interval = TimeSpan.FromMinutes(configuration.IsProduction() ? 5 : 1);
+        TimeSpan interval = configuration.IsProduction()
+            ? FirewallConstants.ExpirationCheckInterval
+            : FirewallConstants.DevelopmentExpirationCheckInterval;
         logger.LogInformation($"Firewall rule expiration watcher is starting, checking every {interval.TotalMinutes} minute(s).");
 
         using PeriodicTimer timer = new(interval, timeProvider);

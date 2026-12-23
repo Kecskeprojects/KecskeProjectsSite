@@ -26,8 +26,6 @@ export default class LogTools {
     });
   }
 
-  static readonly UnexpectedError = "Unexpected error!";
-
   static setCaughtErrorNotification(error: unknown): void {
     LogTools.DebugLog("[Error] Caught:", error);
 
@@ -36,7 +34,7 @@ export default class LogTools {
     } else if (typeof error === "string" && error) {
       LogTools.setErrorNotification(error);
     } else {
-      LogTools.setErrorNotification(LogTools.UnexpectedError);
+      LogTools.setErrorNotification(Constants.UnexpectedError);
     }
   }
 

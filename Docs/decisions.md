@@ -32,6 +32,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 - **Abandoned uploads are deleted when another one starts (the owner, 2026-12-23).** A service looked for them every hour, for something only a failed upload leaves behind. The price is that the last ones stay in `.uploads` until somebody uploads again. While nobody uploads, the folder can be emptied by hand.
 - **JASSUB looks for no fonts by itself (2026-12-23).** `queryFonts: false` keeps it from the PC's own fonts, which only some browsers and only with a permission give, and from Google's. Its package `lfa-ponyfill` downloads Google's list of fonts when it is installed, which `allowScripts` in `package.json` refuses.
 - **The player's previews on the seek bar are off (2026-12-23).** They read more of the film from the drive. The same setting (`thumb`) shows a sound's cover, so sounds have it.
+- **ffmpeg's and ffprobe's flags aren't constants (2026-12-23).** They stay in `MediaTools` and `FfprobeTools`, where each has its comment and they read as one command. The numbers in them that can be tuned are in `MediaConstants`.
 
 ## Decided against
 
