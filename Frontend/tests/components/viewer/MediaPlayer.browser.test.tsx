@@ -5,6 +5,7 @@ import { userEvent } from "vitest/browser";
 import Dialog from "../../../src/components/Dialog";
 import MediaPlayer from "../../../src/components/viewer/MediaPlayer";
 import "../../../src/css/index.css";
+import Constants from "../../../src/enum/Constants";
 import FileData from "../../../src/models/FileData";
 import FileRouteTools from "../../../src/tools/files/FileRouteTools";
 import clipAddress from "../../common/clip.mp4?url";
@@ -21,11 +22,11 @@ type Player = HTMLElementTagNameMap["movi-player"];
 
 const onClose = vi.fn();
 
-function viewer(name: string): JSX.Element {
+function viewer(name: string, sizeInBytes?: number): JSX.Element {
   return (
     <Dialog label="Viewer" onClose={onClose}>
       <div className="file-preview" style={{ width: 640, height: 360 }}>
-        <MediaPlayer key={name} file={new FileData(file("Films", name))} />
+        <MediaPlayer key={name} file={new FileData(file("Films", name, sizeInBytes))} />
       </div>
       <button>Next</button>
     </Dialog>
@@ -45,7 +46,7 @@ async function waitForFile(): Promise<void> {
   await waitFor(() => expect(player().duration).toBeCloseTo(3, 0), { timeout: 10_000 });
 }
 
-async function open(name: string): Promise<(name: string) => void> {
+async function open(name: string, sizeInBytes?: number): Promise<(name: string) => void> {
   const addresses = new Map([
     ["clip.mp4", clipAddress],
     ["other.mp4", clipAddress],
@@ -53,7 +54,7 @@ async function open(name: string): Promise<(name: string) => void> {
     ["subtitles.mkv", subtitlesAddress],
   ]);
   vi.spyOn(FileRouteTools, "getBackendFileAddress").mockImplementation((_, file) => addresses.get(file) ?? "");
-  const { rerender } = render(viewer(name));
+  const { rerender } = render(viewer(name, sizeInBytes));
   await waitForFile();
   return (next) => rerender(viewer(next));
 }
@@ -83,6 +84,26 @@ describe("a video", () => {
     await userEvent.click(player(), { button: "right" });
 
     await waitFor(() => expect(document.querySelector("dialog [data-movi-menu-portal]")).not.toBeNull());
+  });
+});
+
+// The player's own setting comes after the file has begun to load, and turns what it has read by then into zeros
+describe("the size of the buffer", () => {
+  it.each([
+    ["keeps a smaller file whole", 200, Constants.PlayerWholeFileInMB],
+    ["is limited for a larger file", 300, Constants.PlayerBufferInMB],
+  ])("%s, already with the first request", async (_, sizeInMB, expected) => {
+    const limits: Array<number> = [];
+    const { fetch } = window;
+    vi.spyOn(window, "fetch").mockImplementation((...request) => {
+      const source = Reflect.get(player().player ?? {}, "source") as { maxBufferSizeMB: number } | null | undefined;
+      limits.push(...(source ? [source.maxBufferSizeMB] : []));
+      return fetch(...request);
+    });
+
+    await open("clip.mp4", sizeInMB * 1024 * 1024);
+
+    expect(new Set(limits)).toEqual(new Set([expected]));
   });
 });
 

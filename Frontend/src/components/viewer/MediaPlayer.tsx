@@ -1,3 +1,4 @@
+import type { PlayerConfig } from "movi-player/element/slim";
 import { MoviPlayer, type MoviElement } from "movi-player/react/slim";
 import wasmAddress from "movi-player/movi.wasm?url";
 import { useLayoutEffect, useRef, useState, type JSX } from "react";
@@ -18,9 +19,22 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
   const [isBar, setIsBar] = useState<boolean>(false);
   const { FileDirectoryPath: path, Name: name } = file;
   const isSound = file.Type === FileTypeEnum.Audio;
+  const isReadWhole = file.SizeInBytes <= Constants.PlayerWholeFileInMB * 1024 * 1024;
+  const bufferInMB = isReadWhole ? Constants.PlayerWholeFileInMB : Constants.PlayerBufferInMB;
 
   useLayoutEffect(() => {
     const element = player.current;
+
+    // The buffer's size, set as the player starts to load. Its own buffersize comes later, and turns what it has read by
+    // then into zeros
+    element?.addEventListener("statechange", () => {
+      // eslint-disable-next-line @typescript-eslint/dot-notation -- private in Movi, and TypeScript allows it only like this
+      const settings = element.player?.["config"] as PlayerConfig | undefined;
+      if (settings) {
+        settings.cache = { type: "lru", maxSizeMB: bufferInMB };
+      }
+    });
+
     element?.addEventListener("audiostripchange", (e) => setIsBar((e as CustomEvent<{ strip: boolean }>).detail.strip));
 
     // Each styled subtitle track gets its own renderer, and every other track is Movi's to show
@@ -48,7 +62,7 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
     });
     menuMover.observe(document.body, { childList: true });
     return () => menuMover.disconnect();
-  }, []);
+  }, [bufferInMB]);
 
   // The title: a video's is beside it already, but a sound's bar needs the row, for a button on a phone. The thumb: a
   // sound's cover. For a video it would be previews on the seek bar, which read more of the file. The src comes last,
@@ -62,7 +76,6 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
           wasmurl={wasmAddress}
           controls
           playsinline
-          buffersize={Constants.PlayerBufferInMB}
           themecolor="var(--accent) var(--accent-2)"
           title={name}
           showtitle

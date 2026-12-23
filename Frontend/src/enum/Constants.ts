@@ -16,6 +16,8 @@ export default class Constants {
   static TextPreviewLength = 64 * 1024;
   // How far the player reads ahead, also before Play. With 16 it read parts of a film twice; its own default is about 250
   static PlayerBufferInMB = 64;
+  // It reads a file up to this size whole. Of a larger one it keeps only 8%, which has to hold the largest font inside
+  static PlayerWholeFileInMB = 250;
   // The sidebar's id, by which its buttons open it
   static SidebarId = "sidebar";
   // File directories per level of the sidebar's tree, until "Show all"
