@@ -97,13 +97,29 @@ public sealed class FileUploadToolsTests : IDisposable
     }
 
     [Fact]
-    public async Task WriteUploadChunkAsync_SameChunkTwice_Throws409()
+    public async Task WriteUploadChunkAsync_ChunkSentAgainAfterItsConnectionBroke_ReplacesThePartThatArrived()
+    {
+        _ = await WriteAsync("a.bin", 0, wholeFile[..5]);
+        await using BreakingStream brokenChunk = new(wholeFile[5..8]);
+        _ = await Assert.ThrowsAsync<IOException>(() => WriteAsync("a.bin", 5, brokenChunk));
+        Assert.Equal(8, new FileInfo(PartialPathOf("a.bin")).Length);
+
+        Assert.False(await WriteAsync("a.bin", 5, wholeFile[5..10]));
+        Assert.True(await WriteAsync("a.bin", 10, wholeFile[10..]));
+
+        Assert.Equal(wholeFile, await File.ReadAllBytesAsync(directory.PathOf("a.bin"), TestContext.Current.CancellationToken));
+    }
+
+    // The browser doesn't know that a chunk arrived when the answer to it was lost
+    [Fact]
+    public async Task WriteUploadChunkAsync_SameChunkTwice_IsThereOnce()
     {
         _ = await WriteAsync("a.bin", 0, wholeFile[..5]);
         _ = await WriteAsync("a.bin", 5, wholeFile[5..10]);
 
-        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 5, wholeFile[5..10]));
-        Assert.Equal(10, new FileInfo(PartialPathOf("a.bin")).Length);
+        Assert.False(await WriteAsync("a.bin", 5, wholeFile[5..10]));
+
+        Assert.Equal(wholeFile[..10], await File.ReadAllBytesAsync(PartialPathOf("a.bin"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -261,6 +277,11 @@ public sealed class FileUploadToolsTests : IDisposable
     private async Task<bool> WriteAsync(string fileName, long offset, byte[] chunk, long totalSize = TotalSize, int accountId = AccountId)
     {
         await using MemoryStream content = new(chunk);
+        return await WriteAsync(fileName, offset, content, totalSize, accountId);
+    }
+
+    private async Task<bool> WriteAsync(string fileName, long offset, Stream content, long totalSize = TotalSize, int accountId = AccountId)
+    {
         return await FileUploadTools.WriteUploadChunkAsync(
             directory.PathOf(fileName),
             PartialPathOf(fileName, accountId),
@@ -291,5 +312,15 @@ public sealed class FileUploadToolsTests : IDisposable
     private static byte[] Bytes(int count, byte seed)
     {
         return Enumerable.Range(0, count).Select(index => (byte) (seed + index)).ToArray();
+    }
+
+    // A request whose connection breaks after these bytes
+    private sealed class BreakingStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        public override async Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken)
+        {
+            await base.CopyToAsync(destination, bufferSize, cancellationToken);
+            throw new IOException("The connection broke.");
+        }
     }
 }

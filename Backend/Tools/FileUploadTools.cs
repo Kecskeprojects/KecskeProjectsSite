@@ -17,7 +17,8 @@ public static class FileUploadTools
     }
 
     /// <summary>
-    /// Appends a chunk to the partial file of the upload, moved to its own path once complete; a chunk at offset 0 starts over
+    /// Adds a chunk to the partial file of the upload, moved to its own path once complete. A chunk replaces what had arrived
+    /// from its offset on: one sent again after its connection broke, or at offset 0 the whole of an upload that starts over
     /// </summary>
     /// <returns>True when the file is complete</returns>
     /// <exception cref="ApiException">400 for an invalid offset or size, 409 if the name is taken or the chunk doesn't continue the upload</exception>
@@ -25,10 +26,10 @@ public static class FileUploadTools
     {
         string fileName = Path.GetFileName(filePath);
         ValidateUploadChunk(filePath, offset, totalSize);
+        ValidateNothingIsMissing(new FileInfo(partialFilePath), fileName, offset);
 
-        FileMode mode = GetPartialFileMode(new FileInfo(partialFilePath), fileName, offset);
         FileTools.CreateHiddenDirectory(Path.GetDirectoryName(partialFilePath)!);
-        long writtenLength = await WriteToPartialFileAsync(partialFilePath, mode, content, cancellationToken);
+        long writtenLength = await WriteToPartialFileAsync(partialFilePath, offset, content, cancellationToken);
 
         if (writtenLength > totalSize)
         {
@@ -90,29 +91,24 @@ public static class FileUploadTools
         }
     }
 
-    /// <summary>
-    /// Checks that the chunk continues the partial file; one at offset 0 replaces what a failed upload left
-    /// </summary>
-    /// <exception cref="ApiException">409 if the chunk doesn't continue the file</exception>
-    private static FileMode GetPartialFileMode(FileInfo partialFile, string fileName, long offset)
+    /// <exception cref="ApiException">409 if the chunk starts after what has arrived</exception>
+    private static void ValidateNothingIsMissing(FileInfo partialFile, string fileName, long offset)
     {
-        if (offset == 0)
-        {
-            return FileMode.Create;
-        }
-
         long receivedBytes = partialFile.Exists ? partialFile.Length : 0;
-        return receivedBytes == offset
-            ? FileMode.Append
-            : throw ConflictException(fileName, $"the chunk starts at byte {offset}, but {receivedBytes} bytes of the upload have arrived");
+        if (receivedBytes < offset)
+        {
+            throw ConflictException(fileName, $"the chunk starts at byte {offset}, but {receivedBytes} bytes of the upload have arrived");
+        }
     }
 
     /// <summary>
-    /// Writes the content to the partial file and returns its new length
+    /// Writes the content to the partial file from the offset on, in place of what was there, and returns the file's new length
     /// </summary>
-    private static async Task<long> WriteToPartialFileAsync(string partialFilePath, FileMode mode, Stream content, CancellationToken cancellationToken)
+    private static async Task<long> WriteToPartialFileAsync(string partialFilePath, long offset, Stream content, CancellationToken cancellationToken)
     {
-        await using FileStream stream = new(partialFilePath, mode, FileAccess.Write, FileShare.None, bufferSize: 16 * 1024 * 1024, useAsync: true);
+        await using FileStream stream = new(partialFilePath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, bufferSize: 16 * 1024 * 1024, useAsync: true);
+        stream.SetLength(offset);
+        stream.Position = offset;
         await content.CopyToAsync(stream, cancellationToken);
         return stream.Length;
     }
