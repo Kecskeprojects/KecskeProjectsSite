@@ -34,8 +34,6 @@ public static class MediaConstants
     // ffmpeg and ffprobe pairs at once; a pair takes up to half a second on the dev PC
     public const int MaxRunningThumbnailJobs = 2;
 
-    public static readonly TimeSpan ThumbnailCleanupInterval = TimeSpan.FromDays(1);
-
     // As the frontend's FileTypes
     public static readonly HashSet<string> VideoExtensions =
     [

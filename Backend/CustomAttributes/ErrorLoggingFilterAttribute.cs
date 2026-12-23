@@ -18,6 +18,13 @@ public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
 
     public override void OnException(ExceptionContext context)
     {
+        // The browser dropped the request, such as by leaving the page: no error, and nobody waits for the answer
+        if (context.Exception is OperationCanceledException && context.HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            context.Result = new StatusCodeResult(StatusCodes.Status499ClientClosedRequest);
+            return;
+        }
+
         ILogger<ErrorLoggingFilterAttribute>? logger = context.HttpContext.RequestServices.GetService<ILogger<ErrorLoggingFilterAttribute>>();
         HttpRequest request = context.HttpContext.Request;
         string caller = ClaimsPrincipalTools.DescribeCaller(context.HttpContext);

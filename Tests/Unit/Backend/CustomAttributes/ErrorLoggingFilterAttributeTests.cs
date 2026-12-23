@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using System.Text.Json;
 
 namespace Tests.Unit.Backend.CustomAttributes;
@@ -101,6 +103,36 @@ public class ErrorLoggingFilterAttributeTests
         ObjectResult result = Filter(new InvalidOperationException());
 
         Assert.Contains("application/json", result.ContentTypes);
+    }
+
+    // Leaving a page drops the requests it is waiting for
+    [Fact]
+    public void OnException_RequestDroppedByTheBrowser_IsNoError()
+    {
+        ILogger<ErrorLoggingFilterAttribute> logger = Substitute.For<ILogger<ErrorLoggingFilterAttribute>>();
+        DefaultHttpContext httpContext = new()
+        {
+            RequestServices = new ServiceCollection().AddSingleton(logger).BuildServiceProvider(),
+            RequestAborted = new CancellationToken(canceled: true)
+        };
+        ExceptionContext context = new(new ActionContext(httpContext, new RouteData(), new ActionDescriptor()), [])
+        {
+            Exception = new TaskCanceledException()
+        };
+
+        new ErrorLoggingFilterAttribute().OnException(context);
+
+        Assert.Equal(StatusCodes.Status499ClientClosedRequest, Assert.IsType<StatusCodeResult>(context.Result).StatusCode);
+        Assert.Empty(logger.ReceivedCalls());
+    }
+
+    // Such as a database command that took too long, while the browser still waits
+    [Fact]
+    public void OnException_CanceledWhileTheBrowserWaits_Returns500()
+    {
+        ObjectResult result = Filter(new TaskCanceledException());
+
+        Assert.Equal(StatusCodes.Status500InternalServerError, result.StatusCode);
     }
 
     private static ObjectResult Filter(Exception exception)

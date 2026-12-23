@@ -33,7 +33,7 @@ public class ThumbnailTests
         using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
         using HttpResponseMessage first = await client.GetAsync(ThumbnailUrl("a.mp4"), TestContext.Current.CancellationToken);
         using HttpRequestMessage again = new(HttpMethod.Get, ThumbnailUrl("a.mp4"));
-        again.Headers.IfNoneMatch.Add(first.Headers.ETag!);
+        again.Headers.IfModifiedSince = first.Content.Headers.LastModified;
 
         using HttpResponseMessage response = await client.SendAsync(again, TestContext.Current.CancellationToken);
 

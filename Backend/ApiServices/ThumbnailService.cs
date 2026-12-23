@@ -60,45 +60,6 @@ public sealed class ThumbnailService(
         return ReadKnownFacts(file) is { HasThumbnail: true } ? GetThumbnailPath(file) : null;
     }
 
-    /// <summary>
-    /// Deletes the thumbnail and facts of each file that is gone. A changed file's are replaced when they are next asked for
-    /// </summary>
-    /// <returns>How many files' it deleted</returns>
-    public int DeleteOrphans()
-    {
-        DirectoryInfo thumbnailDirectory = new(GetThumbnailDirectoryPath());
-        if (!thumbnailDirectory.Exists)
-        {
-            return 0;
-        }
-
-        int deletedCount = 0;
-        foreach (FileInfo factsFile in thumbnailDirectory.EnumerateFiles($"*{MediaConstants.MediaFactsExtension}", SearchOption.AllDirectories))
-        {
-            // Without .json, the file's own path below the thumbnail folder
-            string relativePath = Path.ChangeExtension(Path.GetRelativePath(thumbnailDirectory.FullName, factsFile.FullName), null);
-            FileInfo file = new(Path.Join(GetBaseFileDirectoryPath(), relativePath));
-            if (file.Exists)
-            {
-                continue;
-            }
-
-            try
-            {
-                File.Delete(GetThumbnailPath(file));
-                factsFile.Delete();
-                _ = knownFacts.TryRemove(file.FullName, out _);
-                deletedCount++;
-            }
-            catch (IOException exception)
-            {
-                logger.LogWarning(exception, "The thumbnail or the facts of '{FilePath}' couldn't be deleted.", file.FullName);
-            }
-        }
-
-        return deletedCount;
-    }
-
     public void Dispose()
     {
         runningJobs.Dispose();

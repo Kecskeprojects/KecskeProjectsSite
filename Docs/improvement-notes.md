@@ -116,6 +116,28 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 Closing edit windows (a former code TODO in `Frontend/src/components/window/EditWindowBase.tsx`) comes with the first edit window shown in a dialog: `hasCloseFunctionality` and the close behavior itself are not implemented.
 
+### Making it simpler, before step 9 (decided with the owner 2026-12-23)
+
+Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
+
+- **1. Tests.** Take out those that repeat others or test the framework (about 1,200 lines): `FileStorageServiceTests` against the tools' tests, the DB services' unit tests that the LocalDB ones cover, the middleware's and cookie events' that the pipeline ones cover, and in the frontend the window descriptions', the input types' and `AccountService`'s. Share the helpers copied between the C# files (`WaitUntilAsync`, `ValueAfter`, the login request).
+- **2. Thumbnails.** One lock in `ThumbnailService` in place of the queue of jobs, so a job nobody waits for never starts. A video's width and height go, with what `FfprobeTools` does only for them.
+- **3. Upload chunks without the form.** The request's body is the chunk, with the file's name in the query as `GetSingle` has it. `BaseService.Post` takes a `Blob` too, and its `signal` moves to the end.
+- **4. Around the uploads.** Abandoned partial files are deleted when an upload starts, without a background service. The checks for more bytes than stated and for a name taken during the last chunk go, and so does the wording of what has the name.
+- **5. The file logger.** .NET's own filter in place of `MinLogLevel` and `EventId` (`Logging:FileLogger:LogLevel:Default`, which the live settings then need), and no count of the lost entries; the three tries stay.
+- **6. CORS and the firewall.** CORS goes, with `FrontendDomains`: login, lists, uploads and `PUT` worked without it through the dev server, in Chrome and Firefox (tried 2026-12-23, also with the strict cookie of production). `RdpConnectionService` joins `FirewallRuleService`, and the expiry is no longer checked a second time inside the lock.
+- **7. Small things in the backend.** One check of a file name in place of two (tried on 26 names), plain sets in place of `[with(...)]`, `RegistrationStatusEnum`, the stale lines of `.editorconfig`, and every log message as `$"..."`, with `ex` for a caught error.
+- **8. Names in the backend.** A verb first (`CreateNoAccessException`, `GetThumbnailArguments`), and three names for the three `GetFileDirectories`.
+- **9 and 10. The backend's comments:** one line, and only where the reason isn't in the code. They were 3% of the lines in September and are 13%.
+- **11. Small things in the frontend.** `RoleEnum.Admin` in `App`, unused CSS variables, the `preconnect` tags, `StorageTools`' guard, the `Math.max` of the progress bars, one effect in `Notification` with the same behavior, the router's own decoding in `FileRouteTools`, and one request where the page and the sidebar ask for the same file directories.
+- **12. File input, viewer, player.** `InputBase` hands over the picked files, and the upload dialog uses it, behaving as now. The viewer is dark through the CSS alone. Movi's right-click menu in one line, if a try shows that it works.
+- **13. Lists.** An item's display as plain properties in place of `getRow` and `getCard`, and yes or no in place of `LayoutEnum` and `SortDirectionEnum`.
+- **14. Names and places in the frontend.** CSS classes named after their components, `Thumb` out of `components/list/`, `ThemeDot` into `ThemeMenu`.
+- **15. `props`** in every component, not unpacked in the signature.
+- **16 and 17. The frontend's comments,** as in the backend: about 8 lines in September, 320 now.
+- **18. Prettier** over `src/` at 80 characters, as the code was in September, and in the lint step.
+- **19. The constants** (*Minor improvements*).
+
 ### After the work
 
 - **Remove what is left of the old code:** the old `Security` page with its test, and `Security.css`.
@@ -123,7 +145,7 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
   - rewrite the frontend part of `CLAUDE.md` (pages, CSS files, themes, stores, hooks, the player), keeping it under 300 lines
   - move what this section decided into `decisions.md` and remove what is done here
   - mark the v3 README as ported.
-- **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it.
+- **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it. With it enforced, take out `MediaPlayer`'s marker against Movi's request for a font from Google, and its test: the CSP then stops that request by itself (the owner, 2026-12-23).
 - **What the live server must have.** Each step that brings one of these gives the check to run on the server:
   - the schema of 2026-12-20 (file directories, account status, blocklist), published together with the backend that uses it:
     - Make a backup first. The refactor log renames the old columns, so the rows with their roles and the approvals are kept (tried 2026-12-20 on a LocalDB database with the old schema).
@@ -283,12 +305,17 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
 - **Constants and static values in the constants files** (asked for by the owner 2026-12-21, not started). Values declared in the class or component that uses them move to `Constants/` (backend) or `enum/` (frontend), as `ThumbnailService`'s file extensions did on 2026-12-21. A first grep for `private const`, `static readonly` and module-level `const` (2026-12-21) found:
   - backend: `FileLoggerBackgroundService.MaxAttempts`, `ErrorLoggingFilterAttribute.GenericErrorMessage`, `Program.RateLimitLogCategory`, `FileAccessTools.NoAccessMessage`, `FileTools.accessibleEntries`, `CustomCookieAuthenticationEvents.defaultJsonSerializeOption`, and DatabaseORM's `IConfigurationExtensions.nonProductionEnvironments` (beside `EnvironmentConstants`?)
   - frontend: `ListPart`'s `nearMargin`, `ThemeMenu`'s `gap`, `FormatTools`' `units` and `Intl` formats, `SortTools.names`
+  - found since (2026-12-23): `FileLoggerBackgroundService.RetryDelay`, `FileUploadTools`' 16 MB buffer and `FirewallRuleExpirationWatcher`'s 5 and 1 minutes; in the frontend `BaseService.NoResponseError`, `LogTools.UnexpectedError`, and the names under which the device keeps a setting, which are written in three ways
   - The grep misses values written in place (numbers and texts inside the code, search patterns such as `"*"`), so the scan reads the files too.
   - To decide on the way: objects that do work rather than hold a value (the `Intl` formats, `JsonSerializerOptions`, `EnumerationOptions`), and ffmpeg's and ffprobe's flags (`MediaTools`, `FfprobeTools`), which are commented where they are used. State stays where it is: `FirewallApiService`'s lock, the stores' listeners.
 - **The browser tests in Firefox and WebKit too** (asked for by the owner 2026-12-19, not started). They run in the installed Chrome only (`vitest.config.ts`). WebKit is the engine Safari is built on, so it is the closest to an iPhone without one, but Playwright's build isn't Safari itself: the real devices still have to be tried.
   - Playwright brings its own builds of both, downloaded once per PC (`npx playwright install firefox webkit`, again after each Playwright update). The installed Firefox can't be used.
   - Add `{ browser: "firefox" }` and `{ browser: "webkit" }` to `instances`. The `chrome` channel then moves from the shared launch options to the Chromium instance.
   - In WebKit, Tab may skip links, as in Safari (a setting on the Mac), so the Tab tests may need their own expectation there.
+
+- **To look at again later (the owner, 2026-12-23, from the review for overengineering).** Both stay for now:
+  - *A video's length and a picture's size in the lists.* They cost about 250 lines, ffprobe's facts file beside each thumbnail, and the reading of those files at a folder's first listing after a start.
+  - *Dropping files anywhere on a file directory's page* (`FileDrop`). Dropping them only on the upload dialog would save about 85 lines.
 
 ## Feature ideas
 
