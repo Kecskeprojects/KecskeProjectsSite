@@ -9,6 +9,20 @@ export default class FileTools {
     return type ?? FileTypeEnum.Other;
   }
 
+  // UTF-8, UTF-16 with its mark, or the Central European encoding Windows used before them. The last letter may be cut
+  static decodeText(bytes: ArrayBuffer): string {
+    const [first, second] = new Uint8Array(bytes);
+    if (first === 0xff && second === 0xfe) {
+      return new TextDecoder("utf-16le").decode(bytes, { stream: true });
+    }
+
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: true });
+    } catch {
+      return new TextDecoder("windows-1250").decode(bytes);
+    }
+  }
+
   static getBlobChunksByLimit(file: File): Array<Blob> {
     const gbLimit = EnvironmentTools.getFileSizeLimit();
     const byteLimit = FileTools.getGBInBytes(gbLimit);

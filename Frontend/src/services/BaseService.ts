@@ -129,6 +129,27 @@ export default class BaseService {
     return responseBody;
   }
 
+  // The first bytes of a file. Nothing when the request failed: only a missing server is shown, the rest is the caller's
+  static async GetFirstBytes(route: string, queryItems: QueryItems, length: number): Promise<ArrayBuffer | undefined> {
+    try {
+      const query = BackendServiceTools.BuildQuery(queryItems);
+      const response = await axios<ArrayBuffer>(`${EnvironmentTools.getBackendRoute()}${route}${query}`, {
+        withCredentials: true,
+        headers: { Range: `bytes=0-${length - 1}` },
+        responseType: "arraybuffer",
+        validateStatus: (status) => status < 400,
+      });
+
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError<Partial<ResponseObject>>(error)) {
+        BaseService.ErrorHandling(route, error);
+      }
+
+      return undefined;
+    }
+  }
+
   static ErrorHandling<T>(route: string, errorData: AxiosError<Partial<ResponseObject<T>>>): void {
     // Objects as they are, so the console shows them expandable
     if (errorData.response) {

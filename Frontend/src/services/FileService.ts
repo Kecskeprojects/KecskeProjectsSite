@@ -1,6 +1,7 @@
 import type { AxiosProgressEvent } from "axios";
 import type IFileDirectoryJson from "../interface/json/IFileDirectoryJson";
 import type IFileJson from "../interface/json/IFileJson";
+import Constants from "../enum/Constants";
 import FileData from "../models/FileData";
 import FileDirectoryData from "../models/FileDirectoryData";
 import ResponseObject from "../models/ResponseObject";
@@ -29,6 +30,18 @@ export default class FileService {
     const route = BackendServiceTools.BuildWithTargetPath("/File/GetFileList", path);
     const { content } = await BaseService.Get<Array<IFileJson>>(route);
     return content && ConvertTools.ConvertListToType(FileData, content);
+  }
+
+  // The first part of a text file. Nothing when the request failed
+  static async GetTextStart(file: FileData): Promise<string | undefined> {
+    // There is no first byte to ask for
+    if (file.SizeInBytes === 0) {
+      return "";
+    }
+
+    const route = BackendServiceTools.BuildWithTargetPath("/File/GetSingle", file.FileDirectoryPath);
+    const bytes = await BaseService.GetFirstBytes(route, { fileName: file.Name }, Constants.TextPreviewLength);
+    return bytes && FileTools.decodeText(bytes);
   }
 
   // The answer's error names the file that failed; BaseService has already shown the reason

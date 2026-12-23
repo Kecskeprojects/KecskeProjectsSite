@@ -61,6 +61,33 @@ describe("GetCategories", () => {
   });
 });
 
+describe("GetTextStart", () => {
+  it("asks for the first part of the file only", async () => {
+    answerEveryRequestWith(206, new TextEncoder().encode("Szöveg").buffer);
+
+    expect(await FileService.GetTextStart(new FileData(file("Videók/2024", "a+b.txt")))).toBe("Szöveg");
+
+    expect(requests.map((request) => request.url)).toEqual([`${backendUrl}/File/GetSingle/Vide%C3%B3k/2024?fileName=a%2Bb.txt`]);
+    expect(requests[0].headers.get("Range")).toBe("bytes=0-65535");
+    expect(requests[0].withCredentials).toBe(true);
+    expect(requests[0].responseType).toBe("arraybuffer");
+  });
+
+  // Asking for the first byte of an empty file is an error
+  it("asks for nothing when the file is empty", async () => {
+    answerEveryRequestWith(416);
+
+    expect(await FileService.GetTextStart(new FileData(file("Music", "a.txt", 0)))).toBe("");
+    expect(requests).toEqual([]);
+  });
+
+  it("gives nothing when the request fails", async () => {
+    answerEveryRequestWith(404, new ArrayBuffer(4));
+
+    expect(await FileService.GetTextStart(new FileData(file("Music", "a.txt")))).toBeUndefined();
+  });
+});
+
 describe("GetFileDirectories and GetFiles", () => {
   it("ask for what is in the file directory, and build the models", async () => {
     const path = "Videók/2024";
