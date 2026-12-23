@@ -57,13 +57,13 @@ function isDrawerOpen(): boolean {
 // The frame's pieces that show at this width
 function shownPieces(): Array<string> {
   const pieces = [
-    ".topbar",
+    ".top-bar",
     ".sidebar",
     ".fold-button",
     ".drawer-button",
-    ".side-head .wordmark",
-    ".side-item .label",
-    ".side-item .count",
+    ".sidebar-head .wordmark",
+    ".sidebar-item .label",
+    ".sidebar-item .count",
   ];
   return pieces.filter((selector) => shows(selector));
 }
@@ -91,10 +91,10 @@ async function tabThrough(count: number): Promise<Array<string>> {
 
 describe("the forms of the frame", () => {
   it.each([
-    [1101, [".sidebar", ".fold-button", ".side-head .wordmark", ".side-item .label", ".side-item .count"], 272],
+    [1101, [".sidebar", ".fold-button", ".sidebar-head .wordmark", ".sidebar-item .label", ".sidebar-item .count"], 272],
     [1100, [".sidebar", ".drawer-button"], 80],
     [641, [".sidebar", ".drawer-button"], 80],
-    [640, [".topbar"], 0],
+    [640, [".top-bar"], 0],
   ])("has at %i pixels its own pieces, and the page in the rest of the window", async (width, pieces, pageLeft) => {
     await renderFrameAt(width);
 
@@ -117,7 +117,7 @@ describe("the forms of the frame", () => {
   it.each([812, wideWindow])("keeps its parts apart in a low window of %i pixels", async (width) => {
     await page.viewport(width, 360);
     await renderFrame("/files", loggedInUser("Admin"));
-    const footTop = find(".side-foot").getBoundingClientRect().top;
+    const footTop = find(".sidebar-foot").getBoundingClientRect().top;
 
     for (const name of ["Categories", "Security"]) {
       const item = screen.getByTitle(name);
@@ -129,11 +129,11 @@ describe("the forms of the frame", () => {
   it("shows the file directories of the open category, but not in the rail", async () => {
     await renderFrameAt(wideWindow);
     await page.getByRole("link", { name: "Videos 12" }).click();
-    await waitFor(() => expect(shows(".side-tree")).toBe(true));
+    await waitFor(() => expect(shows(".sidebar-file-directory-list")).toBe(true));
 
     await page.viewport(tablet, 700);
 
-    await waitFor(() => expect(shows(".side-tree")).toBe(false));
+    await waitFor(() => expect(shows(".sidebar-file-directory-list")).toBe(false));
   });
 });
 
@@ -147,7 +147,7 @@ describe("the drawer", () => {
     await click(opener);
 
     await waitFor(() => expect(place(sidebar())).toEqual([0, 300]));
-    expect(shows(".side-item .label")).toBe(true);
+    expect(shows(".sidebar-item .label")).toBe(true);
     expect(place(content())[0]).toBe(pageLeft);
 
     await click("Close the full sidebar");
@@ -213,9 +213,9 @@ describe("the drawer", () => {
 
     await click("Menu");
 
-    await waitFor(() => expect(find(".side-scroll").scrollTop).toBeGreaterThan(0));
-    const current = find(".side-item[aria-current]").getBoundingClientRect();
-    expect(current.bottom).toBeLessThanOrEqual(find(".side-scroll").getBoundingClientRect().bottom + 1);
+    await waitFor(() => expect(find(".sidebar-scroll").scrollTop).toBeGreaterThan(0));
+    const current = find(".sidebar-item[aria-current]").getBoundingClientRect();
+    expect(current.bottom).toBeLessThanOrEqual(find(".sidebar-scroll").getBoundingClientRect().bottom + 1);
   });
 
   it("keeps its form when the window is made wider", async () => {

@@ -1,7 +1,7 @@
 import type { JSX } from "react";
-import type IThumbProps from "../../interface/list/IThumbProps";
-import Icon from "../Icon";
-import LetterTile from "../LetterTile";
+import type IThumbProps from "../interface/IThumbProps";
+import Icon from "./Icon";
+import LetterTile from "./LetterTile";
 
 // The picture of a list's item: its thumbnail over its icon, or its name's first letter. The CSS around it gives it its size
 export default function Thumb({ item }: IThumbProps): JSX.Element {

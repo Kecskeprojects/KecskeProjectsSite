@@ -24,8 +24,8 @@ export default function AccountRow(): JSX.Element {
   }
 
   return (
-    <div className="me-row">
-      <div className="me" title={userName}>
+    <div className="account-row">
+      <div className="account" title={userName}>
         <LetterTile className="avatar" name={userName} />
         <span className="label">
           <strong>{userName}</strong>

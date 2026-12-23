@@ -7,7 +7,7 @@ import FileTypeEnum from "../../enum/files/FileTypeEnum";
 import type IMediaPlayerProps from "../../interface/viewer/IMediaPlayerProps";
 import FileRouteTools from "../../tools/files/FileRouteTools";
 import StyleTools from "../../tools/StyleTools";
-import Thumb from "../list/Thumb";
+import Thumb from "../Thumb";
 import StyledSubtitles from "./StyledSubtitles";
 
 // A video or a sound in Movi Player, which plays more formats than the browser and switches between a file's tracks. Only
@@ -56,7 +56,7 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
   return (
     <>
       {isBar ? <Thumb item={file} /> : <></>}
-      <div ref={frame} className={StyleTools.joinClasses("player", isBar && "bar")}>
+      <div ref={frame} className={StyleTools.joinClasses("media-player", isBar && "bar")}>
         <MoviPlayer
           ref={player}
           wasmurl={wasmAddress}

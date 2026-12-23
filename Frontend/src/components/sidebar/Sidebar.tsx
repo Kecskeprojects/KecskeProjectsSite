@@ -42,7 +42,7 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
   // Only one of the buttons shows: a wide window's folds the sidebar, a narrow one's opens and closes the drawer
   function renderHead(): JSX.Element {
     return (
-      <div className="side-head">
+      <div className="sidebar-head">
         <HomeLink />
         <IconButton
           className="fold-button"
@@ -62,8 +62,8 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
 
   function renderLibrary(): JSX.Element {
     return (
-      <div className="side-scroll">
-        <div className="side-label">Library</div>
+      <div className="sidebar-scroll">
+        <div className="sidebar-label">Library</div>
         <SidebarItem
           address={Constants.FileBaseRoute}
           label="Categories"
@@ -80,8 +80,8 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
   function renderManagement(): JSX.Element {
     return (
       <ComponentRoleChecker roles={[RoleEnum.Admin]}>
-        <div className="side-fixed">
-          <div className="side-label">Manage</div>
+        <div className="sidebar-fixed">
+          <div className="sidebar-label">Manage</div>
           <SidebarItem
             address={Constants.SecurityRoute}
             label="Security"
@@ -103,11 +103,11 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
       onToggle={toggleHandler}
     >
       {renderHead()}
-      <nav className="side-nav" aria-label="Pages">
+      <nav className="sidebar-nav" aria-label="Pages">
         {renderLibrary()}
         {renderManagement()}
       </nav>
-      <div className="side-foot">
+      <div className="sidebar-foot">
         <ThemeMenu />
         <AccountRow />
       </div>

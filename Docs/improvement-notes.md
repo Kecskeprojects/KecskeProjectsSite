@@ -120,7 +120,6 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 Five reviews looked for overengineering and for departures from the owner's own code of September. What follows was agreed; what stays as it is, is in `decisions.md`. A step is about 100 changed lines of code, tests and Markdown files not counted, with a commit offered after each.
 
-- **14. Names and places in the frontend.** CSS classes named after their components, `Thumb` out of `components/list/`, `ThemeDot` into `ThemeMenu`, and what every button resets (`border`, `background`) written once.
 - **15. `props`** in every component, not unpacked in the signature.
 - **16 and 17. The frontend's comments,** as in the backend: about 8 lines in September, 320 now.
 - **18. Prettier** over `src/` at 80 characters, as the code was in September, and in the lint step.

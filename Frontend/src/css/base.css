@@ -76,6 +76,17 @@ input:not([type="checkbox"], [type="file"]) {
   font-size: var(--text-field);
 }
 
+/* ---- Buttons: their look comes from their class ---- */
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 /* ---- Keyboard focus ---- */
 
 a:focus-visible,

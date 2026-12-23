@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type IListItemProps from "../../interface/list/IListItemProps";
 import StyleTools from "../../tools/StyleTools";
 import Icon from "../Icon";
-import Thumb from "./Thumb";
+import Thumb from "../Thumb";
 
 // An item of a List, drawn as it describes itself: a link with its picture, its name and the details, and a download button
 // or an arrow. The CSS makes it a row or a card

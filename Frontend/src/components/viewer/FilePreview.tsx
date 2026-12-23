@@ -6,7 +6,7 @@ import FileService from "../../services/FileService";
 import FileRouteTools from "../../tools/files/FileRouteTools";
 import FormatTools from "../../tools/FormatTools";
 import LogTools from "../../tools/LogTools";
-import Thumb from "../list/Thumb";
+import Thumb from "../Thumb";
 import MediaPlayer from "./MediaPlayer";
 
 // The file itself in the viewer: a picture, the first part of a text, a video or a sound in its player, or the file's tile

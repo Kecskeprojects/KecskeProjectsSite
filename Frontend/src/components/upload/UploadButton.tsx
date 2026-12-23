@@ -10,12 +10,10 @@ export default function UploadButton({ path }: IUploadButtonProps): JSX.Element 
 
   return (
     <>
-      <div className="hero-actions">
-        <Button variant="glow" onClick={() => setIsOpen(true)}>
-          <Icon name="upload" />
-          Upload
-        </Button>
-      </div>
+      <Button variant="glow" onClick={() => setIsOpen(true)}>
+        <Icon name="upload" />
+        Upload
+      </Button>
       {isOpen ? <UploadDialog path={path} onClose={() => setIsOpen(false)} /> : <></>}
     </>
   );

@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import Button from "../components/Button";
 import InputBase from "../components/input/InputBase";
 import InputTypesEnum from "../enum/InputTypesEnum";
 import SecurityService from "../services/SecurityService";
@@ -38,12 +39,8 @@ export default function Security(): JSX.Element {
         updatedHandler={() => {}}
       />
       <br />
-      <button type="button" onClick={(e) => submitIP(e, true)}>
-        Add IP
-      </button>
-      <button type="button" onClick={(e) => submitIP(e, false)}>
-        Add My IP
-      </button>
+      <Button onClick={(e) => submitIP(e, true)}>Add IP</Button>
+      <Button onClick={(e) => submitIP(e, false)}>Add My IP</Button>
     </div>
   );
 }

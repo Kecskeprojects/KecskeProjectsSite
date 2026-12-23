@@ -46,7 +46,7 @@ export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryLis
     }
 
     return (
-      <button type="button" className="side-more" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
+      <button type="button" className="show-all-button" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
         {showsAll ? "Show fewer" : `Show all ${fileDirectories.length} folders`}
       </button>
     );
@@ -57,7 +57,7 @@ export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryLis
   }
 
   return (
-    <div className={StyleTools.joinClasses("side-tree", showsAll && "long")}>
+    <div className={StyleTools.joinClasses("sidebar-file-directory-list", showsAll && "long")}>
       {getShownFileDirectories().map((fileDirectory) => (
         <SidebarFileDirectory key={fileDirectory.Path} fileDirectory={fileDirectory} />
       ))}

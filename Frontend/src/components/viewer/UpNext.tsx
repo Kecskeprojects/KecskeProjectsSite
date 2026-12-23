@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type IUpNextProps from "../../interface/viewer/IUpNextProps";
 import type FileData from "../../models/FileData";
-import Thumb from "../list/Thumb";
+import Thumb from "../Thumb";
 
 // The files after the open one, as links that open in its place
 export default function UpNext({ files }: IUpNextProps): JSX.Element {

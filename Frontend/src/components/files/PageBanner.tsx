@@ -33,8 +33,8 @@ export default function PageBanner(props: IPageBannerProps): JSX.Element {
 
   // The space keeps the line's height until there is something to say
   return (
-    <header className="hero-banner">
-      <div className="hero-text">
+    <header className="page-banner">
+      <div className="page-banner-text">
         {names.length > 0 ? renderCrumbs() : <></>}
         <h1>{names.at(-1) ?? "Categories"}</h1>
         <p>{props.details ?? "\u00a0"}</p>

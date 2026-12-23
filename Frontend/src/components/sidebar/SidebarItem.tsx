@@ -19,7 +19,7 @@ export default function SidebarItem(props: ISidebarItemProps): JSX.Element {
     <Link
       ref={link}
       to={props.address}
-      className={StyleTools.joinClasses("side-item", props.isOnCurrentPath && "on-current-path")}
+      className={StyleTools.joinClasses("sidebar-item", props.isOnCurrentPath && "on-current-path")}
       title={props.label}
       aria-current={isCurrent ? "page" : undefined}
     >

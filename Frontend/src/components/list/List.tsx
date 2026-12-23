@@ -35,7 +35,7 @@ export default function List({ settings, items, emptyText }: IListProps): JSX.El
       );
     }
 
-    return <div className={settings.isGrid ? "item-grid" : "item-list"}>{parts}</div>;
+    return <div className={settings.isGrid ? "list-cards" : "list-rows"}>{parts}</div>;
   }
 
   return (

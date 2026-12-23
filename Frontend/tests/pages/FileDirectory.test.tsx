@@ -45,7 +45,7 @@ function renderFileDirectoryAt(address: string): void {
 async function renderMusic(contents: Array<string | IFileDirectoryJson | IFileJson>): Promise<void> {
   answerLibrary([], { Music: contents });
   renderFileDirectoryAt("/files/Music");
-  await screen.findByText(/ items?( ·|$)/, { selector: ".hero-text p" });
+  await screen.findByText(/ items?( ·|$)/, { selector: ".page-banner-text p" });
 }
 
 function listedNames(): Array<string | null> {

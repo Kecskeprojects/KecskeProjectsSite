@@ -20,7 +20,7 @@ export default function ListToolbar({ settings }: IListToolbarProps): JSX.Elemen
   }
 
   return (
-    <div className="toolbar">
+    <div className="list-toolbar">
       {settings.sortOptions.length > 0 ? (
         <div className="sorting">
           <div className="pills small" role="group" aria-label="Order">

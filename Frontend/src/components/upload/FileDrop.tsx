@@ -39,7 +39,7 @@ export default function FileDrop({ path }: IFileDropProps): JSX.Element {
   }, [path]);
 
   return (
-    <div ref={sign} className="drop-sign" popover="manual">
+    <div ref={sign} className="file-drop" popover="manual">
       <p>Drop to upload to {FileRouteTools.getName(path)}</p>
     </div>
   );

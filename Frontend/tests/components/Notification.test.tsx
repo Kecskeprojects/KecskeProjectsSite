@@ -31,7 +31,7 @@ function raiseError(message: string): void {
 }
 
 function shownToasts(): Array<HTMLElement> {
-  return [...document.querySelectorAll<HTMLElement>(".toast")];
+  return [...document.querySelectorAll<HTMLElement>(".notification")];
 }
 
 function shownMessages(): Array<string | null> {
@@ -130,7 +130,7 @@ describe("Notification", () => {
 
   describe("the popover", () => {
     function toasts(): HTMLElement {
-      const element = document.querySelector<HTMLElement>(".toasts");
+      const element = document.querySelector<HTMLElement>(".notifications");
       if (!element) {
         throw new Error("The toasts' popover isn't on the page.");
       }

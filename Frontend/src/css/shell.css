@@ -82,7 +82,7 @@
   backdrop-filter: blur(3px);
 }
 
-.side-head {
+.sidebar-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -103,7 +103,7 @@
   box-shadow: var(--shadow-glow);
 }
 
-.side-nav {
+.sidebar-nav {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -113,7 +113,7 @@
 
 /* The library scrolls. It reaches the sidebar's edge, so the mark of the current item isn't cut off, and its rows keep
    their height: a low window would squeeze an opened level (.long) to nothing */
-.side-scroll {
+.sidebar-scroll {
   display: grid;
   flex: 1 1 auto;
   grid-auto-rows: max-content;
@@ -127,7 +127,7 @@
   scrollbar-width: thin;
 }
 
-.side-fixed {
+.sidebar-fixed {
   display: grid;
   flex: none;
   gap: 2px;
@@ -135,7 +135,7 @@
   border-top: 1px solid var(--line);
 }
 
-.side-label {
+.sidebar-label {
   margin: 10px 10px 4px;
   color: var(--muted);
   font-size: var(--text-xs);
@@ -146,7 +146,7 @@
 
 /* ---- Sidebar item ---- */
 
-.side-item {
+.sidebar-item {
   position: relative;
   display: flex;
   align-items: center;
@@ -158,24 +158,24 @@
   font-weight: 600;
 }
 
-.side-item .label,
-.me strong,
-.me small {
+.sidebar-item .label,
+.account strong,
+.account small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.side-item.on-current-path {
+.sidebar-item.on-current-path {
   color: var(--text);
 }
 
-.side-item[aria-current] {
+.sidebar-item[aria-current] {
   background: var(--selected);
   color: var(--text);
 }
 
-.side-item[aria-current]::before {
+.sidebar-item[aria-current]::before {
   content: "";
   position: absolute;
   top: 8px;
@@ -186,18 +186,18 @@
   background: linear-gradient(var(--accent), var(--accent-2));
 }
 
-.side-item .icon {
+.sidebar-item .icon {
   margin: 0 4px;
 }
 
-.side-item .count {
+.sidebar-item .count {
   flex: none;
   margin-left: auto;
   color: var(--muted);
   font-size: var(--text-sm);
 }
 
-.side-art {
+.sidebar-picture {
   width: 28px;
   height: 28px;
   border-radius: var(--radius-xs);
@@ -207,7 +207,7 @@
 
 /* ---- File directory tree ---- */
 
-.side-tree {
+.sidebar-file-directory-list {
   display: grid;
   gap: 1px;
   min-width: 0;
@@ -216,55 +216,51 @@
   border-left: 1px solid var(--line);
 }
 
-.side-tree .side-tree {
+.sidebar-file-directory-list .sidebar-file-directory-list {
   margin: 1px 0 4px 14px;
 }
 
 /* Showing every file directory, a level scrolls inside itself */
-.side-tree.long {
+.sidebar-file-directory-list.long {
   max-height: 260px;
   overflow-y: auto;
   scrollbar-width: thin;
 }
 
 /* A file directory: smaller than a category, and marked by its color only */
-.side-tree .side-item {
+.sidebar-file-directory-list .sidebar-item {
   gap: var(--space-2);
   padding: 5px 10px;
   font-size: var(--text-md);
   font-weight: 400;
 }
 
-.side-tree .side-item[aria-current] {
+.sidebar-file-directory-list .sidebar-item[aria-current] {
   background: var(--hover);
   color: var(--accent-2);
 }
 
-.side-tree .side-item[aria-current]::before {
+.sidebar-file-directory-list .sidebar-item[aria-current]::before {
   content: none;
 }
 
-.side-tree .side-item .icon {
+.sidebar-file-directory-list .sidebar-item .icon {
   width: 16px;
   height: 16px;
   margin: 0;
 }
 
-.side-more {
+.show-all-button {
   justify-self: start;
   margin: 2px 0 2px 10px;
   padding: 2px 0;
-  border: 0;
-  background: none;
   color: var(--accent-2);
-  font: inherit;
   font-size: var(--text-sm);
-  cursor: pointer;
 }
 
 /* ---- Foot: the theme and the account ---- */
 
-.side-foot {
+.sidebar-foot {
   display: grid;
   gap: var(--space-3);
   padding-top: 12px;
@@ -277,13 +273,9 @@
   gap: var(--space-3);
   width: 100%;
   padding: 6px 8px;
-  border: 0;
   border-radius: var(--radius-sm);
-  background: none;
   color: var(--muted);
-  font: inherit;
   font-weight: 600;
-  cursor: pointer;
 }
 
 .theme-button .icon {
@@ -292,13 +284,13 @@
   margin-left: auto;
 }
 
-.me-row {
+.account-row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.me {
+.account {
   display: flex;
   flex: 1;
   align-items: center;
@@ -307,13 +299,13 @@
   padding: 6px;
 }
 
-.me .label {
+.account .label {
   display: grid;
   min-width: 0;
   line-height: 1.25;
 }
 
-.me small {
+.account small {
   color: var(--muted);
 }
 
@@ -343,13 +335,8 @@
   width: 100%;
   margin-top: 2px;
   padding: 8px 10px;
-  border: 0;
   border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text);
-  font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 
 .theme-option[aria-pressed="true"] {
@@ -365,17 +352,28 @@
   color: var(--muted);
 }
 
+/* Its attributes set the theme, so these are that theme's colors */
+.theme-dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: inset 0 0 0 3px var(--bg);
+}
+
 /* ---- Rail: pictures and icons only, in a sidebar too narrow for more ---- */
 
 @container sidebar (width < 120px) {
   .home-link .wordmark,
-  .side-nav .side-label,
-  .side-tree,
-  .side-item .label,
-  .side-item .count,
+  .sidebar-nav .sidebar-label,
+  .sidebar-file-directory-list,
+  .sidebar-item .label,
+  .sidebar-item .count,
   .theme-button .label,
   .theme-button .icon,
-  .me .label {
+  .account .label {
     display: none;
   }
 
@@ -383,27 +381,27 @@
     display: grid;
   }
 
-  .side-head,
-  .me-row {
+  .sidebar-head,
+  .account-row {
     flex-direction: column;
   }
 
-  .side-scroll {
+  .sidebar-scroll {
     scrollbar-width: none;
   }
 
-  .side-item,
+  .sidebar-item,
   .theme-button {
     justify-content: center;
     padding: 8px 0;
   }
 
   /* There is no tree to show it */
-  .side-item.on-current-path:not([aria-current]) {
+  .sidebar-item.on-current-path:not([aria-current]) {
     background: var(--tint);
   }
 
-  .me {
+  .account {
     flex: none;
     padding: 4px;
   }
@@ -411,7 +409,7 @@
 
 /* ---- Top bar, on a phone ---- */
 
-.topbar {
+.top-bar {
   position: sticky;
   top: 0;
   z-index: 20;
@@ -425,7 +423,7 @@
   backdrop-filter: blur(16px);
 }
 
-.topbar .home-link {
+.top-bar .home-link {
   flex: 1;
 }
 
@@ -453,7 +451,7 @@
 }
 
 @media (width > 640px) {
-  .topbar {
+  .top-bar {
     display: none;
   }
 }
@@ -475,9 +473,9 @@
 }
 
 /* A phone on its side: there isn't room for the library and the Manage part, so they scroll together. The margin is
-   .side-scroll's again */
+   .sidebar-scroll's again */
 @media (height < 480px) {
-  .side-nav {
+  .sidebar-nav {
     margin-left: -14px;
     padding-left: 14px;
     overflow-x: hidden;
@@ -489,7 +487,7 @@
 /* ---- Hover, only where a pointer hovers ---- */
 
 @media (hover: hover) {
-  .side-item:not([aria-current]):hover,
+  .sidebar-item:not([aria-current]):hover,
   .theme-button:hover {
     background: var(--hover);
     color: var(--text);
@@ -499,7 +497,7 @@
     background: var(--hover);
   }
 
-  .side-more:hover {
+  .show-all-button:hover {
     text-decoration: underline;
   }
 }

@@ -20,11 +20,11 @@ export default function Notification(): JSX.Element {
 
   return (
     <>
-      <div ref={toasts} className="toasts" popover="manual" aria-live="polite">
+      <div ref={toasts} className="notifications" popover="manual" aria-live="polite">
         {notifications.map((notification) => (
           <div
             key={notification.notificationId}
-            className={StyleTools.joinClasses("toast", notification.notificationType)}
+            className={StyleTools.joinClasses("notification", notification.notificationType)}
             onAnimationEnd={() => NotificationStore.remove(notification.notificationId)}
           >
             {notification.message}

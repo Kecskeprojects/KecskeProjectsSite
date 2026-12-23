@@ -105,13 +105,13 @@ describe("the order", () => {
 describe("the layout", () => {
   it("is rows or cards, and each item shows what it has for it", async () => {
     renderList({ items: [item("a", 2)] });
-    expect(document.querySelector(".item-list")).not.toBeNull();
+    expect(document.querySelector(".list-rows")).not.toBeNull();
     expect(screen.getByText("Row · Size 2")).toBeDefined();
     expect([isPressed("List"), isPressed("Grid")]).toEqual([true, false]);
 
     await userEvent.click(button("Grid"));
 
-    expect(document.querySelector(".item-grid")).not.toBeNull();
+    expect(document.querySelector(".list-cards")).not.toBeNull();
     expect(screen.getByText("Card")).toBeDefined();
     expect([isPressed("List"), isPressed("Grid")]).toEqual([false, true]);
   });

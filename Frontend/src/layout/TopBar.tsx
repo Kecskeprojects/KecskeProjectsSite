@@ -10,7 +10,7 @@ export default function TopBar(): JSX.Element {
   const context = useContext(UserContext);
 
   return (
-    <header className="topbar">
+    <header className="top-bar">
       <IconButton icon="menu" label="Menu" popoverTarget={Constants.SidebarId} />
       <HomeLink />
       <LetterTile className="avatar small" name={context.user?.UserName ?? ""} />

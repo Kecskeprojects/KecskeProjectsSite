@@ -3,7 +3,6 @@ import Themes from "../../enum/Themes";
 import type ITheme from "../../interface/ITheme";
 import ThemeStore from "../../utilities/ThemeStore";
 import Icon from "../Icon";
-import ThemeDot from "../ThemeDot";
 
 // Between the button and the list above it, in pixels
 const gap = 8;
@@ -24,6 +23,11 @@ export default function ThemeMenu(): JSX.Element {
     }
   }
 
+  // The attributes give it the colors of its own theme, not the page's
+  function renderDot({ key, isLight }: ITheme): JSX.Element {
+    return <span className="theme-dot" data-theme={key} data-scheme={isLight ? "light" : "dark"}></span>;
+  }
+
   function renderOption(theme: ITheme): JSX.Element {
     return (
       <button
@@ -35,7 +39,7 @@ export default function ThemeMenu(): JSX.Element {
         popoverTargetAction="hide"
         onClick={() => ThemeStore.set(theme.key)}
       >
-        <ThemeDot theme={theme} />
+        {renderDot(theme)}
         <span>
           <strong>{theme.label}</strong>
           <small>{theme.description}</small>
@@ -47,7 +51,7 @@ export default function ThemeMenu(): JSX.Element {
   function renderGroup(heading: string, isLight: boolean): JSX.Element {
     return (
       <div role="group" aria-label={heading}>
-        <div className="side-label">{heading}</div>
+        <div className="sidebar-label">{heading}</div>
         {Themes.All.filter((theme) => theme.isLight === isLight).map((theme) => renderOption(theme))}
       </div>
     );
@@ -62,7 +66,7 @@ export default function ThemeMenu(): JSX.Element {
         title={`Theme: ${current.label}`}
         popoverTarget={listId}
       >
-        <ThemeDot theme={current} />
+        {renderDot(current)}
         <span className="label">{current.label}</span>
         <Icon name="more" />
       </button>
