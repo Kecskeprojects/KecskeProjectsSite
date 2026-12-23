@@ -1,6 +1,6 @@
 # Decisions and code facts
 
-Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-20.
+Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-22.
 
 ## Code facts
 
@@ -32,7 +32,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 
 **The redesign (the owner, 2026-12-17):** the plan is section 2 of `improvement-notes.md`. Turned down on the way:
 - **Converting videos to MP4 on the server.** Many files carry several audio and subtitle tracks, and serving those to `<video>` would take an MP4 per combination. A player library plays the files as they are.
-- **Commenting out the player not in use.** Commented-out code isn't type-checked, linted or tested, so it breaks unnoticed when a library changes. Both adapters stay built, and a constant picks one.
+- **libmedia's AVPlayer, and our own controls (the owner, 2026-12-22).** Until then both Movi Player and AVPlayer were to be built behind one interface, under a control bar of our own. Trying them showed that AVPlayer brings much to keep up: its npm package lacks the codecs' `.wasm` files (23 MB, from its GitHub repository), its script parts must be copied next to ours, and it plays nothing without `blob:` in the CSP's `script-src`. It draws styled ASS subtitles, which Movi can too with another renderer. With one player, its ready-made controls are close enough to the Lobby look, and an interface, two adapters, the control bar and the track menus aren't needed.
 - **Indexing the files in the database.** Files also arrive by hand over RDP, so an index would go stale or need a background job checking all the time. The file system is the source of truth for listings.
 - **The order, the layout and the place in a list in the address or the history (the owner, 2026-12-20).** It was built: the order and the layout as `?sort=name&layout=grid`, carried on by every link to a file directory, and the list's length in the browser history's entry, so that Back returned to the same place. All of it took a hook and two tool classes of its own. The device remembers the order and the layout instead, which keeps them after a reload but not in a shared link, and every page starts at its top. The file open in the viewer is in the address (`?file=name`, 2026-12-22): a phone's Back button has to close it, and that takes no code of its own.
 - **A component for each kind of list (the owner, 2026-12-20).** Files, accounts and addresses would each have had their own rows, cards and toolbar. There is one `List`, and the data types describe themselves to it (`IListItem`).

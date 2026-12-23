@@ -25,7 +25,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - **Whitelist** becomes *Firewall*, with two tabs: the whitelist and a blocklist.
 - **The order and the layout** of a list are kept on the device, not in the address. The order can also be reversed.
 - **Categories** are the first-level file directories with a row (*Decisions*), and a page to manage the rows is added (mocked up first, its title on the screen included).
-- **The viewer** plays video and audio through a player library, under our own controls.
+- **The viewer** plays video and audio through a player library with its own controls, and *Up next* lists the next 20 files, not the whole folder.
 - *Design notes* isn't ported.
 
 ### Routes
@@ -58,23 +58,18 @@ Work page by page: each step brings a page together with the backend endpoints i
 - They are made in the background: uploads and the pictures asked for feed a queue (the page only asks for those near the screen), with a cap on how many ffmpeg processes run at once. Until a thumbnail is ready, the frontend shows the type tile. A category keeps its letter tile (`decisions.md`). The entries of files that are gone stay (`decisions.md`).
 - Timed 2026-12-21 on the dev PC with ffmpeg 9.1: ffprobe takes 50–90 ms, a thumbnail 60–400 ms and 6–17 KB (a 1080p H.264 film of 5 GB, a 12 MP photo, a made-up 4K HEVC video).
 
-**The player: Movi Player and libmedia's AVPlayer, behind one interface.** Most files are MKV and MP4, many with several audio and subtitle tracks, which `<video>` can't switch, so a player library plays video and audio. Both candidates read the file with FFmpeg compiled to WebAssembly and decode through WebCodecs. Compared 2026-12-17:
-- **Movi Player** (`movi-player`, Apache-2.0, 0.4.1 of 2026-10-01, one author, https://moviplayer.com/docs/):
-  - draws PGS image subtitles; ASS styles only through a plug-in renderer (such as JASSUB), and its ASS issues #17 and #33 are open
-  - can't send credentials, so in development the login cookie needs a Vite proxy
-  - its docs give Safari 18+ in one table and 16.4+ in another, and an iPhone fullscreen bug is open (#24)
-  - falls back to software decoding only after the user clicks, unless `sw="auto"` is set
-  - the slim build keeps the engine in a `movi.wasm` we host.
-- **libmedia's AVPlayer** (`@libmedia/avplayer`, LGPL-3.0, 1.4.0 of 2026-11-29, several contributors, https://github.com/zhaohappy/libmedia):
-  - draws styled ASS (assjs); no sign of PGS or VobSub
-  - sends cookies (`load(url, { http: { credentials } })`) and seeks with range requests
-  - WebAssembly from Safari 13.4, WebCodecs video from 16.4
-  - one `.wasm` per codec, loaded when needed from where we host them (`wasmBaseUrl` or `getWasm`)
-  - optional workers, and multithreading if the page sends COOP and COEP headers
-  - its type comments are in Chinese, and its docs site is rendered by script.
-- **Both are built.** A small player interface covers load, play and pause, seek, time and duration, volume, fullscreen, listing and choosing the audio and subtitle tracks, subtitles off, and the events. Each library has an adapter behind it, and one constant picks the adapter, so switching is one line. Each adapter is a dynamic import, so only the chosen library is downloaded; the other is still built, type-checked and linted.
-- **Our own controls** (a Lobby-styled bar and track menus) drive the interface, so switching doesn't change the look. Movi's built-in controls are off (no `controls` attribute).
-- **Later, perhaps:** choose the player per file from ffprobe's facts, such as Movi for files with PGS subtitles.
+**The player: Movi Player's ready-made element.** Most files are MKV and MP4, many with several audio and subtitle tracks, which `<video>` can't switch, so a player library plays video and audio (`decisions.md` has what was turned down). `movi-player` (Apache-2.0, 0.4.1 of 2026-10-01, one author, https://moviplayer.com/docs/) reads the file with FFmpeg compiled to WebAssembly and decodes through WebCodecs. Tried 2026-12-22 in Chrome on the dev PC, with made-up files (H.264 with two audio and two subtitle tracks, 10-bit HEVC, FLAC) on one origin and with the CSP enforced: all played, and it works in a modal `<dialog>`, fullscreen included. Nobody has listened to the sound yet, and no phone or Firefox was tried.
+- **One component, `MediaPlayer`,** holds everything about it, so another library would replace that file only. It imports `movi-player/element/slim` dynamically and creates `<movi-player>`, with its own controls (`controls`) in the theme's accent (`themecolor`).
+- **Its size:** 3.6 MB of script and a 5.6 MB `movi.wasm`, which we host (`wasmurl`; Vite also makes a hashed copy); 1.0 and 2.3 MB compressed. On the dev PC, `npm install` also brings `dashjs`, `hls.js` and `shaka-player`, over 200 MB.
+- **It asks Google for a font** when it is made. A `<style data-movi-font>` put into its shadow root right after `createElement` stops that (tried).
+- **The keys:** it takes Space, M and others (`defaultPrevented`), and leaves the left and right arrows, which the viewer uses. `nohotkeys` turns them all off.
+- **The CSP** needs `'wasm-unsafe-eval'` in `script-src` and `blob:` in `media-src` (a silent sound that keeps Bluetooth headphones awake). In a hidden tab it also starts a worker from a `blob:`, and does without when it is refused.
+- **Styled (ASS) subtitles** show as plain text. Movi takes another renderer for them (`setSubtitleRenderer`), and JASSUB (`jassub`, 2.5.38, libass as WebAssembly, LGPL with others) drew them with color, place and italics, also after a seek (tried 2026-12-22). What it takes:
+  - Set it only while an ASS track is on, as it gets every embedded track; `null` gives SRT back to Movi.
+  - Movi hands over the header (`configure`) and each line (`pushPacket`, without its times, which are the packet's `timestamp` and `duration`). Put together, they are the text for JASSUB's `setTrack`, and `render` calls its `manualRender`.
+  - The canvas goes beside the element `mount` gets, not into it: Movi hides that one while it has no lines of its own. Nothing may be drawn before JASSUB's `ready`.
+  - It costs about 2.5 MB more, loaded only for such a file. The fonts inside an MKV weren't handed over in the try, so a file that relies on them would show in the default font.
+- **On an iPhone** fullscreen only fills the browser's window, with its bars: Safari lets nothing but `<video>` do more there, and Movi draws on a canvas (its issue #24).
 - **Other files:** images use `<img>`, falling back to the type tile where the browser can't show the format (HEIC outside Safari). Text shows its first part. Anything else shows the type tile and *Download*. (Built 2026-12-22.)
 
 **Accounts.**
@@ -102,8 +97,8 @@ Work page by page: each step brings a page together with the backend endpoints i
 What a step needs before it starts.
 
 - **Offsets for SQL lists** in `GenericRepository`, the items and the total (before step 10, if the accounts are to come in parts).
-- **For both players** (before step 7): `'wasm-unsafe-eval'` in the CSP's `script-src`, and IIS serving `.wasm` as `application/wasm` (a `mimeMap` in `frontend-web.config` if IIS doesn't already know it).
-- **A Vite proxy for `/api` in development** (before step 7). Movi can't send cookies to another origin; in production the backend is on the same site.
+- **The site's configuration for the player** (in step 7, in `Build`): the CSP's two additions above, IIS serving `.wasm` as `application/wasm` (a `mimeMap` in `frontend-web.config` if it doesn't already know it), and its compression, a setting of the server (*What the live server must have*).
+- **A Vite proxy for `/api` in development** (in step 7). Movi can't send cookies to another origin; in production the backend is on the same site. `VITE_BACKEND_URL` becomes `/api` in the development `.env`.
 - **The page for the file directories' rows in the Lobby mockup** (before step 11). The folders of the drive (shared, restricted or missing, marked) beside the selected one's details (roles, share or unshare, point a missing row at a new name), laid out like *People*.
 - **Bring `Frontend/UI-Test/v3/README.md` up to date** (any time) with *Where the React app differs from the mockup*. Its list of endpoints the backend lacks is partly out of date: `GetUsers` already returns the registration date and the last sign-in, and `AddAddressToRule` takes any address.
 
@@ -115,8 +110,9 @@ Components, helpers and test fakes come with the first step that uses them, so n
    - Try real phone photos; only made-up ones were tried (2026-12-21). A portrait JPEG should show its size upright: ffprobe gives a photo's rotation on its first frame, which `FfprobeTools` reads. An iPhone's HEIC is stored as tiles, which ffprobe 7.1 and later may list as streams of their own, so its size could come out as one tile's (512 × 512). The whole picture's size would then be in `-show_stream_groups`.
    - On the server, time the first listing of a large folder after a restart: it reads a small `.json` per video or picture from `.thumbnails`. If that disk makes it slow, the facts could go in one file per file directory.
 7. **Viewer.** It opens files since 2026-12-22, with pictures, texts and the tile of anything else. What is left:
-   - The player interface, our controls with their tests (against a fake engine), both adapters and the constant.
-   - Then the device test with both players on real files: several audio and subtitle tracks, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
+   - `MediaPlayer` for video and audio; until then they show their tile. With it, the preparation above.
+   - Styled subtitles through JASSUB, as their own change.
+   - Then the device test on real files: several audio and subtitle tracks, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
 8. **Uploads.** They replace `UploadButton`, which uploads the files picked in the file picker one after the other, with only a message at the end. An upload goes on while the user looks at another page of the site, but nothing there shows it.
    - An upload store outside React, like `NotificationStore`, so uploads go on when the user changes page.
    - `FileService.Upload` reports progress per chunk, and a failed chunk is retried.
@@ -142,7 +138,7 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 - **Remove what is left of the old code:** the old `Security` page with its test, and `Security.css`.
 - **Docs:**
-  - rewrite the frontend part of `CLAUDE.md` (pages, CSS files, themes, stores, hooks, the player constant), keeping it under 300 lines
+  - rewrite the frontend part of `CLAUDE.md` (pages, CSS files, themes, stores, hooks, the player), keeping it under 300 lines
   - move what this section decided into `decisions.md` and remove what is done here
   - mark the v3 README as ported.
 - **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it.
@@ -152,7 +148,8 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
     - `DisplayName` is dropped, so with *Block incremental deployment if data loss might occur* on, the publish stops before changing anything while there are `FileDirectory` rows. Turn it off, or take that check out of the generated script.
     - Check: log in as an admin, and every category is in the sidebar, now under its folder's own name. One that is missing has no folder with the name in its row's `Path`.
   - deep links reach `index.html`, also for a folder with `img` or `api` in its name (the rule was changed and tried on IIS Express 2026-12-19, not on the server yet)
-  - `.wasm` is served as `application/wasm`
+  - `.wasm` is served as `application/wasm`: `& "$env:windir\System32\inetsrv\appcmd.exe" list config -section:system.webServer/staticContent | Select-String wasm` shows the type if IIS knows it.
+  - `.wasm` is compressed, which saves 3.4 MB at the first video. The server compresses scripts and texts, but not `.wasm` (its list as the owner sent it, 2026-12-23). This adds it, tried on a copy of a configuration with the same list, not on the server yet; run a second time, it only gives an error: `& "$env:windir\System32\inetsrv\appcmd.exe" set config -section:system.webServer/httpCompression "/+staticTypes.[mimeType='application/wasm',enabled='True']" /commit:apphost`. IIS makes the compressed copy once a file is asked for twice within ten seconds, so check the third answer for `Content-Encoding: gzip`.
   - ffmpeg and ffprobe run from the configured folder (`D:\Utilities\ffmpeg`, holding the two files themselves, not a `bin` folder below) under the app pool's identity
   - the app pool can write `.thumbnails` and `.uploads` at the root of the base file directory
   - after a recycle of the app pool, the backend starts without a visitor. The IIS settings for it are made (2026-12-22), but it needs the site's `web.config` of the next deploy: with the one before, the HTTPS redirect may catch the preload request. IIS Express can't preload, so only the server shows it. Check: recycle it, open no page, and see whether "started successfully" was logged at that time: `Get-WinEvent -MaxEvents 3 -FilterHashtable @{LogName='Application'; ProviderName='IIS*AspNetCore Module V2'; Id=1032}`. (That the pool's process runs proves nothing: `AlwaysRunning` starts it with or without the backend.)
@@ -161,7 +158,7 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 - **Real devices:** an iPhone, an Android phone and Windows, in Chrome and Firefox, and `fonts.html` on each. In a long list, scroll fast and check that the rows keep up.
 - **Replace the images** (a former code TODO in `Frontend/index.html`): the Open Graph image and the icons (`public/img/logo192.png`, `logo512.png`) are still Create React App's default React logo. `theme-color` could follow the theme.
 - **A coverage run**, updating the numbers in `decisions.md` if they changed.
-- **Later:** a name filter inside `List` (the owner, 2026-12-20: useful, and for now in the frontend only), choosing the player per file, and the Console look as an easter egg (v4, `Frontend/UI-Test/v3/README.md`).
+- **Later:** a name filter inside `List` (the owner, 2026-12-20: useful, and for now in the frontend only), compressing the backend's answers (the server has no types for that, `dynamicTypes` is empty, so the list of 5,000 files goes out as 936 KB instead of 180), and the Console look as an easter egg (v4, `Frontend/UI-Test/v3/README.md`).
 
 ## 3. Deployment and CI/CD (not started)
 
