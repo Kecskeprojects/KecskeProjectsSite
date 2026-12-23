@@ -24,21 +24,15 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
 
   useLayoutEffect(() => {
     const element = player.current;
+    if (!element || !frame.current) {
+      return;
+    }
 
-    // The buffer's size, set as the player starts to load. Its own buffersize comes later, and turns what it has read by
-    // then into zeros
-    element?.addEventListener("statechange", () => {
-      // eslint-disable-next-line @typescript-eslint/dot-notation -- private in Movi, and TypeScript allows it only like this
-      const settings = element.player?.["config"] as PlayerConfig | undefined;
-      if (settings) {
-        settings.cache = { type: "lru", maxSizeMB: bufferInMB };
-      }
-    });
-
-    element?.addEventListener("audiostripchange", (e) => setIsBar((e as CustomEvent<{ strip: boolean }>).detail.strip));
+    setBufferSize(element, bufferInMB);
+    element.addEventListener("audiostripchange", (e) => setIsBar((e as CustomEvent<{ strip: boolean }>).detail.strip));
 
     // Each styled subtitle track gets its own renderer, and every other track is Movi's to show
-    element?.addEventListener("subtitletrackchange", () => {
+    element.addEventListener("subtitletrackchange", () => {
       const isStyled = element.player?.trackManager.getActiveSubtitleTrack()?.codec === "ass";
       element.setSubtitleRenderer(isStyled ? new StyledSubtitles(element) : null);
     });
@@ -46,22 +40,14 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
     // Movi asks Google for a font unless this is there. It can come too late, and then only the site's CSP stops that
     const font = document.createElement("style");
     font.dataset.moviFont = "";
-    element?.shadowRoot?.append(font);
+    element.shadowRoot?.append(font);
 
     // Its keys work only while it has the focus, which nothing has after another file's player is gone
     if (document.activeElement === document.body) {
-      element?.focus();
+      element.focus();
     }
 
-    // The player puts its right-click menu at the end of the page, where the viewer would cover it
-    const menuMover = new MutationObserver(() => {
-      const menu = document.body.querySelector(":scope > [data-movi-menu-portal]");
-      if (menu) {
-        frame.current?.append(menu);
-      }
-    });
-    menuMover.observe(document.body, { childList: true });
-    return () => menuMover.disconnect();
+    return keepMenuIn(frame.current);
   }, [bufferInMB]);
 
   // The title: a video's is beside it already, but a sound's bar needs the row, for a button on a phone. The thumb: a
@@ -87,4 +73,27 @@ export default function MediaPlayer({ file }: IMediaPlayerProps): JSX.Element {
       </div>
     </>
   );
+}
+
+// Set as the player starts to load. Its own buffersize comes later, and turns what it has read by then into zeros
+function setBufferSize(element: MoviElement, bufferInMB: number): void {
+  element.addEventListener("statechange", () => {
+    // eslint-disable-next-line @typescript-eslint/dot-notation -- private in Movi, and TypeScript allows it only like this
+    const settings = element.player?.["config"] as PlayerConfig | undefined;
+    if (settings) {
+      settings.cache = { type: "lru", maxSizeMB: bufferInMB };
+    }
+  });
+}
+
+// The player puts its right-click menu at the end of the page, where the viewer would cover it. Gives what ends this
+function keepMenuIn(frame: HTMLElement): () => void {
+  const menuMover = new MutationObserver(() => {
+    const menu = document.body.querySelector(":scope > [data-movi-menu-portal]");
+    if (menu) {
+      frame.append(menu);
+    }
+  });
+  menuMover.observe(document.body, { childList: true });
+  return () => menuMover.disconnect();
 }
