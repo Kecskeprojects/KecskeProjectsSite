@@ -1,10 +1,6 @@
 ﻿namespace Backend.Middleware;
 
-/// <summary>
-/// Middleware that adds security-related HTTP response headers to all responses.
-/// Content-Security-Policy is intentionally not set here: the backend only serves JSON and files,
-/// a CSP for the site belongs on whatever serves the frontend's HTML.
-/// </summary>
+// No Content-Security-Policy: the backend only serves JSON and files, so that belongs on the frontend's HTML
 public class SecurityHeadersMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context)
@@ -15,8 +11,7 @@ public class SecurityHeadersMiddleware(RequestDelegate next)
         // X-Frame-Options: Prevents clickjacking by disallowing embedding in iframes
         context.Response.Headers.Append("X-Frame-Options", "DENY");
 
-        // X-XSS-Protection: Explicitly disables the legacy XSS filter of older browsers,
-        // as the filter itself could be abused to leak data (OWASP recommendation)
+        // X-XSS-Protection: Disables the legacy XSS filter of older browsers, which could be abused to leak data (OWASP)
         context.Response.Headers.Append("X-XSS-Protection", "0");
 
         // Referrer-Policy: Controls referrer information sent to other sites

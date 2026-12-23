@@ -5,7 +5,6 @@ using System.Diagnostics;
 
 namespace Backend.SystemServices;
 
-// Runs ffmpeg and ffprobe from the folder the configuration names. Without one, there are no thumbnails or media facts
 public class MediaToolService(ILogger<MediaToolService> logger, IConfiguration configuration, TimeProvider timeProvider) : IMediaToolService
 {
     private readonly string? toolDirectory = FindToolDirectory(logger, configuration);
@@ -40,7 +39,6 @@ public class MediaToolService(ILogger<MediaToolService> logger, IConfiguration c
         return directory;
     }
 
-    // Returns what the tool writes, or throws with what it wrote about the error
     private async Task<string> RunAsync(string toolFileName, IEnumerable<string> arguments)
     {
         if (toolDirectory is null)

@@ -9,7 +9,6 @@ public static class FileLoggerExtensions
     //Custom extension method to add the FileLoggerProvider to the logging system
     public static ILoggingBuilder AddFileLogger(this ILoggingBuilder builder)
     {
-        // One queue shared by the loggers and FileLoggerBackgroundService
         builder.Services.TryAddSingleton<FileLoggerLogStorage>();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider, FileLoggerProvider>());
 

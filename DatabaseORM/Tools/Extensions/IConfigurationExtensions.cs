@@ -12,11 +12,7 @@ public static class IConfigurationExtensions
         EnvironmentConstants.Test,
     ];
 
-    /// <summary>
-    /// Checks the "Environment" value of the appsettings file. Only Development, Dev or Test, in any case, turn the
-    /// production settings off. Any other value, a typo or no value counts as Production, so a misconfigured deployment
-    /// fails safe (no Swagger, strict cookies, no sensitive data logging) instead of open.
-    /// </summary>
+    // Any other value, a typo or none counts as Production, so a misconfigured deployment fails safe
     public static bool IsProduction(this IConfiguration configuration)
     {
         string? environment = configuration[ConfigurationKeys.Environment]?.Trim();

@@ -1,11 +1,9 @@
 ﻿using Backend.Communication.Internal;
 using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Backend.Tools;
 
-// The arguments for ffprobe, and what its answer says of a video or a picture
 public static class FfprobeTools
 {
     public static List<string> GetProbeArguments(string filePath)
@@ -22,8 +20,6 @@ public static class FfprobeTools
         ];
     }
 
-    /// <returns>A video's length, or a picture's size as it is shown</returns>
-    /// <exception cref="JsonException">If it isn't JSON</exception>
     public static MediaFacts ReadFacts(string probeJson, bool isVideo)
     {
         JsonNode? probe = JsonNode.Parse(probeJson);

@@ -2,9 +2,7 @@
 
 public static class RateLimitPolicies
 {
-    /// <summary>
-    /// Per-IP limit for unauthenticated endpoints that check credentials (login, register, password reset)
-    /// </summary>
+    // For the endpoints that check credentials (login, register, password reset)
     public const string Authentication = "Authentication";
 
     public const int AuthenticationPermitLimit = 5;

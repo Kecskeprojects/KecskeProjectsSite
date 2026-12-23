@@ -6,9 +6,7 @@ namespace DatabaseORM.Service;
 
 internal sealed class PermittedIpAddressService(IGenericRepository<PermittedIpAddress> repository) : GenericService<PermittedIpAddress>(repository), IPermittedIpAddressService
 {
-    /// <summary>
-    /// Permits the IP address until the given time, or moves its expiry to that time if it is already permitted.
-    /// </summary>
+    // Moves the expiry if the address is already permitted
     public async Task AddAsync(int accountId, string ipAddress, DateTime expiresOnUtc)
     {
         PermittedIpAddress? entry = await repository.FirstOrDefaultAsync(entry => entry.IpAddress == ipAddress);
@@ -26,18 +24,12 @@ internal sealed class PermittedIpAddressService(IGenericRepository<PermittedIpAd
             : await repository.AddAsync(entry);
     }
 
-    /// <summary>
-    /// The IP addresses whose expiry is at or before the given time.
-    /// </summary>
     public async Task<List<string>> GetExpiredIPAddressesAsync(DateTime nowUtc)
     {
         List<PermittedIpAddress> expiredEntries = await repository.GetListAsync(entry => entry.ExpiresOnUtc <= nowUtc);
         return expiredEntries.Select(entry => entry.IpAddress).ToList();
     }
 
-    /// <summary>
-    /// Deletes the given addresses' entries.
-    /// </summary>
     public async Task RemoveIPAddressesAsync(List<string> ipAddresses)
     {
         List<PermittedIpAddress> entriesToRemove = await repository.GetListAsync(entry => ipAddresses.Contains(entry.IpAddress));

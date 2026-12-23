@@ -44,19 +44,18 @@ public class FileController(
         return ContentResult(files);
     }
 
-    // The name is in the query, as IIS refuses some in a path, such as "a+b.txt" and "web.config". The browser may keep the file,
-    // but asks each time whether it has changed: left to itself, it shows an old file for days without asking
+    // The name is in the query, as IIS refuses some in a path, such as "web.config"
     [Authorize]
     [HttpGet("{*fileDirectoryPath}")]
     public async Task<IActionResult> GetSingle(string fileDirectoryPath, [FromQuery] string? fileName)
     {
         FileInfo file = await service.GetFile(LoggedInAccount!, fileDirectoryPath, fileName);
 
+        // The browser asks each time whether the file has changed: left to itself, it shows an old one for days
         Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue { Private = true, NoCache = true };
         return PhysicalFile(file.FullName, "application/octet-stream", file.Name, enableRangeProcessing: true);
     }
 
-    // The request waits while the thumbnail is made. The browser keeps it for days before it asks whether it has changed
     [Authorize]
     [HttpGet("{*fileDirectoryPath}")]
     public async Task<IActionResult> GetThumbnail(string fileDirectoryPath, [FromQuery] string? fileName)
@@ -67,7 +66,7 @@ public class FileController(
         return PhysicalFile(thumbnailPath, "image/jpeg");
     }
 
-    // The body is the chunk itself. The web.config's maxAllowedContentLength is its limit; ASP.NET Core's own would refuse over 30 MB
+    // IIS's maxAllowedContentLength is the limit: ASP.NET Core's own would refuse a chunk over 30 MB
     [Authorize]
     [HttpPost("{*fileDirectoryPath}")]
     [DisableRequestSizeLimit]

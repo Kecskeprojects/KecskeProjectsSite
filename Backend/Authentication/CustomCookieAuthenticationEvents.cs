@@ -18,7 +18,7 @@ public sealed class CustomCookieAuthenticationEvents(ILogger<CustomCookieAuthent
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        // Not on a 401: the frontend asks for the logged-in account on every page load, logged in or not
+        // Not on a 401: the frontend asks for the logged-in account on every page load
         string caller = ClaimsPrincipalTools.DescribeCaller(context.HttpContext);
         logger.LogWarning($"Refused a request without the role it needs: {context.Request.Method} {context.Request.Path}\nFrom: {caller}");
 

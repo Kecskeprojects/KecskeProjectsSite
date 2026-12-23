@@ -10,10 +10,7 @@ namespace DatabaseORM.Service;
 
 internal sealed class AccountService(IGenericRepository<Account> repository) : GenericService<Account>(repository), IAccountService
 {
-    /// <summary>
-    /// Returns the account with its role names if the name and password match and the registration is approved,
-    /// otherwise null. The check happens here, so the account and its password hash stay in the database layer.
-    /// </summary>
+    // Checked here, so the account and its password hash stay in the database layer
     public async Task<LoggedInAccount?> ValidateLoginAsync(string username, string password)
     {
         username = username.Trim();
@@ -29,10 +26,7 @@ internal sealed class AccountService(IGenericRepository<Account> repository) : G
         return Map<Account, LoggedInAccount>(account);
     }
 
-    /// <summary>
-    /// Creates the account and returns its secret key, the only way to reset the password.
-    /// </summary>
-    /// <exception cref="ConflictException">The username is taken.</exception>
+    // Returns the secret key, the only way to reset the password
     public async Task<string> RegisterAsync(string username, string password)
     {
         username = username.Trim();
@@ -58,7 +52,6 @@ internal sealed class AccountService(IGenericRepository<Account> repository) : G
         return uuid;
     }
 
-    /// <exception cref="NotFoundException">No account has that ID.</exception>
     public async Task UpdateLastLoginAsync(int accountId)
     {
         Account account = await GetByIdAsync(accountId);
@@ -67,10 +60,6 @@ internal sealed class AccountService(IGenericRepository<Account> repository) : G
         _ = await repository.SaveChangesAsync();
     }
 
-    /// <summary>
-    /// Replaces the account's secret key and returns the new one.
-    /// </summary>
-    /// <exception cref="NotFoundException">No account has that ID.</exception>
     public async Task<string> GenerateNewSecretKeyAsync(int accountId)
     {
         Account account = await GetByIdAsync(accountId);
@@ -82,8 +71,6 @@ internal sealed class AccountService(IGenericRepository<Account> repository) : G
         return uuid;
     }
 
-    /// <exception cref="NotFoundException">No account has that name.</exception>
-    /// <exception cref="InvalidSecretException">The secret key doesn't match.</exception>
     public async Task ResetPasswordAsync(string username, string secretKey, string newPassword)
     {
         username = username.Trim();

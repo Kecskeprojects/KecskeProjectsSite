@@ -63,7 +63,7 @@ public static class FirewallTools
         firewallRule.Description = FirewallConstants.RuleDescription;
     }
 
-    // The remote addresses of established RDP connections; IPv4-mapped IPv6 addresses count as IPv4
+    // IPv4-mapped IPv6 addresses count as IPv4
     public static HashSet<string> GetConnectedRdpAddresses(IEnumerable<TcpConnectionInformation> connections)
     {
         return connections

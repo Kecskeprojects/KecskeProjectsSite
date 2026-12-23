@@ -3,10 +3,7 @@ using DatabaseORM.Interface.Repository;
 
 namespace DatabaseORM.Service;
 
-/// <summary>
-/// Base class of the services. Services return plain values (null or an empty list when nothing matches)
-/// and throw a <see cref="Communication.Exceptions.ServiceException"/> subclass for outcomes the user should read.
-/// </summary>
+// Services return null or an empty list when nothing matches, and throw a ServiceException for what the user should read
 internal abstract class GenericService<TEntity>(IGenericRepository<TEntity> repository) where TEntity : class
 {
     protected readonly IGenericRepository<TEntity> repository = repository;

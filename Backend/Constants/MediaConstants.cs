@@ -14,16 +14,14 @@ public static class MediaConstants
     // ffmpeg's scale for JPEGs: 2 is the best, 31 the worst
     public const int ThumbnailQuality = 4;
 
-    // A browser shows the thumbnails it has this long without asking again. A changed file, which is rare, keeps its old one until then
+    // A changed file, which is rare, keeps its old thumbnail in the browser until then
     public static readonly TimeSpan ThumbnailBrowserCacheAge = TimeSpan.FromDays(3);
 
     // A video's thumbnail is the frame at this part of its length, past a dark opening
     public const double ThumbnailPosition = 0.1;
 
-    // Hidden, at the root of the base file directory, where no row makes it accessible
     public const string ThumbnailDirectoryName = ".thumbnails";
 
-    // Each is added to the file's whole name in the thumbnail folder; ffmpeg writes the unfinished one
     public const string ThumbnailExtension = ".jpg";
     public const string MediaFactsExtension = ".json";
     public const string UnfinishedThumbnailExtension = ".tmp";

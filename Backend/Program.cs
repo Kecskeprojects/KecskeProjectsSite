@@ -19,7 +19,6 @@ namespace Backend;
 
 public static class Program
 {
-    // The log category of the rate limiter's refusals
     private const string RateLimitLogCategory = "Backend.RateLimiting";
 
     public static void Main(string[] args)
@@ -37,10 +36,10 @@ public static class Program
         app.Run();
     }
 
-    // The middleware, whose order matters, and the endpoints. Internal for the pipeline tests
+    // The order of the middleware matters. Internal for the pipeline tests
     internal static void ConfigurePipeline(WebApplication app)
     {
-        // IIS takes /api, the application's address, off the path before the backend gets it; this does it without IIS
+        // IIS takes /api off the path before the backend gets it; this does it without IIS
         _ = app.UsePathBase("/api");
         // Otherwise the routes are matched before /api is taken off
         _ = app.UseRouting();
@@ -66,14 +65,13 @@ public static class Program
 
         _ = app.UseHttpsRedirection();
 
-        // Authentication first: authorization checks the roles that authentication reads from the login cookie
         _ = app.UseAuthentication();
         _ = app.UseAuthorization();
 
         _ = app.MapControllers();
     }
 
-    // Every service the app registers. Internal for the test that builds the container (ServiceRegistrationTests)
+    // Internal for the test that builds the container
     internal static void ConfigureServices(ConfigurationManager configuration, IServiceCollection services)
     {
         //Removing built-in logging providers, and logging to a file: from Warning up, unless the settings give another level
@@ -121,7 +119,7 @@ public static class Program
     }
 
     #region Configuration Methods
-    // Validation failures as a GenericResponse error, which the frontend shows. Internal for its test
+    // As a GenericResponse, which the frontend shows. Internal for its test
     internal static BadRequestObjectResult CreateInvalidModelStateResponse(ActionContext context)
     {
         List<string> messages = context.ModelState.Values
@@ -151,7 +149,6 @@ public static class Program
                 }));
     }
 
-    //Logs the rejection and returns it in the usual GenericResponse format, so the frontend can display it
     private static async ValueTask OnRateLimitRejected(OnRejectedContext context, CancellationToken cancellationToken)
     {
         HttpContext httpContext = context.HttpContext;
@@ -174,9 +171,9 @@ public static class Program
 
     private static void ConfigureCookieAuthentication(CookieAuthenticationOptions options, string? cookieDomain)
     {
-        // Not the default name: a browser would send a login from before the domain was set beside the new one, also after a logout
+        // Not the default name: a browser would send an old cookie without a domain beside the new one, also after a logout
         options.Cookie.Name = AuthenticationConstants.CookieName;
-        // So that one login counts with www and without. Without a domain (localhost) it is for the address that set it
+        // So one login counts with www and without
         options.Cookie.Domain = cookieDomain;
         options.Cookie.Path = "/";
         options.Cookie.HttpOnly = true;

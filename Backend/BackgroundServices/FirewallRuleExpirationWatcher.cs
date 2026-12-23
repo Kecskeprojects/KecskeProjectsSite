@@ -16,7 +16,6 @@ public class FirewallRuleExpirationWatcher(
         TimeSpan interval = TimeSpan.FromMinutes(configuration.IsProduction() ? 5 : 1);
         logger.LogInformation($"Firewall rule expiration watcher is starting, checking every {interval.TotalMinutes} minute(s).");
 
-        // A PeriodicTimer never overlaps runs: a tick that comes during a run is handled when the run ends
         using PeriodicTimer timer = new(interval, timeProvider);
         try
         {
@@ -39,7 +38,6 @@ public class FirewallRuleExpirationWatcher(
 
         try
         {
-            // The scope disposes the DbContext it created, which has an async Dispose
             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
             FirewallApiService firewallService = scope.ServiceProvider.GetRequiredService<FirewallApiService>();
             _ = await firewallService.RemoveExpiredRDPRules();

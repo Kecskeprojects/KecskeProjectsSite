@@ -41,9 +41,6 @@ public static class ClaimsPrincipalTools
         };
     }
 
-    /// <summary>
-    /// Who sent the request, for the log: the account, or that nobody is logged in, and the address
-    /// </summary>
     public static string DescribeCaller(HttpContext httpContext)
     {
         LoggedInAccount? account = GetLoggedInAccount(httpContext.User);

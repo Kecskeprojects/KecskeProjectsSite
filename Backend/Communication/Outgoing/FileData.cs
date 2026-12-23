@@ -7,24 +7,15 @@ public class FileData
     public long SizeInBytes { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 
-    /// <summary>
-    /// The path of the file directory it is in
-    /// </summary>
     public string FileDirectoryPath { get; set; } = null!;
 
-    /// <summary>
-    /// A video's, once its thumbnail was asked for
-    /// </summary>
+    // Only a video's, and only once its thumbnail was asked for
     public double? LengthInSeconds { get; set; }
 
-    /// <summary>
-    /// A picture's, as it is shown, once its thumbnail was asked for
-    /// </summary>
+    // Only a picture's, and only once its thumbnail was asked for
     public int? Width { get; set; }
     public int? Height { get; set; }
 
-    /// <summary>
-    /// Whether GetThumbnail may have one: it is a video or a picture, and ffmpeg didn't fail on it
-    /// </summary>
+    // Also before it is made, as the request for it makes it
     public bool HasThumbnail { get; set; }
 }

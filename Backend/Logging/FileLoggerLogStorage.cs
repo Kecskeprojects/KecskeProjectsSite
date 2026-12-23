@@ -15,13 +15,11 @@ public sealed class FileLoggerLogStorage
         _ = logs.Writer.TryWrite(log);
     }
 
-    // Waits for entries until the token is cancelled
     public IAsyncEnumerable<Log> ReadAllAsync(CancellationToken cancellationToken)
     {
         return logs.Reader.ReadAllAsync(cancellationToken);
     }
 
-    // The next waiting entry, without waiting for one
     public bool TryRead([MaybeNullWhen(false)] out Log log)
     {
         return logs.Reader.TryRead(out log);

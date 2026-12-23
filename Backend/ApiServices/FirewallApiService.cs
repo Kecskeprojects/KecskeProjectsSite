@@ -16,7 +16,6 @@ public class FirewallApiService(
     // Whitelisting and expiry runs go one at a time, so neither undoes the other's change halfway
     private static readonly SemaphoreSlim whitelistChangeLock = new(1, 1);
 
-    /// <exception cref="ApiException">400 for an address Windows Firewall doesn't accept</exception>
     public async Task<bool> AddRDPRule(int accountId, string ipAddress)
     {
         if (!StringTools.ValidateIPv4(ipAddress))

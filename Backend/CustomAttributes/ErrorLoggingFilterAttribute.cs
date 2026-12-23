@@ -8,17 +8,14 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace Backend.CustomAttributes;
 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, Inherited = true)]
-// This filter attribute logs exceptions that occur during the execution of an action method and returns a standardized error response.
-// Only the message of an ApiException or a DatabaseORM ServiceException reaches the client, with the status code from GetClientStatusCode.
-// An ApiException's reason, and who sent the request, are only logged.
-// Any other exception becomes a 500 with a generic message, because its message can contain internal details (paths, SQL, COM errors).
+// Only an ApiException's or a ServiceException's message reaches the client: any other can hold internal details (paths, SQL)
 public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
 {
     private const string GenericErrorMessage = "An unexpected error occurred.";
 
     public override void OnException(ExceptionContext context)
     {
-        // The browser dropped the request, such as by leaving the page: no error, and nobody waits for the answer
+        // The browser dropped the request: no error, and nobody waits for the answer
         if (context.Exception is OperationCanceledException && context.HttpContext.RequestAborted.IsCancellationRequested)
         {
             context.Result = new StatusCodeResult(StatusCodes.Status499ClientClosedRequest);
@@ -54,7 +51,7 @@ public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
         };
     }
 
-    // The status code for exceptions whose message is safe to show to the client, null for any other exception
+    // Null if the client must not see the message
     private static int? GetClientStatusCode(Exception exception)
     {
         return exception switch

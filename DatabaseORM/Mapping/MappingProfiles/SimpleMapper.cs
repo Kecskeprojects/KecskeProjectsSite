@@ -6,9 +6,6 @@ namespace DatabaseORM.Mapping.MappingProfiles;
 
 public static class MappingConfiguration
 {
-    /// <summary>
-    /// Registers and compiles every mapping on the given config (GlobalSettings in the app, which Adapt uses)
-    /// </summary>
     public static void RegisterMappings(TypeAdapterConfig config)
     {
         // The rows are typed by hand, and a path with other separators would restrict nothing

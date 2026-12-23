@@ -28,7 +28,6 @@ public class FileLoggerBackgroundService(
 
         try
         {
-            // Waits for entries without holding a thread, so the host's startup isn't blocked either
             await foreach (Log log in storage.ReadAllAsync(stoppingToken))
             {
                 await WriteAsync(logDirectoryPath, log, stoppingToken);

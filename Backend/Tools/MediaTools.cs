@@ -3,7 +3,6 @@ using System.Globalization;
 
 namespace Backend.Tools;
 
-// Which files have thumbnails, and the arguments for ffmpeg
 public static class MediaTools
 {
     public static bool HasThumbnail(string extension)
@@ -16,7 +15,6 @@ public static class MediaTools
         return MediaConstants.VideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
     }
 
-    // A video's frame at ThumbnailPosition of its length, or a picture's only one
     public static List<string> GetThumbnailArguments(string filePath, double? videoLengthInSeconds, string thumbnailPath)
     {
         string scale = string.Create(CultureInfo.InvariantCulture, $"scale='min({MediaConstants.ThumbnailWidth},iw)':-2");
@@ -37,8 +35,7 @@ public static class MediaTools
         ];
     }
 
-    // Goes before the input, so ffmpeg jumps there instead of reading up to it. Nothing for a picture: seeking into its 0.04
-    // seconds skips its only frame
+    // Before the input, so ffmpeg jumps there. Not for a picture: seeking into its 0.04 seconds skips its only frame
     private static List<string> GetSeekArguments(double? videoLengthInSeconds)
     {
         return videoLengthInSeconds > 0
