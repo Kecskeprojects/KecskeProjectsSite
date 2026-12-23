@@ -13,7 +13,7 @@ export default function List({ settings, items, emptyText }: IListProps): JSX.El
   function renderItems(): JSX.Element {
     if (!items) {
       return (
-        <p className="empty loading-text" role="status">
+        <p className="empty list-loading" role="status">
           <Icon name="loading" />
           Loading…
         </p>

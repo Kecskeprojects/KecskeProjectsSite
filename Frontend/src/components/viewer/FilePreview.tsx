@@ -68,7 +68,7 @@ export default function FilePreview({ file }: IFilePreviewProps): JSX.Element {
         return renderText();
       case FileTypeEnum.Video:
       case FileTypeEnum.Audio:
-        return <MediaPlayer file={file} onError={() => setHasFailed(true)} />;
+        return <MediaPlayer file={file} />;
       default:
         return renderTile();
     }

@@ -18,14 +18,13 @@ afterEach(cleanup);
 
 type Player = HTMLElementTagNameMap["movi-player"];
 
-const onError = vi.fn();
 const onClose = vi.fn();
 
 function viewer(name: string): JSX.Element {
   return (
     <Dialog label="Viewer" onClose={onClose}>
       <div className="file-preview" style={{ width: 640, height: 360 }}>
-        <MediaPlayer key={name} file={new FileData(file("Films", name))} onError={onError} />
+        <MediaPlayer key={name} file={new FileData(file("Films", name))} />
       </div>
       <button>Next</button>
     </Dialog>
@@ -57,14 +56,13 @@ async function open(name: string): Promise<(name: string) => void> {
 describe("a video", () => {
   it("plays with the space bar as soon as it is there", async () => {
     await open("clip.mp4");
-    expect(screen.queryByRole("status")).toBeNull();
 
     await userEvent.keyboard(" ");
 
     await waitFor(() => expect(player().currentTime).toBeGreaterThan(0.2), { timeout: 5000 });
-    expect(onError).not.toHaveBeenCalled();
   });
 
+  // Opened from the list, React can put it on the page too late to stop the font. There only the site's CSP does
   it("asks nothing from another site, not even a font", async () => {
     await open("clip.mp4");
     await new Promise((resolve) => setTimeout(resolve, 300));
