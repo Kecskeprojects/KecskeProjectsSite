@@ -76,6 +76,7 @@ describe("Sidebar", () => {
 
   it.each([
     ["/files", /^Categories$/],
+    ["/user-accounts", /^User accounts$/],
     ["/firewall/whitelist", /^Firewall$/],
     ["/files/Music", /^Music/],
     ["/files/Family%20videos/2024", /^2024/],
@@ -97,6 +98,7 @@ describe("Sidebar", () => {
 
   it("shows the Manage part to an admin only", () => {
     renderSidebarAt("/files", loggedInUser("Admin"));
+    expect(screen.getByRole("link", { name: "User accounts" }).getAttribute("href")).toBe("/user-accounts");
     expect(screen.getByRole("link", { name: "Firewall" }).getAttribute("href")).toBe("/firewall/whitelist");
     cleanup();
 

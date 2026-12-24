@@ -1,4 +1,4 @@
-/* What the pages under Manage share (Firewall.tsx): a title with a line below it, and a list */
+/* What the pages under Manage share (UserAccounts.tsx, Firewall.tsx): a title with a line below it, and a list */
 
 .admin-page {
   display: grid;
@@ -18,4 +18,8 @@
 .admin-page .thumb {
   width: 44px;
   height: 44px;
+}
+
+.admin-page .letter-tile.thumb {
+  font-size: var(--text-xl);
 }

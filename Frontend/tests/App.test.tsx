@@ -79,18 +79,18 @@ describe("App", () => {
     expect(window.location.pathname).toBe(path);
   });
 
-  it("shows an admin the Firewall page", async () => {
-    openApp("/firewall/whitelist", admin);
+  it.each([
+    ["/firewall/whitelist", "Firewall"],
+    ["/user-accounts", "User accounts"],
+  ])("shows %s only to an admin, and sends others to the library", async (path, title) => {
+    openApp(path, admin);
+    expect(await screen.findByRole("heading", { name: title })).toBeDefined();
+    expect(window.location.pathname).toBe(path);
+    cleanup();
 
-    expect(await screen.findByRole("heading", { name: "Firewall" })).toBeDefined();
-    expect(window.location.pathname).toBe("/firewall/whitelist");
-  });
-
-  it("sends an account without the Admin role from the Firewall page to the library", async () => {
-    openApp("/firewall/whitelist", familyMember);
-
+    openApp(path, familyMember);
     expect(await screen.findByRole("heading", { name: "Categories" })).toBeDefined();
-    expect(screen.queryByRole("heading", { name: "Firewall" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: title })).toBeNull();
     expect(window.location.pathname).toBe("/files");
   });
 

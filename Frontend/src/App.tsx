@@ -16,6 +16,7 @@ import Firewall from "./pages/Firewall";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
+import UserAccounts from "./pages/UserAccounts";
 import AccountService from "./services/AccountService";
 import LogTools from "./tools/LogTools";
 import { UserContext } from "./utilities/Contexts";
@@ -40,6 +41,7 @@ export default function App(): JSX.Element {
   function GetAdminOnlyRoutes() {
     return (
       <Route element={<RoleChecker roles={[RoleEnum.Admin]} />}>
+        <Route path={Constants.UserAccountsRoute} element={<UserAccounts />} />
         <Route path={Constants.WhitelistRoute} element={<Firewall />} />
       </Route>
     );

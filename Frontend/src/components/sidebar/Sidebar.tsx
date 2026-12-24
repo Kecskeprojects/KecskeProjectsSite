@@ -82,6 +82,12 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
         <div className="sidebar-fixed">
           <div className="sidebar-label">Manage</div>
           <SidebarItem
+            address={Constants.UserAccountsRoute}
+            label="User accounts"
+            picture={<Icon name="userAccounts" />}
+            isCurrent={pathname === Constants.UserAccountsRoute}
+          />
+          <SidebarItem
             address={Constants.WhitelistRoute}
             label="Firewall"
             picture={<Icon name="firewall" />}

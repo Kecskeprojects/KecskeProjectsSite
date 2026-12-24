@@ -87,8 +87,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 9. **Firewall page** (the whitelist, built 2026-12-24, tried in Chrome on the dev PC against made-up answers). What is left:
    - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. The removal is the site's first `DELETE` request.
 10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).
-    The steps left, with rough lines of code (the plan of 2026-12-24; the first one, the accounts' backend, is built):
-    2. The page `/user-accounts` (~130): a `List` of all accounts, those waiting first.
+    The steps left, with rough lines of code (the plan of 2026-12-24; the first two, the accounts' backend and the page with their list, are built):
     3. The account's dialog (~170): its details, a switch for each role, *Approve*, *Reject* or *Save the roles*, and *New secret key*, shown once (`SecretKey`). The mockup's `.role-toggle` hides its checkbox with `display: none`, which takes it out of the keyboard's reach: the switches are `.toggle` from `components.css`.
     4. The number of waiting accounts in the sidebar (~25), as nothing else tells the admin that somebody registered.
     5. The blocklist's table (~70): service, resource and mapping.

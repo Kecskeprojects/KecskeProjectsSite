@@ -21,6 +21,7 @@ import {
   LuShieldCheck,
   LuTrash2,
   LuUpload,
+  LuUsers,
   LuX,
 } from "react-icons/lu";
 
@@ -51,6 +52,7 @@ const Icons = {
   text: LuFileText,
   unfold: LuChevronRight,
   upload: LuUpload,
+  userAccounts: LuUsers,
   video: LuFilm,
 };
 

@@ -1,7 +1,10 @@
 import Constants from "../enum/Constants";
 import type IAccountJson from "../interface/json/IAccountJson";
+import type IUserAccountJson from "../interface/json/IUserAccountJson";
 import type ResponseObject from "../models/ResponseObject";
+import UserAccountData from "../models/UserAccountData";
 import UserData from "../models/UserData";
+import ConvertTools from "../tools/services/ConvertTools";
 import BaseService from "./BaseService";
 
 export default class AccountService {
@@ -27,5 +30,10 @@ export default class AccountService {
 
   static async ResetPassword(this: void, ResetPasswordData: FormData): Promise<ResponseObject> {
     return BaseService.Put("/Account/ResetPassword", null, ResetPasswordData);
+  }
+
+  static async GetUserAccounts(): Promise<Array<UserAccountData> | undefined> {
+    const { content } = await BaseService.Get<Array<IUserAccountJson>>("/Account/GetUsers");
+    return content && ConvertTools.ConvertListToType(UserAccountData, content);
   }
 }
