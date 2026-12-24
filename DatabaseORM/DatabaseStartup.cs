@@ -33,6 +33,7 @@ public static class DatabaseStartup
         _ = services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
         _ = services.AddScoped<IAccountService, AccountService>();
+        _ = services.AddScoped<IBlockedIpAddressService, BlockedIpAddressService>();
         _ = services.AddScoped<IFileDirectoryService, FileDirectoryService>();
         _ = services.AddScoped<IPermittedIpAddressService, PermittedIpAddressService>();
         _ = services.AddScoped<IRoleService, RoleService>();

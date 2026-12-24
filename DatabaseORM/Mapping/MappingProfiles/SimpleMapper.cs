@@ -22,5 +22,9 @@ public static class MappingConfiguration
         config.NewConfig<PermittedIpAddress, PermittedIpAddressResource>()
             .Map(dest => dest.UserName, src => src.Account.UserName)
             .Compile();
+        config.NewConfig<BlockedIpAddress, BlockedIpAddressResource>()
+            .Map(dest => dest.UserName, src => src.BlockedByAccount.UserName)
+            .Map(dest => dest.RejectedUserName, src => src.RejectedAccount == null ? null : src.RejectedAccount.UserName)
+            .Compile();
     }
 }
