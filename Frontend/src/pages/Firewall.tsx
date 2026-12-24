@@ -38,7 +38,7 @@ export default function Firewall(): JSX.Element {
   }
 
   return (
-    <div className="firewall-page">
+    <div className="admin-page">
       <header>
         <h1>Firewall</h1>
         <p>The addresses that may open Remote Desktop to the server, each for a limited time.</p>

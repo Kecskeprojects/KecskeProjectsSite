@@ -1,0 +1,21 @@
+/* What the pages under Manage share (Firewall.tsx): a title with a line below it, and a list */
+
+.admin-page {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.admin-page header p {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+}
+
+/* Nothing there has a picture, so the rows are lower than a file's */
+.admin-page .list-part {
+  grid-auto-rows: 64px;
+}
+
+.admin-page .thumb {
+  width: 44px;
+  height: 44px;
+}
