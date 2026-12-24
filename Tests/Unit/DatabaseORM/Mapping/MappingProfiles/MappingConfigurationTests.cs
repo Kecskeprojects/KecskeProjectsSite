@@ -85,6 +85,16 @@ public class MappingConfigurationTests
         Assert.Equal("Videos/Private", resource.Path);
     }
 
+    [Fact]
+    public void Map_PermittedIpAddressToResource_TakesTheUserNameOfItsAccount()
+    {
+        PermittedIpAddress entry = new() { IpAddress = "1.2.3.4", ExpiresOnUtc = createdOnUtc, Account = NewAccount() };
+
+        PermittedIpAddressResource resource = entry.Adapt<PermittedIpAddressResource>(config);
+
+        Assert.Equal(("1.2.3.4", "kecske", createdOnUtc), (resource.IpAddress, resource.UserName, resource.ExpiresOnUtc));
+    }
+
     private static Account NewAccount(params string[] roleNames)
     {
         Account account = new()

@@ -1,4 +1,5 @@
-﻿using DatabaseORM.Interface.Service;
+﻿using DatabaseORM.Communication.Resource;
+using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +47,20 @@ public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase databas
         Assert.Equal(accountId, entry.AccountId);
         Assert.Equal(nowUtc.AddMinutes(60), entry.ExpiresOnUtc);
         Assert.Equal(DateTimeKind.Utc, entry.ExpiresOnUtc.Kind);
+    }
+
+    [Fact]
+    public async Task GetIPAddressesAsync_SeveralEntries_GivesTheNextToExpireFirstWithTheAccountsName()
+    {
+        await AddEntriesAsync(("1.1.1.1", nowUtc.AddMinutes(60)), ("2.2.2.2", nowUtc.AddMinutes(-1)), ("3.3.3.3", nowUtc.AddMinutes(10)));
+
+        await using AsyncServiceScope scope = database.NewScope();
+        List<PermittedIpAddressResource> entries = await Service(scope).GetIPAddressesAsync();
+
+        string[] expectedAddresses = ["2.2.2.2", "3.3.3.3", "1.1.1.1"];
+        Assert.Equal(expectedAddresses, entries.Select(entry => entry.IpAddress));
+        Assert.All(entries, entry => Assert.Equal("kecske", entry.UserName));
+        Assert.Equal(DateTimeKind.Utc, entries[0].ExpiresOnUtc.Kind);
     }
 
     [Fact]

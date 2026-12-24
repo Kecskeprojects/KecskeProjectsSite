@@ -15,65 +15,65 @@ public class FirewallToolsTests
 {
     private const string Mask = "/255.255.255.255";
 
-    #region RemoveExpiredIpAddresses
+    #region RemoveIpAddresses
     [Fact]
-    public void RemoveExpiredIpAddresses_ExpiredAddress_RemovesOnlyThatOne()
+    public void RemoveIpAddresses_OneAddress_RemovesOnlyThatOne()
     {
         INetFwRule rule = RuleWith($"1.2.3.4{Mask},5.6.7.8{Mask}");
 
-        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
+        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
 
         Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
     }
 
     // Matching by substring removed 11.2.3.45 and 21.2.3.4 too when 1.2.3.4 expired (fixed 2026-11-15)
     [Fact]
-    public void RemoveExpiredIpAddresses_AddressesContainingTheExpiredOne_StayWhitelisted()
+    public void RemoveIpAddresses_AddressesContainingTheRemovedOne_StayWhitelisted()
     {
         INetFwRule rule = RuleWith($"11.2.3.45{Mask},1.2.3.4{Mask},21.2.3.4{Mask}");
 
-        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
+        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
 
         Assert.Equal($"11.2.3.45{Mask},21.2.3.4{Mask}", rule.RemoteAddresses);
     }
 
     [Fact]
-    public void RemoveExpiredIpAddresses_SeveralExpired_RemovesThemAll()
+    public void RemoveIpAddresses_SeveralAddresses_RemovesThemAll()
     {
         INetFwRule rule = RuleWith($"1.2.3.4{Mask},5.6.7.8{Mask},9.9.9.9{Mask}");
 
-        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4", "9.9.9.9"]);
+        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4", "9.9.9.9"]);
 
         Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
     }
 
     [Fact]
-    public void RemoveExpiredIpAddresses_EntriesWithoutMaskOrWithSpaces_AreMatchedToo()
+    public void RemoveIpAddresses_EntriesWithoutMaskOrWithSpaces_AreMatchedToo()
     {
         INetFwRule rule = RuleWith($"1.2.3.4, 5.6.7.8{Mask}");
 
-        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
+        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
 
         Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
     }
 
     // A rule's address list can't be empty, and "*" would let every address in
     [Fact]
-    public void RemoveExpiredIpAddresses_LastAddress_LeavesTheLocalhostPlaceholder()
+    public void RemoveIpAddresses_LastAddress_LeavesTheLocalhostPlaceholder()
     {
         INetFwRule rule = RuleWith($"1.2.3.4{Mask}");
 
-        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
+        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
 
         Assert.Equal(FirewallConstants.DefaultRemoteAddress, rule.RemoteAddresses);
     }
 
     [Fact]
-    public void RemoveExpiredIpAddresses_AddressNotInTheRule_KeepsTheOthers()
+    public void RemoveIpAddresses_AddressNotInTheRule_KeepsTheOthers()
     {
         INetFwRule rule = RuleWith($"5.6.7.8{Mask}");
 
-        FirewallTools.RemoveExpiredIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
+        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
 
         Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
     }

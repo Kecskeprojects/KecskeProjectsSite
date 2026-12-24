@@ -1,6 +1,7 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Interface.SystemServices;
 using Backend.Tools;
+using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Service;
 
@@ -15,6 +16,11 @@ public class FirewallApiService(
 {
     // Whitelisting and expiry runs go one at a time, so neither undoes the other's change halfway
     private static readonly SemaphoreSlim whitelistChangeLock = new(1, 1);
+
+    public Task<List<PermittedIpAddressResource>> GetWhitelist()
+    {
+        return permittedIpAddressService.GetIPAddressesAsync();
+    }
 
     public async Task<bool> AddRDPRule(int accountId, string ipAddress)
     {
@@ -40,6 +46,19 @@ public class FirewallApiService(
         }
     }
 
+    public async Task<bool> RemoveRDPRule(string ipAddress)
+    {
+        await whitelistChangeLock.WaitAsync();
+        try
+        {
+            return await RemoveAddressesAsync([ipAddress]);
+        }
+        finally
+        {
+            _ = whitelistChangeLock.Release();
+        }
+    }
+
     public async Task<bool> RemoveExpiredRDPRules()
     {
         await whitelistChangeLock.WaitAsync();
@@ -57,22 +76,27 @@ public class FirewallApiService(
                 return true;
             }
 
-            // The rules change first, so a failed change leaves the database entries for the next run
-            bool modificationResult =
-                firewallRuleService.ChangeWhitelistRules(firewallRule => FirewallTools.RemoveExpiredIpAddresses(logger, firewallRule, expiredIPs));
-
-            if (!modificationResult)
-            {
-                logger.LogError("Failed to remove expired IP addresses from the firewall rules.");
-                return false;
-            }
-
-            await permittedIpAddressService.RemoveIPAddressesAsync(expiredIPs);
-            return true;
+            return await RemoveAddressesAsync(expiredIPs);
         }
         finally
         {
             _ = whitelistChangeLock.Release();
         }
+    }
+
+    private async Task<bool> RemoveAddressesAsync(List<string> ipAddresses)
+    {
+        // The rules change first, so a failed change leaves the database entries for the next run
+        bool modificationResult =
+            firewallRuleService.ChangeWhitelistRules(firewallRule => FirewallTools.RemoveIpAddresses(logger, firewallRule, ipAddresses));
+
+        if (!modificationResult)
+        {
+            logger.LogError("Failed to remove IP addresses from the firewall rules.");
+            return false;
+        }
+
+        await permittedIpAddressService.RemoveIPAddressesAsync(ipAddresses);
+        return true;
     }
 }

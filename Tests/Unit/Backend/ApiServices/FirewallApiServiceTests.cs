@@ -83,6 +83,21 @@ public class FirewallApiServiceTests
     }
     #endregion
 
+    // Neither the time it has left nor an open connection keeps it, unlike at the expiry
+    [Fact]
+    public async Task RemoveRDPRule_ConnectedAddressWithTimeLeft_LeavesTheRulesAndTheTable()
+    {
+        AddRows(("1.1.1.1", now.AddMinutes(30)), ("2.2.2.2", now.AddMinutes(30)));
+        WhitelistInTheRules("1.1.1.1", "2.2.2.2");
+        _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => ["1.1.1.1"]);
+
+        Assert.True(await service.RemoveRDPRule("1.1.1.1"));
+
+        Assert.Equal("2.2.2.2", Assert.Single(rows).IpAddress);
+        Assert.Equal("2.2.2.2", tcpRule.RemoteAddresses);
+        Assert.Equal("2.2.2.2", udpRule.RemoteAddresses);
+    }
+
     #region RemoveExpiredRDPRules
     [Fact]
     public async Task RemoveExpiredRDPRules_ExpiredAddress_LeavesTheRulesAndTheTable()
@@ -97,7 +112,7 @@ public class FirewallApiServiceTests
         Assert.Equal("2.2.2.2", udpRule.RemoteAddresses);
     }
 
-    // Closing the firewall on an open session wouldn't end it, but the next connection attempt would fail
+    // Closing the firewall on an open session ends it shortly after
     [Fact]
     public async Task RemoveExpiredRDPRules_ExpiredAddressWithAnOpenConnection_StaysUntilTheConnectionEnds()
     {

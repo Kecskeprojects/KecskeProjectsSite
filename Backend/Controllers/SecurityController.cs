@@ -1,10 +1,10 @@
 ﻿using Backend.ApiServices;
+using Backend.Communication.Outgoing;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
 using DatabaseORM.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Net;
 
 namespace Backend.Controllers;
 
@@ -17,17 +17,21 @@ public class SecurityController(
     ) : ApiControllerBase<FirewallApiService>(logger, firewallApiService)
 {
     [Authorize(Roles = RoleConstants.Admin)]
+    [HttpGet]
+    public async Task<IActionResult> GetWhitelist()
+    {
+        return ContentResult(new WhitelistData
+        {
+            OwnAddress = GetCallerAddress(),
+            Addresses = await service.GetWhitelist(),
+        });
+    }
+
+    [Authorize(Roles = RoleConstants.Admin)]
     [HttpPost]
     public async Task<IActionResult> AddToWhitelist([FromQuery] string? address)
     {
-        // Behind a dual-stack listener an IPv4 client shows up as an IPv4-mapped IPv6 address (::ffff:1.2.3.4)
-        IPAddress? remoteAddress = HttpContext.Connection.RemoteIpAddress;
-        if (remoteAddress is { IsIPv4MappedToIPv6: true })
-        {
-            remoteAddress = remoteAddress.MapToIPv4();
-        }
-
-        address = address?.Trim() ?? remoteAddress?.ToString();
+        address = address?.Trim() ?? GetCallerAddress();
 
         if (string.IsNullOrWhiteSpace(address))
         {
@@ -38,6 +42,17 @@ public class SecurityController(
 
         return success
             ? MessageResult("Firewall rule updated successfully.")
+            : ErrorResult(StatusCodes.Status500InternalServerError, "Failed to update firewall rule.");
+    }
+
+    [Authorize(Roles = RoleConstants.Admin)]
+    [HttpDelete]
+    public async Task<IActionResult> RemoveFromWhitelist([FromQuery] string address)
+    {
+        bool success = await service.RemoveRDPRule(address);
+
+        return success
+            ? MessageResult($"{address} is no longer allowed.")
             : ErrorResult(StatusCodes.Status500InternalServerError, "Failed to update firewall rule.");
     }
 }

@@ -1,4 +1,5 @@
-﻿using DatabaseORM.Interface.Repository;
+﻿using DatabaseORM.Communication.Resource;
+using DatabaseORM.Interface.Repository;
 using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
 
@@ -22,6 +23,14 @@ internal sealed class PermittedIpAddressService(IGenericRepository<PermittedIpAd
         _ = entry.PermittedIpAddressId > 0
             ? await repository.UpdateAsync(entry)
             : await repository.AddAsync(entry);
+    }
+
+    // The next one to expire comes first
+    public async Task<List<PermittedIpAddressResource>> GetIPAddressesAsync()
+    {
+        List<PermittedIpAddress> entries = await repository.GetListAsync(orderBy: entry => entry.ExpiresOnUtc, includes: entry => entry.Account);
+
+        return MapList<PermittedIpAddress, PermittedIpAddressResource>(entries);
     }
 
     public async Task<List<string>> GetExpiredIPAddressesAsync(DateTime nowUtc)

@@ -6,14 +6,14 @@ namespace Backend.Tools;
 
 public static class FirewallTools
 {
-    public static void RemoveExpiredIpAddresses(ILogger logger, INetFwRule firewallRule, List<string> expiredIps)
+    public static void RemoveIpAddresses(ILogger logger, INetFwRule firewallRule, List<string> ipAddresses)
     {
         List<string> remainingEntries = GetRemoteAddressEntries(firewallRule);
-        _ = remainingEntries.RemoveAll(entry => expiredIps.Contains(GetAddressPart(entry)));
+        _ = remainingEntries.RemoveAll(entry => ipAddresses.Contains(GetAddressPart(entry)));
 
         firewallRule.RemoteAddresses = remainingEntries.Count > 0 ? string.Join(',', remainingEntries) : FirewallConstants.DefaultRemoteAddress;
 
-        logger.LogInformation($"Removed the following IP addresses from the whitelist: {string.Join(", ", expiredIps)}");
+        logger.LogInformation($"Removed the following IP addresses from the whitelist: {string.Join(", ", ipAddresses)}");
     }
 
     public static void AddIpAddress(ILogger logger, INetFwRule firewallRule, string ipAddress)

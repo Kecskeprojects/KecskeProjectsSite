@@ -19,5 +19,8 @@ public static class MappingConfiguration
         config.NewConfig<Account, LoggedInAccount>()
             .Map(dest => dest.Roles, src => src.Roles.Select(role => role.Name).ToList())
             .Compile();
+        config.NewConfig<PermittedIpAddress, PermittedIpAddressResource>()
+            .Map(dest => dest.UserName, src => src.Account.UserName)
+            .Compile();
     }
 }
