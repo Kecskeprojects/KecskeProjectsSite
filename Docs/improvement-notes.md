@@ -22,7 +22,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - **No pages and no pager.** A list is one long page, which draws what is near the screen (*Decisions*).
 - **The banner** of a file directory keeps its gradient, crumbs, name, item count and *Upload*, but not the blurred picture behind them.
 - **People** is called *User accounts*, in the sidebar and in the route.
-- **Whitelist** becomes *Firewall*, with two tabs: the whitelist and a blocklist.
+- **Whitelist** becomes *Firewall*, with two tabs: the whitelist (step 9) and a blocklist (step 10).
 - **The order and the layout** of a list are kept on the device, not in the address. The order can also be reversed.
 - **Categories** are the first-level file directories with a row (*Decisions*), and a page to manage the rows is added (mocked up first, its title on the screen included).
 - **The viewer** plays video and audio through a player library with its own controls, and *Up next* lists the next 20 files, not the whole folder.
@@ -42,7 +42,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - Roles stay database rows: only *Admin* is in code (`RoleEnum.ts`, `RoleConstants`). There is no roles page; the pages offer the roles that exist.
 
 **Lists are sent whole, and drawn while scrolling** (built, `CLAUDE.md` describes it, `decisions.md` has the reasons). What later steps still need:
-- The lists of accounts, addresses and file directory rows are a `List` too: their data types implement `IListItem`.
+- The lists of accounts, addresses and file directory rows are a `List` too: their data types implement `IListItem`. An address isn't a link, has a button to remove it, and its list has rows only, no cards and no toolbar (the owner, 2026-12-24).
 - Whether the accounts come whole, as `GetUsers` sends them now, or in parts is decided in step 10. Parts need offsets in `GenericRepository`, the items and the total. This replaces the former "Pagination for `GetListAsync`" item (a former code TODO in `DatabaseORM/Repository/GenericRepository.cs`, wanted since 2026-11-26).
 
 **The player: Movi Player** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. Nobody has listened to the sound yet, and no phone or Firefox was tried. For the device test:
@@ -53,7 +53,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - Registration stores the address it came from (`RegistrationIpAddress`, in the schema already, wide enough for IPv6). The IPv4-mapping code in `SecurityController.AddAddressToRule` then moves into a shared tool.
 - A declined registration isn't deleted. *Reject* keeps the account as Rejected; *Reject and block* also blocks its registration address.
 
-**The blocklist.**
+**The blocklist.** It is worth having, and is built in step 10, with *Reject and block* (the owner, 2026-12-24).
 - It is a Windows Firewall rule that blocks all inbound traffic from its addresses, through the same COM code as the whitelist (`FirewallRuleService`, `FirewallTools`).
 - The rule is created on the first block and deleted when its last address is removed. An empty address list would mean *any address* and block everyone.
 - Blocks don't expire: they are against malicious registrations, which in the owner's experience mostly come from Asia. An admin removes a block on the Firewall page, and can add addresses there by hand.
@@ -62,7 +62,9 @@ Work page by page: each step brings a page together with the backend endpoints i
 - Running the backend locally edits this PC's firewall, as the whitelist already does.
 
 **Smaller points.**
-- The two Firewall tabs share one page component. The whitelist adds the countdown, the caller's address and "still connected"; the blocklist adds a link to the rejected account.
+- The two Firewall tabs share one page component. The whitelist adds the caller's address and when an address's time is up; the blocklist adds a link to the rejected account. What they share is taken out of the whitelist's page in step 10, when both are there to compare.
+- An address whose time is up is still listed while somebody is connected from it, and otherwise until the watcher's next run (5 minutes), so the page needs no "still connected" of its own.
+- Removing an address from the whitelist also ends an open RDP connection from it shortly after (the owner, 2026-12-24).
 - Removing an entry (an address, a file directory's row) is a `DELETE` request: `BaseService.Delete` was kept for it.
 - A new secret key's button is disabled while its request runs (the double-click case in `known-issues.md`).
 - New admin actions in `AccountController` opt out of its rate limit with `[DisableRateLimiting]`; a password change keeps it.
@@ -86,9 +88,13 @@ Components, helpers and test fakes come with the first step that uses them, so n
 8. **Uploads** (built 2026-12-23, tried in Chrome on the dev PC against a stand-in for the backend). What is left:
    - The device test: upload several files at once, one of them over 100 MB, in Chrome and Firefox on Windows, on an iPhone and on an Android phone. Drag files from the Explorer over a folder's page and out of the window again: the sign has to go. Drag a picture of the page itself: the sign must not come. On a phone, lock the screen during an upload and see whether it goes on afterwards.
 9. **Firewall page**, in place of the old `Security` page, whose test and `Security.css` go with it.
-   - Backend: list the whitelist (who added each address, time left, still connected) and the caller's own address, remove a whitelisted address (it may reuse the expiry path), and add, list and remove blocked addresses with the block rule.
-   - Frontend: the two tabs. The mockup has only the whitelist.
-10. **User accounts.**
+   Only the whitelist, at `/firewall/whitelist`, without tabs until there are two. Its steps (planned 2026-12-24, the lines counted on a draft):
+   - Names only: `AddAddressToRule` becomes `AddToWhitelist`, as a blocklist will have a rule too, and the CSS class `item-link` becomes `item-content`, as an address isn't a link.
+   - Backend, about 80 lines: `GetWhitelist` (the caller's own address, and each address with who allowed it and until when) and `RemoveFromWhitelist`, which shares its code with the expiry.
+   - The page, about 130 lines: the caller's address with *Allow my address*, which also extends it, and a field for another one.
+   - `List`, about 45 lines: `IListItem.Address` becomes optional, and so do `List`'s settings (without them: rows, no toolbar). `onRemove` gives each item a button.
+   - The allowed addresses, about 80 lines: an address, until when it is allowed and by whom, and the button to remove it. The page's own CSS makes the rows lower.
+10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).
     - Backend: registration stores its address (accounts from before have none, so *Reject and block* isn't offered for them), list the roles, approve with roles, reject, reject and block, set roles, the waiting count (the sidebar's dot), and the accounts with the Waiting, Approved, Rejected and Admins filters.
     - Frontend: the list and the selected account's details side by side, status tags, role toggles, and a new secret key shown once (`SecretKey`). The mockup's `.role-toggle` hides its checkbox with `display: none`, which takes it out of the keyboard's reach: hide it visually instead, as `.toggle` in `components.css` does.
 11. **The page for the file directories' rows, as mocked up.**
@@ -264,6 +270,7 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
   - Add `{ browser: "firefox" }` and `{ browser: "webkit" }` to `instances`. The `chrome` channel then moves from the shared launch options to the Chromium instance.
   - In WebKit, Tab may skip links, as in Safari (a setting on the Mac), so the Tab tests may need their own expectation there.
 
+- **The countdown ring on the Firewall page, to look at again later (the owner, 2026-12-24).** The Lobby mockup has it beside the caller's own address (`firewall()` in `Frontend/UI-Test/v3/lobby/app.js`): a ring that empties, with the minutes left in it. The page says until when the address is allowed instead. The ring would cost about 60 lines, a timer included, and the backend would have to send `RDPAccessExpirationMinutes`.
 - **To look at again later (the owner, 2026-12-23, from the review for overengineering).** Both stay for now:
   - *A video's length and a picture's size in the lists.* They cost about 250 lines, ffprobe's facts file beside each thumbnail, and the reading of those files at a folder's first listing after a start.
   - *Dropping files anywhere on a file directory's page* (`FileDrop`). Dropping them only on the upload dialog would save about 85 lines.
