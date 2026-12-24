@@ -58,13 +58,12 @@ Context for anyone, or any session, making mockups for the redesign. This is the
 
 ## What the app does (facts a mockup should respect)
 
-- **Accounts:** a name and a password. Registering gives a secret key (a GUID), shown once, which is the only way to reset a forgotten password. An admin approves new accounts (today by a manual database update). "Remember me" keeps the login past the browser session; a login lasts 5 days and slides.
+- **Accounts:** a name and a password. Registering gives a secret key (a GUID), shown once, which is the only way to reset a forgotten password. An admin approves new accounts. "Remember me" keeps the login past the browser session; a login lasts 5 days and slides.
 - **Roles:** Admin, plus roles that open categories (the mockups use Friends and Family). The files live in categories, the top-level folders, each open to the roles it lists; a category without roles is open to every logged-in user.
 - **Files:** any type. Videos stream (range requests). Uploads go in chunks of about 92 MB, one request each, into a partial file of the uploader's own, in a hidden folder, until complete. A folder or file the account can't open answers like a missing one, so a page never shows it as locked. The server makes the thumbnails of videos and pictures when they are first shown, and then knows a video's length and a picture's size.
 - **RDP whitelist:** admin-only. It puts an IPv4 address into the firewall rule for `RDPAccessExpirationMinutes` (60 in the mockups); expired addresses are removed unless an RDP connection from them is still open.
 - **No paging:** the lists are sent whole and scroll (the owner, 2026-12-20), though the mockups still have a pager.
 - **Endpoints the designs assume but the backend lacks:**
-  - approving with roles, declining, changing roles;
   - a new secret key for yourself, and a password change while signed in. (`GetUsers` sends the registration date and the last sign-in.)
 
 ## How the mockups are built

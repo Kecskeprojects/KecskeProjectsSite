@@ -8,6 +8,7 @@ export default class Constants {
   static UserAccountsRoute = "/user-accounts";
   static WhitelistRoute = "/firewall/whitelist";
   static FileQueryName = "file";
+  static AccountQueryName = "account";
   static NoResponseError = "The server can't be reached. Please try again later.";
   static UnexpectedError = "Unexpected error!";
   static SizeUnits = ["B", "KB", "MB", "GB", "TB"];

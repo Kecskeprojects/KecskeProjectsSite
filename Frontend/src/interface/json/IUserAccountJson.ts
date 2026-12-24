@@ -4,7 +4,10 @@ export default interface IUserAccountJson {
   userName: string;
   // One of RegistrationStatusEnum
   registrationStatus: number;
-  // An ISO date in UTC, ending in "Z"
+  // An account from before it was stored has none
+  registrationIpAddress: string | null;
+  // Both are ISO dates in UTC, ending in "Z"
   createdOnUtc: string;
+  lastLoginOnUtc: string | null;
   roles: Array<string>;
 }

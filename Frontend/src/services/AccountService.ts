@@ -36,4 +36,16 @@ export default class AccountService {
     const { content } = await BaseService.Get<Array<IUserAccountJson>>("/Account/GetUsers");
     return content && ConvertTools.ConvertListToType(UserAccountData, content);
   }
+
+  static UpdateUserAccount(
+    accountId: number,
+    registrationStatus: number,
+    roles: Array<string>,
+  ): Promise<ResponseObject> {
+    const form = new FormData();
+    form.set("registrationStatus", String(registrationStatus));
+    roles.forEach((role) => form.append("roles", role));
+
+    return BaseService.Put(`/Account/UpdateAccount/${accountId}`, null, form);
+  }
 }

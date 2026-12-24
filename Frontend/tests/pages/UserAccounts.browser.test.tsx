@@ -1,0 +1,134 @@
+import { cleanup, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Route } from "react-router-dom";
+import { userEvent } from "vitest/browser";
+import "../../src/css/index.css";
+import RegistrationStatusEnum from "../../src/enum/RegistrationStatusEnum";
+import UserAccounts from "../../src/pages/UserAccounts";
+import LogTools from "../../src/tools/LogTools";
+import { answerAccounts, userAccount } from "../common/Accounts";
+import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
+import { catchNotifications } from "../common/Notifications";
+import { loggedInUser, renderAt } from "../common/Rendering";
+import { answer, answerEveryRequestWith, requests } from "../mocks/AxiosMock";
+
+setUpFakeBackend();
+
+beforeEach(() => {
+  catchNotifications();
+  answer(answerAccounts(
+    [
+      userAccount(3, "zoli", RegistrationStatusEnum.Waiting, [], { registrationIpAddress: "203.0.113.7" }),
+      userAccount(2, "anna", RegistrationStatusEnum.Approved, ["Family"]),
+      userAccount(5, "laci", RegistrationStatusEnum.Rejected),
+    ],
+    ["Admin", "Family", "Friends"],
+  ));
+});
+
+afterEach(cleanup);
+
+function openPage(address = "/user-accounts"): void {
+  renderAt(address, <Route path="/user-accounts" element={<UserAccounts />} />, loggedInUser("Admin"));
+}
+
+async function openAccount(name: string): Promise<void> {
+  openPage();
+  await userEvent.click(await screen.findByRole("link", { name: new RegExp(name) }));
+  await screen.findByRole("dialog", { name });
+}
+
+// The label lies over its checkbox, as it draws the switch
+async function switchRole(role: string): Promise<void> {
+  await userEvent.click(screen.getByText(role, { selector: "label" }));
+}
+
+function buttonNames(): Array<string | null> {
+  return screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
+}
+
+// The status and the roles of each change that was sent
+function sentChanges(): Array<[string | undefined, FormDataEntryValue | null, Array<FormDataEntryValue>]> {
+  return requests
+    .filter((request) => request.method === "put")
+    .map(({ url, data }) => [url, (data as FormData).get("registrationStatus"), (data as FormData).getAll("roles")]);
+}
+
+describe("the dialog of an account", () => {
+  it("shows a waiting account's details, and approves it with the chosen roles", async () => {
+    await openAccount("zoli");
+    expect(screen.getByText("203.0.113.7")).toBeDefined();
+    expect(screen.getByText("Never")).toBeDefined();
+    expect(buttonNames()).toEqual(["Close", "Approve", "Reject"]);
+
+    await switchRole("Family");
+    await switchRole("Friends");
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/3`, "1", ["Family", "Friends"]]]);
+    expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("The account has been saved.");
+    expect(requests.filter((request) => request.url?.endsWith("/GetUsers"))).toHaveLength(2);
+    expect(screen.getByTestId("location").textContent).toBe("/user-accounts");
+  });
+
+  it("starts with an approved account's roles, and saves the changed ones", async () => {
+    await openAccount("anna");
+    expect(screen.getAllByRole<HTMLInputElement>("checkbox").map((role) => role.checked)).toEqual([false, true, false]);
+    expect(buttonNames()).toEqual(["Close", "Save the roles", "Reject"]);
+
+    await switchRole("Family");
+    await switchRole("Admin");
+    await userEvent.click(screen.getByRole("button", { name: "Save the roles" }));
+
+    await waitFor(() => expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/2`, "1", ["Admin"]]]));
+  });
+
+  it("rejects an account, which keeps its roles", async () => {
+    await openAccount("anna");
+    await switchRole("Friends");
+
+    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/2`, "2", ["Family"]]]);
+  });
+
+  // The key that opens an account must not change it
+  it("starts on Close, and approves with the Enter key on a role", async () => {
+    openPage();
+    (await screen.findByRole("link", { name: /zoli/ })).focus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("dialog", { name: "zoli" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+    expect(sentChanges()).toEqual([]);
+
+    await userEvent.keyboard("{Tab} {Enter}");
+
+    await waitFor(() => expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/3`, "1", ["Admin"]]]));
+  });
+
+  // Such as an admin's own account
+  it("stays open with the chosen roles when the change is refused", async () => {
+    await openAccount("laci");
+    expect(buttonNames()).toEqual(["Close", "Approve"]);
+    answerEveryRequestWith(400, { error: "You can't change your own account here." });
+
+    await switchRole("Friends");
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+
+    await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledOnce());
+    expect(screen.getByLabelText<HTMLInputElement>("Friends").checked).toBe(true);
+    expect(requests).toHaveLength(1);
+  });
+
+  it("opens by its address, and closes to the list", async () => {
+    openPage("/user-accounts?account=2");
+    await screen.findByRole("dialog", { name: "anna" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByTestId("location").textContent).toBe("/user-accounts");
+  });
+});
