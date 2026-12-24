@@ -10,6 +10,21 @@ Kecske Projects (`kecske-projects.hu`) is a personal site for sharing media and 
 - Browsing, streaming/downloading and chunked uploading of files in role-restricted file directories under one base file directory on the server.
 - An admin-only page that whitelists an IP address for RDP by editing **Windows Firewall** rules; the whitelist expires after a configured time.
 
+## Keeping it simple (from the owner's review, 2026-12-23)
+
+The site has a handful of users, one admin and one server. Two parts of the redesign were first built far too large (lists loaded in parts, the uploads), and 19 steps of simplifying then removed about a seventh of the code. So:
+
+- **Propose before building** a page or a feature: the simplest version that works first, then what could be added to it, each with its rough cost in lines of code and the shared classes it changes. A plan in the notes is the most a page could have, not what has to be built. Say it when a proposal reverses a decision in `Docs/`.
+- **Shared classes stay as they are** (`BaseService`, `InputBase`, `EditWindowBase`, `Dialog`, `List`, `GenericRepository`, the base classes) unless the proposal named the change and the owner agreed. They aren't tidied in passing either.
+- **No guards for what doesn't happen here**, such as two admins acting in the same second, an answer our own backend never gives, or a browser that blocks storage. What is rare and easily put right goes into `known-issues.md`, not into code. Security is the exception: the checks of paths, names and access stay, each made once, in one place.
+- **What the framework or the browser already does isn't written again:** .NET's log filter, the router's decoding, `<dialog>`, popovers, `<progress>`, and CSS in place of state.
+- **No background service, setting or cache** where a request that runs anyway can do the work. Nothing new is added for later or kept switched off: the git history has it.
+- **Put as little load on the server's drive as possible.** Only security is more important.
+- **Look at how the code around it does the same thing, and do it that way:** methods start with a verb, enums end in `Enum`, fixed values are in the constants files, components read `props.x`, a CSS class has its component's name.
+- **A comment is one line, and only where the code doesn't show the reason.** No summary that repeats a name, no history, no mention of the documents. Tests may have longer ones.
+- **A test checks what no other does.** The tools' tests have the cases, a pipeline test one way through, a LocalDB test what only SQL Server shows. None for .NET, EF, Mapster or fixed texts.
+- **Work in steps of about 100 changed lines of code** (tests and Markdown don't count), and commit each before the next one starts. Renames, comments and formatting are commits of their own that change no behavior. Try a large mechanical change on a copy before estimating it.
+
 ## Solution layout
 
 - `Backend/`: ASP.NET Core Web API (`net11.0`, nullable on, Windows-only because of the firewall code).
