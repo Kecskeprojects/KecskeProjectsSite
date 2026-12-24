@@ -82,10 +82,10 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
         <div className="sidebar-fixed">
           <div className="sidebar-label">Manage</div>
           <SidebarItem
-            address={Constants.SecurityRoute}
-            label="Security"
-            picture={<Icon name="security" />}
-            isCurrent={pathname === Constants.SecurityRoute}
+            address={Constants.WhitelistRoute}
+            label="Firewall"
+            picture={<Icon name="firewall" />}
+            isCurrent={pathname === Constants.WhitelistRoute}
           />
         </div>
       </ComponentRoleChecker>

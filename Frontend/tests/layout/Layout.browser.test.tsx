@@ -119,7 +119,7 @@ describe("the forms of the frame", () => {
     await renderFrame("/files", loggedInUser("Admin"));
     const footTop = find(".sidebar-foot").getBoundingClientRect().top;
 
-    for (const name of ["Categories", "Security"]) {
+    for (const name of ["Categories", "Firewall"]) {
       const item = screen.getByTitle(name);
       item.scrollIntoView({ block: "nearest" });
       expect(item.getBoundingClientRect().bottom).toBeLessThanOrEqual(footTop);

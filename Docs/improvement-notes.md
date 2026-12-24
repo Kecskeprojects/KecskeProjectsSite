@@ -4,7 +4,7 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ## 1. Security (from the review of 2026-11-30)
 
-- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, register, reset a password, a folder with an upload and a download, Security) with the DevTools console open; with no CSP messages there but the video player's (its font from Google, which the CSP is to stop, and those of *In a hidden tab* in section 2), rename the header to `Content-Security-Policy` and deploy again. Since 2026-12-23 it allows only the page's own address, and what the video player needs. Checked locally that day with the policy enforced: a folder and the viewer, with pictures, videos and sounds. The live headers, from any machine:
+- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, register, reset a password, a folder with an upload and a download, Firewall) with the DevTools console open; with no CSP messages there but the video player's (its font from Google, which the CSP is to stop, and those of *In a hidden tab* in section 2), rename the header to `Content-Security-Policy` and deploy again. Since 2026-12-23 it allows only the page's own address, and what the video player needs. Checked locally that day with the policy enforced: a folder and the viewer, with pictures, videos and sounds. The live headers, from any machine:
   ```powershell
   (Invoke-WebRequest -Uri "https://www.kecske-projects.hu/" -Method Head -UseBasicParsing).Headers
   ```
@@ -86,9 +86,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
    - The device test on real files: several audio and subtitle tracks, styled subtitles with fonts inside, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
 8. **Uploads** (built 2026-12-23, tried in Chrome on the dev PC against a stand-in for the backend). What is left:
    - The device test: upload several files at once, one of them over 100 MB, in Chrome and Firefox on Windows, on an iPhone and on an Android phone. Drag files from the Explorer over a folder's page and out of the window again: the sign has to go. Drag a picture of the page itself: the sign must not come. On a phone, lock the screen during an upload and see whether it goes on afterwards.
-9. **Firewall page**, in place of the old `Security` page, whose test and `Security.css` go with it.
-   Only the whitelist, at `/firewall/whitelist`, without tabs until there are two. The backend for it is built. What is left (planned 2026-12-24, the lines counted on a draft):
-   - The page, about 130 lines: the caller's address with *Allow my address*, which also extends it, and a field for another one.
+9. **Firewall page.** Only the whitelist, without tabs until there are two. The backend for it and the page with its two forms are built. What is left (planned 2026-12-24, the lines counted on a draft):
    - `List`, about 45 lines: `IListItem.Address` becomes optional, and so do `List`'s settings (without them: rows, no toolbar). `onRemove` gives each item a button.
    - The allowed addresses, about 80 lines: an address, until when it is allowed and by whom, and the button to remove it. The page's own CSS makes the rows lower.
 10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).

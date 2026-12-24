@@ -79,18 +79,18 @@ describe("App", () => {
     expect(window.location.pathname).toBe(path);
   });
 
-  it("shows an admin the Security page", async () => {
-    openApp("/security", admin);
+  it("shows an admin the Firewall page", async () => {
+    openApp("/firewall/whitelist", admin);
 
-    expect(await screen.findByRole("button", { name: "Add My IP" })).toBeDefined();
-    expect(window.location.pathname).toBe("/security");
+    expect(await screen.findByRole("heading", { name: "Firewall" })).toBeDefined();
+    expect(window.location.pathname).toBe("/firewall/whitelist");
   });
 
-  it("sends an account without the Admin role from the Security page to the library", async () => {
-    openApp("/security", familyMember);
+  it("sends an account without the Admin role from the Firewall page to the library", async () => {
+    openApp("/firewall/whitelist", familyMember);
 
     expect(await screen.findByRole("heading", { name: "Categories" })).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Add My IP" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Firewall" })).toBeNull();
     expect(window.location.pathname).toBe("/files");
   });
 

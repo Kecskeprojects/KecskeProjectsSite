@@ -5,7 +5,7 @@ export default class Constants {
   static RegisterRoute = "/register";
   static ResetPasswordRoute = "/reset-password";
   static FileBaseRoute = "/files";
-  static SecurityRoute = "/security";
+  static WhitelistRoute = "/firewall/whitelist";
   static FileQueryName = "file";
   static NoResponseError = "The server can't be reached. Please try again later.";
   static UnexpectedError = "Unexpected error!";

@@ -76,7 +76,7 @@ describe("Sidebar", () => {
 
   it.each([
     ["/files", /^Categories$/],
-    ["/security", /^Security$/],
+    ["/firewall/whitelist", /^Firewall$/],
     ["/files/Music", /^Music/],
     ["/files/Family%20videos/2024", /^2024/],
   ])("marks at %s only %s as the current page, and scrolls to it", async (path, label) => {
@@ -97,11 +97,11 @@ describe("Sidebar", () => {
 
   it("shows the Manage part to an admin only", () => {
     renderSidebarAt("/files", loggedInUser("Admin"));
-    expect(screen.getByRole("link", { name: "Security" }).getAttribute("href")).toBe("/security");
+    expect(screen.getByRole("link", { name: "Firewall" }).getAttribute("href")).toBe("/firewall/whitelist");
     cleanup();
 
     renderSidebarAt("/files", loggedInUser("Family"));
-    expect(screen.queryByRole("link", { name: "Security" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Firewall" })).toBeNull();
     expect(screen.queryByText("Manage")).toBeNull();
   });
 
