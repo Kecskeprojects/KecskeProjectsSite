@@ -8,7 +8,10 @@ using DatabaseORM.Tools;
 
 namespace DatabaseORM.Service;
 
-internal sealed class AccountService(IGenericRepository<Account> repository) : GenericService<Account>(repository), IAccountService
+internal sealed class AccountService(
+    IGenericRepository<Account> repository,
+    IGenericRepository<Role> roleRepository
+    ) : GenericService<Account>(repository), IAccountService
 {
     // Checked here, so the account and its password hash stay in the database layer
     public async Task<LoggedInAccount?> ValidateLoginAsync(string username, string password)
@@ -27,7 +30,7 @@ internal sealed class AccountService(IGenericRepository<Account> repository) : G
     }
 
     // Returns the secret key, the only way to reset the password
-    public async Task<string> RegisterAsync(string username, string password)
+    public async Task<string> RegisterAsync(string username, string password, string? ipAddress)
     {
         username = username.Trim();
         // The column's collation is case-insensitive, so this also catches names differing only in case
@@ -39,7 +42,8 @@ internal sealed class AccountService(IGenericRepository<Account> repository) : G
 
         Account account = new()
         {
-            UserName = username
+            UserName = username,
+            RegistrationIpAddress = ipAddress
         };
 
         //Secret key used to reset password
@@ -86,10 +90,22 @@ internal sealed class AccountService(IGenericRepository<Account> repository) : G
         _ = await repository.SaveChangesAsync();
     }
 
+    // The ones waiting for approval come first, each status by name
     public async Task<List<AccountResource>> GetUsersAsync()
     {
         List<Account> accounts = await repository.GetListAsync(null, a => a.UserName, true, a => a.Roles);
-        return MapList<Account, AccountResource>(accounts);
+        return MapList<Account, AccountResource>(accounts.OrderBy(a => a.RegistrationStatus).ToList());
+    }
+
+    public async Task UpdateAccountAsync(int accountId, RegistrationStatusEnum registrationStatus, List<string> roleNames)
+    {
+        Account account = await repository.FirstOrDefaultAsync(a => a.AccountId == accountId, a => a.Roles)
+            ?? throw new NotFoundException("Account with that ID doesn't exist.");
+
+        account.RegistrationStatus = (byte) registrationStatus;
+        account.Roles = await roleRepository.GetListAsync(role => roleNames.Contains(role.Name));
+
+        _ = await repository.SaveChangesAsync();
     }
 
     private async Task<Account> GetByIdAsync(int accountId)

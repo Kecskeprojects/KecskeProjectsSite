@@ -10,7 +10,8 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Database;
 
-// AccountService on SQL Server: the case-insensitive user names, the roles loaded with an Include, the order and the UTC dates
+// AccountService on SQL Server: the case-insensitive user names, the roles loaded with an Include and replaced, the order
+// and the UTC dates
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClassFixture<LocalDatabase>, IAsyncLifetime
 {
@@ -33,7 +34,7 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         _ = await RegisterAsync("Kecske");
 
         await using AsyncServiceScope scope = database.NewScope();
-        _ = await Assert.ThrowsAsync<ConflictException>(() => Service(scope).RegisterAsync("kecske", Password));
+        _ = await Assert.ThrowsAsync<ConflictException>(() => Service(scope).RegisterAsync("kecske", Password, null));
     }
 
     // The fake repository counts every navigation as loaded; here the roles come only through the Include
@@ -63,19 +64,44 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
     }
 
     [Fact]
-    public async Task GetUsersAsync_SeveralAccounts_ReturnsThemByNameWithTheirRoles()
+    public async Task GetUsersAsync_SeveralAccounts_ReturnsTheWaitingOnesFirstEachByNameWithItsRoles()
     {
         _ = await RegisterAsync("zoli");
         _ = await RegisterAsync("anna");
-        await ApproveAsync("zoli", "Admin");
+        _ = await RegisterAsync("kecske");
+        await ApproveAsync("anna", "Admin");
 
         await using AsyncServiceScope scope = database.NewScope();
         List<AccountResource> users = await Service(scope).GetUsersAsync();
 
-        string?[] expectedNames = ["anna", "zoli"];
+        string?[] expectedNames = ["kecske", "zoli", "anna"];
         Assert.Equal(expectedNames, users.Select(user => user.UserName));
         Assert.Empty(users[0].Roles);
-        Assert.Equal("Admin", Assert.Single(users[1].Roles));
+        Assert.Equal("Admin", Assert.Single(users[2].Roles));
+    }
+
+    // The fake repository has no join table: here a role is kept, one is taken and one is given
+    [Fact]
+    public async Task UpdateAccountAsync_OtherRoles_ReplacesTheRolesAndSavesTheStatus()
+    {
+        _ = await RegisterAsync("kecske");
+        await ApproveAsync("kecske", "Family", "Friends");
+        _ = await RegisterAsync("anna");
+        await ApproveAsync("anna", "Admin");
+        int accountId = await AccountIdOfAsync("kecske");
+
+        await using (AsyncServiceScope scope = database.NewScope())
+        {
+            await Service(scope).UpdateAccountAsync(accountId, RegistrationStatusEnum.Rejected, ["Admin", "Friends"]);
+        }
+
+        await using AsyncServiceScope readScope = database.NewScope();
+        List<AccountResource> users = await Service(readScope).GetUsersAsync();
+        AccountResource changed = users.Single(user => user.AccountId == accountId);
+        string[] expectedRoles = ["Admin", "Friends"];
+        Assert.Equal(expectedRoles, changed.Roles.Order(StringComparer.Ordinal));
+        Assert.Equal(RegistrationStatusEnum.Rejected, changed.RegistrationStatus);
+        Assert.Equal("Admin", Assert.Single(users.Single(user => user.UserName == "anna").Roles));
     }
 
     // SQL Server's datetime comes back without a kind; the context marks it as UTC
@@ -107,10 +133,10 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
     private async Task<string> RegisterAsync(string userName)
     {
         await using AsyncServiceScope scope = database.NewScope();
-        return await Service(scope).RegisterAsync(userName, Password);
+        return await Service(scope).RegisterAsync(userName, Password, null);
     }
 
-    // There is no UI for approving a registration yet, so the tests set it on the row
+    // Straight on the row, which also makes the roles that aren't there yet
     private async Task ApproveAsync(string userName, params string[] roleNames)
     {
         await using AsyncServiceScope scope = database.NewScope();

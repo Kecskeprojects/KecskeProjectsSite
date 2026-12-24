@@ -14,7 +14,7 @@ using Tests.Mocks.Database;
 namespace Tests.Unit.DatabaseORM.Service;
 
 // The repository answers from a list of rows, so an account is set up as in the app: registered through the service, then
-// approved (there is no UI for that). The hashes are real, so these tests check the password and the secret key too.
+// approved on its row. The hashes are real, so these tests check the password and the secret key too.
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class AccountServiceTests
 {
@@ -32,14 +32,14 @@ public class AccountServiceTests
         MappingConfiguration.RegisterMappings(TypeAdapterConfig.GlobalSettings);
         accounts = repository.HasRows();
         repository.FindsRowsBy(accounts, account => account.AccountId);
-        service = new AccountService(repository);
+        service = new AccountService(repository, Substitute.For<IGenericRepository<Role>>());
     }
 
     #region RegisterAsync
     [Fact]
     public async Task RegisterAsync_NewName_AddsAnUnapprovedAccountWithHashedSecrets()
     {
-        string secretKey = await service.RegisterAsync($"  {UserName} ", Password);
+        string secretKey = await service.RegisterAsync($"  {UserName} ", Password, null);
 
         Account account = Assert.Single(accounts);
         Assert.Equal(UserName, account.UserName);
@@ -52,9 +52,9 @@ public class AccountServiceTests
     [Fact]
     public async Task RegisterAsync_TakenName_ThrowsConflictAndAddsNothing()
     {
-        _ = await service.RegisterAsync(UserName, Password);
+        _ = await service.RegisterAsync(UserName, Password, null);
 
-        _ = await Assert.ThrowsAsync<ConflictException>(() => service.RegisterAsync(UserName, "other password"));
+        _ = await Assert.ThrowsAsync<ConflictException>(() => service.RegisterAsync(UserName, "other password", null));
         _ = Assert.Single(accounts);
     }
     #endregion
@@ -95,7 +95,7 @@ public class AccountServiceTests
     [InlineData(RegistrationStatusEnum.Rejected)]
     public async Task ValidateLoginAsync_UnapprovedAccount_ReturnsNull(RegistrationStatusEnum status)
     {
-        _ = await service.RegisterAsync(UserName, Password);
+        _ = await service.RegisterAsync(UserName, Password, null);
         Assert.Single(accounts).RegistrationStatus = (byte) status;
 
         Assert.Null(await service.ValidateLoginAsync(UserName, Password));
@@ -163,6 +163,14 @@ public class AccountServiceTests
     }
     #endregion
 
+    #region UpdateAccountAsync
+    [Fact]
+    public async Task UpdateAccountAsync_UnknownId_ThrowsNotFound()
+    {
+        _ = await Assert.ThrowsAsync<NotFoundException>(() => service.UpdateAccountAsync(AccountId, RegistrationStatusEnum.Approved, []));
+    }
+    #endregion
+
     #region UpdateLastLoginAsync
     [Fact]
     public async Task UpdateLastLoginAsync_Account_RecordsTheTimeAndSaves()
@@ -187,7 +195,7 @@ public class AccountServiceTests
     // Registers the account, approves it and gives it the ID and roles; returns its secret key
     private async Task<string> RegisterApprovedAccountAsync(params string[] roleNames)
     {
-        string secretKey = await service.RegisterAsync(UserName, Password);
+        string secretKey = await service.RegisterAsync(UserName, Password, null);
 
         Account account = Assert.Single(accounts);
         account.AccountId = AccountId;

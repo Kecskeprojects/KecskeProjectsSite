@@ -1,14 +1,15 @@
 ﻿using DatabaseORM.Enums;
 using Backend.Constants;
 using DatabaseORM.Model;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// The account actions besides the login: registration, the logged-in account, logout, and the secret key that resets a
-// password
+// The account actions besides the login: registration, the logged-in account, logout, the secret key that resets a
+// password, and an admin's changes of another account
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class AccountTests
 {
@@ -19,7 +20,7 @@ public class AccountTests
     [Fact]
     public async Task Register_NewName_ReturnsTheSecretKeyAndWaitsForApproval()
     {
-        await using TestBackend backend = await TestBackend.StartAsync();
+        await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("203.0.113.7"));
         using HttpClient client = backend.CreateClient();
 
         using HttpResponseMessage response = await client.PostAsync("/api/Account/Register", TestBackend.LoginForm("kecske", Password), TestContext.Current.CancellationToken);
@@ -31,6 +32,7 @@ public class AccountTests
         Account account = Assert.Single(backend.Accounts);
         Assert.Equal("kecske", account.UserName);
         Assert.Equal((byte) RegistrationStatusEnum.Waiting, account.RegistrationStatus);
+        Assert.Equal("203.0.113.7", account.RegistrationIpAddress);
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
 
         using HttpResponseMessage reset = await client.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", secretKey!, NewPassword), TestContext.Current.CancellationToken);
@@ -145,6 +147,72 @@ public class AccountTests
         using HttpResponseMessage response = await client.PutAsync("/api/Account/GenerateNewSecretKey/1", null, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    // The roles to choose from come by name; the saved account can log in with the ones it got
+    [Fact]
+    public async Task UpdateAccount_Admin_ApprovesAnotherAccountWithItsRoles()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        backend.Roles.AddRange([new Role { Name = "Friends" }, new Role { Name = "Admin" }, new Role { Name = "Family" }]);
+        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
+        _ = await backend.AddAccountAsync("anna", Password);
+        backend.Accounts[1].RegistrationStatus = (byte) RegistrationStatusEnum.Waiting;
+        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
+
+        using HttpResponseMessage roles = await admin.GetAsync("/api/Role/GetRoles", TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await admin.PutAsync(
+            "/api/Account/UpdateAccount/2", UpdateForm(RegistrationStatusEnum.Approved, "Family", "Friends"), TestContext.Current.CancellationToken);
+        using HttpResponseMessage login = await TestBackend.LoginAsync(admin, "anna", Password);
+
+        string?[] allRoles = ["Admin", "Family", "Friends"];
+        Assert.Equal(allRoles, (await JsonResponses.ContentOf(roles)).EnumerateArray().Select(role => role.GetString()));
+        Assert.Equal("The account has been saved.", await JsonResponses.MessageOf(response));
+        string?[] chosenRoles = ["Family", "Friends"];
+        JsonElement account = await JsonResponses.ContentOf(login);
+        Assert.Equal(chosenRoles, account.GetProperty("roles").EnumerateArray().Select(role => role.GetString()).Order(StringComparer.Ordinal));
+    }
+
+    // Whoever takes their own Admin role or approval couldn't give it back
+    [Fact]
+    public async Task UpdateAccount_OwnAccount_Answers400AndChangesNothing()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
+        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
+
+        using HttpResponseMessage response = await admin.PutAsync(
+            "/api/Account/UpdateAccount/1", UpdateForm(RegistrationStatusEnum.Rejected), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("You can't change your own account here.", await JsonResponses.ErrorOf(response));
+        Account account = Assert.Single(backend.Accounts);
+        Assert.Equal((byte) RegistrationStatusEnum.Approved, account.RegistrationStatus);
+        Assert.Equal("Admin", Assert.Single(account.Roles).Name);
+    }
+
+    [Theory]
+    [InlineData("GET", "/api/Role/GetRoles")]
+    [InlineData("PUT", "/api/Account/UpdateAccount/1")]
+    public async Task AccountAdministration_NotAdmin_Answers403(string method, string address)
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
+        _ = await backend.AddAccountAsync("anna", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+        using HttpRequestMessage request = new(new HttpMethod(method), address);
+
+        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    // As the account's dialog sends it: each switched on role is a field of its own
+    private static FormUrlEncodedContent UpdateForm(RegistrationStatusEnum status, params string[] roleNames)
+    {
+        List<KeyValuePair<string, string>> fields = [new("registrationStatus", ((byte) status).ToString(CultureInfo.InvariantCulture))];
+        fields.AddRange(roleNames.Select(roleName => new KeyValuePair<string, string>("roles", roleName)));
+        return new FormUrlEncodedContent(fields);
     }
 
     private static FormUrlEncodedContent ResetForm(string userName, string secretKey, string password)

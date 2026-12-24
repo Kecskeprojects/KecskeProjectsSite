@@ -41,10 +41,25 @@ public class AccountController(
         return ContentResult(users);
     }
 
+    [Authorize(Roles = RoleConstants.Admin)]
+    [HttpPut("{accountId}")]
+    [DisableRateLimiting]
+    public async Task<IActionResult> UpdateAccount([FromRoute] int accountId, [FromForm] UpdateAccountData form)
+    {
+        // Whoever takes their own Admin role or approval couldn't give it back
+        if (accountId == LoggedInAccount!.AccountId)
+        {
+            return ErrorResult(StatusCodes.Status400BadRequest, "You can't change your own account here.");
+        }
+
+        await service.UpdateAccountAsync(accountId, form.RegistrationStatus, form.Roles);
+        return MessageResult("The account has been saved.");
+    }
+
     [HttpPost]
     public async Task<IActionResult> Register([FromForm] RegisterData form)
     {
-        string secretKey = await service.RegisterAsync(form.UserName, form.Password);
+        string secretKey = await service.RegisterAsync(form.UserName, form.Password, GetCallerAddress());
         return ContentResult(secretKey);
     }
 

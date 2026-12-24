@@ -40,12 +40,15 @@ public sealed class TestBackend : IAsyncDisposable
 {
     private readonly WebApplication app;
     private readonly IGenericRepository<Account> accountRepository;
+    private readonly IGenericRepository<Role> roleRepository;
 
     private TestBackend(
         WebApplication app,
         TemporaryDirectory files,
         IGenericRepository<Account> accountRepository,
+        IGenericRepository<Role> roleRepository,
         List<Account> accounts,
+        List<Role> roles,
         List<FileDirectory> fileDirectories,
         List<PermittedIpAddress> permittedIpAddresses,
         IFirewallRuleService firewallRules,
@@ -53,8 +56,10 @@ public sealed class TestBackend : IAsyncDisposable
     {
         this.app = app;
         this.accountRepository = accountRepository;
+        this.roleRepository = roleRepository;
         Files = files;
         Accounts = accounts;
+        Roles = roles;
         FileDirectories = fileDirectories;
         PermittedIpAddresses = permittedIpAddresses;
         FirewallRules = firewallRules;
@@ -65,6 +70,9 @@ public sealed class TestBackend : IAsyncDisposable
     public TemporaryDirectory Files { get; }
 
     public List<Account> Accounts { get; }
+
+    // The roles there are to give; AddAccountAsync and ShareFileDirectory make their own
+    public List<Role> Roles { get; }
 
     public List<FileDirectory> FileDirectories { get; }
 
@@ -135,6 +143,8 @@ public sealed class TestBackend : IAsyncDisposable
         IGenericRepository<Account> accountRepository = Substitute.For<IGenericRepository<Account>>();
         List<Account> accounts = accountRepository.HasRows();
         accountRepository.FindsRowsBy(accounts, account => account.AccountId);
+        IGenericRepository<Role> roleRepository = Substitute.For<IGenericRepository<Role>>();
+        List<Role> roles = roleRepository.HasRows();
         IGenericRepository<FileDirectory> fileDirectoryRepository = Substitute.For<IGenericRepository<FileDirectory>>();
         List<FileDirectory> fileDirectories = fileDirectoryRepository.HasRows();
         IGenericRepository<PermittedIpAddress> ipAddressRepository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
@@ -142,6 +152,7 @@ public sealed class TestBackend : IAsyncDisposable
 
         _ = builder.Services.RemoveAll(typeof(IGenericRepository<>));
         _ = builder.Services.AddSingleton(accountRepository);
+        _ = builder.Services.AddSingleton(roleRepository);
         _ = builder.Services.AddSingleton(fileDirectoryRepository);
         _ = builder.Services.AddSingleton(ipAddressRepository);
 
@@ -173,7 +184,7 @@ public sealed class TestBackend : IAsyncDisposable
         Program.ConfigurePipeline(app);
         await app.StartAsync(TestContext.Current.CancellationToken);
 
-        TestBackend backend = new(app, files, accountRepository, accounts, fileDirectories, permittedIpAddresses, firewallRules, ffmpeg);
+        TestBackend backend = new(app, files, accountRepository, roleRepository, accounts, roles, fileDirectories, permittedIpAddresses, firewallRules, ffmpeg);
         firewallRules.ChangesRules(backend.TcpRule, backend.UdpRule);
         return backend;
     }
@@ -219,7 +230,7 @@ public sealed class TestBackend : IAsyncDisposable
     // get the IDs 1, 2, ... in the order they are added. Returns the secret key, the only way to reset the password
     public async Task<string> AddAccountAsync(string userName, string password, params string[] roleNames)
     {
-        string secretKey = await new AccountService(accountRepository).RegisterAsync(userName, password);
+        string secretKey = await new AccountService(accountRepository, roleRepository).RegisterAsync(userName, password, ipAddress: null);
 
         Account account = Accounts.Single(account => account.UserName == userName);
         account.AccountId = Accounts.Count;

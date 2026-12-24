@@ -10,6 +10,8 @@ public class AccountResource
 
     public RegistrationStatusEnum RegistrationStatus { get; set; }
 
+    public string? RegistrationIpAddress { get; set; }
+
     public DateTime? LastLoginOnUtc { get; set; }
 
     public DateTime CreatedOnUtc { get; set; }
