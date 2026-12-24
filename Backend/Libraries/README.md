@@ -4,7 +4,7 @@ Assemblies that `Backend.csproj` references from this folder instead of from NuG
 
 ## Interop.NetFwTypeLib.dll
 
-The .NET types for Windows Firewall's COM API (`INetFwPolicy2`, `INetFwRule` and the rest), which `Backend/Tools/FirewallTools.cs` uses.
+The .NET types for Windows Firewall's COM API (`INetFwPolicy2`, `INetFwRule` and the rest), which `FirewallRuleService` and `FirewallTools` use.
 
 - **Why it's checked in:** it used to come from a `COMReference` in `Backend.csproj`, which makes MSBuild generate it on every build. Only Visual Studio's MSBuild can do that: `dotnet build` fails with MSB4803. With the generated file checked in, `dotnet build` works.
 - **Not deployed:** `Backend.csproj` references it with `EmbedInteropTypes`, so the compiler copies the types it uses into `Backend.dll`. The file isn't in the build or publish output, and the server uses its own `FirewallAPI.dll`.

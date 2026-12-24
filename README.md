@@ -41,7 +41,7 @@ npm run build
 npm test
 ```
 
-`npm run build` type-checks, lints with zero warnings allowed, and bundles.
+`npm run build` type-checks, lints with zero warnings allowed, checks the formatting, and bundles.
 
 ## Deployment
 

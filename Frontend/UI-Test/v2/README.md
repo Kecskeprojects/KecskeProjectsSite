@@ -1,6 +1,6 @@
 # v2 mockups: brief and status
 
-Context for anyone, or any session, making mockups for the redesign. Last brought up to date 2026-12-01.
+Context for anyone, or any session, making mockups for the redesign. Last brought up to date 2026-12-01, and kept as it was then: what it says of the app is partly out of date (`../v3/README.md` and `CLAUDE.md` are current).
 
 ## Status
 

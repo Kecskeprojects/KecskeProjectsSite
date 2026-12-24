@@ -1,6 +1,6 @@
 # Improvement notes
 
-Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-20.
+Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-23.
 
 ## 1. Security (from the review of 2026-11-30)
 
@@ -13,9 +13,9 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ## 2. The Lobby redesign (planned with the owner 2026-12-17)
 
-The React frontend is to be rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). `Frontend/UI-Test/v3/README.md` has the design brief, the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox) and *Carrying it to React* (CSS layout, components, fonts, themes). This section is the implementation plan; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
+The React frontend is being rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). The frame, the login pages, the library, the viewer and the uploads are built, and `CLAUDE.md` describes them. `Frontend/UI-Test/v3/README.md` has the design brief and the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox). This section is the plan for the rest; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
 
-Work page by page: each step brings a page together with the backend endpoints it needs and their tests. Every step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
+Work page by page: each step brings a page together with the backend endpoints it needs and their tests, and starts with a proposal (`CLAUDE.md`, *Keeping it simple*). What the plan below says of a page is the most it could have, not what has to be built. Every part of a step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
 
 ### Where the React app differs from the mockup
 
@@ -34,15 +34,10 @@ Work page by page: each step brings a page together with the backend endpoints i
 - `/files/*`: `/files` is *Categories*, and `/` redirects there.
 - Admin only: `/user-accounts`, `/firewall/whitelist`, `/firewall/blocklist`, `/file-directories`.
 - `/profile?section=account|security|appearance`.
-- IIS must send these paths to `index.html` (a rewrite in `frontend-web.config`, in `Build`): check that a deep link such as `/user-accounts` opens.
 
 ### Decisions
 
-**File directories and their rows.** The base file directory will be a whole drive, with much that has nothing to do with the site.
-- A `FileDirectory` row holds a `Path` relative to the base file directory (`/` separators) and its roles through `FileDirectoryRole`. Its own name on the disk is shown.
-- On the first level, only what has a row is visible: those are the categories. A row without roles is open to every logged-in user.
-- A deeper file directory may have a row too. Rows narrow access: an account must pass every row on the path. Without a row, it is as open as the one it is in.
-- Admin sees everything under a row, whatever its roles.
+**File directories and their rows.** How the rows decide the access is built (`CLAUDE.md`, *Files*). What the page for them has to know:
 - Rows are keyed by path, so renaming a restricted folder by hand lifts its restriction. The page for them lists the rows whose folder is gone, to point them at the new name or delete them.
 - Roles stay database rows: only *Admin* is in code (`RoleEnum.ts`, `RoleConstants`). There is no roles page; the pages offer the roles that exist.
 
@@ -50,22 +45,12 @@ Work page by page: each step brings a page together with the backend endpoints i
 - The lists of accounts, addresses and file directory rows are a `List` too: their data types implement `IListItem`.
 - Whether the accounts come whole, as `GetUsers` sends them now, or in parts is decided in step 10. Parts need offsets in `GenericRepository`, the items and the total. This replaces the former "Pagination for `GetListAsync`" item (a former code TODO in `DatabaseORM/Repository/GenericRepository.cs`, wanted since 2026-11-26).
 
-**Thumbnails and media facts come from ffmpeg.**
-- ffmpeg and ffprobe run from a folder named by a new config key. The owner puts them there, on the server and on the dev PC; they aren't bundled with the app. Source: https://www.gyan.dev/ffmpeg/builds/ (`ffmpeg-release-essentials.zip`, 9.1 of 2026-11-20, with a `.sha256` next to it). It is the Windows build page ffmpeg.org links to, and the Discord bot's 6.1 came from there.
-- ffmpeg makes the thumbnails of videos and images, in one size (rows, cards, *Up next*). ffprobe gives the video lengths and photo sizes.
-- Both sit behind an interface in `SystemServices/`, so tests never start a process. Building the arguments and reading ffprobe's JSON are static methods with tests.
-- Thumbnails are cached in one hidden `.thumbnails` folder at the root of the base file directory. It has no row, so it is never listed or served. It has the same folders as the base file directory, with each thumbnail named after its file (`a.mp4.jpg`).
-- They are made when they are first asked for (the page only asks for those near the screen), one at a time. Until a thumbnail is ready, the frontend shows the type tile. A category keeps its letter tile (`decisions.md`). The entries of files that are gone stay (`decisions.md`).
-- Timed 2026-12-21 on the dev PC with ffmpeg 9.1: ffprobe takes 50–90 ms, a thumbnail 60–400 ms and 6–17 KB (a 1080p H.264 film of 5 GB, a 12 MP photo, a made-up 4K HEVC video).
-
-**The player: Movi Player's ready-made element** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. Nobody has listened to the sound yet, and no phone or Firefox was tried.
+**The player: Movi Player** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. Nobody has listened to the sound yet, and no phone or Firefox was tried. For the device test:
 - **In a hidden tab** it starts a worker from a `blob:`, which the CSP refuses, and it does without. The device test should show whether sound goes on well enough there. With several films playing at once, Chrome also reports a picture from a `data:` address (`connect-src`); they played on.
 - **On an iPhone** fullscreen only fills the browser's window, with its bars: Safari lets nothing but `<video>` do more there, and Movi draws on a canvas (its issue #24).
-- **Other files:** images use `<img>`, falling back to the type tile where the browser can't show the format (HEIC outside Safari). Text shows its first part. Anything else shows the type tile and *Download*. (Built 2026-12-22.)
 
 **Accounts.**
-- `RegistrationStatus` replaces `IsRegistrationApproved`: 0 waiting, 1 approved, 2 rejected, so the old column's 0 and 1 keep their meaning.
-- Registration stores the address it came from (`RegistrationIpAddress`), in a column wide enough for IPv6. The IPv4-mapping code in `SecurityController.AddAddressToRule` moves into a shared tool.
+- Registration stores the address it came from (`RegistrationIpAddress`, in the schema already, wide enough for IPv6). The IPv4-mapping code in `SecurityController.AddAddressToRule` then moves into a shared tool.
 - A declined registration isn't deleted. *Reject* keeps the account as Rejected; *Reject and block* also blocks its registration address.
 
 **The blocklist.**
@@ -73,11 +58,10 @@ Work page by page: each step brings a page together with the backend endpoints i
 - The rule is created on the first block and deleted when its last address is removed. An empty address list would mean *any address* and block everyone.
 - Blocks don't expire: they are against malicious registrations, which in the owner's experience mostly come from Asia. An admin removes a block on the Firewall page, and can add addresses there by hand.
 - Blocking the caller's own current address is refused, because it would cut the admin off from the site and from RDP.
-- The `BlockedIpAddress` table holds the address (unique), who blocked it, when, and the rejected account it came from, if any. The change runs inside the static `SemaphoreSlim` in `FirewallApiService`, like the whitelist's.
+- The `BlockedIpAddress` table (in the schema and the models, nothing uses it yet) holds the address (unique), who blocked it, when, and the rejected account it came from, if any. The change runs inside the static `SemaphoreSlim` in `FirewallApiService`, like the whitelist's.
 - Running the backend locally edits this PC's firewall, as the whitelist already does.
 
 **Smaller points.**
-- The theme is kept per device in `localStorage` and applied at the top of `main.tsx`; the CSP forbids inline scripts. The rail's folded state is kept in `localStorage` too.
 - The two Firewall tabs share one page component. The whitelist adds the countdown, the caller's address and "still connected"; the blocklist adds a link to the rejected account.
 - Removing an entry (an address, a file directory's row) is a `DELETE` request: `BaseService.Delete` was kept for it.
 - A new secret key's button is disabled while its request runs (the double-click case in `known-issues.md`).
@@ -89,11 +73,10 @@ What a step needs before it starts.
 
 - **Offsets for SQL lists** in `GenericRepository`, the items and the total (before step 10, if the accounts are to come in parts).
 - **The page for the file directories' rows in the Lobby mockup** (before step 11). The folders of the drive (shared, restricted or missing, marked) beside the selected one's details (roles, share or unshare, point a missing row at a new name), laid out like *People*.
-- **Bring `Frontend/UI-Test/v3/README.md` up to date** (any time) with *Where the React app differs from the mockup*. Its list of endpoints the backend lacks is partly out of date: `GetUsers` already returns the registration date and the last sign-in, and `AddAddressToRule` takes any address.
 
 ### Steps
 
-Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, and put what several pages use in `components.css`. `Security.css` goes with the old Security page (step 9).
+Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, and put what several pages use in `components.css`.
 
 6. **Thumbnails and media facts** (built 2026-12-21). What is left:
    - Try real phone photos; only made-up ones were tried (2026-12-21). A portrait JPEG should show its size upright: ffprobe gives a photo's rotation on its first frame, which `FfprobeTools` reads, also where the file keeps it beside the picture as HEIC and AVIF do (tried with a made-up AVIF, 2026-12-23). An iPhone's HEIC is stored as tiles, which ffprobe 7.1 and later may list as streams of their own, so its size could come out as one tile's (512 × 512). The whole picture's size would then be in `-show_stream_groups`.
@@ -102,9 +85,9 @@ Components, helpers and test fakes come with the first step that uses them, so n
    - The device test on real files: several audio and subtitle tracks, styled subtitles with fonts inside, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
 8. **Uploads** (built 2026-12-23, tried in Chrome on the dev PC against a stand-in for the backend). What is left:
    - The device test: upload several files at once, one of them over 100 MB, in Chrome and Firefox on Windows, on an iPhone and on an Android phone. Drag files from the Explorer over a folder's page and out of the window again: the sign has to go. Drag a picture of the page itself: the sign must not come. On a phone, lock the screen during an upload and see whether it goes on afterwards.
-9. **Firewall page.**
+9. **Firewall page**, in place of the old `Security` page, whose test and `Security.css` go with it.
    - Backend: list the whitelist (who added each address, time left, still connected) and the caller's own address, remove a whitelisted address (it may reuse the expiry path), and add, list and remove blocked addresses with the block rule.
-   - Frontend: the two tabs.
+   - Frontend: the two tabs. The mockup has only the whitelist.
 10. **User accounts.**
     - Backend: registration stores its address (accounts from before have none, so *Reject and block* isn't offered for them), list the roles, approve with roles, reject, reject and block, set roles, the waiting count (the sidebar's dot), and the accounts with the Waiting, Approved, Rejected and Admins filters.
     - Frontend: the list and the selected account's details side by side, status tags, role toggles, and a new secret key shown once (`SecretKey`). The mockup's `.role-toggle` hides its checkbox with `display: none`, which takes it out of the keyboard's reach: hide it visually instead, as `.toggle` in `components.css` does.
@@ -118,11 +101,7 @@ Closing edit windows (a former code TODO in `Frontend/src/components/window/Edit
 
 ### After the work
 
-- **Remove what is left of the old code:** the old `Security` page with its test, and `Security.css`.
-- **Docs:**
-  - rewrite the frontend part of `CLAUDE.md` (pages, CSS files, themes, stores, hooks, the player), keeping it under 300 lines
-  - move what this section decided into `decisions.md` and remove what is done here
-  - mark the v3 README as ported.
+- **Docs:** move what this section still decides into `decisions.md`, and mark the v3 README as ported.
 - **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it. With it enforced, take out `MediaPlayer`'s marker against Movi's request for a font from Google, and its test: the CSP then stops that request by itself (the owner, 2026-12-23).
 - **What the live server must have.** Each step that brings one of these gives the check to run on the server:
   - the schema of 2026-12-20 (file directories, account status, blocklist), published together with the backend that uses it:

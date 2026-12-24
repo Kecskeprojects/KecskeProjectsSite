@@ -1,8 +1,8 @@
 # v3 mockups: brief and status
 
-Context for anyone, or any session, making mockups for the redesign. This is the current brief; `../v2/README.md` keeps round 2's. Last brought up to date 2026-12-13.
+Context for anyone, or any session, making mockups for the redesign. This is the current brief; `../v2/README.md` keeps round 2's. Last brought up to date 2026-12-23.
 
-**Lobby (`lobby/`) is the chosen design (2026-12-13): the React frontend moves to its look.** Theater, Columns and Marquee are kept for reference. The implementation plan (2026-12-17) is section 2 of `Docs/improvement-notes.md`; its *Where the React app differs from the mockup* overrides this brief where they disagree.
+**Lobby (`lobby/`) is the chosen design (2026-12-13): the React frontend moves to its look.** Theater, Columns and Marquee are kept for reference. The frame, the login pages, the library, the viewer and the uploads are in React since 2026-12-23. For those the app is the reference and not the mockup, which stays as it was. `CLAUDE.md` describes the app, and section 2 of `Docs/improvement-notes.md` has the plan for the rest, with *Where the React app differs from the mockup*, which overrides this brief where they disagree.
 
 ## Status
 
@@ -18,6 +18,7 @@ Context for anyone, or any session, making mockups for the redesign. This is the
   - To show that, the fake data has more: Pictures has 14 folders, `Videos/2024` has two of its own, and there are eight categories and eight themes. The theme popups of Columns and Marquee wrap their dots.
   - Themes: the owner likes most of the eight, and asked for the light ones to come last. The dark ones come first now (`light: true` marks the others in `theater-common.js`); Lobby's theme list and Appearance page group them under *Dark* and *Light*, and the light dots start a row of their own in the Columns and Marquee popups.
   - Simplified for React: size steps and named colors, the window widths in one place, dialogs and popovers from the browser, and the current item marked with `aria-current` (*How the mockups are built*). *Carrying it to React* lists what changes there. The owner also set the compatibility requirement (next section).
+- **2026-12-19 to 2026-12-23:** Lobby is carried over to React. Not mocked up yet: the page for the file directories' rows, and the Firewall page's blocklist.
 - v1 (`../multimedia-repo-ui/`) is set aside and not a starting point.
 
 ## Compatibility (the owner, 2026-12-13)
@@ -49,7 +50,7 @@ Context for anyone, or any session, making mockups for the redesign. This is the
 - **Login:** keep the concept (a drop falls, ripples spread, the login window opens out of them) and make it look much better.
 - **File page:** the first page is a list; clicking an entry shows that file (video, image, text or other) in a popup or fullscreen. Upload and download happen on that page.
 - **Admin page:** actions on users: approve registrations, reset secret keys, and so on.
-- **Paging:** both lists (files, users) use the planned pagination.
+- **Paging:** both lists (files, users) use the planned pagination. (Dropped 2026-12-17: a list is one long page.)
 - **Navigation** between the file list, the admin page, the profile and later features.
 - **My profile:** the user's own settings within reason: password and a new secret key, not roles.
 - **Firewall whitelist page:** a list of the addresses allowed now.
@@ -61,13 +62,11 @@ Context for anyone, or any session, making mockups for the redesign. This is the
 - **Roles:** Admin, plus roles that open categories (the mockups use Friends and Family). The files live in categories, the top-level folders, each open to the roles it lists; a category without roles is open to every logged-in user.
 - **Files:** any type. Videos stream (range requests). Uploads go in chunks of about 92 MB, one request each, into a partial file of the uploader's own, in a hidden folder, until complete. A folder or file the account can't open answers like a missing one, so a page never shows it as locked. The server makes the thumbnails of videos and pictures when they are first shown, and then knows a video's length and a picture's size.
 - **RDP whitelist:** admin-only. It puts an IPv4 address into the firewall rule for `RDPAccessExpirationMinutes` (60 in the mockups); expired addresses are removed unless an RDP connection from them is still open.
-- **Paging** is planned for the listings (`GetListAsync`); the mockups assume a page, a page size and the total.
+- **No paging:** the lists are sent whole and scroll (the owner, 2026-12-20), though the mockups still have a pager.
 - **Endpoints the designs assume but the backend lacks:**
-  - paging, with sorting;
   - approving with roles, declining, changing roles;
   - a new secret key for yourself, and a password change while signed in;
-  - listing and removing whitelist entries, and allowing an address other than your own;
-  - the registration date and last sign-in in the user list (Lobby and Columns show them in a detail pane).
+  - listing and removing whitelist entries. (`AddAddressToRule` takes any address, and `GetUsers` sends the registration date and the last sign-in.)
 
 ## How the mockups are built
 
@@ -97,14 +96,16 @@ The page uses only CSS variables for color. `applyTheme()` (`theater-common.js`)
 
 ## Carrying it to React (2026-12-13)
 
+The rules for the pages still to come. What was decided otherwise since is marked.
+
 - **CSS layout (the owner, 2026-12-13).** The mockups' CSS is too compact to read, so it isn't copied as it is:
   - Every rule spans several lines: each `property: value` on a line of its own, indented two spaces (as the files in `src/css/` are now), even when the rule sets a single property. Several selectors may share one rule (`.a, .b`); the rule is still written over several lines.
   - One file declares all the variables: the size steps, the fonts, the colors worked out from a theme's eight, and every theme's `[data-theme]` block. No other file declares a custom property.
   - The rest is split into files by kind: the base (reset and element defaults), the shell (sidebar, rail, top bar, drawer), the components (pills, pager, dialog, viewer and so on) and the pages. Within a file, sections with a heading comment group the rules.
-  - To keep it so: a `[*.css]` section in `.editorconfig` for the indentation, and a formatter check of the CSS (Prettier, for example) in `npm run lint`, so the build stops on badly formatted CSS as it does on a lint warning.
+  - `npm run lint` checks it with Prettier, so the build stops on badly formatted CSS as it does on a lint warning.
 - **Keep as they are:** the size steps and named colors (one CSS file the components use), the container queries, `<dialog>` and popovers, and the `aria-*` marks.
-- **Components** for what the mockups repeat as markup: the pills, the pager, a sidebar item with its folder tree, a file row and card, the avatar, a theme swatch, a dialog (`showModal()` in an effect, `onCancel` and `onClose` setting the state) and the floating-label field, which goes into the existing `InputBase`.
-- **State in the URL:** the page, sort, layout, filter, selected user and profile section are in the address already (`#/files/Videos?sort=name&page=2`). In React they come from `useSearchParams`, with a small helper that changes one key and keeps the rest (the mockups' `Object.assign({}, keep, ...)`).
+- **Components** for what the mockups repeat as markup: the pills, a sidebar item with its folder tree, a list's item, the avatar, a dialog and the floating-label field are there (`CLAUDE.md`). Still to come: the panels, the status tags, the role toggles and the theme cards, each with the first page that shows it.
+- **State in the URL:** only what the browser's Back should undo: the file open in the viewer, and later the selected user and the profile section. The order and the layout of a list are kept on the device (the owner, 2026-12-20).
 - **The window widths in one place:** 640 and 1100 in the media queries of the shell's CSS file, the only code that follows the window. One sidebar is always there: a container query makes it the rail where it is narrow, and the drawer is the same element opened as a popover (the owner, 2026-12-19).
 - **Themes:** `Themes.ts`, see *Themes*.
 - **Icons:** an `Icon` component over react-icons, so the set and the sizes change in one place.
