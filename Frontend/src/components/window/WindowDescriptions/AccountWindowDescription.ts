@@ -14,7 +14,7 @@ export default class AccountWindowDescription implements IWindowDescription {
   buttonText: string;
   serviceFunction: (form: FormData) => Promise<ResponseObject>;
   inputArray: Array<IInputForEdit>;
-  extraButtons?: Array<IWindowButton>;
+  extraButtons: Array<IWindowButton>;
 
   constructor(account: UserAccountData, roles: Array<string>) {
     this.title = account.Name;
@@ -34,14 +34,16 @@ export default class AccountWindowDescription implements IWindowDescription {
       startValue: account.Roles.includes(role) ? "true" : undefined,
     }));
 
+    this.extraButtons = [
+      { text: "New secret key", serviceFunction: () => AccountService.GenerateNewSecretKey(account.AccountId) },
+    ];
+
     if (account.RegistrationStatus !== RegistrationStatusEnum.Rejected) {
-      this.extraButtons = [
-        {
-          text: "Reject",
-          serviceFunction: () =>
-            AccountService.UpdateUserAccount(account.AccountId, RegistrationStatusEnum.Rejected, account.Roles),
-        },
-      ];
+      this.extraButtons.push({
+        text: "Reject",
+        serviceFunction: () =>
+          AccountService.UpdateUserAccount(account.AccountId, RegistrationStatusEnum.Rejected, account.Roles),
+      });
     }
   }
 }

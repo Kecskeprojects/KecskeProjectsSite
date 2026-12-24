@@ -37,6 +37,11 @@ export default class AccountService {
     return content && ConvertTools.ConvertListToType(UserAccountData, content);
   }
 
+  // Its content is the new key
+  static GenerateNewSecretKey(accountId: number): Promise<ResponseObject> {
+    return BaseService.Put(`/Account/GenerateNewSecretKey/${accountId}`);
+  }
+
   static UpdateUserAccount(
     accountId: number,
     registrationStatus: number,

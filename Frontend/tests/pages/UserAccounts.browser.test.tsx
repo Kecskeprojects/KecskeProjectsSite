@@ -59,7 +59,7 @@ describe("the dialog of an account", () => {
     await openAccount("zoli");
     expect(screen.getByText("203.0.113.7")).toBeDefined();
     expect(screen.getByText("Never")).toBeDefined();
-    expect(buttonNames()).toEqual(["Close", "Approve", "Reject"]);
+    expect(buttonNames()).toEqual(["Close", "Approve", "New secret key", "Reject"]);
 
     await switchRole("Family");
     await switchRole("Friends");
@@ -75,7 +75,7 @@ describe("the dialog of an account", () => {
   it("starts with an approved account's roles, and saves the changed ones", async () => {
     await openAccount("anna");
     expect(screen.getAllByRole<HTMLInputElement>("checkbox").map((role) => role.checked)).toEqual([false, true, false]);
-    expect(buttonNames()).toEqual(["Close", "Save the roles", "Reject"]);
+    expect(buttonNames()).toEqual(["Close", "Save the roles", "New secret key", "Reject"]);
 
     await switchRole("Family");
     await switchRole("Admin");
@@ -92,6 +92,21 @@ describe("the dialog of an account", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/2`, "2", ["Family"]]]);
+  });
+
+  it("shows a new secret key, and changes nothing else", async () => {
+    await openAccount("anna");
+    answerEveryRequestWith(200, { content: "0f8fad5b-d9cb-469f-a165-70867728950e" });
+
+    await userEvent.click(screen.getByRole("button", { name: "New secret key" }));
+
+    await screen.findByRole("dialog", { name: "New secret key" });
+    expect(screen.getByText("0f8fad5b-d9cb-469f-a165-70867728950e")).toBeDefined();
+    expect(requests.map(({ method, url }) => [method, url])).toEqual([["put", `${backendUrl}/Account/GenerateNewSecretKey/2`]]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByTestId("location").textContent).toBe("/user-accounts");
   });
 
   // The key that opens an account must not change it
@@ -111,7 +126,7 @@ describe("the dialog of an account", () => {
   // Such as an admin's own account
   it("stays open with the chosen roles when the change is refused", async () => {
     await openAccount("laci");
-    expect(buttonNames()).toEqual(["Close", "Approve"]);
+    expect(buttonNames()).toEqual(["Close", "Approve", "New secret key"]);
     answerEveryRequestWith(400, { error: "You can't change your own account here." });
 
     await switchRole("Friends");
