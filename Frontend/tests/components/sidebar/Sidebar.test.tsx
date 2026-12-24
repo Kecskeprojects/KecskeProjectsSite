@@ -2,20 +2,22 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { JSX } from "react";
-import { Route } from "react-router-dom";
+import { Link, Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LoginChecker from "../../../src/auth/LoginChecker";
 import Sidebar from "../../../src/components/sidebar/Sidebar";
+import RegistrationStatusEnum from "../../../src/enum/RegistrationStatusEnum";
 import FileDirectoryData from "../../../src/models/FileDirectoryData";
 import type UserData from "../../../src/models/UserData";
 import LogTools from "../../../src/tools/LogTools";
 import { CategoryContext } from "../../../src/utilities/Contexts";
+import { answerAccounts, userAccount } from "../../common/Accounts";
 import { backendUrl, setUpFakeBackend } from "../../common/FakeBackend";
 import { answerLibrary, category } from "../../common/Library";
 import { catchNotifications } from "../../common/Notifications";
 import { loggedInUser, renderAt } from "../../common/Rendering";
 import { setUpVisibleSidebar } from "../../common/Sidebar";
-import { requests, type Answer } from "../../mocks/AxiosMock";
+import { answer, requests, type Answer } from "../../mocks/AxiosMock";
 import { setUpFakePopovers } from "../../mocks/PopoverMock";
 import { scrolledToElements, setUpFakeScrolling } from "../../mocks/ScrollMock";
 
@@ -105,6 +107,26 @@ describe("Sidebar", () => {
     renderSidebarAt("/files", loggedInUser("Family"));
     expect(screen.queryByRole("link", { name: "Firewall" })).toBeNull();
     expect(screen.queryByText("Manage")).toBeNull();
+  });
+
+  it("shows an admin how many accounts wait for approval, and nothing when none does", async () => {
+    const waitingCount = (): string | undefined => screen.getByRole("link", { name: /^User accounts/ }).querySelector(".count")?.textContent;
+    let accounts = [userAccount(3, "zoli", RegistrationStatusEnum.Waiting), userAccount(4, "laci", RegistrationStatusEnum.Waiting), userAccount(2, "anna", RegistrationStatusEnum.Approved)];
+    answer((config) => answerAccounts(accounts)(config));
+    renderAt("/user-accounts?account=3", <Route path="*" element={<>{sidebar()}<Link to="/user-accounts">Close the account</Link></>} />, loggedInUser("Admin"));
+    await waitFor(() => expect(waitingCount()).toBe("2"));
+
+    accounts = [userAccount(2, "anna", RegistrationStatusEnum.Approved)];
+    await userEvent.click(screen.getByRole("link", { name: "Close the account" }));
+
+    await waitFor(() => expect(waitingCount()).toBeUndefined());
+  });
+
+  it("asks for the accounts only as an admin", async () => {
+    renderSidebarAt("/files/Family%20videos", loggedInUser("Family"));
+
+    await screen.findByRole("link", { name: /^2024/ });
+    expect(requests.filter((request) => request.url?.endsWith("/GetUsers"))).toEqual([]);
   });
 
   it("shows who is logged in, with the roles", () => {

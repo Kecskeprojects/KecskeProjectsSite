@@ -12,6 +12,7 @@ import AccountRow from "./AccountRow";
 import SidebarFileDirectory from "./SidebarFileDirectory";
 import SidebarItem from "./SidebarItem";
 import ThemeMenu from "./ThemeMenu";
+import UserAccountsItem from "./UserAccountsItem";
 
 // The CSS picks its form: the full column, the rail, or the drawer, which is the sidebar opened as a popover
 export default function Sidebar(props: ISidebarProps): JSX.Element {
@@ -81,12 +82,7 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
       <ComponentRoleChecker roles={[RoleEnum.Admin]}>
         <div className="sidebar-fixed">
           <div className="sidebar-label">Manage</div>
-          <SidebarItem
-            address={Constants.UserAccountsRoute}
-            label="User accounts"
-            picture={<Icon name="userAccounts" />}
-            isCurrent={pathname === Constants.UserAccountsRoute}
-          />
+          <UserAccountsItem />
           <SidebarItem
             address={Constants.WhitelistRoute}
             label="Firewall"

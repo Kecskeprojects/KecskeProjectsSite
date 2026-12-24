@@ -197,6 +197,14 @@
   font-size: var(--text-sm);
 }
 
+/* What waits for the admin */
+.sidebar-fixed .count {
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 .sidebar-picture {
   width: 28px;
   height: 28px;
@@ -379,6 +387,13 @@
 
   .logo {
     display: grid;
+  }
+
+  .sidebar-fixed .count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: block;
   }
 
   .sidebar-head,

@@ -87,9 +87,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 9. **Firewall page** (the whitelist, built 2026-12-24, tried in Chrome on the dev PC against made-up answers). What is left:
    - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. The removal is the site's first `DELETE` request.
 10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).
-    The steps left, with rough lines of code (the plan of 2026-12-24; the accounts' backend, the page with their list and the dialog of one are built):
-    3. *New secret key* in the account's dialog (~25), shown once (`SecretKey`).
-    4. The number of waiting accounts in the sidebar (~25), as nothing else tells the admin that somebody registered.
+    The steps left, with rough lines of code (the plan of 2026-12-24; the accounts' part is built):
     5. The blocklist's table (~70): service, resource and mapping.
     6. The block rule and the endpoints to list, add and remove (~105). The rule is made anew from the table at each change.
     7. The blocklist's tab (~130), with what the two tabs share taken out of `Firewall.tsx`.
