@@ -9,6 +9,7 @@ import {
   LuFileText,
   LuFilm,
   LuFolder,
+  LuGlobe,
   LuHouse,
   LuImage,
   LuLayoutGrid,
@@ -24,6 +25,7 @@ import {
 } from "react-icons/lu";
 
 const Icons = {
+  address: LuGlobe,
   ascending: LuArrowUpNarrowWide,
   audio: LuMusic,
   back: LuChevronLeft,

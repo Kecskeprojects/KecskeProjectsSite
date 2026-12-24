@@ -1,4 +1,4 @@
-/* The Firewall page (Firewall.tsx): your own address, and the form for another one */
+/* The Firewall page (Firewall.tsx): your own address and the form for another one, over the list of the allowed ones */
 
 .firewall-page {
   display: grid;
@@ -34,4 +34,14 @@
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   line-height: 42px;
+}
+
+/* An address has no picture, so its row is lower than a file's */
+.firewall-page .list-part {
+  grid-auto-rows: 64px;
+}
+
+.firewall-page .thumb {
+  width: 44px;
+  height: 44px;
 }

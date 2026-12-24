@@ -13,7 +13,7 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ## 2. The Lobby redesign (planned with the owner 2026-12-17)
 
-The React frontend is being rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). The frame, the login pages, the library, the viewer and the uploads are built, and `CLAUDE.md` describes them. `Frontend/UI-Test/v3/README.md` has the design brief and the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox). This section is the plan for the rest; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
+The React frontend is being rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). The frame, the login pages, the library, the viewer, the uploads and the whitelist's page are built, and `CLAUDE.md` describes them. `Frontend/UI-Test/v3/README.md` has the design brief and the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox). This section is the plan for the rest; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
 
 Work page by page: each step brings a page together with the backend endpoints it needs and their tests, and starts with a proposal (`CLAUDE.md`, *Keeping it simple*). What the plan below says of a page is the most it could have, not what has to be built. Every part of a step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
 
@@ -42,7 +42,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - Roles stay database rows: only *Admin* is in code (`RoleEnum.ts`, `RoleConstants`). There is no roles page; the pages offer the roles that exist.
 
 **Lists are sent whole, and drawn while scrolling** (built, `CLAUDE.md` describes it, `decisions.md` has the reasons). What later steps still need:
-- The lists of accounts, addresses and file directory rows are a `List` too: their data types implement `IListItem`. An address isn't a link, has a button to remove it, and its list has rows only, no cards and no toolbar (the owner, 2026-12-24).
+- The lists of accounts and file directory rows are a `List` too, as the addresses are: their data types implement `IListItem`.
 - Whether the accounts come whole, as `GetUsers` sends them now, or in parts is decided in step 10. Parts need offsets in `GenericRepository`, the items and the total. This replaces the former "Pagination for `GetListAsync`" item (a former code TODO in `DatabaseORM/Repository/GenericRepository.cs`, wanted since 2026-11-26).
 
 **The player: Movi Player** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. Nobody has listened to the sound yet, and no phone or Firefox was tried. For the device test:
@@ -63,8 +63,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 **Smaller points.**
 - The two Firewall tabs share one page component. The whitelist adds the caller's address and when an address's time is up; the blocklist adds a link to the rejected account. What they share is taken out of the whitelist's page in step 10, when both are there to compare.
-- An address whose time is up is still listed while somebody is connected from it, and otherwise until the watcher's next run (5 minutes), so the page needs no "still connected" of its own.
-- Removing an entry (an address, a file directory's row) is a `DELETE` request: `BaseService.Delete` was kept for it.
+- Removing an entry (a file directory's row, a blocked address) is a `DELETE` request, as for a whitelisted address.
 - A new secret key's button is disabled while its request runs (the double-click case in `known-issues.md`).
 - New admin actions in `AccountController` opt out of its rate limit with `[DisableRateLimiting]`; a password change keeps it.
 
@@ -86,8 +85,8 @@ Components, helpers and test fakes come with the first step that uses them, so n
    - The device test on real files: several audio and subtitle tracks, styled subtitles with fonts inside, HEVC, a large file. On Windows in Chrome and Firefox, an iPhone and an Android phone, with the CSP enforced.
 8. **Uploads** (built 2026-12-23, tried in Chrome on the dev PC against a stand-in for the backend). What is left:
    - The device test: upload several files at once, one of them over 100 MB, in Chrome and Firefox on Windows, on an iPhone and on an Android phone. Drag files from the Explorer over a folder's page and out of the window again: the sign has to go. Drag a picture of the page itself: the sign must not come. On a phone, lock the screen during an upload and see whether it goes on afterwards.
-9. **Firewall page.** Only the whitelist, without tabs until there are two. The backend for it, the page with its two forms, and what `List` needs for it are built. What is left (planned 2026-12-24, the lines counted on a draft):
-   - The allowed addresses, about 80 lines: an address, until when it is allowed and by whom, and the button to remove it. The page's own CSS makes the rows lower.
+9. **Firewall page** (the whitelist, built 2026-12-24, tried in Chrome on the dev PC against made-up answers). What is left:
+   - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. The removal is the site's first `DELETE` request.
 10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).
     - Backend: registration stores its address (accounts from before have none, so *Reject and block* isn't offered for them), list the roles, approve with roles, reject, reject and block, set roles, the waiting count (the sidebar's dot), and the accounts with the Waiting, Approved, Rejected and Admins filters.
     - Frontend: the list and the selected account's details side by side, status tags, role toggles, and a new secret key shown once (`SecretKey`). The mockup's `.role-toggle` hides its checkbox with `display: none`, which takes it out of the keyboard's reach: hide it visually instead, as `.toggle` in `components.css` does.

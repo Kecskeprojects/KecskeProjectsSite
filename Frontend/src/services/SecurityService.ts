@@ -14,4 +14,8 @@ export default class SecurityService {
     const address = form?.get("address") as string | undefined;
     return BaseService.Post("/Security/AddToWhitelist", { address });
   }
+
+  static RemoveFromWhitelist(address: string): Promise<ResponseObject> {
+    return BaseService.Delete("/Security/RemoveFromWhitelist", { address });
+  }
 }
