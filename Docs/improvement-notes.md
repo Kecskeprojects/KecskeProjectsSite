@@ -1,6 +1,6 @@
 # Improvement notes
 
-Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-23.
+Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-24.
 
 ## 1. Security (from the review of 2026-11-30)
 
@@ -43,7 +43,6 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 **Lists are sent whole, and drawn while scrolling** (built, `CLAUDE.md` describes it, `decisions.md` has the reasons). What later steps still need:
 - The lists of accounts and file directory rows are a `List` too, as the addresses are: their data types implement `IListItem`.
-- Whether the accounts come whole, as `GetUsers` sends them now, or in parts is decided in step 10. Parts need offsets in `GenericRepository`, the items and the total. This replaces the former "Pagination for `GetListAsync`" item (a former code TODO in `DatabaseORM/Repository/GenericRepository.cs`, wanted since 2026-11-26).
 
 **The player: Movi Player** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. Nobody has listened to the sound yet, and no phone or Firefox was tried. For the device test:
 - **In a hidden tab** it starts a worker from a `blob:`, which the CSP refuses, and it does without. The device test should show whether sound goes on well enough there. With several films playing at once, Chrome also reports a picture from a `data:` address (`connect-src`); they played on.
@@ -52,6 +51,9 @@ Work page by page: each step brings a page together with the backend endpoints i
 **Accounts.**
 - Registration stores the address it came from (`RegistrationIpAddress`, in the schema already, wide enough for IPv6). `ApiControllerBase.GetCallerAddress` gives it.
 - A declined registration isn't deleted. *Reject* keeps the account as Rejected; *Reject and block* also blocks its registration address.
+- An account opens in a dialog, not beside the list as in the mockup, so it is the same on a phone (the owner, 2026-12-24). Approving, rejecting and changing the roles are one request, which saves the status and the roles.
+- An admin can't change their own account there, so nobody locks themselves out.
+- The roles are in the login cookie, so they are read again at each page load. Until then a changed role counted only after the next login.
 
 **The blocklist.** It is worth having, and is built in step 10, with *Reject and block* (the owner, 2026-12-24).
 - It is a Windows Firewall rule that blocks all inbound traffic from its addresses, through the same COM code as the whitelist (`FirewallRuleService`, `FirewallTools`).
@@ -71,7 +73,6 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 What a step needs before it starts.
 
-- **Offsets for SQL lists** in `GenericRepository`, the items and the total (before step 10, if the accounts are to come in parts).
 - **The page for the file directories' rows in the Lobby mockup** (before step 11). The folders of the drive (shared, restricted or missing, marked) beside the selected one's details (roles, share or unshare, point a missing row at a new name), laid out like *People*.
 
 ### Steps
@@ -88,8 +89,17 @@ Components, helpers and test fakes come with the first step that uses them, so n
 9. **Firewall page** (the whitelist, built 2026-12-24, tried in Chrome on the dev PC against made-up answers). What is left:
    - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. The removal is the site's first `DELETE` request.
 10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).
-    - Backend: registration stores its address (accounts from before have none, so *Reject and block* isn't offered for them), list the roles, approve with roles, reject, reject and block, set roles, the waiting count (the sidebar's dot), and the accounts with the Waiting, Approved, Rejected and Admins filters.
-    - Frontend: the list and the selected account's details side by side, status tags, role toggles, and a new secret key shown once (`SecretKey`). The mockup's `.role-toggle` hides its checkbox with `display: none`, which takes it out of the keyboard's reach: hide it visually instead, as `.toggle` in `components.css` does.
+    The steps, with rough lines of code (the plan of 2026-12-24):
+    1. The accounts' backend (~100): registration stores its address, the roles' names, saving an account's status and roles, and the roles read again at each page load.
+    2. The page `/user-accounts` (~130): a `List` of all accounts, those waiting first.
+    3. The account's dialog (~170): its details, a switch for each role, *Approve*, *Reject* or *Save the roles*, and *New secret key*, shown once (`SecretKey`). The mockup's `.role-toggle` hides its checkbox with `display: none`, which takes it out of the keyboard's reach: the switches are `.toggle` from `components.css`.
+    4. The number of waiting accounts in the sidebar (~25), as nothing else tells the admin that somebody registered.
+    5. The blocklist's table (~70): service, resource and mapping.
+    6. The block rule and the endpoints to list, add and remove (~105). The rule is made anew from the table at each change.
+    7. The blocklist's tab (~130), with what the two tabs share taken out of `Firewall.tsx`.
+    8. *Reject and block* in the account's dialog (~15). Accounts from before step 1 have no address, so it isn't offered for them.
+
+    Only the server can show that a block works: block a phone's mobile address, check that the site no longer opens there, and remove it again.
 11. **The page for the file directories' rows, as mocked up.**
     - Backend: list the drive's folders with their rows, share and unshare one on the first level, restrict a deeper one, set roles, and point a missing row at a new path or delete it.
 12. **Profile.**

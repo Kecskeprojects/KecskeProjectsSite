@@ -1,6 +1,6 @@
 # Decisions and code facts
 
-Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-23.
+Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-24.
 
 ## Code facts
 
@@ -76,6 +76,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 - **The blurred picture in the banner.** The owner hadn't noticed it. Without it, one thumbnail size is enough.
 - **Bundling ffmpeg with the app.** Current builds are over GitHub's 100 MB file limit. A config key names the folder, and the owner puts the executables there.
 - **A roles page.** Only *Admin* is in code; the other roles are database rows that rarely change.
+- **Paging the lists from the database, and filters for the accounts (the owner, 2026-12-24).** There are only a handful of accounts, roles and addresses, so they come whole, and the accounts waiting for approval come first.
 - **Deleting declined registrations.** A rejected account stays, so its registration address can be blocked.
 - **Blocks that expire.** They are against malicious registrations, which in the owner's experience mostly come from Asia. An admin removes a block by hand.
 - **Picking the sidebar's form in code (the owner, 2026-12-19).** The first version had a `useLayoutMode` hook over `matchMedia` and rendered a rail, a full sidebar or a top bar, with a second sidebar in a `<dialog>` as the drawer. One sidebar whose form is the CSS's needs far less code, and the browser tests check the widths.
