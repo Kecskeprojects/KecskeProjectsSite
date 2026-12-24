@@ -49,11 +49,9 @@ Work page by page: each step brings a page together with the backend endpoints i
 - **On an iPhone** fullscreen only fills the browser's window, with its bars: Safari lets nothing but `<video>` do more there, and Movi draws on a canvas (its issue #24).
 
 **Accounts.**
-- Registration stores the address it came from (`RegistrationIpAddress`, in the schema already, wide enough for IPv6). `ApiControllerBase.GetCallerAddress` gives it.
 - A declined registration isn't deleted. *Reject* keeps the account as Rejected; *Reject and block* also blocks its registration address.
 - An account opens in a dialog, not beside the list as in the mockup, so it is the same on a phone (the owner, 2026-12-24). Approving, rejecting and changing the roles are one request, which saves the status and the roles.
-- An admin can't change their own account there, so nobody locks themselves out.
-- The roles are in the login cookie, so they are read again at each page load. Until then a changed role counted only after the next login.
+- An admin can't change their own account there, so nobody locks themselves out: the backend refuses it with a 400.
 
 **The blocklist.** It is worth having, and is built in step 10, with *Reject and block* (the owner, 2026-12-24).
 - It is a Windows Firewall rule that blocks all inbound traffic from its addresses, through the same COM code as the whitelist (`FirewallRuleService`, `FirewallTools`).
@@ -89,15 +87,14 @@ Components, helpers and test fakes come with the first step that uses them, so n
 9. **Firewall page** (the whitelist, built 2026-12-24, tried in Chrome on the dev PC against made-up answers). What is left:
    - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. The removal is the site's first `DELETE` request.
 10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).
-    The steps, with rough lines of code (the plan of 2026-12-24):
-    1. The accounts' backend (~100): registration stores its address, the roles' names, saving an account's status and roles, and the roles read again at each page load.
+    The steps left, with rough lines of code (the plan of 2026-12-24; the first one, the accounts' backend, is built):
     2. The page `/user-accounts` (~130): a `List` of all accounts, those waiting first.
     3. The account's dialog (~170): its details, a switch for each role, *Approve*, *Reject* or *Save the roles*, and *New secret key*, shown once (`SecretKey`). The mockup's `.role-toggle` hides its checkbox with `display: none`, which takes it out of the keyboard's reach: the switches are `.toggle` from `components.css`.
     4. The number of waiting accounts in the sidebar (~25), as nothing else tells the admin that somebody registered.
     5. The blocklist's table (~70): service, resource and mapping.
     6. The block rule and the endpoints to list, add and remove (~105). The rule is made anew from the table at each change.
     7. The blocklist's tab (~130), with what the two tabs share taken out of `Firewall.tsx`.
-    8. *Reject and block* in the account's dialog (~15). Accounts from before step 1 have no address, so it isn't offered for them.
+    8. *Reject and block* in the account's dialog (~15). Accounts registered before the next deploy have no address, so it isn't offered for them.
 
     Only the server can show that a block works: block a phone's mobile address, check that the site no longer opens there, and remove it again.
 11. **The page for the file directories' rows, as mocked up.**

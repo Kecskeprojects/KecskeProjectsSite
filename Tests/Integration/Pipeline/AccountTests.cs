@@ -1,6 +1,7 @@
 ﻿using DatabaseORM.Enums;
 using Backend.Constants;
 using DatabaseORM.Model;
+using Microsoft.Extensions.Time.Testing;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
@@ -40,7 +41,7 @@ public class AccountTests
     }
 
     [Fact]
-    public async Task GetLoggedInAccount_LoggedIn_ReturnsTheAccountFromTheCookie()
+    public async Task GetLoggedInAccount_LoggedIn_ReturnsTheAccount()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         _ = await backend.AddAccountAsync("kecske", Password, "Admin");
@@ -52,6 +53,45 @@ public class AccountTests
         Assert.Equal(1, account.GetProperty("accountId").GetInt32());
         Assert.Equal("kecske", account.GetProperty("userName").GetString());
         Assert.Equal("Admin", Assert.Single(account.GetProperty("roles").EnumerateArray()).GetString());
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    // The page asks for the account at every load. The new cookie has the new roles, and ends when the old one would have
+    [Fact]
+    public async Task GetLoggedInAccount_RolesChangedSinceTheLogin_ReturnsThemWithANewCookie()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 24, 8, 0, 0, TimeSpan.Zero));
+        await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
+        _ = await backend.AddAccountAsync("anna", Password);
+        using HttpClient client = backend.CreateClient();
+        using HttpResponseMessage login = await TestBackend.LoginAsync(client, "anna", Password, rememberMe: true);
+        client.DefaultRequestHeaders.Add("Cookie", CookieOf(login).Split(';')[0]);
+        backend.Accounts[0].Roles.Add(new Role { Name = "Admin" });
+        clock.Advance(TimeSpan.FromHours(1));
+
+        using HttpResponseMessage response = await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
+        _ = client.DefaultRequestHeaders.Remove("Cookie");
+        client.DefaultRequestHeaders.Add("Cookie", CookieOf(response).Split(';')[0]);
+        using HttpResponseMessage adminAction = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
+
+        JsonElement account = await JsonResponses.ContentOf(response);
+        Assert.Equal("Admin", Assert.Single(account.GetProperty("roles").EnumerateArray()).GetString());
+        Assert.Contains("expires=Tue, 29 Dec 2026 08:00:00 GMT", CookieOf(response), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.OK, adminAction.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetLoggedInAccount_RejectedSinceTheLogin_Answers401AndDeletesTheCookie()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        _ = await backend.AddAccountAsync("anna", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+        backend.Accounts[0].RegistrationStatus = (byte) RegistrationStatusEnum.Rejected;
+
+        using HttpResponseMessage response = await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.StartsWith($"{AuthenticationConstants.CookieName}=;", CookieOf(response));
     }
 
     [Fact]
@@ -205,6 +245,11 @@ public class AccountTests
         using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    private static string CookieOf(HttpResponseMessage response)
+    {
+        return Assert.Single(response.Headers.GetValues("Set-Cookie"));
     }
 
     // As the account's dialog sends it: each switched on role is a field of its own

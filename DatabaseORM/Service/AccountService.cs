@@ -29,6 +29,15 @@ internal sealed class AccountService(
         return Map<Account, LoggedInAccount>(account);
     }
 
+    public async Task<LoggedInAccount?> GetApprovedAccountAsync(int accountId)
+    {
+        Account? account = await repository.FirstOrDefaultAsync(a => a.AccountId == accountId, a => a.Roles);
+
+        return account?.RegistrationStatus == (byte) RegistrationStatusEnum.Approved
+            ? Map<Account, LoggedInAccount>(account)
+            : null;
+    }
+
     // Returns the secret key, the only way to reset the password
     public async Task<string> RegisterAsync(string username, string password, string? ipAddress)
     {

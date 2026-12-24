@@ -25,10 +25,11 @@ public class AccountController(
     [Authorize]
     [HttpGet]
     [DisableRateLimiting]
-    public IActionResult GetLoggedInAccount()
+    public async Task<IActionResult> GetLoggedInAccount()
     {
-        return LoggedInAccount != null
-            ? ContentResult(LoggedInAccount)
+        LoggedInAccount? account = await AccountManager.RefreshRoles(HttpContext, LoggedInAccount!);
+        return account != null
+            ? ContentResult(account)
             : ErrorResult(StatusCodes.Status401Unauthorized, "You are not logged in!");
     }
 
