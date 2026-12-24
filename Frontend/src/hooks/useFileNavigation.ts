@@ -3,11 +3,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 import Constants from "../enum/Constants";
 import type IFileNavigation from "../interface/viewer/IFileNavigation";
 import type FileData from "../models/FileData";
+import useCloseToList from "./useCloseToList";
 
 export default function useFileNavigation(files: Array<FileData>, file: FileData): IFileNavigation {
   const navigate = useNavigate();
-  const location = useLocation();
-  const state = location.state as { isFromList?: boolean } | null;
+  const state = useLocation().state as unknown;
+  const close = useCloseToList();
 
   const index = files.indexOf(file);
   const previous = index > 0 ? files[index - 1] : undefined;
@@ -36,15 +37,6 @@ export default function useFileNavigation(files: Array<FileData>, file: FileData
     if (target) {
       // In place of the last one, so a single step back closes the viewer
       void navigate(target.Address, { replace: true, state });
-    }
-  }
-
-  // A file opened by its address has no list before it
-  function close(): void {
-    if (state?.isFromList) {
-      void navigate(-1);
-    } else {
-      void navigate(location.pathname, { replace: true });
     }
   }
 
