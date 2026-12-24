@@ -1,4 +1,5 @@
 import type IInputForEdit from "../input/IInputForEdit";
+import type IWindowButton from "./IWindowButton";
 
 export default interface IWindowDescription {
   title: string;
@@ -8,5 +9,6 @@ export default interface IWindowDescription {
   serviceFunction: (data: FormData) => Promise<unknown>;
   className?: string;
   buttonText?: string;
-  hasCloseFunctionality?: boolean;
+  // In a row below the main button; they send none of the fields
+  extraButtons?: Array<IWindowButton>;
 }

@@ -3,6 +3,8 @@ export default interface IInputForEdit {
   name: string;
   inputType: string;
   className?: string;
+  // What the field has when the window opens; "true" for a ticked checkbox
+  startValue?: string;
   // The browser checks these before the form is sent
   isRequired?: boolean;
   minLength?: number;

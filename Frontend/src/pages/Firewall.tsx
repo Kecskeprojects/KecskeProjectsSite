@@ -54,7 +54,7 @@ export default function Firewall(): JSX.Element {
         <section className="glass">
           <EditWindowBase
             key={changeCount}
-            windowDescriptionClass={AllowAddressWindowDescription}
+            windowDescription={new AllowAddressWindowDescription()}
             responseHandler={countChange}
           />
         </section>

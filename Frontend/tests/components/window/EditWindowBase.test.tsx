@@ -6,6 +6,7 @@ import EditWindowBase from "../../../src/components/window/EditWindowBase";
 import InputTypesEnum from "../../../src/enum/InputTypesEnum";
 import type IInputForEdit from "../../../src/interface/input/IInputForEdit";
 import type IWindowDescription from "../../../src/interface/window/IWindowDescription";
+import ResponseObject from "../../../src/models/ResponseObject";
 import UserData from "../../../src/models/UserData";
 import BaseService from "../../../src/services/BaseService";
 import LogTools from "../../../src/tools/LogTools";
@@ -14,6 +15,7 @@ import { catchNotifications } from "../../common/Notifications";
 import { answerEveryRequestWith } from "../../mocks/AxiosMock";
 
 const serviceFunction = vi.fn<(data: FormData) => Promise<unknown>>();
+const extraFunction = vi.fn<() => Promise<unknown>>();
 const responseHandler = vi.fn();
 
 class TestWindow implements IWindowDescription {
@@ -38,6 +40,23 @@ class WindowWithLead extends TestWindow {
 class WindowWithRequiredName extends TestWindow {
   inputArray: Array<IInputForEdit> = [
     { label: "Name", name: "name", inputType: InputTypesEnum.Text, isRequired: true },
+  ];
+}
+
+class WindowWithExtraButton extends TestWindow {
+  extraButtons = [{ text: "Reject", serviceFunction: extraFunction }];
+}
+
+class WindowWithStartValues extends TestWindow {
+  inputArray: Array<IInputForEdit> = [
+    { label: "Name", name: "name", inputType: InputTypesEnum.Text, startValue: "Kecske" },
+    { label: "Remember me", name: "rememberMe", inputType: InputTypesEnum.Checkbox, startValue: "true" },
+    {
+      label: "Device name",
+      name: "deviceName",
+      inputType: InputTypesEnum.Text,
+      validation: (_, editedItem) => `${editedItem.name}, ${editedItem.rememberMe}`,
+    },
   ];
 }
 
@@ -66,11 +85,12 @@ beforeEach(catchNotifications);
 afterEach(() => {
   cleanup();
   serviceFunction.mockReset();
+  extraFunction.mockReset();
   responseHandler.mockReset();
 });
 
 function renderWindow(windowDescriptionClass: new () => TestWindow = TestWindow): void {
-  render(<EditWindowBase windowDescriptionClass={windowDescriptionClass} responseHandler={responseHandler} />);
+  render(<EditWindowBase windowDescription={new windowDescriptionClass()} responseHandler={responseHandler} />);
 }
 
 async function submit(): Promise<FormData> {
@@ -103,7 +123,17 @@ describe("EditWindowBase", () => {
   it("shows the description's lead under the title", () => {
     renderWindow(WindowWithLead);
 
-    expect(screen.getByRole("heading").nextElementSibling?.textContent).toBe("What this window is for.");
+    expect(document.querySelector("header")?.nextElementSibling?.textContent).toBe("What this window is for.");
+  });
+
+  it("starts with the fields' values, for their callbacks too, and sends them", async () => {
+    serviceFunction.mockResolvedValue(undefined);
+    renderWindow(WindowWithStartValues);
+    expect(screen.getByText("Kecske, true")).toBeDefined();
+
+    const form = await submit();
+
+    expect([...form.entries()]).toEqual([["name", "Kecske"], ["rememberMe", "true"], ["deviceName", ""]]);
   });
 
   it("sends the form on Enter", async () => {
@@ -136,6 +166,22 @@ describe("EditWindowBase", () => {
 
     resolve(new UserData(undefined));
     await waitFor(() => expect(button.disabled).toBe(false));
+  });
+
+  it("treats an extra button's answer like the form's, with every button off until it comes", async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>();
+    extraFunction.mockReturnValue(promise);
+    renderWindow(WindowWithExtraButton);
+
+    await userEvent.dblClick(screen.getByRole("button", { name: "Reject" }));
+    expect(extraFunction).toHaveBeenCalledOnce();
+    expect(screen.getAllByRole<HTMLButtonElement>("button").map((button) => button.disabled)).toEqual([true, true]);
+
+    const answer = new ResponseObject({ message: "Rejected." });
+    resolve(answer);
+    await waitFor(() => expect(responseHandler).toHaveBeenCalledWith(answer));
+    expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("Rejected.");
+    expect(serviceFunction).not.toHaveBeenCalled();
   });
 
   it("sends what was typed, and a ticked checkbox as true", async () => {

@@ -102,8 +102,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
     - Backend: the account's own details (created, last sign-in), a password change (current and new password), and a new secret key for oneself.
     - Frontend: *Account*, *Security* and *Appearance* (the theme cards), and the sidebar's avatar becomes the link to it.
 
-Closing edit windows (a former code TODO in `Frontend/src/components/window/EditWindowBase.tsx`) comes with the first edit window shown in a dialog: `hasCloseFunctionality` and the close behavior itself are not implemented.
-
 ### After the work
 
 - **Docs:** move what this section still decides into `decisions.md`, and mark the v3 README as ported.

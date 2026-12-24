@@ -17,7 +17,7 @@ export default function ResetPassword(): JSX.Element {
 
   return (
     <>
-      <EditWindowBase responseHandler={handleResetResponse} windowDescriptionClass={ResetPasswordWindowDescription} />
+      <EditWindowBase responseHandler={handleResetResponse} windowDescription={new ResetPasswordWindowDescription()} />
       <BackToLogin />
     </>
   );

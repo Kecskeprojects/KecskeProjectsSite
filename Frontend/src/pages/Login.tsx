@@ -36,7 +36,7 @@ export default function Login(): JSX.Element {
 
   return (
     <>
-      <EditWindowBase responseHandler={handleLoginResponse} windowDescriptionClass={LoginWindowDescription} />
+      <EditWindowBase responseHandler={handleLoginResponse} windowDescription={new LoginWindowDescription()} />
       <nav className="login-links">
         <Link to={Constants.RegisterRoute}>New here? Create an account</Link>
         <Link to={Constants.ResetPasswordRoute}>Forgot password</Link>

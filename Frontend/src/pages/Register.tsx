@@ -31,7 +31,7 @@ export default function Register(): JSX.Element {
 
   return (
     <>
-      <EditWindowBase responseHandler={handleRegisterResponse} windowDescriptionClass={RegisterWindowDescription} />
+      <EditWindowBase responseHandler={handleRegisterResponse} windowDescription={new RegisterWindowDescription()} />
       <BackToLogin />
     </>
   );

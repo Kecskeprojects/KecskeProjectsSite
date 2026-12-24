@@ -40,6 +40,8 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
         disabled={type.disabled}
         multiple={type.multiple}
         value={type.value}
+        defaultValue={type.value ? undefined : props.startValue}
+        defaultChecked={props.startValue === "true"}
         placeholder=" "
         required={props.isRequired}
         minLength={props.minLength}

@@ -368,14 +368,29 @@
 
 /* ---- Edit window: a title and a form ---- */
 
+.editwindow-base header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .editwindow-base h1 {
+  flex: 1;
   font-size: var(--text-xl);
+  overflow-wrap: anywhere;
 }
 
 .editwindow-base form {
   display: grid;
   gap: var(--space-3);
   margin-top: 18px;
+}
+
+.editwindow-base footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .lead {
