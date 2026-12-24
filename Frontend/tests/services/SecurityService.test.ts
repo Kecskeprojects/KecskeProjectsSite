@@ -5,13 +5,13 @@ import { answerEveryRequestWith, requests } from "../mocks/AxiosMock";
 
 setUpFakeBackend();
 
-describe("AddAddressToRule", () => {
+describe("AddToWhitelist", () => {
   it("sends the typed address", async () => {
     answerEveryRequestWith(200, { message: "Firewall rule updated successfully." });
 
-    const response = await SecurityService.AddAddressToRule("1.2.3.4");
+    const response = await SecurityService.AddToWhitelist("1.2.3.4");
 
-    expect(requests[0].url).toBe(`${backendUrl}/Security/AddAddressToRule?address=1.2.3.4`);
+    expect(requests[0].url).toBe(`${backendUrl}/Security/AddToWhitelist?address=1.2.3.4`);
     expect(requests[0].method).toBe("post");
     expect(response.message).toBe("Firewall rule updated successfully.");
   });
@@ -20,8 +20,8 @@ describe("AddAddressToRule", () => {
   it.each([undefined, ""])("sends no address for %j, so the backend uses the caller's", async (address) => {
     answerEveryRequestWith(200, { message: "Firewall rule updated successfully." });
 
-    await SecurityService.AddAddressToRule(address);
+    await SecurityService.AddToWhitelist(address);
 
-    expect(requests[0].url).toBe(`${backendUrl}/Security/AddAddressToRule`);
+    expect(requests[0].url).toBe(`${backendUrl}/Security/AddToWhitelist`);
   });
 });

@@ -12,10 +12,10 @@ namespace Tests.Integration.Pipeline;
 public class SecurityTests
 {
     private const string Password = "correct horse";
-    private const string AddAddress = "/api/Security/AddAddressToRule";
+    private const string AddAddress = "/api/Security/AddToWhitelist";
 
     [Fact]
-    public async Task AddAddressToRule_NotLoggedIn_Answers401AndChangesNothing()
+    public async Task AddToWhitelist_NotLoggedIn_Answers401AndChangesNothing()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = backend.CreateClient();
@@ -27,7 +27,7 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task AddAddressToRule_NotAnAdmin_Answers403AndChangesNothing()
+    public async Task AddToWhitelist_NotAnAdmin_Answers403AndChangesNothing()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         _ = await backend.AddAccountAsync("anna", Password, "Family");
@@ -40,7 +40,7 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task AddAddressToRule_AdminWithAnAddress_WhitelistsItForTheAccount()
+    public async Task AddToWhitelist_AdminWithAnAddress_WhitelistsItForTheAccount()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -58,7 +58,7 @@ public class SecurityTests
     // The page sends no address when the field is empty, so the caller's own is whitelisted. Behind a dual-stack
     // listener an IPv4 caller shows up as ::ffff:1.2.3.4, which the firewall wouldn't match
     [Fact]
-    public async Task AddAddressToRule_NoAddress_WhitelistsTheCallersAsIPv4()
+    public async Task AddToWhitelist_NoAddress_WhitelistsTheCallersAsIPv4()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:5.6.7.8"));
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -71,7 +71,7 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task AddAddressToRule_NoAddressAndNoCallerAddress_Answers400()
+    public async Task AddToWhitelist_NoAddressAndNoCallerAddress_Answers400()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -84,7 +84,7 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task AddAddressToRule_AddressWindowsWouldReject_Answers400WithTheReason()
+    public async Task AddToWhitelist_AddressWindowsWouldReject_Answers400WithTheReason()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -97,7 +97,7 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task AddAddressToRule_FirewallChangeFails_Answers500()
+    public async Task AddToWhitelist_FirewallChangeFails_Answers500()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         _ = backend.FirewallRules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>()).Returns(false);

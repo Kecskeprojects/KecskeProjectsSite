@@ -66,7 +66,7 @@ Context for anyone, or any session, making mockups for the redesign. This is the
 - **Endpoints the designs assume but the backend lacks:**
   - approving with roles, declining, changing roles;
   - a new secret key for yourself, and a password change while signed in;
-  - listing and removing whitelist entries. (`AddAddressToRule` takes any address, and `GetUsers` sends the registration date and the last sign-in.)
+  - listing and removing whitelist entries. (`AddToWhitelist` takes any address, and `GetUsers` sends the registration date and the last sign-in.)
 
 ## How the mockups are built
 

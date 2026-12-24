@@ -17,7 +17,7 @@ export default function Security(): JSX.Element {
       }
     }
 
-    SecurityService.AddAddressToRule(inputValue)
+    SecurityService.AddToWhitelist(inputValue)
       .then((result) => {
         if (result.message) {
           LogTools.setSuccessNotification(result.message);

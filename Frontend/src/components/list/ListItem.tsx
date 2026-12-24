@@ -23,7 +23,7 @@ export default function ListItem(props: IListItemProps): JSX.Element {
   // The state tells the viewer that the list is one step back
   return (
     <div className={StyleTools.joinClasses("list-item", props.item.ClassName)}>
-      <Link className="item-link" to={props.item.Address} state={{ isFromList: true }}>
+      <Link className="item-content" to={props.item.Address} state={{ isFromList: true }}>
         <Thumb item={props.item} />
         <div className="item-text">
           <h3 title={props.item.Name}>{props.item.Name}</h3>

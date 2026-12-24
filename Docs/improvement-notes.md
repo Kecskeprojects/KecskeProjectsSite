@@ -50,7 +50,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - **On an iPhone** fullscreen only fills the browser's window, with its bars: Safari lets nothing but `<video>` do more there, and Movi draws on a canvas (its issue #24).
 
 **Accounts.**
-- Registration stores the address it came from (`RegistrationIpAddress`, in the schema already, wide enough for IPv6). The IPv4-mapping code in `SecurityController.AddAddressToRule` then moves into a shared tool.
+- Registration stores the address it came from (`RegistrationIpAddress`, in the schema already, wide enough for IPv6). The IPv4-mapping code in `SecurityController.AddToWhitelist` then moves into a shared tool.
 - A declined registration isn't deleted. *Reject* keeps the account as Rejected; *Reject and block* also blocks its registration address.
 
 **The blocklist.** It is worth having, and is built in step 10, with *Reject and block* (the owner, 2026-12-24).
@@ -89,7 +89,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
    - The device test: upload several files at once, one of them over 100 MB, in Chrome and Firefox on Windows, on an iPhone and on an Android phone. Drag files from the Explorer over a folder's page and out of the window again: the sign has to go. Drag a picture of the page itself: the sign must not come. On a phone, lock the screen during an upload and see whether it goes on afterwards.
 9. **Firewall page**, in place of the old `Security` page, whose test and `Security.css` go with it.
    Only the whitelist, at `/firewall/whitelist`, without tabs until there are two. Its steps (planned 2026-12-24, the lines counted on a draft):
-   - Names only: `AddAddressToRule` becomes `AddToWhitelist`, as a blocklist will have a rule too, and the CSS class `item-link` becomes `item-content`, as an address isn't a link.
    - Backend, about 80 lines: `GetWhitelist` (the caller's own address, and each address with who allowed it and until when) and `RemoveFromWhitelist`, which shares its code with the expiry.
    - The page, about 130 lines: the caller's address with *Allow my address*, which also extends it, and a field for another one.
    - `List`, about 45 lines: `IListItem.Address` becomes optional, and so do `List`'s settings (without them: rows, no toolbar). `onRemove` gives each item a button.

@@ -10,7 +10,7 @@ import { catchNotifications } from "../common/Notifications";
 import { loggedInUser, renderAt } from "../common/Rendering";
 import { answerEveryRequestWith, requests } from "../mocks/AxiosMock";
 
-const endpoint = `${backendUrl}/Security/AddAddressToRule`;
+const endpoint = `${backendUrl}/Security/AddToWhitelist`;
 
 setUpFakeBackend();
 

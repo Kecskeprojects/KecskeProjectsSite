@@ -18,7 +18,7 @@ public class SecurityController(
 {
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpPost]
-    public async Task<IActionResult> AddAddressToRule([FromQuery] string? address)
+    public async Task<IActionResult> AddToWhitelist([FromQuery] string? address)
     {
         // Behind a dual-stack listener an IPv4 client shows up as an IPv4-mapped IPv6 address (::ffff:1.2.3.4)
         IPAddress? remoteAddress = HttpContext.Connection.RemoteIpAddress;

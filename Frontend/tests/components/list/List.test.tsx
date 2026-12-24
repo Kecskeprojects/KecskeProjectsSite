@@ -160,8 +160,8 @@ describe("an item", () => {
     renderList({ items: [item("a.zip", 0, { DownloadAddress: "https://example.com/a", DetailsTitle: "Added today" }), item("b")] });
 
     const download = screen.getByRole("link", { name: "Download a.zip" });
-    expect(download.closest(".item-link")).toBeNull();
-    expect(document.querySelectorAll(".item-link > .icon")).toHaveLength(1);
+    expect(download.closest(".item-content")).toBeNull();
+    expect(document.querySelectorAll(".item-content > .icon")).toHaveLength(1);
     expect(download.getAttribute("href")).toBe("https://example.com/a");
     expect(download.getAttribute("download")).toBe("a.zip");
     expect(screen.getByTitle("Added today").textContent).toBe("Row · Size 0");
