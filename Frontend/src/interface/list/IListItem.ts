@@ -13,7 +13,8 @@ export default interface IListItem {
   IconCaption?: string;
   // Drawn over the icon, which shows until it has loaded, and stays if there is none
   PictureAddress?: string;
-  Address: string;
+  // Without one, it isn't a link
+  Address?: string;
   // Without one, it has an arrow in place of the download button
   DownloadAddress?: string;
   ClassName?: string;

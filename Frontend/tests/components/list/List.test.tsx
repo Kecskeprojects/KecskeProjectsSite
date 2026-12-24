@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import List from "../../../src/components/list/List";
 import type IListItem from "../../../src/interface/list/IListItem";
 import type ISortOption from "../../../src/interface/list/ISortOption";
 import { renderAt } from "../../common/Rendering";
@@ -117,6 +118,17 @@ describe("the layout", () => {
   });
 });
 
+describe("a list without settings", () => {
+  it("has rows in the order the items come in, and no toolbar", () => {
+    renderAt("/", <Route path="/" element={<List items={twoItems} emptyText="Nothing here." />} />);
+
+    expect(listedNames()).toEqual(["b", "a"]);
+    expect(document.querySelector(".list-rows")).not.toBeNull();
+    expect(screen.getAllByText(/^Row/)).toHaveLength(2);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
 describe("what the device remembers", () => {
   it("has the same order, direction and layout again, in the lists of that name only", async () => {
     renderList({ items: twoItems, sortOptions });
@@ -165,6 +177,23 @@ describe("an item", () => {
     expect(download.getAttribute("href")).toBe("https://example.com/a");
     expect(download.getAttribute("download")).toBe("a.zip");
     expect(screen.getByTitle("Added today").textContent).toBe("Row · Size 0");
+  });
+
+  it("is no link without an address, and has no arrow", () => {
+    renderList({ items: [item("1.2.3.4", 0, { Address: undefined })] });
+
+    expect(listedNames()).toEqual(["1.2.3.4"]);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(document.querySelector(".item-content > .icon")).toBeNull();
+  });
+
+  it("has a button to remove it where the page can", async () => {
+    const remove = vi.fn();
+    renderAt("/", <Route path="/" element={<List items={twoItems} emptyText="Nothing here." onRemove={remove} />} />);
+
+    await userEvent.click(button("Remove a"));
+
+    expect(remove).toHaveBeenCalledExactlyOnceWith(twoItems[1]);
   });
 
   it("has its icon with a caption, or the first letter of its name", () => {

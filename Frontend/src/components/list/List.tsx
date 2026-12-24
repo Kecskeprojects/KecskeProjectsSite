@@ -8,6 +8,8 @@ import ListToolbar from "./ListToolbar";
 
 // Drawing thousands of items at once is slow, so only the parts near the screen have theirs on the page
 export default function List(props: IListProps): JSX.Element {
+  const isGrid = props.settings?.isGrid ?? false;
+
   function renderItems(): JSX.Element {
     if (!props.items) {
       return (
@@ -28,18 +30,18 @@ export default function List(props: IListProps): JSX.Element {
       parts.push(
         <ListPart key={start} length={partItems.length} startsNear={start === 0}>
           {partItems.map((item) => (
-            <ListItem key={item.Key} item={item} isGrid={props.settings.isGrid} />
+            <ListItem key={item.Key} item={item} isGrid={isGrid} onRemove={props.onRemove} />
           ))}
         </ListPart>,
       );
     }
 
-    return <div className={props.settings.isGrid ? "list-cards" : "list-rows"}>{parts}</div>;
+    return <div className={isGrid ? "list-cards" : "list-rows"}>{parts}</div>;
   }
 
   return (
     <>
-      <ListToolbar settings={props.settings} />
+      {props.settings ? <ListToolbar settings={props.settings} /> : <></>}
       {renderItems()}
     </>
   );

@@ -18,6 +18,7 @@ import {
   LuMenu,
   LuMusic,
   LuShieldCheck,
+  LuTrash2,
   LuUpload,
   LuX,
 } from "react-icons/lu";
@@ -43,6 +44,7 @@ const Icons = {
   more: LuChevronRight,
   next: LuChevronRight,
   previous: LuChevronLeft,
+  remove: LuTrash2,
   signOut: LuLogOut,
   text: LuFileText,
   unfold: LuChevronRight,
