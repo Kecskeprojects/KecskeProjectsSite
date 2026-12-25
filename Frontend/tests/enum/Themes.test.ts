@@ -24,6 +24,14 @@ describe("Themes", () => {
     expect([...blocks.keys()].sort()).toEqual(Themes.All.map((theme) => theme.key).sort());
   });
 
+  // Written into the page, as no CSS has arrived yet when a browser first draws it
+  it("starts the page with the default theme's background", () => {
+    const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+    const background = /:root,[^{]*\{\s*--bg: (#\w+);/.exec(css)?.[1] ?? "";
+
+    expect(html).toContain(`background: ${background};`);
+  });
+
   // The pickers show them in this order, under Dark and Light
   it("lists the dark themes before the light ones", () => {
     const lightness = Themes.All.map((theme) => theme.isLight);
