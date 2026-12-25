@@ -8,7 +8,7 @@ import useAdminPageData from "../hooks/useAdminPageData";
 import SecurityService from "../services/SecurityService";
 
 export default function Whitelist(): JSX.Element {
-  const { data: whitelist, changeCount, countChange, sendChange } = useAdminPageData(SecurityService.GetWhitelist);
+  const { data: whitelist, countChange, sendChange } = useAdminPageData(SecurityService.GetWhitelist);
 
   return (
     <AdminPage
@@ -29,11 +29,7 @@ export default function Whitelist(): JSX.Element {
           </Button>
         </section>
         <section className="glass">
-          <EditWindowBase
-            key={changeCount}
-            windowDescription={new AllowAddressWindowDescription()}
-            responseHandler={countChange}
-          />
+          <EditWindowBase windowDescription={new AllowAddressWindowDescription()} onSuccess={countChange} />
         </section>
       </div>
     </AdminPage>

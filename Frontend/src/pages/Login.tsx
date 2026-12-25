@@ -28,15 +28,12 @@ export default function Login(): JSX.Element {
   }, [searchParams, setSearchParams]);
 
   // Once the user is set, LoginScene leaves for the home page
-  function handleLoginResponse(content: unknown): void {
-    if (content instanceof UserData && context.setUser) {
-      context.setUser(content);
-    }
-  }
-
   return (
     <>
-      <EditWindowBase responseHandler={handleLoginResponse} windowDescription={new LoginWindowDescription()} />
+      <EditWindowBase
+        windowDescription={new LoginWindowDescription()}
+        onSuccess={(response) => context.setUser?.(new UserData(response.content))}
+      />
       <nav className="login-links">
         <Link to={Constants.RegisterRoute}>New here? Create an account</Link>
         <Link to={Constants.ResetPasswordRoute}>Forgot password</Link>

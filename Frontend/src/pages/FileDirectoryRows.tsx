@@ -7,7 +7,6 @@ import FileDirectoryRowWindowDescription from "../components/window/WindowDescri
 import Constants from "../enum/Constants";
 import useAdminPageData from "../hooks/useAdminPageData";
 import useCloseToList from "../hooks/useCloseToList";
-import ResponseObject from "../models/ResponseObject";
 import FileService from "../services/FileService";
 import RoleService from "../services/RoleService";
 import { CategoryContext } from "../utilities/Contexts";
@@ -24,12 +23,10 @@ export default function FileDirectoryRows(): JSX.Element {
   const openPath = query.get(Constants.FileDirectoryQueryName);
   const openRow = rows?.find((row) => row.Key === openPath);
 
-  function handleResponse(response: unknown): void {
-    if (response instanceof ResponseObject && response.message) {
-      countChange(response);
-      reloadCategories?.();
-      close();
-    }
+  function successHandler(): void {
+    countChange();
+    reloadCategories?.();
+    close();
   }
 
   function renderDialog(allRoles: Array<string>): JSX.Element {
@@ -37,7 +34,7 @@ export default function FileDirectoryRows(): JSX.Element {
       <EditWindowBase
         isDialog
         windowDescription={new FileDirectoryRowWindowDescription(allRoles, openRow)}
-        responseHandler={handleResponse}
+        onSuccess={successHandler}
         onClose={close}
       />
     );

@@ -71,7 +71,8 @@ describe("Whitelist", () => {
     expect(sentRequests()).toHaveLength(1);
   });
 
-  it("removes an address and loads the list again", async () => {
+  it("removes an address and loads the list again, and keeps one still being typed", async () => {
+    await userEvent.type(screen.getByLabelText("IPv4 address"), "1.2.3");
     await userEvent.click(await screen.findByRole("button", { name: "Remove 1.1.1.1" }));
 
     await waitFor(() => expect(sentRequests()).toEqual([
@@ -80,6 +81,7 @@ describe("Whitelist", () => {
       ["get", getWhitelist],
     ]));
     expect(LogTools.setSuccessNotification).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText<HTMLInputElement>("IPv4 address").value).toBe("1.2.3");
   });
 
   // Without an address the backend allows the one the request comes from, whatever is in the field

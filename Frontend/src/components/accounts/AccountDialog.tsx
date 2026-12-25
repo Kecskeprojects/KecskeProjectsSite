@@ -1,7 +1,7 @@
 import { useState, type JSX } from "react";
 import useCloseToList from "../../hooks/useCloseToList";
 import type IAccountDialogProps from "../../interface/accounts/IAccountDialogProps";
-import ResponseObject from "../../models/ResponseObject";
+import type ResponseObject from "../../models/ResponseObject";
 import FormatTools from "../../tools/FormatTools";
 import SecretKeyDialog from "../SecretKeyDialog";
 import EditWindowBase from "../window/EditWindowBase";
@@ -13,15 +13,11 @@ export default function AccountDialog(props: IAccountDialogProps): JSX.Element {
   const [secretKey, setSecretKey] = useState<string>();
   const lastLogin = props.account.LastLoginOnUtc;
 
-  function handleResponse(response: unknown): void {
-    if (!(response instanceof ResponseObject)) {
-      return;
-    }
-
+  function successHandler(response: ResponseObject): void {
     if (typeof response.content === "string") {
       setSecretKey(response.content);
-    } else if (response.message) {
-      props.onSave(response);
+    } else {
+      props.onSave();
       close();
     }
   }
@@ -38,7 +34,7 @@ export default function AccountDialog(props: IAccountDialogProps): JSX.Element {
     <EditWindowBase
       isDialog
       windowDescription={new AccountWindowDescription(props.account, props.roles)}
-      responseHandler={handleResponse}
+      onSuccess={successHandler}
       onClose={close}
     >
       <dl className="account-details">

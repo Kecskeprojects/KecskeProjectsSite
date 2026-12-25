@@ -7,7 +7,7 @@ import useAdminPageData from "../hooks/useAdminPageData";
 import SecurityService from "../services/SecurityService";
 
 export default function Blocklist(): JSX.Element {
-  const { data: addresses, changeCount, countChange, sendChange } = useAdminPageData(SecurityService.GetBlocklist);
+  const { data: addresses, countChange, sendChange } = useAdminPageData(SecurityService.GetBlocklist);
 
   return (
     <AdminPage
@@ -21,11 +21,7 @@ export default function Blocklist(): JSX.Element {
       <FirewallTabs />
       <div className="page-forms">
         <section className="glass">
-          <EditWindowBase
-            key={changeCount}
-            windowDescription={new BlockAddressWindowDescription()}
-            responseHandler={countChange}
-          />
+          <EditWindowBase windowDescription={new BlockAddressWindowDescription()} onSuccess={countChange} />
         </section>
       </div>
     </AdminPage>

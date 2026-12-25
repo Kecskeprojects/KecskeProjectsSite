@@ -3,17 +3,10 @@ import BackToLogin from "../components/BackToLogin";
 import SecretKey from "../components/SecretKey";
 import EditWindowBase from "../components/window/EditWindowBase";
 import RegisterWindowDescription from "../components/window/WindowDescriptions/RegisterWindowDescription";
-import ResponseObject from "../models/ResponseObject";
 
 export default function Register(): JSX.Element {
   // The backend keeps only the key's hash, so it can't be shown again
   const [secretKey, setSecretKey] = useState<string>();
-
-  function handleRegisterResponse(response: unknown): void {
-    if (response instanceof ResponseObject && typeof response.content === "string") {
-      setSecretKey(response.content);
-    }
-  }
 
   if (secretKey) {
     return (
@@ -31,7 +24,10 @@ export default function Register(): JSX.Element {
 
   return (
     <>
-      <EditWindowBase responseHandler={handleRegisterResponse} windowDescription={new RegisterWindowDescription()} />
+      <EditWindowBase
+        windowDescription={new RegisterWindowDescription()}
+        onSuccess={(response) => setSecretKey(response.content)}
+      />
       <BackToLogin />
     </>
   );

@@ -7,16 +7,16 @@ import InputTypesEnum from "../../../src/enum/InputTypesEnum";
 import type IInputForEdit from "../../../src/interface/input/IInputForEdit";
 import type IWindowDescription from "../../../src/interface/window/IWindowDescription";
 import ResponseObject from "../../../src/models/ResponseObject";
-import UserData from "../../../src/models/UserData";
 import BaseService from "../../../src/services/BaseService";
 import LogTools from "../../../src/tools/LogTools";
 import { setUpFakeBackend } from "../../common/FakeBackend";
 import { catchNotifications } from "../../common/Notifications";
 import { answerEveryRequestWith } from "../../mocks/AxiosMock";
 
-const serviceFunction = vi.fn<(data: FormData) => Promise<unknown>>();
-const extraFunction = vi.fn<() => Promise<unknown>>();
-const responseHandler = vi.fn();
+const serviceFunction = vi.fn<(data: FormData) => Promise<ResponseObject>>();
+const extraFunction = vi.fn<() => Promise<ResponseObject>>();
+const onSuccess = vi.fn();
+const saved = new ResponseObject({ message: "Saved." });
 
 class TestWindow implements IWindowDescription {
   title = "Test window";
@@ -86,11 +86,11 @@ afterEach(() => {
   cleanup();
   serviceFunction.mockReset();
   extraFunction.mockReset();
-  responseHandler.mockReset();
+  onSuccess.mockReset();
 });
 
 function renderWindow(windowDescriptionClass: new () => TestWindow = TestWindow): void {
-  render(<EditWindowBase windowDescription={new windowDescriptionClass()} responseHandler={responseHandler} />);
+  render(<EditWindowBase windowDescription={new windowDescriptionClass()} onSuccess={onSuccess} />);
 }
 
 async function submit(): Promise<FormData> {
@@ -127,7 +127,7 @@ describe("EditWindowBase", () => {
   });
 
   it("starts with the fields' values, for their callbacks too, and sends them", async () => {
-    serviceFunction.mockResolvedValue(undefined);
+    serviceFunction.mockResolvedValue(saved);
     renderWindow(WindowWithStartValues);
     expect(screen.getByText("Kecske, true")).toBeDefined();
 
@@ -137,7 +137,7 @@ describe("EditWindowBase", () => {
   });
 
   it("sends the form on Enter", async () => {
-    serviceFunction.mockResolvedValue(new UserData(undefined));
+    serviceFunction.mockResolvedValue(saved);
     renderWindow();
 
     await userEvent.type(screen.getByLabelText("Name"), "kecske{Enter}");
@@ -155,7 +155,7 @@ describe("EditWindowBase", () => {
 
   // A double click would register twice, and the second answer would be "Username already exists."
   it("turns the button off until the answer comes", async () => {
-    const { promise, resolve } = Promise.withResolvers<unknown>();
+    const { promise, resolve } = Promise.withResolvers<ResponseObject>();
     serviceFunction.mockReturnValue(promise);
     renderWindow();
     const button = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
@@ -164,12 +164,12 @@ describe("EditWindowBase", () => {
     expect(serviceFunction).toHaveBeenCalledOnce();
     expect(button.disabled).toBe(true);
 
-    resolve(new UserData(undefined));
+    resolve(saved);
     await waitFor(() => expect(button.disabled).toBe(false));
   });
 
   it("treats an extra button's answer like the form's, with every button off until it comes", async () => {
-    const { promise, resolve } = Promise.withResolvers<unknown>();
+    const { promise, resolve } = Promise.withResolvers<ResponseObject>();
     extraFunction.mockReturnValue(promise);
     renderWindow(WindowWithExtraButton);
 
@@ -179,13 +179,13 @@ describe("EditWindowBase", () => {
 
     const answer = new ResponseObject({ message: "Rejected." });
     resolve(answer);
-    await waitFor(() => expect(responseHandler).toHaveBeenCalledWith(answer));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(answer));
     expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("Rejected.");
     expect(serviceFunction).not.toHaveBeenCalled();
   });
 
   it("sends what was typed, and a ticked checkbox as true", async () => {
-    serviceFunction.mockResolvedValue(new UserData(undefined));
+    serviceFunction.mockResolvedValue(saved);
     renderWindow();
     await userEvent.type(screen.getByLabelText("Name"), "kecske");
     await userEvent.click(screen.getByLabelText("Remember me"));
@@ -198,7 +198,7 @@ describe("EditWindowBase", () => {
 
   // Nothing under the name binds to false on the backend
   it("sends nothing for an unticked checkbox", async () => {
-    serviceFunction.mockResolvedValue(new UserData(undefined));
+    serviceFunction.mockResolvedValue(saved);
     renderWindow();
 
     const form = await submit();
@@ -206,14 +206,20 @@ describe("EditWindowBase", () => {
     expect(form.has("rememberMe")).toBe(false);
   });
 
-  it("passes the service's answer to the page", async () => {
-    const user = new UserData({ accountId: 1 });
-    serviceFunction.mockResolvedValue(user);
-    renderWindow();
+  it("goes back to its start values after a success, for the fields' callbacks too", async () => {
+    serviceFunction.mockResolvedValue(saved);
+    renderWindow(WindowWithStartValues);
+    await userEvent.type(screen.getByLabelText("Name"), " Adam");
+    await userEvent.click(screen.getByLabelText("Remember me"));
+    await userEvent.type(screen.getByLabelText("Device name"), "phone");
+    expect(screen.getByText("Kecske Adam,")).toBeDefined();
 
     await submit();
 
-    await waitFor(() => expect(responseHandler).toHaveBeenCalledWith(user));
+    await waitFor(() => expect(screen.getByText("Kecske, true")).toBeDefined());
+    expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Kecske");
+    expect(screen.getByLabelText<HTMLInputElement>("Remember me").checked).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>("Device name").value).toBe("");
   });
 
   it("shows the error when the service call fails", async () => {
@@ -223,7 +229,7 @@ describe("EditWindowBase", () => {
     await submit();
 
     await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Something broke."));
-    expect(responseHandler).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(false));
   });
 
@@ -241,16 +247,18 @@ describe("EditWindowBase", () => {
     });
 
     // BaseService shows it; showing it here too would show it twice
-    it("leaves an error to BaseService, so it is shown once", async () => {
+    it("leaves an error to BaseService, so it is shown once, and keeps what was typed", async () => {
       sendThroughBaseService();
       answerEveryRequestWith(409, { error: "Username already exists." });
       renderWindow();
+      await userEvent.type(screen.getByLabelText("Name"), "kecske");
 
       await submit();
 
-      await waitFor(() => expect(responseHandler).toHaveBeenCalled());
-      expect(LogTools.setErrorNotification).toHaveBeenCalledOnce();
-      expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Username already exists.");
+      await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(false));
+      expect(LogTools.setErrorNotification).toHaveBeenCalledExactlyOnceWith("Username already exists.");
+      expect(onSuccess).not.toHaveBeenCalled();
+      expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("kecske");
     });
 
     it("says Server error! for an answer with nothing in it", async () => {
@@ -261,6 +269,7 @@ describe("EditWindowBase", () => {
       await submit();
 
       await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Server error!"));
+      expect(onSuccess).not.toHaveBeenCalled();
     });
 
     it("shows nothing for an answer with content", async () => {
@@ -270,19 +279,8 @@ describe("EditWindowBase", () => {
 
       await submit();
 
-      await waitFor(() => expect(responseHandler).toHaveBeenCalled());
+      await waitFor(() => expect(onSuccess).toHaveBeenCalled());
       expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
-      expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
-    });
-
-    // AccountService.Login builds a UserData; an empty one (a wrong password) isn't an answer with nothing in it
-    it("shows nothing for a model a service built from the answer", async () => {
-      serviceFunction.mockResolvedValue(new UserData(undefined));
-      renderWindow();
-
-      await submit();
-
-      await waitFor(() => expect(responseHandler).toHaveBeenCalled());
       expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
     });
   });

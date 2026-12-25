@@ -3,7 +3,7 @@ import React from "react";
 import type IInputForEdit from "../../interface/input/IInputForEdit";
 import type IEditWindowBaseProps from "../../interface/window/IEditWindowBaseProps";
 import type IWindowButton from "../../interface/window/IWindowButton";
-import ResponseObject from "../../models/ResponseObject";
+import type ResponseObject from "../../models/ResponseObject";
 import LogTools from "../../tools/LogTools";
 import StyleTools from "../../tools/StyleTools";
 import Button from "../Button";
@@ -11,37 +11,48 @@ import Dialog from "../Dialog";
 import IconButton from "../IconButton";
 import InputBase from "../input/InputBase";
 
-export default function EditWindowBase(props: IEditWindowBaseProps): JSX.Element {
+export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.Element {
   const windowDescription = props.windowDescription;
-  // As state, so the fields' callbacks see the values while typing
-  const [editedItem, setEditedItem] = useState<Record<string, string>>(() =>
-    Object.fromEntries(windowDescription.inputArray.map((input) => [input.name, input.startValue ?? ""])),
+  const startValues = Object.fromEntries(
+    windowDescription.inputArray.map((input) => [input.name, input.startValue ?? ""]),
   );
+  // As state, so the fields' callbacks see the values while typing
+  const [editedItem, setEditedItem] = useState<Record<string, string>>(startValues);
   // Until the answer comes the buttons are off, so a double click doesn't send twice
   const [isSending, setIsSending] = useState<boolean>(false);
 
   function submitHandler(e: React.SubmitEvent<HTMLFormElement>): void {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const formData = new FormData(form);
     LogTools.DebugLog("Edited Item:", formData);
 
-    handleAnswer(windowDescription.serviceFunction(formData));
+    sendRequest(windowDescription.serviceFunction(formData), form);
   }
 
-  function handleAnswer(request: Promise<unknown>): void {
+  function sendRequest(request: Promise<ResponseObject<T>>, form?: HTMLFormElement): void {
     setIsSending(true);
     request
-      .then((res) => {
-        // BaseService shows the errors, so only a success message, or an empty answer, is shown here
-        if (res instanceof ResponseObject) {
-          if (res.message) {
-            LogTools.setSuccessNotification(res.message);
-          } else if (!res.error && (res.content === undefined || res.content === null)) {
-            LogTools.setErrorNotification("Server error!");
-          }
+      .then((response) => {
+        // BaseService has shown it
+        if (response.error) {
+          return;
         }
 
-        props.responseHandler(res);
+        if (response.message) {
+          LogTools.setSuccessNotification(response.message);
+        } else if (response.content === undefined || response.content === null) {
+          LogTools.setErrorNotification("Server error!");
+          return;
+        }
+
+        // A dialog closes instead, and would show its old values until then
+        if (form && !props.isDialog) {
+          form.reset();
+          setEditedItem(startValues);
+        }
+
+        props.onSuccess?.(response);
       })
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error))
       .finally(() => setIsSending(false));
@@ -52,12 +63,12 @@ export default function EditWindowBase(props: IEditWindowBaseProps): JSX.Element
   }
 
   function renderInput(input: IInputForEdit, ind: number): JSX.Element {
-    return <InputBase {...input} updatedHandler={inputUpdatedHandler} editedItem={editedItem} key={ind} />;
+    return <InputBase {...input} onUpdate={inputUpdatedHandler} editedItem={editedItem} key={ind} />;
   }
 
-  function renderExtraButton(button: IWindowButton): JSX.Element {
+  function renderExtraButton(button: IWindowButton<T>): JSX.Element {
     return (
-      <Button key={button.text} disabled={isSending} onClick={() => handleAnswer(button.serviceFunction())}>
+      <Button key={button.text} disabled={isSending} onClick={() => sendRequest(button.serviceFunction())}>
         {button.text}
       </Button>
     );

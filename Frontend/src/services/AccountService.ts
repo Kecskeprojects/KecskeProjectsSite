@@ -14,9 +14,8 @@ export default class AccountService {
   }
 
   // this: void here and below, because the window descriptions pass them on unbound
-  static async Login(this: void, LoginData: FormData): Promise<UserData> {
-    const data = await BaseService.Post<IAccountJson>(Constants.LoginEndpoint, null, LoginData);
-    return new UserData(data.content);
+  static async Login(this: void, LoginData: FormData): Promise<ResponseObject<IAccountJson>> {
+    return BaseService.Post<IAccountJson>(Constants.LoginEndpoint, null, LoginData);
   }
 
   static async Logout(): Promise<ResponseObject> {
@@ -37,8 +36,8 @@ export default class AccountService {
   }
 
   // Its content is the new key, as below
-  static async GenerateOwnSecretKey(this: void, SecretKeyData: FormData): Promise<ResponseObject> {
-    return BaseService.Put("/Account/GenerateOwnSecretKey", null, SecretKeyData);
+  static async GenerateOwnSecretKey(this: void, SecretKeyData: FormData): Promise<ResponseObject<string>> {
+    return BaseService.Put<string>("/Account/GenerateOwnSecretKey", null, SecretKeyData);
   }
 
   static async GetUserAccounts(this: void): Promise<Array<UserAccountData> | undefined> {

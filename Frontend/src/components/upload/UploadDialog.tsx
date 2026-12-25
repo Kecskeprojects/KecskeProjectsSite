@@ -32,7 +32,7 @@ export default function UploadDialog(props: IUploadDialogProps): JSX.Element {
           label="Choose files"
           name="files"
           editedItem={{}}
-          updatedHandler={(_key, _value, input) => addPickedFiles(input, targetPath)}
+          onUpdate={(_key, _value, input) => addPickedFiles(input, targetPath)}
         />
       </div>
     );
