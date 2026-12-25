@@ -99,6 +99,35 @@ public class FileStorageService(
         return isComplete;
     }
 
+    public async Task<List<FileDirectoryRowData>> GetFileDirectoryRows()
+    {
+        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
+        string fullBaseFileDirectoryPath = GetFullBaseFileDirectoryPath();
+
+        return rows
+            .Select(row => new FileDirectoryRowData
+            {
+                Path = row.Path,
+                Roles = row.Roles,
+                IsMissing = FileTools.GetFullPath(fullBaseFileDirectoryPath, row.Path) is null
+            })
+            .ToList();
+    }
+
+    public async Task SaveFileDirectoryRow(LoggedInAccount loggedInAccount, string fileDirectoryPath, List<string> roleNames)
+    {
+        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
+        string[] forbiddenCategories = configuration.GetSection(ConfigurationKeys.ForbiddenCategoriesKey).Get<string[]>() ?? [];
+        FileAccessTools.ThrowIfNotShareable(loggedInAccount, rows, forbiddenCategories, GetFullBaseFileDirectoryPath(), fileDirectoryPath);
+
+        await fileDirectoryService.SaveFileDirectoryRowAsync(fileDirectoryPath, roleNames);
+    }
+
+    public Task RemoveFileDirectoryRow(string fileDirectoryPath)
+    {
+        return fileDirectoryService.RemoveFileDirectoryRowAsync(fileDirectoryPath);
+    }
+
     private string GetFullPath(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, string? fileDirectoryPath)
     {
         string fullBaseFileDirectoryPath = GetFullBaseFileDirectoryPath();

@@ -27,6 +27,7 @@ internal static class RepositoryFakes
             table.Add(call.ArgAt<TEntity>(0));
             return 1;
         });
+        _ = repository.RemoveAsync(Arg.Any<TEntity>(), Arg.Any<bool>()).Returns(call => table.Remove(call.ArgAt<TEntity>(0)) ? 1 : 0);
         _ = repository.RemoveAsync(Arg.Any<ICollection<TEntity>>(), Arg.Any<bool>())
             .Returns(call => call.ArgAt<ICollection<TEntity>>(0).ToList().Count(table.Remove));
         _ = repository.RemoveAsync(AnyPredicate<TEntity>(), Arg.Any<bool>())

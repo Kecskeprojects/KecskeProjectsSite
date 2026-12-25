@@ -31,6 +31,24 @@ public static class FileAccessTools
             : throw CreateNoAccessException("a file directory on the path is hidden or a system one");
     }
 
+    // The refusals are the same for a missing file directory and a forbidden one, so an admin's login can't map the drive either
+    public static void ThrowIfNotShareable(
+        LoggedInAccount loggedInAccount,
+        List<FileDirectoryResource> rows,
+        string[] forbiddenCategories,
+        string fullBaseFileDirectoryPath,
+        string fileDirectoryPath)
+    {
+        if (forbiddenCategories.Contains(fileDirectoryPath.Split('/')[0], StringComparer.OrdinalIgnoreCase))
+        {
+            throw CreateNoAccessException("the category is a forbidden one");
+        }
+
+        // With its own row, as a new category isn't accessible without it
+        List<FileDirectoryResource> rowsWithItsOwn = [.. rows, new FileDirectoryResource { Path = fileDirectoryPath }];
+        _ = GetFullPathIfAccessible(loggedInAccount, rowsWithItsOwn, fullBaseFileDirectoryPath, fileDirectoryPath);
+    }
+
     public static ApiException CreateNoAccessException(string logReason)
     {
         return new ApiException(StatusCodes.Status404NotFound, ErrorMessageConstants.NoAccess, logReason);

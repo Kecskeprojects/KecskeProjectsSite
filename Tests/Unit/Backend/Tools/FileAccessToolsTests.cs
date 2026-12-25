@@ -96,6 +96,41 @@ public sealed class FileAccessToolsTests : IDisposable
     }
     #endregion
 
+    #region ThrowIfNotShareable
+    // The last two have a row already, and are saved with other roles
+    [Theory]
+    [InlineData("Pictures")]
+    [InlineData("Videos/2024")]
+    [InlineData("Videos")]
+    [InlineData("Videos/Private")]
+    public void ThrowIfNotShareable_NewCategoryOrFileDirectoryInACategory_LetsItThrough(string fileDirectoryPath)
+    {
+        _ = directory.CreateFileDirectory(fileDirectoryPath.Split('/'));
+
+        ThrowIfNotShareable(fileDirectoryPath);
+    }
+
+    // The same refusal for all of them, although only one is missing
+    [Theory]
+    [InlineData("Secret", "the category is a forbidden one")]
+    [InlineData("SECRET/Inside", "the category is a forbidden one")]
+    [InlineData("Secret.", "the path leads to a file directory, but not by its own name")]
+    [InlineData("Missing", "no file directory has this path")]
+    [InlineData("Unshared/2024", "the path isn't inside a category")]
+    [InlineData("Hidden", "a file directory on the path is hidden or a system one")]
+    public void ThrowIfNotShareable_AnythingElse_Throws404(string fileDirectoryPath, string expectedLogReason)
+    {
+        _ = directory.CreateFileDirectory("Secret", "Inside");
+        _ = directory.CreateFileDirectory("Unshared", "2024");
+        DirectoryInfo hidden = new(directory.CreateFileDirectory("Hidden"));
+        hidden.Attributes |= FileAttributes.Hidden;
+
+        ApiException exception = Assert.Throws<ApiException>(() => ThrowIfNotShareable(fileDirectoryPath));
+
+        NoAccess.AssertRefusal(exception, expectedLogReason);
+    }
+    #endregion
+
     #region CanAccess
     [Theory]
     [InlineData("Videos", "Friends", true)]
@@ -202,6 +237,12 @@ public sealed class FileAccessToolsTests : IDisposable
         Assert.False(FileAccessTools.IsVisible(new FileInfo(directory.PathOf("missing.mp4"))));
     }
     #endregion
+
+    // As the admin, with "Secret" as the forbidden category
+    private void ThrowIfNotShareable(string fileDirectoryPath)
+    {
+        FileAccessTools.ThrowIfNotShareable(Account(["Admin"]), rows, ["Secret"], directory.FullPath, fileDirectoryPath);
+    }
 
     private string GetFullPathIfAccessible(string fileDirectoryPath, params string[] roles)
     {

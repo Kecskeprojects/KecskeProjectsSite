@@ -3,6 +3,7 @@
 public static class ConfigurationKeys
 {
     public const string BaseFileDirectoryKey = "BaseFileDirectory";
+    public const string ForbiddenCategoriesKey = "ForbiddenCategories";
     public const string RDPAccessExpirationMinutesKey = "RDPAccessExpirationMinutes";
     public const string LogPathKey = "LogPath";
     public const string FfmpegDirectoryKey = "FfmpegDirectory";

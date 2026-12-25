@@ -24,7 +24,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - **People** is called *User accounts*, in the sidebar and in the route.
 - **Whitelist** becomes *Firewall*, with two tabs: the whitelist (step 9) and a blocklist (step 10).
 - **The order and the layout** of a list are kept on the device, not in the address. The order can also be reversed.
-- **Categories** are the first-level file directories with a row (*Decisions*), and a page to manage the rows is added (mocked up first, its title on the screen included).
+- **Categories** are the first-level file directories with a row (*Decisions*), and a page to manage the rows is added, *Shared folders* (step 11).
 - **The viewer** plays video and audio through a player library with its own controls, and *Up next* lists the next 20 files, not the whole folder.
 - *Design notes* isn't ported.
 
@@ -38,7 +38,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 ### Decisions
 
 **File directories and their rows.** How the rows decide the access is built (`CLAUDE.md`, *Files*). What the page for them has to know:
-- Rows are keyed by path, so renaming a restricted folder by hand lifts its restriction. The page for them lists the rows whose folder is gone, to point them at the new name or delete them.
+- Rows are keyed by path, so renaming a restricted folder by hand lifts its restriction. The page for them lists the rows whose folder is gone first, to remove them and share the folder under its new name.
 - Roles stay database rows: only *Admin* is in code (`RoleEnum.ts`, `RoleConstants`). There is no roles page; the pages offer the roles that exist.
 
 **Lists are sent whole, and drawn while scrolling** (built, `CLAUDE.md` describes it, `decisions.md` has the reasons). What later steps still need:
@@ -57,12 +57,6 @@ Work page by page: each step brings a page together with the backend endpoints i
 - A new secret key's button is disabled while its request runs (the double-click case in `known-issues.md`).
 - New admin actions in `AccountController` opt out of its rate limit with `[DisableRateLimiting]`; a password change keeps it.
 
-### Preparation
-
-What a step needs before it starts.
-
-- **The page for the file directories' rows in the Lobby mockup** (before step 11). The folders of the drive (shared, restricted or missing, marked) beside the selected one's details (roles, share or unshare, point a missing row at a new name), laid out like *People*.
-
 ### Steps
 
 Components, helpers and test fakes come with the first step that uses them, so nothing is built before a page shows it. The steps add the page files to `src/css/`, and put what several pages use in `components.css`.
@@ -79,8 +73,11 @@ Components, helpers and test fakes come with the first step that uses them, so n
 10. **User accounts and the blocklist** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
     - On the server, after the deploy: block a phone's mobile address, check that the site no longer opens there, and look at the *IP Blocklist* rule in Windows Firewall. Remove the address again: the site opens, and the rule is gone, as it exists only while it holds addresses.
     - Accounts registered before that deploy have no registration address, so *Reject and block* isn't offered for them. Try it with a new one.
-11. **The page for the file directories' rows, as mocked up.**
-    - Backend: list the drive's folders with their rows, share and unshare one on the first level, restrict a deeper one, set roles, and point a missing row at a new path or delete it.
+11. **The page for the file directories' rows, *Shared folders*** (`/file-directories`, agreed with the owner 2026-12-25; the backend is built). It looks like *User accounts*, so it isn't mocked up.
+    - The page: an `AdminPage` whose `List` has the rows with their roles, or "Every account", and the missing ones first, marked.
+    - The dialog, an `EditWindowBase`: share a folder by typing its path, with its roles in the same step, or change the roles of one in the list, or remove it (*Stop sharing* for a category, *Remove the restriction* for a deeper one).
+    - The sidebar shows a new category at once (`Layout`, `CategoryContext`).
+    - On the server, before the page is used: `ForbiddenCategories` in the backend's `appsettings.json` names every first-level folder of the drive that must never be shared. Check: try to share one of them on the page, and it is refused.
 12. **Profile.**
     - Backend: the account's own details (created, last sign-in), a password change (current and new password), and a new secret key for oneself.
     - Frontend: *Account*, *Security* and *Appearance* (the theme cards), and the sidebar's avatar becomes the link to it.
