@@ -6,6 +6,7 @@ import Constants from "../enum/Constants";
 import FileData from "../models/FileData";
 import FileDirectoryData from "../models/FileDirectoryData";
 import FileDirectoryRowData from "../models/FileDirectoryRowData";
+import type ResponseObject from "../models/ResponseObject";
 import FileRouteTools from "../tools/files/FileRouteTools";
 import FileTools from "../tools/files/FileTools";
 import LogTools from "../tools/LogTools";
@@ -114,5 +115,16 @@ export default class FileService {
     const { content } = await BaseService.Get<Array<IFileDirectoryRowJson>>("/File/GetFileDirectoryRows");
     const rows = content && SortTools.sortByName(ConvertTools.ConvertListToType(FileDirectoryRowData, content));
     return rows?.toSorted((a, b) => Number(b.IsMissing) - Number(a.IsMissing));
+  }
+
+  static SaveFileDirectoryRow(path: string, roles: Array<string>): Promise<ResponseObject> {
+    const form = new FormData();
+    roles.forEach((role) => form.append("roles", role));
+
+    return BaseService.Put(BackendServiceTools.BuildWithTargetPath("/File/SaveFileDirectoryRow", path), null, form);
+  }
+
+  static RemoveFileDirectoryRow(path: string): Promise<ResponseObject> {
+    return BaseService.Delete(BackendServiceTools.BuildWithTargetPath("/File/RemoveFileDirectoryRow", path));
   }
 }

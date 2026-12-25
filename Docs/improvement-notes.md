@@ -24,7 +24,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - **People** is called *User accounts*, in the sidebar and in the route.
 - **Whitelist** becomes *Firewall*, with two tabs: the whitelist (step 9) and a blocklist (step 10).
 - **The order and the layout** of a list are kept on the device, not in the address. The order can also be reversed.
-- **Categories** are the first-level file directories with a row (*Decisions*), and a page to manage the rows is added, *Shared folders* (step 11).
+- **Categories** are the first-level file directories with a row, and a page to manage the rows is added, *Shared folders* (step 11).
 - **The viewer** plays video and audio through a player library with its own controls, and *Up next* lists the next 20 files, not the whole folder.
 - *Design notes* isn't ported.
 
@@ -36,10 +36,6 @@ Work page by page: each step brings a page together with the backend endpoints i
 - `/profile?section=account|security|appearance`.
 
 ### Decisions
-
-**File directories and their rows.** How the rows decide the access is built (`CLAUDE.md`, *Files*). What the page for them has to know:
-- Rows are keyed by path, so renaming a restricted folder by hand lifts its restriction. The page for them lists the rows whose folder is gone first, to remove them and share the folder under its new name.
-- Roles stay database rows: only *Admin* is in code (`RoleEnum.ts`, `RoleConstants`). There is no roles page; the pages offer the roles that exist.
 
 **The player: Movi Player** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. Nobody has listened to the sound yet, and no phone or Firefox was tried. For the device test:
 - **In a hidden tab** it starts a worker from a `blob:`, which the CSP refuses, and it does without. The device test should show whether sound goes on well enough there. With several films playing at once, Chrome also reports a picture from a `data:` address (`connect-src`); they played on.
@@ -70,9 +66,8 @@ Components, helpers and test fakes come with the first step that uses them, so n
 10. **User accounts and the blocklist** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
     - On the server, after the deploy: block a phone's mobile address, check that the site no longer opens there, and look at the *IP Blocklist* rule in Windows Firewall. Remove the address again: the site opens, and the rule is gone, as it exists only while it holds addresses.
     - Accounts registered before that deploy have no registration address, so *Reject and block* isn't offered for them. Try it with a new one.
-11. **The page for the file directories' rows, *Shared folders*** (`/file-directories`, agreed with the owner 2026-12-25). The backend and the page with its list are built; the page was tried in Chrome on the dev PC against made-up answers.
-    - The dialog, an `EditWindowBase` that shows the whole path, as the list cuts off the end of a long one on a phone: share a folder by typing its path, with its roles in the same step, or change the roles of one in the list, or remove it (*Stop sharing* for a category, *Remove the restriction* for a deeper one).
-    - The sidebar shows a new category at once (`Layout`, `CategoryContext`).
+11. **The page for the file directories' rows, *Shared folders*** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
+    - On the server, after the deploy: share a folder, change its roles and stop sharing it, and look each time at what an account without the Admin role sees. Rename a shared folder in the Explorer: the page lists it first, as not found.
     - On the server, before the page is used: `ForbiddenCategories` in the backend's `appsettings.json` names every first-level folder of the drive that must never be shared. Check: try to share one of them on the page, and it is refused.
 12. **Profile.**
     - Backend: the account's own details (created, last sign-in), a password change (current and new password), and a new secret key for oneself.

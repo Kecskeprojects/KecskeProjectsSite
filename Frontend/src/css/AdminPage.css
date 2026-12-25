@@ -10,6 +10,10 @@
   color: var(--muted);
 }
 
+.admin-page > .button {
+  justify-self: start;
+}
+
 /* Nothing there has a picture, so the rows are lower than a file's */
 .admin-page .list-part {
   grid-auto-rows: 64px;

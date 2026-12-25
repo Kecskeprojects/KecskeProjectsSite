@@ -11,6 +11,7 @@ export default class Constants {
   static BlocklistRoute = "/firewall/blocklist";
   static FileQueryName = "file";
   static AccountQueryName = "account";
+  static FileDirectoryQueryName = "folder";
   static NoResponseError = "The server can't be reached. Please try again later.";
   static UnexpectedError = "Unexpected error!";
   static SizeUnits = ["B", "KB", "MB", "GB", "TB"];

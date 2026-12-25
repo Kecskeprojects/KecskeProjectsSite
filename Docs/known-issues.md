@@ -9,7 +9,9 @@ What is known not to work quite right but is left as it is, so it doesn't come u
   - An in-memory list of logged-out sessions until their expiry: a restart forgets the list, so a copied cookie works again after one.
 - **A changed role or a rejection reaches a logged-in account at its next page load (2026-12-24).** The roles are in the cookie, and only a page load reads them again. Until then an open page keeps the old rights, and so does a program that uses the cookie without ever loading the page. Checking every request would close it, at a query each.
 
-**An account's dialog closed before the answer (2026-12-24):** closing it while a change is still being saved leads one page too far back once the answer comes, as each successful answer closes the dialog with a step back (`useCloseToList`). The change is saved. A flag in the hook would stop it (~8 lines).
+**Renaming a restricted folder on the drive lifts its restriction (2026-12-25).** The rows are kept by path, so under its new name the folder is as open as the one it is in, until it is restricted again. *Shared folders* lists the old name first, as not found on the drive.
+
+**An account's or a shared folder's dialog closed before the answer (2026-12-24):** closing it while a change is still being saved leads one page too far back once the answer comes, as each successful answer closes the dialog with a step back (`useCloseToList`). The change is saved. A flag in the hook would stop it (~8 lines).
 
 **The sidebar on iOS 17 to 18.2 (accepted by the owner 2026-12-19):** a tap beside the drawer or the theme list doesn't close it, because of a Safari bug fixed in 18.3 (https://bugs.webkit.org/show_bug.cgi?id=267688). The drawer's X and a followed link close it, and so does choosing a theme or tapping the theme button for the list.
 
