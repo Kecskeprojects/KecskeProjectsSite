@@ -62,7 +62,6 @@ Work page by page: each step brings a page together with the backend endpoints i
 - Running the backend locally edits this PC's firewall, as the whitelist already does.
 
 **Smaller points.**
-- The two Firewall tabs share one page component. The whitelist adds the caller's address and when an address's time is up; the blocklist adds a link to the rejected account. What they share is taken out of the whitelist's page in step 10, when both are there to compare.
 - Removing an entry (a file directory's row, a blocked address) is a `DELETE` request, as for a whitelisted address.
 - A new secret key's button is disabled while its request runs (the double-click case in `known-issues.md`).
 - New admin actions in `AccountController` opt out of its rate limit with `[DisableRateLimiting]`; a password change keeps it.
@@ -88,7 +87,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
    - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. The removal is the site's first `DELETE` request.
 10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).
     The steps left, with rough lines of code (the plan of 2026-12-24; the accounts' part and the blocklist's backend and page are built; the page is only reached by its address so far):
-    7. The two tabs, with what `Whitelist.tsx` and `Blocklist.tsx` share taken out of both (~130).
+    7. The two tabs (~40): links between the whitelist and the blocklist below the title, which is *Firewall* on both.
     8. *Reject and block* in the account's dialog (~15). Accounts registered before the next deploy have no address, so it isn't offered for them.
 
     Only the server can show that a block works: block a phone's mobile address, check that the site no longer opens there, and remove it again.

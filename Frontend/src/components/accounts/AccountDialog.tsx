@@ -23,7 +23,7 @@ export default function AccountDialog(props: IAccountDialogProps): JSX.Element {
     if (typeof response.content === "string") {
       setSecretKey(response.content);
     } else if (response.message) {
-      props.onSave();
+      props.onSave(response);
       close();
     }
   }

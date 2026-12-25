@@ -7,7 +7,7 @@ import ConvertTools from "../tools/services/ConvertTools";
 import BaseService from "./BaseService";
 
 export default class SecurityService {
-  static async GetWhitelist(): Promise<WhitelistData | undefined> {
+  static async GetWhitelist(this: void): Promise<WhitelistData | undefined> {
     const response = await BaseService.Get<IWhitelistJson>("/Security/GetWhitelist");
     return response.content ? new WhitelistData(response.content) : undefined;
   }
@@ -22,7 +22,7 @@ export default class SecurityService {
     return BaseService.Delete("/Security/RemoveFromWhitelist", { address });
   }
 
-  static async GetBlocklist(): Promise<Array<BlockedIpAddressData> | undefined> {
+  static async GetBlocklist(this: void): Promise<Array<BlockedIpAddressData> | undefined> {
     const { content } = await BaseService.Get<Array<IBlockedIpAddressJson>>("/Security/GetBlocklist");
     return content && ConvertTools.ConvertListToType(BlockedIpAddressData, content);
   }
