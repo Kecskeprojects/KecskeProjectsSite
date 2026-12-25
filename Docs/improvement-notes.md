@@ -37,7 +37,8 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 ### Decisions
 
-**The player: Movi Player** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. Nobody has listened to the sound yet, and no phone or Firefox was tried. For the device test:
+**The player: Movi Player** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. In headless Firefox 162 too, against the real backend's code (2026-12-25): MP4, MKV, styled subtitles and FLAC. Nobody has listened to the sound yet, and no phone was tried. For the device test:
+- **HEVC in Firefox:** the headless one couldn't decode it, so the player said *Format Unsupported*, and played the film after its *Try Software Decoding* button. See whether a real window, which has the graphics card, plays it at once.
 - **In a hidden tab** it starts a worker from a `blob:`, which the CSP refuses, and it does without. The device test should show whether sound goes on well enough there. With several films playing at once, Chrome also reports a picture from a `data:` address (`connect-src`); they played on.
 - **On an iPhone** fullscreen only fills the browser's window, with its bars: Safari lets nothing but `<video>` do more there, and Movi draws on a canvas (its issue #24).
 

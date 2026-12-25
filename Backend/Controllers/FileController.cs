@@ -45,9 +45,10 @@ public class FileController(
         return ContentResult(files);
     }
 
-    // The name is in the query, as IIS refuses some in a path, such as "web.config"
+    // The name is in the query: IIS refuses some in a path, such as "web.config". The player asks for the size with HEAD
     [Authorize]
     [HttpGet("{*fileDirectoryPath}")]
+    [HttpHead("{*fileDirectoryPath}")]
     public async Task<IActionResult> GetSingle(string fileDirectoryPath, [FromQuery] string? fileName)
     {
         FileInfo file = await service.GetFile(LoggedInAccount!, fileDirectoryPath, fileName);

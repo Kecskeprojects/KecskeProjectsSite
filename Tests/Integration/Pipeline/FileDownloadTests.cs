@@ -70,6 +70,21 @@ public class FileDownloadTests
         Assert.Equal(video[2..6], await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
+    // The video player asks for the size like this first, and plays nothing without it
+    [Fact]
+    public async Task GetSingle_HeadRequest_AnswersWithTheSizeAlone()
+    {
+        await using TestBackend backend = await StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        using HttpRequestMessage request = new(HttpMethod.Head, SingleFileUrl("a.mp4"));
+
+        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(video.Length, response.Content.Headers.ContentLength);
+        Assert.Empty(await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+    }
+
     // The browser asks again each time it shows the file, also for a part of it, as the preview of a text does
     [Theory]
     [InlineData(null)]
