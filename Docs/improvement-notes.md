@@ -1,6 +1,6 @@
 # Improvement notes
 
-Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-24.
+Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-25.
 
 ## 1. Security (from the review of 2026-11-30)
 
@@ -13,7 +13,7 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ## 2. The Lobby redesign (planned with the owner 2026-12-17)
 
-The React frontend is being rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). The frame, the login pages, the library, the viewer, the uploads and the whitelist's page are built, and `CLAUDE.md` describes them. `Frontend/UI-Test/v3/README.md` has the design brief and the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox). This section is the plan for the rest; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
+The React frontend is being rebuilt in the look of the v3 *Lobby* mockup (`Frontend/UI-Test/v3/lobby/`, chosen 2026-12-13). The frame, the login pages, the library, the viewer, the uploads, the Firewall pages and the user accounts are built, and `CLAUDE.md` describes them. `Frontend/UI-Test/v3/README.md` has the design brief and the compatibility requirement (iPhone from iOS 17, Android and Windows, in Chrome and Firefox). This section is the plan for the rest; the alternatives turned down on the way are in `decisions.md` (*The redesign*).
 
 Work page by page: each step brings a page together with the backend endpoints it needs and their tests, and starts with a proposal (`CLAUDE.md`, *Keeping it simple*). What the plan below says of a page is the most it could have, not what has to be built. Every part of a step ends with `npm run build`, `npm test` and `dotnet test` passing, leaves the site deployable, and is a commit of its own. Remove a step from here once it is done. Schema changes stop at the `Database/` scripts: the owner publishes them and re-scaffolds, and `KecskeDatabaseContextScaffoldTests` fails until then.
 
@@ -49,17 +49,8 @@ Work page by page: each step brings a page together with the backend endpoints i
 - **On an iPhone** fullscreen only fills the browser's window, with its bars: Safari lets nothing but `<video>` do more there, and Movi draws on a canvas (its issue #24).
 
 **Accounts.**
-- A declined registration isn't deleted. *Reject* keeps the account as Rejected; *Reject and block* also blocks its registration address.
 - An account opens in a dialog, not beside the list as in the mockup, so it is the same on a phone (the owner, 2026-12-24). Approving, rejecting and changing the roles are one request, which saves the status and the roles.
 - An admin can't change their own account there, so nobody locks themselves out: the backend refuses it with a 400.
-
-**The blocklist.** It is worth having, and is built in step 10, with *Reject and block* (the owner, 2026-12-24).
-- It is a Windows Firewall rule that blocks all inbound traffic from its addresses, through the same COM code as the whitelist (`FirewallRuleService`, `FirewallTools`).
-- The rule is created on the first block and deleted when its last address is removed. An empty address list would mean *any address* and block everyone.
-- Blocks don't expire: they are against malicious registrations, which in the owner's experience mostly come from Asia. An admin removes a block on the Firewall page, and can add addresses there by hand.
-- Blocking the caller's own current address is refused, because it would cut the admin off from the site and from RDP.
-- The `BlockedIpAddress` table holds the address (unique), who blocked it, when, and the rejected account it came from, if any. The change runs inside the static `SemaphoreSlim` in `FirewallApiService`, like the whitelist's.
-- Running the backend locally edits this PC's firewall, as the whitelist already does.
 
 **Smaller points.**
 - Removing an entry (a file directory's row, a blocked address) is a `DELETE` request, as for a whitelisted address.
@@ -85,11 +76,9 @@ Components, helpers and test fakes come with the first step that uses them, so n
    - The device test: upload several files at once, one of them over 100 MB, in Chrome and Firefox on Windows, on an iPhone and on an Android phone. Drag files from the Explorer over a folder's page and out of the window again: the sign has to go. Drag a picture of the page itself: the sign must not come. On a phone, lock the screen during an upload and see whether it goes on afterwards.
 9. **Firewall page** (the whitelist, built 2026-12-24, tried in Chrome on the dev PC against made-up answers). What is left:
    - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. The removal is the site's first `DELETE` request.
-10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).
-    The steps left, with rough lines of code (the plan of 2026-12-24; the accounts' part and the blocklist are built):
-    8. *Reject and block* in the account's dialog (~15). Accounts registered before the next deploy have no address, so it isn't offered for them.
-
-    Only the server can show that a block works: block a phone's mobile address, check that the site no longer opens there, and remove it again.
+10. **User accounts and the blocklist** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
+    - On the server, after the deploy: block a phone's mobile address, check that the site no longer opens there, and look at the *IP Blocklist* rule in Windows Firewall. Remove the address again: the site opens, and the rule is gone, as it exists only while it holds addresses.
+    - Accounts registered before that deploy have no registration address, so *Reject and block* isn't offered for them. Try it with a new one.
 11. **The page for the file directories' rows, as mocked up.**
     - Backend: list the drive's folders with their rows, share and unshare one on the first level, restrict a deeper one, set roles, and point a missing row at a new path or delete it.
 12. **Profile.**
@@ -114,7 +103,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
   - the app pool can write `.thumbnails` and `.uploads` at the root of the base file directory
   - after a recycle of the app pool, the backend starts without a visitor. The IIS settings for it are made (2026-12-22), but it needs the site's `web.config` of the next deploy: with the one before, the HTTPS redirect may catch the preload request. IIS Express can't preload, so only the server shows it. Check: recycle it, open no page, and see whether "started successfully" was logged at that time: `Get-WinEvent -MaxEvents 3 -FilterHashtable @{LogName='Application'; ProviderName='IIS*AspNetCore Module V2'; Id=1032}`. (That the pool's process runs proves nothing: `AlwaysRunning` starts it with or without the backend.)
   - no hidden `.partial` files are left in the categories from before 2026-12-22, when unfinished uploads moved to `.uploads`: the cleanup no longer looks there, so delete them by hand
-  - the block rule exists only while it holds addresses.
 - **Real devices:** an iPhone, an Android phone and Windows, in Chrome and Firefox, and `fonts.html` on each. In a long list, scroll fast and check that the rows keep up.
 - **Replace the images** (a former code TODO in `Frontend/index.html`): the Open Graph image and the icons (`public/img/logo192.png`, `logo512.png`) are still Create React App's default React logo. `theme-color` could follow the theme.
 - **A coverage run**, updating the numbers in `decisions.md` if they changed.

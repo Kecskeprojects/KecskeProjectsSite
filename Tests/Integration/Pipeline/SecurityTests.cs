@@ -167,11 +167,11 @@ public class SecurityTests
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await LoggedInAdminAsync(backend);
 
-        using HttpResponseMessage blocked = await client.PostAsync($"{Block}?address=%201.2.3.4%20", null, TestContext.Current.CancellationToken);
+        using HttpResponseMessage blocked = await client.PostAsync($"{Block}?address=%201.2.3.4%20&rejectedAccountId=7", null, TestContext.Current.CancellationToken);
 
         Assert.Equal("1.2.3.4 is blocked.", await JsonResponses.MessageOf(blocked));
         BlockedIpAddress row = Assert.Single(backend.BlockedIpAddresses);
-        Assert.Equal((1, "1.2.3.4"), (row.BlockedByAccountId, row.IpAddress));
+        Assert.Equal((1, "1.2.3.4", 7), (row.BlockedByAccountId, row.IpAddress, row.RejectedAccountId));
         _ = backend.FirewallRules.Received(1).SetBlockedAddresses(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));
 
         using HttpResponseMessage unblocked = await client.DeleteAsync($"{Unblock}?address=1.2.3.4", TestContext.Current.CancellationToken);

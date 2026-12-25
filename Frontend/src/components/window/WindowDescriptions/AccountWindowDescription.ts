@@ -6,8 +6,9 @@ import type IWindowDescription from "../../../interface/window/IWindowDescriptio
 import type ResponseObject from "../../../models/ResponseObject";
 import type UserAccountData from "../../../models/UserAccountData";
 import AccountService from "../../../services/AccountService";
+import SecurityService from "../../../services/SecurityService";
 
-// Approves the account with the switched on roles, or rejects it
+// Approves the account with the switched on roles, or rejects it, also with its address blocked
 export default class AccountWindowDescription implements IWindowDescription {
   title: string;
   className = "account-window";
@@ -39,11 +40,25 @@ export default class AccountWindowDescription implements IWindowDescription {
     ];
 
     if (account.RegistrationStatus !== RegistrationStatusEnum.Rejected) {
-      this.extraButtons.push({
-        text: "Reject",
-        serviceFunction: () =>
-          AccountService.UpdateUserAccount(account.AccountId, RegistrationStatusEnum.Rejected, account.Roles),
-      });
+      this.extraButtons.push({ text: "Reject", serviceFunction: () => this.reject(account) });
+
+      const address = account.RegistrationIpAddress;
+      if (address) {
+        this.extraButtons.push({
+          text: "Reject and block",
+          serviceFunction: () => this.rejectAndBlock(account, address),
+        });
+      }
     }
+  }
+
+  private reject(account: UserAccountData): Promise<ResponseObject> {
+    return AccountService.UpdateUserAccount(account.AccountId, RegistrationStatusEnum.Rejected, account.Roles);
+  }
+
+  // Blocked first, so an address that can't be blocked leaves the account as it was
+  private async rejectAndBlock(account: UserAccountData, address: string): Promise<ResponseObject> {
+    const response = await SecurityService.AddToBlocklist(address, account.AccountId);
+    return response.error ? response : this.reject(account);
   }
 }

@@ -90,7 +90,7 @@ public class FirewallApiService(
         return blockedIpAddressService.GetIPAddressesAsync();
     }
 
-    public async Task<bool> BlockAddress(int accountId, string ipAddress, string? callerAddress)
+    public async Task<bool> BlockAddress(int accountId, string ipAddress, string? callerAddress, int? rejectedAccountId = null)
     {
         if (!StringTools.ValidateIPv4(ipAddress))
         {
@@ -106,7 +106,7 @@ public class FirewallApiService(
         try
         {
             // Database first, as the rule is made from the table
-            await blockedIpAddressService.AddAsync(accountId, ipAddress);
+            await blockedIpAddressService.AddAsync(accountId, ipAddress, rejectedAccountId);
             return firewallRuleService.SetBlockedAddresses(await GetBlockedAddressesAsync());
         }
         finally

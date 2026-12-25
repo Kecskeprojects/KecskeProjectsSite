@@ -59,7 +59,7 @@ describe("the dialog of an account", () => {
     await openAccount("zoli");
     expect(screen.getByText("203.0.113.7")).toBeDefined();
     expect(screen.getByText("Never")).toBeDefined();
-    expect(buttonNames()).toEqual(["Close", "Approve", "New secret key", "Reject"]);
+    expect(buttonNames()).toEqual(["Close", "Approve", "New secret key", "Reject", "Reject and block"]);
 
     await switchRole("Family");
     await switchRole("Friends");
@@ -92,6 +92,30 @@ describe("the dialog of an account", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/2`, "2", ["Family"]]]);
+  });
+
+  it("blocks the address an account was registered from, then rejects it", async () => {
+    await openAccount("zoli");
+
+    await userEvent.click(screen.getByRole("button", { name: "Reject and block" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(requests.filter(({ method }) => method !== "get").map(({ method, url }) => [method, url])).toEqual([
+      ["post", `${backendUrl}/Security/AddToBlocklist?address=203.0.113.7&rejectedAccountId=3`],
+      ["put", `${backendUrl}/Account/UpdateAccount/3`],
+    ]);
+    expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/3`, "2", []]]);
+  });
+
+  it("leaves the account as it was when its address can't be blocked", async () => {
+    await openAccount("zoli");
+    answerEveryRequestWith(400, { error: "This is your own address. Blocking it would lock you out." });
+
+    await userEvent.click(screen.getByRole("button", { name: "Reject and block" }));
+
+    await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledOnce());
+    expect(screen.getByRole("dialog", { name: "zoli" })).toBeDefined();
+    expect(sentChanges()).toEqual([]);
   });
 
   it("shows a new secret key, and changes nothing else", async () => {

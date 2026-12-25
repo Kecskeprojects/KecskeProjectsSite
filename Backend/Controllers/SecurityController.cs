@@ -65,10 +65,10 @@ public class SecurityController(
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpPost]
-    public async Task<IActionResult> AddToBlocklist([FromQuery] string address)
+    public async Task<IActionResult> AddToBlocklist([FromQuery] string address, [FromQuery] int? rejectedAccountId)
     {
         address = address.Trim();
-        bool success = await service.BlockAddress(LoggedInAccount!.AccountId, address, GetCallerAddress());
+        bool success = await service.BlockAddress(LoggedInAccount!.AccountId, address, GetCallerAddress(), rejectedAccountId);
 
         return success
             ? MessageResult($"{address} is blocked.")

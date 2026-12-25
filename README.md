@@ -1,6 +1,6 @@
 # Kecske Projects
 
-A personal site for sharing media and files, at kecske-projects.hu: a React single-page app and an ASP.NET Core Web API on SQL Server, both hosted on IIS on a Windows server. Logged-in users browse, stream, download and upload files in role-restricted folders, and an admin page whitelists an IP address for RDP in Windows Firewall for a limited time.
+A personal site for sharing media and files, at kecske-projects.hu: a React single-page app and an ASP.NET Core Web API on SQL Server, both hosted on IIS on a Windows server. Logged-in users browse, stream, download and upload files in role-restricted folders, and an admin's pages approve accounts, and in Windows Firewall whitelist an IP address for RDP for a limited time, or block one from the server.
 
 ## Requirements
 
@@ -9,7 +9,7 @@ The server:
 - Windows x64 with IIS, the .NET 11 Hosting Bundle (the ASP.NET Core Module) and the URL Rewrite module. The backend is an application, `api`, under the site, not a virtual directory. Its app pool must be 64-bit.
 - The background tasks run only while the backend does, so the app pool has an idle time-out of 0 and the start mode `AlwaysRunning`, and `api` has *Preload Enabled* (the Application Initialization feature).
 - SQL Server with the schema from `Database/`, an SSDT project that is published from Visual Studio.
-- Rights for the backend's app pool to edit Windows Firewall rules, which the RDP whitelist changes.
+- Rights for the backend's app pool to edit Windows Firewall rules, which the RDP whitelist and the blocklist change.
 - `ffmpeg.exe` and `ffprobe.exe` (the essentials build from gyan.dev) in the folder `FfmpegDirectory` names, which the app pool can run.
 
 Development:

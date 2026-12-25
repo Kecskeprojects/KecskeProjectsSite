@@ -27,8 +27,8 @@ export default class SecurityService {
     return content && ConvertTools.ConvertListToType(BlockedIpAddressData, content);
   }
 
-  static AddToBlocklist(this: void, form: FormData): Promise<ResponseObject> {
-    return BaseService.Post("/Security/AddToBlocklist", { address: form.get("address") as string });
+  static AddToBlocklist(address: string, rejectedAccountId?: number): Promise<ResponseObject> {
+    return BaseService.Post("/Security/AddToBlocklist", { address, rejectedAccountId });
   }
 
   static RemoveFromBlocklist(address: string): Promise<ResponseObject> {
