@@ -13,11 +13,11 @@ import UserData from "./models/UserData";
 import Blocklist from "./pages/Blocklist";
 import Categories from "./pages/Categories";
 import FileDirectory from "./pages/FileDirectory";
-import Firewall from "./pages/Firewall";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
 import UserAccounts from "./pages/UserAccounts";
+import Whitelist from "./pages/Whitelist";
 import AccountService from "./services/AccountService";
 import LogTools from "./tools/LogTools";
 import { UserContext } from "./utilities/Contexts";
@@ -43,7 +43,7 @@ export default function App(): JSX.Element {
     return (
       <Route element={<RoleChecker roles={[RoleEnum.Admin]} />}>
         <Route path={Constants.UserAccountsRoute} element={<UserAccounts />} />
-        <Route path={Constants.WhitelistRoute} element={<Firewall />} />
+        <Route path={Constants.WhitelistRoute} element={<Whitelist />} />
         <Route path={Constants.BlocklistRoute} element={<Blocklist />} />
       </Route>
     );

@@ -8,7 +8,7 @@ import type WhitelistData from "../models/WhitelistData";
 import SecurityService from "../services/SecurityService";
 import LogTools from "../tools/LogTools";
 
-export default function Firewall(): JSX.Element {
+export default function Whitelist(): JSX.Element {
   const [whitelist, setWhitelist] = useState<WhitelistData>();
   // Each change loads the whitelist again, and empties the form, whose key it is
   const [changeCount, setChangeCount] = useState<number>(0);

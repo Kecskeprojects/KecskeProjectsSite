@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Route } from "react-router-dom";
-import Firewall from "../../src/pages/Firewall";
+import Whitelist from "../../src/pages/Whitelist";
 import LogTools from "../../src/tools/LogTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { catchNotifications } from "../common/Notifications";
@@ -31,12 +31,12 @@ beforeEach(() => {
       ? { content: { ownAddress: "5.6.7.8", addresses } }
       : { message: "Firewall rule updated successfully." },
   }));
-  renderAt("/firewall", <Route path="/firewall" element={<Firewall />} />, loggedInUser("Admin"));
+  renderAt("/firewall", <Route path="/firewall" element={<Whitelist />} />, loggedInUser("Admin"));
 });
 
 afterEach(cleanup);
 
-describe("Firewall", () => {
+describe("Whitelist", () => {
   it("shows the caller's own address, and the allowed ones with their time", async () => {
     expect(await screen.findByText("5.6.7.8")).toBeDefined();
 

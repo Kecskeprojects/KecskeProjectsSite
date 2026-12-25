@@ -1,4 +1,4 @@
-/* The Firewall page (Firewall.tsx): your own address and the form for another one, over the list of the allowed ones */
+/* The Firewall pages (Whitelist.tsx, Blocklist.tsx): your own address and the form for another one, over the list */
 
 /* Side by side where both fit */
 .firewall-forms {
