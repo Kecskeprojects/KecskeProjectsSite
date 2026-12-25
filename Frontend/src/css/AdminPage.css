@@ -23,3 +23,23 @@
 .admin-page .letter-tile.thumb {
   font-size: var(--text-xl);
 }
+
+/* ---- A dialog with roles to switch on ---- */
+
+/* The roles in columns, as many as fit */
+.role-window form {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.role-window .wide {
+  grid-column: 1 / -1;
+}
+
+.role-window .button.wide {
+  margin-top: var(--space-2);
+}
+
+/* An account's three buttons don't fit side by side on a phone */
+.role-window footer {
+  flex-wrap: wrap;
+}

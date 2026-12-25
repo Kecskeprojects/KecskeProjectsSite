@@ -15,18 +15,3 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-
-/* The roles in columns, as many as fit */
-.account-window form {
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-}
-
-.account-window .button.wide {
-  grid-column: 1 / -1;
-  margin-top: var(--space-2);
-}
-
-/* Its three buttons don't fit side by side on a phone */
-.account-window footer {
-  flex-wrap: wrap;
-}

@@ -1,4 +1,3 @@
-import InputTypesEnum from "../../../enum/InputTypesEnum";
 import RegistrationStatusEnum from "../../../enum/RegistrationStatusEnum";
 import type IInputForEdit from "../../../interface/input/IInputForEdit";
 import type IWindowButton from "../../../interface/window/IWindowButton";
@@ -7,11 +6,12 @@ import type ResponseObject from "../../../models/ResponseObject";
 import type UserAccountData from "../../../models/UserAccountData";
 import AccountService from "../../../services/AccountService";
 import SecurityService from "../../../services/SecurityService";
+import RoleTools from "../../../tools/RoleTools";
 
 // Approves the account with the switched on roles, or rejects it, also with its address blocked
 export default class AccountWindowDescription implements IWindowDescription {
   title: string;
-  className = "account-window";
+  className = "role-window";
   buttonText: string;
   serviceFunction: (form: FormData) => Promise<ResponseObject>;
   inputArray: Array<IInputForEdit>;
@@ -28,12 +28,7 @@ export default class AccountWindowDescription implements IWindowDescription {
         roles.filter((role) => form.has(role)),
       );
 
-    this.inputArray = roles.map((role) => ({
-      label: role,
-      name: role,
-      inputType: InputTypesEnum.Checkbox,
-      startValue: account.Roles.includes(role) ? "true" : undefined,
-    }));
+    this.inputArray = RoleTools.getInputs(roles, account.Roles);
 
     this.extraButtons = [
       { text: "New secret key", serviceFunction: () => AccountService.GenerateNewSecretKey(account.AccountId) },
