@@ -163,6 +163,53 @@ public class AccountServiceTests
     }
     #endregion
 
+    #region GenerateOwnSecretKeyAsync
+    [Fact]
+    public async Task GenerateOwnSecretKeyAsync_RightPassword_ReplacesTheOldKey()
+    {
+        string oldKey = await RegisterApprovedAccountAsync();
+
+        string newKey = await service.GenerateOwnSecretKeyAsync(AccountId, Password);
+
+        _ = await Assert.ThrowsAsync<InvalidSecretException>(() => service.ResetPasswordAsync(UserName, oldKey, NewPassword));
+        await service.ResetPasswordAsync(UserName, newKey, NewPassword);
+    }
+
+    [Fact]
+    public async Task GenerateOwnSecretKeyAsync_WrongPassword_ThrowsInvalidSecretAndKeepsTheKey()
+    {
+        string key = await RegisterApprovedAccountAsync();
+
+        _ = await Assert.ThrowsAsync<InvalidSecretException>(() => service.GenerateOwnSecretKeyAsync(AccountId, "wrong password"));
+
+        await service.ResetPasswordAsync(UserName, key, NewPassword);
+    }
+    #endregion
+
+    #region ChangePasswordAsync
+    [Fact]
+    public async Task ChangePasswordAsync_RightPassword_ReplacesIt()
+    {
+        _ = await RegisterApprovedAccountAsync();
+
+        await service.ChangePasswordAsync(AccountId, Password, NewPassword);
+
+        Assert.Null(await service.ValidateLoginAsync(UserName, Password));
+        Assert.NotNull(await service.ValidateLoginAsync(UserName, NewPassword));
+        _ = repository.Received(1).SaveChangesAsync(Arg.Any<bool>());
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_WrongPassword_ThrowsInvalidSecretAndKeepsThePassword()
+    {
+        _ = await RegisterApprovedAccountAsync();
+
+        _ = await Assert.ThrowsAsync<InvalidSecretException>(() => service.ChangePasswordAsync(AccountId, "wrong password", NewPassword));
+
+        Assert.NotNull(await service.ValidateLoginAsync(UserName, Password));
+    }
+    #endregion
+
     #region UpdateAccountAsync
     [Fact]
     public async Task UpdateAccountAsync_UnknownId_ThrowsNotFound()

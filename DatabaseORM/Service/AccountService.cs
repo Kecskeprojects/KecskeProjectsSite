@@ -84,6 +84,19 @@ internal sealed class AccountService(
         return uuid;
     }
 
+    public async Task<string> GenerateOwnSecretKeyAsync(int accountId, string password)
+    {
+        _ = await GetByPasswordAsync(accountId, password);
+        return await GenerateNewSecretKeyAsync(accountId);
+    }
+
+    public async Task ChangePasswordAsync(int accountId, string currentPassword, string newPassword)
+    {
+        Account account = await GetByPasswordAsync(accountId, currentPassword);
+        account.Password = PasswordHasherTools.GetHashBytes(account, newPassword);
+        _ = await repository.SaveChangesAsync();
+    }
+
     public async Task ResetPasswordAsync(string username, string secretKey, string newPassword)
     {
         username = username.Trim();
@@ -115,6 +128,14 @@ internal sealed class AccountService(
         account.Roles = await roleRepository.GetListAsync(role => roleNames.Contains(role.Name));
 
         _ = await repository.SaveChangesAsync();
+    }
+
+    private async Task<Account> GetByPasswordAsync(int accountId, string password)
+    {
+        Account account = await GetByIdAsync(accountId);
+        return PasswordHasherTools.VerifyPassword(account, password, account.Password)
+            ? account
+            : throw new InvalidSecretException("Your current password is incorrect.");
     }
 
     private async Task<Account> GetByIdAsync(int accountId)

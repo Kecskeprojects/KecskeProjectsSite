@@ -96,11 +96,33 @@ public class AccountController(
         return MessageResult("Your password has been reset!");
     }
 
+    [Authorize]
+    [HttpPut]
+    public async Task<IActionResult> ChangePassword([FromForm] ChangePasswordData form)
+    {
+        await service.ChangePasswordAsync(LoggedInAccount!.AccountId, form.CurrentPassword, form.NewPassword);
+        return MessageResult("Your password has been changed!");
+    }
+
+    [Authorize]
+    [HttpPut]
+    public async Task<IActionResult> GenerateOwnSecretKey([FromForm] GenerateOwnSecretKeyData form)
+    {
+        string secretKey = await service.GenerateOwnSecretKeyAsync(LoggedInAccount!.AccountId, form.Password);
+        return ContentResult(secretKey);
+    }
+
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpPut("{accountId}")]
     [DisableRateLimiting]
     public async Task<IActionResult> GenerateNewSecretKey([FromRoute] int accountId)
     {
+        // Their own one takes the password, or a browser left logged in would be enough to take the account over
+        if (accountId == LoggedInAccount!.AccountId)
+        {
+            return ErrorResult(StatusCodes.Status400BadRequest, "You can't change your own account here.");
+        }
+
         string secretKey = await service.GenerateNewSecretKeyAsync(accountId);
         return ContentResult(secretKey);
     }

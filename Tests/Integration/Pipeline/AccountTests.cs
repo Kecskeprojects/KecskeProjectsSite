@@ -189,6 +189,62 @@ public class AccountTests
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    // Their own key takes the password, on the profile page
+    [Fact]
+    public async Task GenerateNewSecretKey_OwnAccount_Answers400AndKeepsTheKey()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        string key = await backend.AddAccountAsync("kecske", Password, "Admin");
+        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
+
+        using HttpResponseMessage response = await admin.PutAsync("/api/Account/GenerateNewSecretKey/1", null, TestContext.Current.CancellationToken);
+        using HttpResponseMessage reset = await admin.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", key, NewPassword), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+    }
+
+    [Fact]
+    public async Task ChangePasswordAndGenerateOwnSecretKey_RightPassword_ChangeTheLoggedInAccount()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
+        _ = await backend.AddAccountAsync("anna", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+
+        using HttpResponseMessage change = await client.PutAsync("/api/Account/ChangePassword", OwnForm(Password), TestContext.Current.CancellationToken);
+        using HttpResponseMessage newKey = await client.PutAsync("/api/Account/GenerateOwnSecretKey", OwnForm(NewPassword), TestContext.Current.CancellationToken);
+        using HttpResponseMessage login = await TestBackend.LoginAsync(client, "anna", NewPassword);
+        using HttpResponseMessage otherLogin = await TestBackend.LoginAsync(client, "kecske", Password);
+
+        Assert.Equal("Your password has been changed!", await JsonResponses.MessageOf(change));
+        Assert.True(Guid.TryParse((await JsonResponses.ContentOf(newKey)).GetString(), out _));
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, otherLogin.StatusCode);
+    }
+
+    // Not a 401, which would send the page to the login. The login itself was the first request that counts
+    [Theory]
+    [InlineData("/api/Account/ChangePassword")]
+    [InlineData("/api/Account/GenerateOwnSecretKey")]
+    public async Task ChangeOfTheOwnAccount_WrongPasswords_Answer400UntilTheRateLimit(string address)
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        _ = await backend.AddAccountAsync("anna", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+
+        for (int attempt = 1; attempt < RateLimitPolicies.AuthenticationPermitLimit; attempt++)
+        {
+            using HttpResponseMessage wrong = await client.PutAsync(address, OwnForm("wrong password"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+            Assert.Equal("Your current password is incorrect.", await JsonResponses.ErrorOf(wrong));
+        }
+
+        using HttpResponseMessage right = await client.PutAsync(address, OwnForm(Password), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, right.StatusCode);
+    }
+
     // The roles to choose from come by name; the saved account can log in with the ones it got
     [Fact]
     public async Task UpdateAccount_Admin_ApprovesAnotherAccountWithItsRoles()
@@ -258,6 +314,12 @@ public class AccountTests
         List<KeyValuePair<string, string>> fields = [new("registrationStatus", ((byte) status).ToString(CultureInfo.InvariantCulture))];
         fields.AddRange(roleNames.Select(roleName => new KeyValuePair<string, string>("roles", roleName)));
         return new FormUrlEncodedContent(fields);
+    }
+
+    // Both forms of the profile page in one: each takes its own fields
+    private static FormUrlEncodedContent OwnForm(string password)
+    {
+        return new FormUrlEncodedContent([new("currentPassword", password), new("newPassword", NewPassword), new("password", password)]);
     }
 
     private static FormUrlEncodedContent ResetForm(string userName, string secretKey, string password)
