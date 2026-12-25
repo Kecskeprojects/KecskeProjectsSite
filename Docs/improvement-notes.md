@@ -76,13 +76,45 @@ Components, helpers and test fakes come with the first step that uses them, so n
 ### After the work
 
 **What comes next, in this order (the owner, 2026-12-25).** The steps above are built, the last one on that day, so it starts here.
-1. An independent round of checks for code improvements, like the one of 2026-12-23: the findings first, then the owner decides on each, then small steps.
+1. An independent round of checks for code improvements, like the one of 2026-12-23. The checks are done and the owner has decided on each finding; its steps are below.
 2. An independent round for performance. Its details are still to be discussed.
 3. An independent round for security flaws. Its details are still to be discussed.
 4. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
 5. These notes are cleaned up, to see what is left.
 
-The points for these steps so far:
+**The steps of the code round (checked and decided with the owner, 2026-12-25).** One subject each, about 100 changed lines of code without tests and Markdown (the estimates are in brackets), committed before the next one starts. Each adapts the tests and the documents it touches. What was looked at and stays as it is is in `decisions.md`.
+
+Faults and forms:
+1. **Every failed answer is an error** (70). An empty 500 or a page of IIS itself counts as a success today: *Sign out* says "You have been logged out!" while the cookie is still there. `BaseService` gives such an answer an `error`. The sidebar's count of waiting accounts stays when its request fails. `BaseService` loses `onDownloadProgress`, the check for a missing `/` and its own text for an error before the request; `additionalHeaders` and `body` stay.
+2. **A form calls its page only after a success, and then empties itself** (120). So the pages' own checks of the answer go, and removing an address no longer empties a half-typed form. `Login` returns its `ResponseObject` like the others. `responseHandler` becomes `onSuccess`, `updatedHandler` `onUpdate`: `on...` for what a component receives, `...Handler` for the functions inside it.
+3. **One test over every action, who may call it** (tests). Open to all, to every login, or to an admin; a new action without `[Authorize]` fails it. It replaces the single ones.
+
+Backend:
+
+4. **The firewall code without its `true` / `false`** (130), which stands for a failure that never happens, as the real ones throw. The lock is written once. `CollectionTools` loses its only use, but stays (the owner).
+5. **The whitelist's rule is written from the table, like the blocklist's** (110). The rule doesn't exist on the server yet, so no address typed into it by hand can be lost. Blocking and unblocking are logged.
+6. **Every refusal is an `ApiException`** (80), so each is logged with the account and the address; `ErrorResult` goes. One helper gives the caller's address. `ErrorMessageConstants` holds the texts used more than once. No property patterns (`is { ... }`). `[BindRequired]` for an upload's `totalSize`, and no check for a caller without an address.
+7. **`RDPWhitelist` and `ServerBlocklist` in every name** (90 places), from the controller to the pages, and *Server Blocklist* for the rule in Windows. The tables, the pages' addresses and their texts stay.
+8. **What .NET does already** (100): `IPAddress.TryParse` for the IPv4 check and `WriteAsJsonAsync` for the 401 and 403. An ended login's cookie is no longer deleted, as that could hit the new one just after a password change. The small leftovers: `MediaToolService`'s second check of its folder, `SignIn` reading the account back from the claims, `AccountResource.ModifiedOnUtc`, the filter of blank and repeated messages, the comment on `SimpleMapper`'s separators. A commit of its own: `PermittedIpAddress.IpAddress` becomes `VARCHAR(45)`, like the other two, to fit IPv6 one day; then the owner publishes and re-scaffolds.
+9. **`FileDirectoryController`** (120) for the rows' three actions and `GetCategories`, with a class for the form with the roles. `FileStorageService`'s methods that only need the path get it in one call, and a row is saved the way `PermittedIpAddressService` does it.
+10. **`SecurityController` like the other controllers** (50): the service builds the data and trims the address, and the check for one's own account and address is made on the same level. The profile's two password fields are called `currentPasswordForChange` and `currentPasswordForSecretKey`, as a field's name is its id on the page. A commit of its own: every async method ends in `Async`, but a controller's actions.
+
+Frontend:
+
+11. **A form's values reach the service in one way** (80): the window description reads them, and a helper beside `RoleTools.getInputs` reads the roles. *Your address* is an `EditWindowBase` without fields, with the address as its `children`.
+12. **`FileDirectoryRowDialog`** (120), a component like `AccountDialog`, and the addresses of an open account and folder from a tool method. `FileDirectoryRowWindowDescription` sets what depends on the row in its constructor.
+13. **One object for the input types** (190, mostly deleted files), like `SortOptions`, in place of six classes, their list and `InputTypesEnum`.
+14. **Leftovers** (80): `CardDetails` and `getSortValue` optional in `IListItem`; `tsconfig.node.json` extends the app's; `setCaughtErrorNotification` with two cases; `hasRole`, `NotificationTypeEnum.None` and three fields of `FileData` go; the site's name and the default theme's background in `manifest.json` and `theme-color`; the build fails if the CSS link it moves into the body isn't found.
+15. **Files in their places** (90): `tools/services/` back into `tools/`, `QueryItems` into `interface/`, the single files of `components/accounts/` and `interface/accounts/` one level up, `TopBar` into `components/`. One class or function per file: a new `tools/MoviTools.ts` for `MediaPlayer`'s two, and `takeFiles` inside `FileDrop`.
+16. **CSS** (90): the viewer's *Download* reacts to the mouse, the text in *Share a folder* keeps its distance from the title, `Firewall.css` and `UserAccounts.css` join `AdminPage.css`, `shell.css` becomes `Layout.css`, and what is written twice goes.
+17. **`AccountService`'s methods alike** (40): the secret key's type, `async`, the endpoints' names. Two commits of their own: verbs for `FormatTools`' methods, and `null` in place of `<></>` (34 places).
+
+Tests, last, so the full ones check everything before them:
+
+18. **What is tested on two or three levels, or only tests .NET** (about 550 lines fewer), in several commits. Every security rule keeps a test.
+19. **The copied setup** (about 100 lines fewer): the password in eight files, `TestBackend`'s constructor with 11 parameters, the LocalDB classes' shared lines.
+
+The points for the steps after it so far:
 
 - **Docs:** move what this section still decides into `decisions.md`, and mark the v3 README as ported.
 - **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it. With it enforced, take out `MediaPlayer`'s marker against Movi's request for a font from Google, and its test: the CSP then stops that request by itself (the owner, 2026-12-23).

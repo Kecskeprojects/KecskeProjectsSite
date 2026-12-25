@@ -1,6 +1,6 @@
 # Decisions and code facts
 
-Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-24.
+Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-25.
 
 ## Code facts
 
@@ -33,6 +33,8 @@ Choices made on purpose, and facts about the code that explain why something loo
 - **JASSUB looks for no fonts by itself (2026-12-23).** `queryFonts: false` keeps it from the PC's own fonts, which only some browsers and only with a permission give, and from Google's. Its package `lfa-ponyfill` downloads Google's list of fonts when it is installed, which `allowScripts` in `package.json` refuses.
 - **The player's previews on the seek bar are off (2026-12-23).** They read more of the film from the drive. The same setting (`thumb`) shows a sound's cover, so sounds have it.
 - **ffmpeg comes from gyan.dev (the owner, 2026-12-21).** It is the Windows build page ffmpeg.org links to (https://www.gyan.dev/ffmpeg/builds/, `ffmpeg-release-essentials.zip`, 9.1 of 2026-11-20, with a `.sha256` next to it), and the Discord bot's came from there too. Timed with it on the dev PC: ffprobe takes 50–90 ms, a thumbnail 60–400 ms and 6–17 KB (a 1080p H.264 film of 5 GB, a 12 MP photo, a made-up 4K HEVC video).
+- **No white flash at all while the site loads (the owner, 2026-12-25).** `index.html` has the default theme's background written into it, `public/assets/theme.js` sets the saved theme before the CSS, and the build moves the CSS link into the body (`vite.config.ts`), because Chrome draws nothing while one in the head loads. The last one is 15 lines for the first visit after a deploy, and wanted.
+- **`BackgroundServices/` is the owner's name** for what was `HostedServices/` until 2026-12-01.
 - **ffmpeg's and ffprobe's flags aren't constants (2026-12-23).** They stay in `MediaTools` and `FfprobeTools`, where each has its comment and they read as one command. The numbers in them that can be tuned are in `MediaConstants`.
 
 ## Decided against
@@ -45,6 +47,14 @@ Choices made on purpose, and facts about the code that explain why something loo
   - *Thumbnails for names over 250 characters:* the check for them in `ThumbnailService` stays.
   - *The access rules back in `FileDirectoryService`:* that they are in `FileAccessTools` was decided on purpose.
   - *The Discord bot's naming rule* for private fields (camelCase, static and readonly ones included) stays here too.
+- **What the review of 2026-12-25 offered to change, and stays as it is (the owner):**
+  - *Hidden files left out by .NET's own listing.* It would save about 15 lines, but `FileAccessTools.IsVisible` is still needed for a file asked for by its name, and a security rule in two places can come apart.
+  - *The `/` that `SimpleMapper` puts for each `\` in a row's path.* The page saves only the right form, but a row typed into the database as `Videos\Private` would otherwise restrict nothing.
+  - *Fields that can be hidden, switched off or validated, and the input for one file.* No form uses them yet; they are for later.
+  - *The parameter `saveChanges` of `GenericRepository`*, which nobody here passes (the Discord bot does), and *`FileLoggerLogStorage`*, which only wraps a `Channel`.
+  - *One class for the windows that allow and block an address.* Each window has a description of its own.
+  - *The usual window for a shared folder that is missing on the drive.* It would offer to save roles, which the backend always refuses.
+  - *`GenericResponse.cs` and `Contexts.ts`* hold two things each, though a file otherwise has one class, function or interface.
 
 **Security (2026-11-30):**
 - **A CSRF token** (double-submit, or `[ValidateAntiForgeryToken]`, which is made for MVC forms). The login cookie is `SameSite=Strict` (`Program.ConfigureCookieAuthentication`; the pipeline tests check it), so a browser never sends it with a request another site starts, which is what a CSRF attack needs. The page and the backend are at one address, also in development. Reopen this if the backend ever has to accept requests from another site: it would then need CORS back too, which was removed on 2026-12-23 (the owner), as nothing calls it from another address any more.
