@@ -36,6 +36,11 @@ export default class AccountService {
     return BaseService.Put("/Account/ChangePassword", null, ChangePasswordData);
   }
 
+  // Its content is the new key, as below
+  static async GenerateOwnSecretKey(this: void, SecretKeyData: FormData): Promise<ResponseObject> {
+    return BaseService.Put("/Account/GenerateOwnSecretKey", null, SecretKeyData);
+  }
+
   static async GetUserAccounts(this: void): Promise<Array<UserAccountData> | undefined> {
     const { content } = await BaseService.Get<Array<IUserAccountJson>>("/Account/GetUsers");
     return content && ConvertTools.ConvertListToType(UserAccountData, content);
