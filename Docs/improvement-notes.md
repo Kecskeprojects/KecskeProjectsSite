@@ -33,7 +33,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - `/login`, `/register`, `/reset-password`.
 - `/files/*`: `/files` is *Categories*, and `/` redirects there.
 - Admin only: `/user-accounts`, `/firewall/whitelist`, `/firewall/blocklist`, `/file-directories`.
-- `/profile?section=account|security|appearance`.
+- `/profile`.
 
 ### Decisions
 
@@ -71,8 +71,11 @@ Components, helpers and test fakes come with the first step that uses them, so n
     - On the server, after the deploy: share a folder, change its roles and stop sharing it, and look each time at what an account without the Admin role sees. Rename a shared folder in the Explorer: the page lists it first, as not found.
     - On the server, before the page is used: `ForbiddenCategories` in the backend's `appsettings.json` names every first-level folder of the drive that must never be shared. Check: try to share one of them on the page, and it is refused.
 12. **Profile.**
-    - Backend: the account's own details (created, last sign-in), a password change (current and new password), and a new secret key for oneself.
-    - Frontend: *Account*, *Security* and *Appearance* (the theme cards), and the sidebar's avatar becomes the link to it.
+    - Agreed 2026-12-25: one page for every account, without sections. It shows the name and the roles, and has a form to change the password and one for a new secret key, which is shown once. The name in the sidebar and the avatar in a phone's top bar lead to it.
+    - Both forms ask for the current password: with either one alone, whoever finds a browser left logged in could take the account over. Both keep the rate limit.
+    - A changed or reset password logs the account out everywhere else. The cookie gets a mark made from the stored password hash, which is salted and so is another one after each change: no new column. Checking it at every request, together with the roles and the approval that `RefreshRoles` reads at each page load now, costs a lookup by the account's ID per request, and also closes the entry about changed roles in `known-issues.md`.
+    - Steps: the two requests (about 65 lines), the logins that end (about 50), the page with the password form (about 110), the secret key (about 60).
+    - Left out: theme cards (the sidebar has the themes), the dates of the registration and the last login, and typing the new password twice.
 
 ### After the work
 
