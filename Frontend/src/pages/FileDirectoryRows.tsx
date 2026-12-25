@@ -25,7 +25,7 @@ export default function FileDirectoryRows(): JSX.Element {
 
   function successHandler(): void {
     countChange();
-    reloadCategories?.();
+    reloadCategories();
     close();
   }
 

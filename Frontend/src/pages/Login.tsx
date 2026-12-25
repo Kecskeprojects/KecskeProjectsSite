@@ -32,7 +32,7 @@ export default function Login(): JSX.Element {
     <>
       <EditWindowBase
         windowDescription={new LoginWindowDescription()}
-        onSuccess={(response) => context.setUser?.(new UserData(response.content))}
+        onSuccess={(response) => context.setUser(new UserData(response.content))}
       />
       <nav className="login-links">
         <Link to={Constants.RegisterRoute}>New here? Create an account</Link>

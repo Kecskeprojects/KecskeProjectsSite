@@ -19,7 +19,7 @@ export default function AccountRow(): JSX.Element {
       .then((response) => {
         if (!response.error) {
           LogTools.setSuccessNotification(response.message ?? "You have been logged out!");
-          context.setUser?.(new UserData());
+          context.setUser(new UserData());
         }
       })
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
