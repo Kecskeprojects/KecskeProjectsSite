@@ -25,6 +25,11 @@ export default defineConfig([
       },
     },
   },
+  {
+    // Loaded by the page as it is
+    files: ["public/**/*.js"],
+    languageOptions: { globals: globals.browser, sourceType: "script" },
+  },
   js.configs.recommended,
   // typescript-eslint's strictest typed sets (strictTypeChecked includes recommendedTypeChecked)
   tseslint.configs.strictTypeChecked,
