@@ -91,7 +91,7 @@ public static class Program
         _ = services.AddTransient<AuthorizationCookieManager>();
 
         //Custom handler for endpoints that require authentication
-        _ = services.AddSingleton<CustomCookieAuthenticationEvents>();
+        _ = services.AddScoped<CustomCookieAuthenticationEvents>();
 
         //Rate limiting, applied with [EnableRateLimiting(RateLimitPolicies.X)] on controllers or actions
         _ = services.AddRateLimiter(ConfigureRateLimiter);

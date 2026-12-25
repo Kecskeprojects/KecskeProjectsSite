@@ -1,4 +1,5 @@
-﻿using DatabaseORM.Communication.Resource;
+﻿using Backend.Constants;
+using DatabaseORM.Communication.Resource;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 
@@ -12,6 +13,7 @@ public static class ClaimsPrincipalTools
         [
             new Claim(ClaimTypes.NameIdentifier, account.AccountId.ToString(), ClaimValueTypes.String),
             new Claim(ClaimTypes.Name, account.UserName, ClaimValueTypes.String),
+            new Claim(AuthenticationConstants.PasswordMarkClaim, account.PasswordMark, ClaimValueTypes.String),
         ];
 
         foreach (string role in account.Roles)
@@ -37,7 +39,8 @@ public static class ClaimsPrincipalTools
         {
             AccountId = accountId,
             UserName = identity.FindFirst(ClaimTypes.Name)?.Value ?? "Voldemort",
-            Roles = identity.FindAll(ClaimTypes.Role).Select(x => x.Value).ToList()
+            Roles = identity.FindAll(ClaimTypes.Role).Select(x => x.Value).ToList(),
+            PasswordMark = identity.FindFirst(AuthenticationConstants.PasswordMarkClaim)?.Value ?? ""
         };
     }
 

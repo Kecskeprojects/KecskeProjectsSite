@@ -71,9 +71,8 @@ Components, helpers and test fakes come with the first step that uses them, so n
     - On the server, before the page is used: `ForbiddenCategories` in the backend's `appsettings.json` names every first-level folder of the drive that must never be shared. Check: try to share one of them on the page, and it is refused.
 12. **Profile.**
     - Agreed 2026-12-25: one page for every account, without sections. It shows the name and the roles, and has a form to change the password and one for a new secret key, which is shown once. The name in the sidebar and the avatar in a phone's top bar lead to it.
-    - Both forms ask for the current password. Their requests are built (2026-12-25).
-    - A changed or reset password logs the account out everywhere else. The cookie gets a mark made from the stored password hash, which is salted and so is another one after each change: no new column. Checking it at every request, together with the roles and the approval that `RefreshRoles` reads at each page load now, costs a lookup by the account's ID per request, and also closes the entry about changed roles in `known-issues.md`.
-    - Steps left: the logins that end (about 50 lines), the page with the password form (about 110), the secret key (about 60).
+    - Both forms ask for the current password. The backend is built (2026-12-25): the requests of both, and the end of the account's other logins after a changed or reset password.
+    - Steps left: the page with the password form (about 110 lines), the secret key (about 60).
     - Left out: theme cards (the sidebar has the themes), the dates of the registration and the last login, and typing the new password twice.
 
 ### After the work

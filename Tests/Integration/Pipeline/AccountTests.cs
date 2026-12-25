@@ -56,32 +56,63 @@ public class AccountTests
         Assert.False(response.Headers.Contains("Set-Cookie"));
     }
 
-    // The page asks for the account at every load. The new cookie has the new roles, and ends when the old one would have
+    // The cookie has the roles of the login, but the account's present ones count
     [Fact]
-    public async Task GetLoggedInAccount_RolesChangedSinceTheLogin_ReturnsThemWithANewCookie()
+    public async Task Request_RolesChangedSinceTheLogin_CountsWithTheNewOnes()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        _ = await backend.AddAccountAsync("anna", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+
+        backend.Accounts[0].Roles.Add(new Role { Name = "Admin" });
+        using HttpResponseMessage withTheRole = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
+        backend.Accounts[0].Roles.Clear();
+        using HttpResponseMessage withoutTheRole = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, withTheRole.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, withoutTheRole.StatusCode);
+    }
+
+    // The browser that changes the password stays logged in, for as long as it would have been
+    [Fact]
+    public async Task ChangePasswordAndResetPassword_LoggedInElsewhere_EndTheOtherLogins()
     {
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 24, 8, 0, 0, TimeSpan.Zero));
         await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
-        _ = await backend.AddAccountAsync("anna", Password);
+        string secretKey = await backend.AddAccountAsync("anna", Password);
         using HttpClient client = backend.CreateClient();
+        using HttpClient other = await backend.CreateLoggedInClientAsync("anna", Password);
         using HttpResponseMessage login = await TestBackend.LoginAsync(client, "anna", Password, rememberMe: true);
         client.DefaultRequestHeaders.Add("Cookie", CookieOf(login).Split(';')[0]);
-        backend.Accounts[0].Roles.Add(new Role { Name = "Admin" });
         clock.Advance(TimeSpan.FromHours(1));
 
-        using HttpResponseMessage response = await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
+        using HttpResponseMessage change = await client.PutAsync("/api/Account/ChangePassword", OwnForm(Password), TestContext.Current.CancellationToken);
         _ = client.DefaultRequestHeaders.Remove("Cookie");
-        client.DefaultRequestHeaders.Add("Cookie", CookieOf(response).Split(';')[0]);
-        using HttpResponseMessage adminAction = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
+        client.DefaultRequestHeaders.Add("Cookie", CookieOf(change).Split(';')[0]);
+        HttpStatusCode own = await StatusOfARequestAsync(client);
+        HttpStatusCode elsewhere = await StatusOfARequestAsync(other);
+        using HttpResponseMessage reset = await other.PutAsync("/api/Account/ResetPassword", ResetForm("anna", secretKey, Password), TestContext.Current.CancellationToken);
+        HttpStatusCode ownAfterTheReset = await StatusOfARequestAsync(client);
+        using HttpResponseMessage newLogin = await TestBackend.LoginAsync(client, "anna", Password);
 
-        JsonElement account = await JsonResponses.ContentOf(response);
-        Assert.Equal("Admin", Assert.Single(account.GetProperty("roles").EnumerateArray()).GetString());
-        Assert.Contains("expires=Tue, 29 Dec 2026 08:00:00 GMT", CookieOf(response), StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(HttpStatusCode.OK, adminAction.StatusCode);
+        Assert.Contains("expires=Tue, 29 Dec 2026 08:00:00 GMT", CookieOf(change), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.OK, own);
+        Assert.Equal(HttpStatusCode.Unauthorized, elsewhere);
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, ownAfterTheReset);
+
+        // The ended cookie is deleted first, so the new one is what the browser keeps
+        Assert.DoesNotContain("expires=Thu, 01 Jan 1970", newLogin.Headers.GetValues("Set-Cookie").Last(), StringComparison.OrdinalIgnoreCase);
+
+        static async Task<HttpStatusCode> StatusOfARequestAsync(HttpClient client)
+        {
+            using HttpResponseMessage response = await client.GetAsync("/api/File/GetCategories", TestContext.Current.CancellationToken);
+            return response.StatusCode;
+        }
     }
 
     [Fact]
-    public async Task GetLoggedInAccount_RejectedSinceTheLogin_Answers401AndDeletesTheCookie()
+    public async Task Request_RejectedSinceTheLogin_Answers401AndDeletesTheCookie()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         _ = await backend.AddAccountAsync("anna", Password);
@@ -213,6 +244,8 @@ public class AccountTests
         using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
 
         using HttpResponseMessage change = await client.PutAsync("/api/Account/ChangePassword", OwnForm(Password), TestContext.Current.CancellationToken);
+        _ = client.DefaultRequestHeaders.Remove("Cookie");
+        client.DefaultRequestHeaders.Add("Cookie", CookieOf(change).Split(';')[0]);
         using HttpResponseMessage newKey = await client.PutAsync("/api/Account/GenerateOwnSecretKey", OwnForm(NewPassword), TestContext.Current.CancellationToken);
         using HttpResponseMessage login = await TestBackend.LoginAsync(client, "anna", NewPassword);
         using HttpResponseMessage otherLogin = await TestBackend.LoginAsync(client, "kecske", Password);

@@ -11,7 +11,7 @@ public class ClaimsPrincipalToolsTests
     [Fact]
     public void CreateAccountClaimsPrincipal_Account_ReadsBackAsTheSameAccount()
     {
-        LoggedInAccount account = new() { AccountId = 7, UserName = "kecske", Roles = ["Admin", "Uploader"] };
+        LoggedInAccount account = new() { AccountId = 7, UserName = "kecske", Roles = ["Admin", "Uploader"], PasswordMark = "A1" };
 
         LoggedInAccount? readBack = ClaimsPrincipalTools.GetLoggedInAccount(ClaimsPrincipalTools.CreateAccountClaimsPrincipal(account));
 
@@ -20,6 +20,7 @@ public class ClaimsPrincipalToolsTests
         Assert.Equal("kecske", readBack.UserName);
         string[] expectedRoles = ["Admin", "Uploader"];
         Assert.Equal(expectedRoles, readBack.Roles);
+        Assert.Equal("A1", readBack.PasswordMark);
     }
 
     [Fact]

@@ -25,12 +25,9 @@ public class AccountController(
     [Authorize]
     [HttpGet]
     [DisableRateLimiting]
-    public async Task<IActionResult> GetLoggedInAccount()
+    public IActionResult GetLoggedInAccount()
     {
-        LoggedInAccount? account = await AccountManager.RefreshRoles(HttpContext, LoggedInAccount!);
-        return account != null
-            ? ContentResult(account)
-            : ErrorResult(StatusCodes.Status401Unauthorized, "You are not logged in!");
+        return ContentResult(LoggedInAccount);
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
@@ -100,7 +97,9 @@ public class AccountController(
     [HttpPut]
     public async Task<IActionResult> ChangePassword([FromForm] ChangePasswordData form)
     {
-        await service.ChangePasswordAsync(LoggedInAccount!.AccountId, form.CurrentPassword, form.NewPassword);
+        int accountId = LoggedInAccount!.AccountId;
+        await service.ChangePasswordAsync(accountId, form.CurrentPassword, form.NewPassword);
+        await AccountManager.RenewLogin(HttpContext, accountId);
         return MessageResult("Your password has been changed!");
     }
 

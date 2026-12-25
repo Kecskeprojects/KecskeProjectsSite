@@ -1,5 +1,6 @@
 ﻿using DatabaseORM.Model;
 using Microsoft.AspNetCore.Identity;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace DatabaseORM.Tools;
@@ -13,6 +14,12 @@ internal static class PasswordHasherTools
         string hash = hasher.HashPassword(account, password);
 
         return Encoding.UTF8.GetBytes(hash);
+    }
+
+    // The hash is salted, so even the same password set again gives another mark
+    public static string GetMark(byte[] hashedPassword)
+    {
+        return Convert.ToHexString(SHA256.HashData(hashedPassword));
     }
 
     public static bool VerifyPassword(Account account, string rawPassword, byte[] hashedPassword)

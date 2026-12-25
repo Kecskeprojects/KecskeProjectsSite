@@ -41,6 +41,7 @@ public class AuthenticationTests
         JsonElement account = await JsonResponses.ContentOf(response);
         Assert.Equal("kecske", account.GetProperty("userName").GetString());
         Assert.Equal("Admin", Assert.Single(account.GetProperty("roles").EnumerateArray()).GetString());
+        Assert.False(account.TryGetProperty("passwordMark", out _));
 
         string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);

@@ -1,18 +1,40 @@
 ﻿using Backend.Communication.Outgoing;
 using Backend.Tools;
+using DatabaseORM.Communication.Resource;
+using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Text.Json;
 
 namespace Backend.Authentication;
 
-public sealed class CustomCookieAuthenticationEvents(ILogger<CustomCookieAuthenticationEvents> logger) : CookieAuthenticationEvents
+public sealed class CustomCookieAuthenticationEvents(
+    IAccountService accountService,
+    ILogger<CustomCookieAuthenticationEvents> logger
+    ) : CookieAuthenticationEvents
 {
     private static readonly JsonSerializerOptions defaultJsonSerializeOption = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true
     };
+
+    // The cookie is days old: a rejection or a changed password ends the login, and the roles are the account's present ones
+    public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        LoggedInAccount login = ClaimsPrincipalTools.GetLoggedInAccount(context.Principal!)!;
+        LoggedInAccount? account = await accountService.GetApprovedAccountAsync(login.AccountId);
+        if (account?.PasswordMark == login.PasswordMark)
+        {
+            context.ReplacePrincipal(ClaimsPrincipalTools.CreateAccountClaimsPrincipal(account));
+            return;
+        }
+
+        context.RejectPrincipal();
+        await context.HttpContext.SignOutAsync();
+    }
 
     public override async Task RedirectToAccessDenied(RedirectContext<CookieAuthenticationOptions> context)
     {

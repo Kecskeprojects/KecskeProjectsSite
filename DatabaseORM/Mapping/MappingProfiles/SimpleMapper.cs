@@ -1,5 +1,6 @@
 ﻿using DatabaseORM.Communication.Resource;
 using DatabaseORM.Model;
+using DatabaseORM.Tools;
 using Mapster;
 
 namespace DatabaseORM.Mapping.MappingProfiles;
@@ -18,6 +19,7 @@ public static class MappingConfiguration
             .Compile();
         config.NewConfig<Account, LoggedInAccount>()
             .Map(dest => dest.Roles, src => src.Roles.Select(role => role.Name).ToList())
+            .Map(dest => dest.PasswordMark, src => PasswordHasherTools.GetMark(src.Password))
             .Compile();
         config.NewConfig<PermittedIpAddress, PermittedIpAddressResource>()
             .Map(dest => dest.UserName, src => src.Account.UserName)
