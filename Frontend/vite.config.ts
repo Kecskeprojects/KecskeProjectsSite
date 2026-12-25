@@ -1,11 +1,26 @@
 import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+
+// Vite puts the CSS in the head, where Chrome draws nothing until it has loaded. In the body, index.html's background is there first
+function moveCssIntoBody(): Plugin {
+  return {
+    name: "move-css-into-body",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler: (html) => {
+        const link = /<link rel="stylesheet".*?>/.exec(html)?.[0] ?? "";
+        return html.replace(link, "").replace('<div id="root">', `${link}$&`);
+      },
+    },
+  };
+}
 
 // https://vite.dev/config/
 export default defineConfig({
   // The React Compiler runs through Babel, since plugin-react 6 has no babel option of its own
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), moveCssIntoBody()],
   build: {
     // 3.6 MB of the site's one script are Movi Player
     chunkSizeWarningLimit: 4500,
