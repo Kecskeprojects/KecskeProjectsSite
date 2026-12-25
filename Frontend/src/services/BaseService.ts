@@ -11,7 +11,7 @@ export default class BaseService {
     queryItems?: QueryItems | null,
     additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>("GET", route, queryItems, undefined, undefined, undefined, additionalHeaders);
+    return BaseService.BaseFetch<T>("GET", route, queryItems, undefined, undefined, additionalHeaders);
   }
 
   static async Post<T = unknown>(
@@ -19,20 +19,10 @@ export default class BaseService {
     queryItems?: QueryItems | null,
     body?: FormData | Blob,
     onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
-    onDownloadProgress?: (progressEvent: AxiosProgressEvent) => void,
     additionalHeaders?: AxiosHeaders,
     signal?: AbortSignal,
   ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>(
-      "POST",
-      route,
-      queryItems,
-      body,
-      onUploadProgress,
-      onDownloadProgress,
-      additionalHeaders,
-      signal,
-    );
+    return BaseService.BaseFetch<T>("POST", route, queryItems, body, onUploadProgress, additionalHeaders, signal);
   }
 
   static async Put<T = unknown>(
@@ -41,7 +31,7 @@ export default class BaseService {
     body?: FormData,
     additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>("PUT", route, queryItems, body, undefined, undefined, additionalHeaders);
+    return BaseService.BaseFetch<T>("PUT", route, queryItems, body, undefined, additionalHeaders);
   }
 
   static async Delete<T = unknown>(
@@ -50,7 +40,7 @@ export default class BaseService {
     body?: FormData,
     additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
-    return BaseService.BaseFetch<T>("DELETE", route, queryItems, body, undefined, undefined, additionalHeaders);
+    return BaseService.BaseFetch<T>("DELETE", route, queryItems, body, undefined, additionalHeaders);
   }
 
   static async BaseFetch<T = unknown>(
@@ -59,14 +49,9 @@ export default class BaseService {
     queryItems?: QueryItems | null,
     body?: FormData | Blob,
     onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
-    onDownloadProgress?: (progressEvent: AxiosProgressEvent) => void,
     additionalHeaders?: AxiosHeaders,
     signal?: AbortSignal,
   ): Promise<ResponseObject<T>> {
-    if (!route.startsWith("/") && !route.startsWith("\\")) {
-      route = "/" + route;
-    }
-
     const query = BackendServiceTools.BuildQuery(queryItems);
 
     let responseBody: ResponseObject<T>;
@@ -79,7 +64,6 @@ export default class BaseService {
           headers: additionalHeaders,
           data: body,
           validateStatus: (status) => status < 400,
-          onDownloadProgress: onDownloadProgress,
           onUploadProgress: onUploadProgress,
           signal: signal,
         },
@@ -87,18 +71,15 @@ export default class BaseService {
 
       responseBody = new ResponseObject<T>(response.data);
     } catch (error) {
-      if (axios.isAxiosError<Partial<ResponseObject<T>>>(error)) {
-        BaseService.ErrorHandling(route, error);
-
-        // No response means no body, but the caller still gets an error to check
-        responseBody = error.response
-          ? new ResponseObject<T>(error.response.data)
-          : new ResponseObject<T>({ error: Constants.NoResponseError });
-      } else {
-        LogTools.setErrorNotification("Unexpected error before request!");
-
-        responseBody = new ResponseObject<T>({ error: "Unexpected error before request!" });
+      // Such as a missing setting. The caller shows its text
+      if (!axios.isAxiosError<Partial<ResponseObject<T>>>(error)) {
+        throw error;
       }
+
+      responseBody = new ResponseObject<T>(error.response?.data);
+      // An empty answer, or a page of IIS itself, would pass for a success without one
+      responseBody.error ??= error.response ? Constants.UnexpectedError : Constants.NoResponseError;
+      BaseService.ErrorHandling(route, error, responseBody.error);
     }
 
     LogTools.DebugLog("[Success] Response From Backend:", responseBody);
@@ -117,7 +98,7 @@ export default class BaseService {
 
       return response.data;
     } catch (error) {
-      if (axios.isAxiosError<Partial<ResponseObject>>(error)) {
+      if (axios.isAxiosError(error)) {
         BaseService.ErrorHandling(address, error);
       }
 
@@ -125,7 +106,7 @@ export default class BaseService {
     }
   }
 
-  static ErrorHandling<T>(route: string, errorData: AxiosError<Partial<ResponseObject<T>>>): void {
+  static ErrorHandling(route: string, errorData: AxiosError, message?: string): void {
     // Whoever cancelled the request needs no message about it
     if (errorData.code === AxiosError.ERR_CANCELED) {
       return;
@@ -149,17 +130,18 @@ export default class BaseService {
 
     // Only a response has a status; the request's own is 0 when none came
     const status = errorData.response?.status;
-    const response = errorData.response?.data;
-    if (response?.error && !route.startsWith(Constants.GetUserStateEndpoint)) {
-      LogTools.setErrorNotification(response.error);
+
+    // Only the answer that nobody is logged in
+    if (status === 401 && route.startsWith(Constants.GetUserStateEndpoint)) {
+      return;
+    }
+
+    if (errorData.response && message) {
+      LogTools.setErrorNotification(message);
     }
 
     // 401 Unauthorized: Redirect to login with expired flag
-    if (
-      status === 401 &&
-      !route.startsWith(Constants.GetUserStateEndpoint) &&
-      !route.startsWith(Constants.LoginEndpoint)
-    ) {
+    if (status === 401 && !route.startsWith(Constants.LoginEndpoint)) {
       window.location.replace(`${Constants.LoginRoute}?expired=true`);
     }
 

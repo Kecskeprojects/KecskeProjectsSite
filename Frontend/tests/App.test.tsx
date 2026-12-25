@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
 import Constants from "../src/enum/Constants";
+import EnvironmentTools from "../src/tools/EnvironmentTools";
 import { backendUrl, setUpFakeBackend } from "./common/FakeBackend";
 import { clearNotifications } from "./common/Notifications";
 import { answerEveryRequestWith, requests } from "./mocks/AxiosMock";
@@ -61,6 +62,18 @@ describe("App", () => {
 
     await screen.findByRole("heading", { name: "Categories" });
     await expectOneUserStateRequest();
+  });
+
+  // Not the loading sign for ever
+  it("shows the login page with the reason when a setting is missing", async () => {
+    vi.spyOn(EnvironmentTools, "getBackendRoute").mockImplementation(() => {
+      throw Error("Backend route parameter is incorrect!");
+    });
+
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeDefined();
+    expect(await screen.findByText("Backend route parameter is incorrect!")).toBeDefined();
   });
 
   it("shows a visitor who isn't logged in the login page", async () => {

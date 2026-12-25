@@ -9,7 +9,6 @@ import FileDirectoryRowData from "../models/FileDirectoryRowData";
 import type ResponseObject from "../models/ResponseObject";
 import FileRouteTools from "../tools/files/FileRouteTools";
 import FileTools from "../tools/files/FileTools";
-import LogTools from "../tools/LogTools";
 import BackendServiceTools from "../tools/services/BackendServiceTools";
 import ConvertTools from "../tools/services/ConvertTools";
 import SortTools from "../tools/SortTools";
@@ -75,7 +74,6 @@ export default class FileService {
           { fileName: file.name, offset, totalSize: file.size },
           chunk,
           ({ loaded }) => onProgress(offset + loaded),
-          undefined,
           // Otherwise axios sends the chunk as a form, and the backend would read it as one
           new AxiosHeaders({ "Content-Type": "application/octet-stream" }),
           signal,
@@ -94,13 +92,7 @@ export default class FileService {
         response = await send();
       }
 
-      // Every chunk that arrives is answered with a message
-      if (!response.message) {
-        // An error page of IIS itself has no reason in it that BaseService could have shown
-        if (!response.error) {
-          LogTools.setErrorNotification(`${file.name} couldn't be uploaded.`);
-        }
-
+      if (response.error) {
         return false;
       }
 

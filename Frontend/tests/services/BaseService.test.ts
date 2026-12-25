@@ -34,15 +34,6 @@ describe("requests", () => {
     expect(body).toEqual({ content: ["a"] });
   });
 
-  it("get a leading slash when the route has none", async () => {
-    answerWith(200, {});
-
-    await BaseService.Post("File/Upload");
-
-    expect(requests[0].url).toBe(`${backendUrl}/File/Upload`);
-    expect(requests[0].method).toBe("post");
-  });
-
   // So a component can tell the backend's answer from a model a service built out of one, as EditWindowBase does. The
   // JSON was only cast to the type before (fixed 2026-11-27)
   it.each([
@@ -95,6 +86,27 @@ describe("error responses", () => {
     expect(replaceLocation).not.toHaveBeenCalled();
   });
 
+  // Without an error it would pass for a success, and a sign-out that failed would look like one
+  it.each([
+    ["an empty answer", 500, ""],
+    ["a page of IIS itself", 503, "<html>Service Unavailable</html>"],
+  ])("show a general error for %s, and return it", async (_, status, data) => {
+    answerWith(status, data);
+
+    const body = await BaseService.Post("/Account/Logout");
+
+    expect(LogTools.setErrorNotification).toHaveBeenCalledExactlyOnceWith(Constants.UnexpectedError);
+    expect(body).toEqual({ error: Constants.UnexpectedError });
+  });
+
+  it("show any other error of the login state check", async () => {
+    answerWith(500, "");
+
+    await BaseService.Get(Constants.GetUserStateEndpoint);
+
+    expect(LogTools.setErrorNotification).toHaveBeenCalledWith(Constants.UnexpectedError);
+  });
+
   // A missing role must not log the user out
   it("show the error of a 403 and keep the user where they are", async () => {
     answerWith(403, { error: "You do not have the right roles for this page!" });
@@ -112,7 +124,7 @@ describe("failures without a response", () => {
     const controller = new AbortController();
     controller.abort();
 
-    await BaseService.Post("/File/Upload", null, undefined, undefined, undefined, undefined, controller.signal);
+    await BaseService.Post("/File/Upload", null, undefined, undefined, undefined, controller.signal);
 
     expect(LogTools.setErrorNotification).not.toHaveBeenCalled();
   });
@@ -128,14 +140,12 @@ describe("failures without a response", () => {
     expect(replaceLocation).not.toHaveBeenCalled();
   });
 
-  it("report an error before the request is sent", async () => {
+  // The caller's catch shows it
+  it("throw an error from before the request with its own text", async () => {
     vi.spyOn(EnvironmentTools, "getBackendRoute").mockImplementation(() => {
       throw Error("Backend route parameter is incorrect!");
     });
 
-    const body = await BaseService.Get("/File/GetCategories");
-
-    expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Unexpected error before request!");
-    expect(body).toEqual({ error: "Unexpected error before request!" });
+    await expect(BaseService.Get("/File/GetCategories")).rejects.toThrow("Backend route parameter is incorrect!");
   });
 });

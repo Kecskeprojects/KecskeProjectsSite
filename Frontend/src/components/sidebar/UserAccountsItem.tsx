@@ -16,11 +16,10 @@ export default function UserAccountsItem(): JSX.Element {
   // Again on each page, and when an account's dialog closes, which may have approved it
   useEffect(() => {
     AccountService.GetUserAccounts()
-      .then((accounts = []) =>
-        setWaitingCount(
-          accounts.filter((account) => account.RegistrationStatus === RegistrationStatusEnum.Waiting).length,
-        ),
-      )
+      .then((accounts) => {
+        const waiting = accounts?.filter((account) => account.RegistrationStatus === RegistrationStatusEnum.Waiting);
+        setWaitingCount((current) => waiting?.length ?? current);
+      })
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
   }, [pathname, openAccount]);
 

@@ -85,7 +85,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 **The steps of the code round (checked and decided with the owner, 2026-12-25).** One subject each, about 100 changed lines of code without tests and Markdown (the estimates are in brackets), committed before the next one starts. Each adapts the tests and the documents it touches. What was looked at and stays as it is is in `decisions.md`.
 
 Faults and forms:
-1. **Every failed answer is an error** (70). An empty 500 or a page of IIS itself counts as a success today: *Sign out* says "You have been logged out!" while the cookie is still there. `BaseService` gives such an answer an `error`. The sidebar's count of waiting accounts stays when its request fails. `BaseService` loses `onDownloadProgress`, the check for a missing `/` and its own text for an error before the request; `additionalHeaders` and `body` stay.
 2. **A form calls its page only after a success, and then empties itself** (120). So the pages' own checks of the answer go, and removing an address no longer empties a half-typed form. `Login` returns its `ResponseObject` like the others. `responseHandler` becomes `onSuccess`, `updatedHandler` `onUpdate`: `on...` for what a component receives, `...Handler` for the functions inside it.
 3. **One test over every action, who may call it** (tests). Open to all, to every login, or to an admin; a new action without `[Authorize]` fails it. It replaces the single ones.
 

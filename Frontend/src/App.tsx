@@ -30,11 +30,9 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     AccountService.GetLoggedInUser()
-      .then((data) => {
-        setUser(data);
-        setLoading(false);
-      })
-      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
+      .then(setUser)
+      .catch((error: unknown) => LogTools.setCaughtErrorNotification(error))
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) {

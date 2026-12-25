@@ -207,7 +207,7 @@ describe("Upload", () => {
   // IIS answers with a page of its own when a request is larger than it allows
   it.each<[string, Answer, string]>([
     ["the backend refuses", { status: 409, data: { error: "'a.bin' can't be saved here." } }, "'a.bin' can't be saved here."],
-    ["IIS refuses", { status: 413, data: "<html></html>" }, "a.bin couldn't be uploaded."],
+    ["IIS refuses", { status: 413, data: "<html></html>" }, Constants.UnexpectedError],
   ])("doesn't send again what %s, and shows one message", async (_, refusal, message) => {
     answer((_, index) => (index === 1 ? refusal : received));
 

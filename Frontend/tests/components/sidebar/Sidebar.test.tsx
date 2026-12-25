@@ -6,6 +6,7 @@ import { Link, Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LoginChecker from "../../../src/auth/LoginChecker";
 import Sidebar from "../../../src/components/sidebar/Sidebar";
+import Constants from "../../../src/enum/Constants";
 import RegistrationStatusEnum from "../../../src/enum/RegistrationStatusEnum";
 import CategoryContextModel from "../../../src/models/CategoryContextModel";
 import FileDirectoryData from "../../../src/models/FileDirectoryData";
@@ -120,8 +121,9 @@ describe("Sidebar", () => {
     expect(screen.queryByText("Manage")).toBeNull();
   });
 
+  const waitingCount = (): string | undefined => screen.getByRole("link", { name: /^User accounts/ }).querySelector(".count")?.textContent;
+
   it("shows an admin how many accounts wait for approval, and nothing when none does", async () => {
-    const waitingCount = (): string | undefined => screen.getByRole("link", { name: /^User accounts/ }).querySelector(".count")?.textContent;
     let accounts = [userAccount(3, "zoli", RegistrationStatusEnum.Waiting), userAccount(4, "laci", RegistrationStatusEnum.Waiting), userAccount(2, "anna", RegistrationStatusEnum.Approved)];
     answer((config) => answerAccounts(accounts)(config));
     renderAt("/user-accounts?account=3", <Route path="*" element={<>{sidebar()}<Link to="/user-accounts">Close the account</Link></>} />, loggedInUser("Admin"));
@@ -131,6 +133,19 @@ describe("Sidebar", () => {
     await userEvent.click(screen.getByRole("link", { name: "Close the account" }));
 
     await waitFor(() => expect(waitingCount()).toBeUndefined());
+  });
+
+  it("keeps the number of waiting accounts when the next request fails", async () => {
+    const isFirst = (): boolean => requests.filter((request) => request.url?.endsWith("/GetUsers")).length === 1;
+    const accounts = [userAccount(3, "zoli", RegistrationStatusEnum.Waiting)];
+    answer((config) => (isFirst() ? answerAccounts(accounts)(config) : { status: 500 }));
+    renderAt("/user-accounts?account=3", <Route path="*" element={<>{sidebar()}<Link to="/user-accounts">Close the account</Link></>} />, loggedInUser("Admin"));
+    await waitFor(() => expect(waitingCount()).toBe("1"));
+
+    await userEvent.click(screen.getByRole("link", { name: "Close the account" }));
+
+    await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalled());
+    expect(waitingCount()).toBe("1");
   });
 
   it("asks for the accounts only as an admin", async () => {
@@ -172,12 +187,15 @@ describe("Sign out", () => {
     expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("You have been logged out!");
   });
 
-  it("stays on the page when the backend can't log out", async () => {
-    renderSidebarAt("/files", loggedInUser(), { status: 500, data: { error: "An unexpected error occurred." } });
+  it.each<[string, unknown, string]>([
+    ["with a text", { error: "An unexpected error occurred." }, "An unexpected error occurred."],
+    ["without a text", "", Constants.UnexpectedError],
+  ])("stays on the page when the backend can't log out, %s", async (_, data, error) => {
+    renderSidebarAt("/files", loggedInUser(), { status: 500, data });
 
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
-    expect(LogTools.setErrorNotification).toHaveBeenCalledWith("An unexpected error occurred.");
+    expect(LogTools.setErrorNotification).toHaveBeenCalledWith(error);
     expect(LogTools.setSuccessNotification).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeDefined();
   });
