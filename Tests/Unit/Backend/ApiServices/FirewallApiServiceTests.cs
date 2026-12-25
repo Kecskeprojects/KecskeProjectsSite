@@ -3,14 +3,17 @@ using Backend.Communication.Internal;
 using Backend.Interface.SystemServices;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Repository;
+using DatabaseORM.Mapping.MappingProfiles;
 using DatabaseORM.Model;
 using DatabaseORM.Service;
+using Mapster;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NetFwTypeLib;
 using NSubstitute;
+using Tests.Common.Tools;
 using Tests.Mocks.Database;
 using Tests.Mocks.Firewall;
 
@@ -18,6 +21,7 @@ namespace Tests.Unit.Backend.ApiServices;
 
 // Whitelisting and expiry over a fake table and two substitute rules, the way FirewallRuleService runs a change on the
 // TCP and the UDP rule. Addresses are whitelisted for 60 minutes
+[Collection(MapsterGlobalSettingsCollection.Name)]
 public class FirewallApiServiceTests
 {
     private static readonly DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
@@ -33,6 +37,7 @@ public class FirewallApiServiceTests
 
     public FirewallApiServiceTests()
     {
+        MappingConfiguration.RegisterMappings(TypeAdapterConfig.GlobalSettings);
         rows = repository.HasRows();
         blockedRows = blockedRepository.HasRows();
         firewallRules.ChangesRules(tcpRule, udpRule);
