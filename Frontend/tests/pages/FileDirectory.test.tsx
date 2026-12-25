@@ -5,6 +5,7 @@ import { Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type IFileDirectoryJson from "../../src/interface/json/IFileDirectoryJson";
 import type IFileJson from "../../src/interface/json/IFileJson";
+import CategoryContextModel from "../../src/models/CategoryContextModel";
 import FileDirectoryData from "../../src/models/FileDirectoryData";
 import FileDirectory from "../../src/pages/FileDirectory";
 import LogTools from "../../src/tools/LogTools";
@@ -34,7 +35,7 @@ const categories = [category("Family videos", 4, ["Family", "Friends"]), categor
 // The answers come first
 function renderFileDirectoryAt(address: string): void {
   const page = (
-    <CategoryContext.Provider value={categories.map((item) => new FileDirectoryData(item))}>
+    <CategoryContext.Provider value={new CategoryContextModel(categories.map((item) => new FileDirectoryData(item)))}>
       <FileDirectory />
     </CategoryContext.Provider>
   );

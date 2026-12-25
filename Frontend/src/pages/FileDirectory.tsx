@@ -20,7 +20,7 @@ export default function FileDirectory(): JSX.Element {
   // Without the / an address may end in
   const path = useParams()["*"]?.replace(/\/$/, "") ?? "";
   const [query] = useSearchParams();
-  const category = useContext(CategoryContext)?.find((item) => item.Path === path);
+  const category = useContext(CategoryContext).categories?.find((item) => item.Path === path);
 
   const [fileDirectories, setFileDirectories] = useState<Array<FileDirectoryData>>();
   const [files, setFiles] = useState<Array<FileData>>();

@@ -5,7 +5,7 @@ import useListSettings from "../hooks/useListSettings";
 import { CategoryContext } from "../utilities/Contexts";
 
 export default function Categories(): JSX.Element {
-  const categories = useContext(CategoryContext);
+  const { categories } = useContext(CategoryContext);
   const settings = useListSettings("categories");
 
   return (

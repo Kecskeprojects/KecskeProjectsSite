@@ -3,6 +3,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { Route } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type IFileDirectoryJson from "../../src/interface/json/IFileDirectoryJson";
+import CategoryContextModel from "../../src/models/CategoryContextModel";
 import FileDirectoryData from "../../src/models/FileDirectoryData";
 import Categories from "../../src/pages/Categories";
 import { CategoryContext } from "../../src/utilities/Contexts";
@@ -19,7 +20,7 @@ afterEach(cleanup);
 // No categories are ones that haven't arrived yet
 function renderCategories(categories?: Array<IFileDirectoryJson>): void {
   const page = (
-    <CategoryContext.Provider value={categories?.map((item) => new FileDirectoryData(item))}>
+    <CategoryContext.Provider value={new CategoryContextModel(categories?.map((item) => new FileDirectoryData(item)))}>
       <Categories />
     </CategoryContext.Provider>
   );

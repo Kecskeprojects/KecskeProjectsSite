@@ -18,7 +18,7 @@ import UserAccountsItem from "./UserAccountsItem";
 export default function Sidebar(props: ISidebarProps): JSX.Element {
   const { pathname, key: locationKey } = useLocation();
   const isAtCategories = useMatch(Constants.FileBaseRoute) !== null;
-  const categories = useContext(CategoryContext);
+  const { categories } = useContext(CategoryContext);
   const sidebar = useRef<HTMLElement>(null);
 
   // A followed link closes the drawer

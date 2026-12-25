@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LoginChecker from "../../../src/auth/LoginChecker";
 import Sidebar from "../../../src/components/sidebar/Sidebar";
 import RegistrationStatusEnum from "../../../src/enum/RegistrationStatusEnum";
+import CategoryContextModel from "../../../src/models/CategoryContextModel";
 import FileDirectoryData from "../../../src/models/FileDirectoryData";
 import type UserData from "../../../src/models/UserData";
 import LogTools from "../../../src/tools/LogTools";
@@ -36,7 +37,7 @@ const categories = [category("Music", 30), category("Family videos", 4)].map((it
 
 function sidebar(onDrawerToggle: (isOpen: boolean) => void = () => {}): JSX.Element {
   return (
-    <CategoryContext.Provider value={categories}>
+    <CategoryContext.Provider value={new CategoryContextModel(categories)}>
       <Sidebar isFolded={false} onFoldClick={() => {}} isDrawerOpen={false} onDrawerToggle={onDrawerToggle} />
     </CategoryContext.Provider>
   );
