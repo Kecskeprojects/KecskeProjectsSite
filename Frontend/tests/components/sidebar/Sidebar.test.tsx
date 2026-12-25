@@ -93,6 +93,14 @@ describe("Sidebar", () => {
     await waitFor(() => expect(scrolledToElements).toEqual([link]));
   });
 
+  it("marks the account's name as the current page on its profile", () => {
+    renderSidebarAt("/profile", loggedInUser("Family"));
+
+    const link = screen.getByRole("link", { current: "page" });
+    expect(link.textContent).toContain("kecske");
+    expect(link.getAttribute("href")).toBe("/profile");
+  });
+
   it("shows the file directories of the category being browsed only", async () => {
     renderSidebarAt("/files/Family%20videos");
     expect(await screen.findByRole("link", { name: /^2024/ })).toBeDefined();

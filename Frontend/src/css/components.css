@@ -401,6 +401,24 @@
   color: var(--muted);
 }
 
+/* A page's forms, side by side where they fit */
+.page-forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+.page-forms section {
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+}
+
+/* As large as an h2 beside it */
+.page-forms h1 {
+  font-size: var(--text-lg);
+  line-height: inherit;
+}
+
 /* ---- Secret key ---- */
 
 .secret-key {

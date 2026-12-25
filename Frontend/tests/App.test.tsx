@@ -97,6 +97,15 @@ describe("App", () => {
     expect(window.location.pathname).toBe("/files");
   });
 
+  it("leads any account from a phone's avatar to its profile", async () => {
+    openApp("/files", familyMember);
+
+    await userEvent.click(await screen.findByRole("link", { name: "My profile" }));
+
+    expect(await screen.findByRole("heading", { name: "anna" })).toBeDefined();
+    expect(window.location.pathname).toBe("/profile");
+  });
+
   it("leads from the whitelist to the blocklist and back through the tabs", async () => {
     openApp("/firewall/whitelist", admin);
     expect(await screen.findByRole("heading", { name: "Allowed now" })).toBeDefined();

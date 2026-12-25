@@ -1,4 +1,5 @@
 import { useContext, type JSX } from "react";
+import { Link } from "react-router-dom";
 import HomeLink from "../components/HomeLink";
 import IconButton from "../components/IconButton";
 import LetterTile from "../components/LetterTile";
@@ -13,7 +14,9 @@ export default function TopBar(): JSX.Element {
     <header className="top-bar">
       <IconButton icon="menu" label="Menu" popoverTarget={Constants.SidebarId} />
       <HomeLink />
-      <LetterTile className="avatar small" name={context.user?.UserName ?? ""} />
+      <Link to={Constants.ProfileRoute} className="profile-link" title="My profile">
+        <LetterTile className="avatar small" name={context.user?.UserName ?? ""} />
+      </Link>
     </header>
   );
 }

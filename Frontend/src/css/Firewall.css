@@ -1,22 +1,4 @@
-/* The Firewall pages (Whitelist.tsx, Blocklist.tsx): your own address and the form for another one, over the list */
-
-/* Side by side where both fit */
-.firewall-forms {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: var(--space-4);
-}
-
-.firewall-forms section {
-  padding: var(--space-5);
-  border-radius: var(--radius-lg);
-}
-
-/* The form's title is as large as the other one */
-.firewall-forms h1 {
-  font-size: var(--text-lg);
-  line-height: inherit;
-}
+/* The Firewall pages (Whitelist.tsx, Blocklist.tsx) */
 
 /* As high as the form's field, so the buttons are in line */
 .own-address {

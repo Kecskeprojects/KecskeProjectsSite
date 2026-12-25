@@ -20,7 +20,7 @@ export default function Whitelist(): JSX.Element {
       onRemove={(item) => sendChange(SecurityService.RemoveFromWhitelist(item.Name))}
     >
       <FirewallTabs />
-      <div className="firewall-forms">
+      <div className="page-forms">
         <section className="glass">
           <h2>Your address</h2>
           <p className="own-address">{whitelist?.OwnAddress ?? "\u00a0"}</p>

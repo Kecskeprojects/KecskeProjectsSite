@@ -15,6 +15,7 @@ import Categories from "./pages/Categories";
 import FileDirectory from "./pages/FileDirectory";
 import FileDirectoryRows from "./pages/FileDirectoryRows";
 import Login from "./pages/Login";
+import Profile from "./pages/Profile";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
 import UserAccounts from "./pages/UserAccounts";
@@ -58,6 +59,7 @@ export default function App(): JSX.Element {
           <Route index element={<Navigate to={Constants.FileBaseRoute} replace />} />
           <Route path={Constants.FileBaseRoute} element={<Categories />} />
           <Route path={`${Constants.FileBaseRoute}/*`} element={<FileDirectory />} />
+          <Route path={Constants.ProfileRoute} element={<Profile />} />
           {GetAdminOnlyRoutes()}
         </Route>
       </Route>

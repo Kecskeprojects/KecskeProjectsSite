@@ -235,12 +235,13 @@ describe("the Tab key", () => {
     await renderFrameAt(wideWindow);
     screen.getByRole("button", { name: "Skip to the page" }).focus();
 
-    expect(await tabThrough(7)).toEqual([
+    expect(await tabThrough(8)).toEqual([
       "Kecske Projects",
       "Fold the sidebar",
       "Categories",
       "Videos",
       "Theme: Midnight",
+      "My profile",
       "Sign out",
       "A card",
     ]);
@@ -251,7 +252,7 @@ describe("the Tab key", () => {
     await click("Open the full sidebar");
     await waitFor(() => expect(isDrawerOpen()).toBe(true));
 
-    expect(await tabThrough(4)).toEqual(["Categories", "Videos", "Theme: Midnight", "Sign out"]);
+    expect(await tabThrough(5)).toEqual(["Categories", "Videos", "Theme: Midnight", "My profile", "Sign out"]);
     expect(await tabThrough(3)).not.toContain("A card");
   });
 });

@@ -4,6 +4,7 @@ export default class Constants {
   static LoginRoute = "/login";
   static RegisterRoute = "/register";
   static ResetPasswordRoute = "/reset-password";
+  static ProfileRoute = "/profile";
   static FileBaseRoute = "/files";
   static UserAccountsRoute = "/user-accounts";
   static FileDirectoryRowsRoute = "/file-directories";
@@ -36,7 +37,7 @@ export default class Constants {
   static ThemeKey = "theme";
   // Between the button and the list above it
   static ThemeMenuGapInPixels = 8;
-  // The limits the backend checks (CredentialsData, ResetPasswordData)
+  // The limits the backend checks (CredentialsData, ResetPasswordData, ChangePasswordData)
   static MaxUserNameLength = 200;
   static MinPasswordLength = 6;
   static MaxPasswordLength = 100;

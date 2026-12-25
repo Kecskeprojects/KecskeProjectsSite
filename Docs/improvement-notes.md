@@ -71,8 +71,8 @@ Components, helpers and test fakes come with the first step that uses them, so n
     - On the server, before the page is used: `ForbiddenCategories` in the backend's `appsettings.json` names every first-level folder of the drive that must never be shared. Check: try to share one of them on the page, and it is refused.
 12. **Profile.**
     - Agreed 2026-12-25: one page for every account, without sections. It shows the name and the roles, and has a form to change the password and one for a new secret key, which is shown once. The name in the sidebar and the avatar in a phone's top bar lead to it.
-    - Both forms ask for the current password. The backend is built (2026-12-25): the requests of both, and the end of the account's other logins after a changed or reset password.
-    - Steps left: the page with the password form (about 110 lines), the secret key (about 60).
+    - Both forms ask for the current password. Built (2026-12-25): the backend for both, with the end of the account's other logins after a changed or reset password, and the page with the password form, tried in Chrome and Firefox against the real backend's code.
+    - What is left: the form for the secret key (about 60 lines). It takes the part that shows a new key out of `AccountDialog`, so both use it.
     - Left out: theme cards (the sidebar has the themes), the dates of the registration and the last login, and typing the new password twice.
 
 ### After the work

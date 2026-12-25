@@ -305,6 +305,11 @@
   gap: var(--space-3);
   min-width: 0;
   padding: 6px;
+  border-radius: var(--radius-sm);
+}
+
+.account[aria-current] {
+  background: var(--selected);
 }
 
 .account .label {
@@ -442,6 +447,12 @@
   flex: 1;
 }
 
+/* Larger than the avatar, for a finger */
+.profile-link {
+  margin: -5px;
+  padding: 5px;
+}
+
 /* ---- The window's width ---- */
 
 @media (width > 1100px) {
@@ -508,7 +519,8 @@
     color: var(--text);
   }
 
-  .theme-option:hover {
+  .theme-option:hover,
+  .account:not([aria-current]):hover {
     background: var(--hover);
   }
 

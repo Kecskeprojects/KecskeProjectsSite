@@ -32,6 +32,10 @@ export default class AccountService {
     return BaseService.Put("/Account/ResetPassword", null, ResetPasswordData);
   }
 
+  static async ChangePassword(this: void, ChangePasswordData: FormData): Promise<ResponseObject> {
+    return BaseService.Put("/Account/ChangePassword", null, ChangePasswordData);
+  }
+
   static async GetUserAccounts(this: void): Promise<Array<UserAccountData> | undefined> {
     const { content } = await BaseService.Get<Array<IUserAccountJson>>("/Account/GetUsers");
     return content && ConvertTools.ConvertListToType(UserAccountData, content);

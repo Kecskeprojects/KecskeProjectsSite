@@ -19,7 +19,7 @@ export default function Blocklist(): JSX.Element {
       onRemove={(item) => sendChange(SecurityService.RemoveFromBlocklist(item.Name))}
     >
       <FirewallTabs />
-      <div className="firewall-forms">
+      <div className="page-forms">
         <section className="glass">
           <EditWindowBase
             key={changeCount}
