@@ -208,18 +208,6 @@ public class AccountTests
         Assert.Equal(HttpStatusCode.OK, newKeyReset.StatusCode);
     }
 
-    [Fact]
-    public async Task GenerateNewSecretKey_NotAdmin_Answers403()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("anna", Password);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
-
-        using HttpResponseMessage response = await client.PutAsync("/api/Account/GenerateNewSecretKey/1", null, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
     // Their own key takes the password, on the profile page
     [Fact]
     public async Task GenerateNewSecretKey_OwnAccount_Answers400AndKeepsTheKey()
@@ -318,22 +306,6 @@ public class AccountTests
         Account account = Assert.Single(backend.Accounts);
         Assert.Equal((byte) RegistrationStatusEnum.Approved, account.RegistrationStatus);
         Assert.Equal("Admin", Assert.Single(account.Roles).Name);
-    }
-
-    [Theory]
-    [InlineData("GET", "/api/Role/GetRoles")]
-    [InlineData("PUT", "/api/Account/UpdateAccount/1")]
-    public async Task AccountAdministration_NotAdmin_Answers403(string method, string address)
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
-        _ = await backend.AddAccountAsync("anna", Password);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
-        using HttpRequestMessage request = new(new HttpMethod(method), address);
-
-        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     private static string CookieOf(HttpResponseMessage response)

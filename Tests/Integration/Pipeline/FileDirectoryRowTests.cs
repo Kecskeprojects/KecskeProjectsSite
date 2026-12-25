@@ -86,21 +86,6 @@ public class FileDirectoryRowTests
         _ = Assert.Single(backend.FileDirectories);
     }
 
-    [Theory]
-    [InlineData("GET", "GetFileDirectoryRows")]
-    [InlineData("PUT", "SaveFileDirectoryRow/Videos")]
-    [InlineData("DELETE", "RemoveFileDirectoryRow/Videos")]
-    public async Task FileDirectoryRows_NotAdmin_Answers403(string method, string address)
-    {
-        await using TestBackend backend = await StartAsync();
-        using HttpClient friend = await backend.CreateLoggedInClientAsync("anna", Password);
-        using HttpRequestMessage request = new(new HttpMethod(method), $"/api/File/{address}");
-
-        using HttpResponseMessage response = await friend.SendAsync(request, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
     // "Videos" for Family, with "Secret" forbidden; "kecske" is an admin and "anna" a friend
     private static async Task<TestBackend> StartAsync()
     {

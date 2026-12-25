@@ -84,9 +84,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 **The steps of the code round (checked and decided with the owner, 2026-12-25).** One subject each, about 100 changed lines of code without tests and Markdown (the estimates are in brackets), committed before the next one starts. Each adapts the tests and the documents it touches. What was looked at and stays as it is is in `decisions.md`.
 
-Faults and forms:
-3. **One test over every action, who may call it** (tests). Open to all, to every login, or to an admin; a new action without `[Authorize]` fails it. It replaces the single ones.
-
 Backend:
 
 4. **The firewall code without its `true` / `false`** (130), which stands for a failure that never happens, as the real ones throw. The lock is written once. `CollectionTools` loses its only use, but stays (the owner).

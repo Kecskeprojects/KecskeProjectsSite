@@ -21,39 +21,6 @@ public class SecurityTests
     private const string GetBlocked = "/api/Security/GetBlocklist";
 
     [Fact]
-    public async Task AddToWhitelist_NotLoggedIn_Answers401AndChangesNothing()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        using HttpClient client = backend.CreateClient();
-
-        using HttpResponseMessage response = await client.PostAsync($"{AddAddress}?address=1.2.3.4", null, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        AssertNothingWhitelisted(backend);
-    }
-
-    [Theory]
-    [InlineData("GET", GetAddresses)]
-    [InlineData("POST", $"{AddAddress}?address=1.2.3.4")]
-    [InlineData("DELETE", $"{RemoveAddress}?address=1.2.3.4")]
-    [InlineData("GET", GetBlocked)]
-    [InlineData("POST", $"{Block}?address=1.2.3.4")]
-    [InlineData("DELETE", $"{Unblock}?address=1.2.3.4")]
-    public async Task EveryAction_NotAnAdmin_Answers403AndChangesNothing(string method, string address)
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("anna", Password, "Family");
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
-        using HttpRequestMessage request = new(new HttpMethod(method), address);
-
-        using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        AssertNothingWhitelisted(backend);
-        AssertNothingBlocked(backend);
-    }
-
-    [Fact]
     public async Task AddToWhitelist_AdminWithAnAddress_WhitelistsItForTheAccount()
     {
         await using TestBackend backend = await TestBackend.StartAsync();

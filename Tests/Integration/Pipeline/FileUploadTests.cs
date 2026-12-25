@@ -58,18 +58,6 @@ public class FileUploadTests
         Assert.Equal(error, await JsonResponses.ErrorOf(response));
     }
 
-    [Fact]
-    public async Task Upload_NotLoggedIn_Answers401AndWritesNothing()
-    {
-        await using TestBackend backend = await StartWithVideosAsync();
-        using HttpClient client = backend.CreateClient();
-
-        using HttpResponseMessage response = await client.PostAsync(UploadUrl("a.bin", 0), Chunk(bytes), TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.Empty(Directory.EnumerateFileSystemEntries(backend.Files.PathOf("Videos")));
-    }
-
     // Under IIS, ASP.NET Core refuses a body over 30,000,000 bytes unless the action lifts its limit, whatever the
     // web.config allows; the deployed web.config's maxAllowedContentLength is meant to be the only limit
     [Fact]
