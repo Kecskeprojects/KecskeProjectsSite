@@ -84,6 +84,12 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
           <div className="sidebar-label">Manage</div>
           <UserAccountsItem />
           <SidebarItem
+            address={Constants.FileDirectoryRowsRoute}
+            label="Shared folders"
+            picture={<Icon name="fileDirectoryRows" />}
+            isCurrent={pathname === Constants.FileDirectoryRowsRoute}
+          />
+          <SidebarItem
             address={Constants.WhitelistRoute}
             label="Firewall"
             picture={<Icon name="firewall" />}

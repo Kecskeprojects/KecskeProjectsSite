@@ -6,6 +6,7 @@ export default class Constants {
   static ResetPasswordRoute = "/reset-password";
   static FileBaseRoute = "/files";
   static UserAccountsRoute = "/user-accounts";
+  static FileDirectoryRowsRoute = "/file-directories";
   static WhitelistRoute = "/firewall/whitelist";
   static BlocklistRoute = "/firewall/blocklist";
   static FileQueryName = "file";

@@ -79,6 +79,7 @@ describe("Sidebar", () => {
   it.each([
     ["/files", /^Categories$/],
     ["/user-accounts", /^User accounts$/],
+    ["/file-directories", /^Shared folders$/],
     ["/firewall/whitelist", /^Firewall$/],
     ["/firewall/blocklist", /^Firewall$/],
     ["/files/Music", /^Music/],

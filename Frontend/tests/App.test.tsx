@@ -84,6 +84,7 @@ describe("App", () => {
     ["/firewall/whitelist", "Firewall"],
     ["/firewall/blocklist", "Firewall"],
     ["/user-accounts", "User accounts"],
+    ["/file-directories", "Shared folders"],
   ])("shows %s only to an admin, and sends others to the library", async (path, title) => {
     openApp(path, admin);
     expect(await screen.findByRole("heading", { name: title })).toBeDefined();

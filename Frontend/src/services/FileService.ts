@@ -1,9 +1,11 @@
 import { AxiosHeaders } from "axios";
 import type IFileDirectoryJson from "../interface/json/IFileDirectoryJson";
+import type IFileDirectoryRowJson from "../interface/json/IFileDirectoryRowJson";
 import type IFileJson from "../interface/json/IFileJson";
 import Constants from "../enum/Constants";
 import FileData from "../models/FileData";
 import FileDirectoryData from "../models/FileDirectoryData";
+import FileDirectoryRowData from "../models/FileDirectoryRowData";
 import FileRouteTools from "../tools/files/FileRouteTools";
 import FileTools from "../tools/files/FileTools";
 import LogTools from "../tools/LogTools";
@@ -105,5 +107,12 @@ export default class FileService {
     }
 
     return true;
+  }
+
+  // The missing ones first, as they need something done
+  static async GetFileDirectoryRows(this: void): Promise<Array<FileDirectoryRowData> | undefined> {
+    const { content } = await BaseService.Get<Array<IFileDirectoryRowJson>>("/File/GetFileDirectoryRows");
+    const rows = content && SortTools.sortByName(ConvertTools.ConvertListToType(FileDirectoryRowData, content));
+    return rows?.toSorted((a, b) => Number(b.IsMissing) - Number(a.IsMissing));
   }
 }
