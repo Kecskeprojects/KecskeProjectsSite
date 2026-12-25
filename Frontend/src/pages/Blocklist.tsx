@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import AdminPage from "../components/AdminPage";
+import FirewallTabs from "../components/FirewallTabs";
 import EditWindowBase from "../components/window/EditWindowBase";
 import BlockAddressWindowDescription from "../components/window/WindowDescriptions/BlockAddressWindowDescription";
 import useAdminPageData from "../hooks/useAdminPageData";
@@ -17,6 +18,7 @@ export default function Blocklist(): JSX.Element {
       emptyText="No address is blocked."
       onRemove={(item) => sendChange(SecurityService.RemoveFromBlocklist(item.Name))}
     >
+      <FirewallTabs />
       <div className="firewall-forms">
         <section className="glass">
           <EditWindowBase

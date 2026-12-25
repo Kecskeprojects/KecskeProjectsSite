@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import AdminPage from "../components/AdminPage";
 import Button from "../components/Button";
+import FirewallTabs from "../components/FirewallTabs";
 import EditWindowBase from "../components/window/EditWindowBase";
 import AllowAddressWindowDescription from "../components/window/WindowDescriptions/AllowAddressWindowDescription";
 import useAdminPageData from "../hooks/useAdminPageData";
@@ -18,6 +19,7 @@ export default function Whitelist(): JSX.Element {
       emptyText="No address is allowed."
       onRemove={(item) => sendChange(SecurityService.RemoveFromWhitelist(item.Name))}
     >
+      <FirewallTabs />
       <div className="firewall-forms">
         <section className="glass">
           <h2>Your address</h2>

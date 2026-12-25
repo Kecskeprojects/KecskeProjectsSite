@@ -209,14 +209,15 @@
   font-size: var(--text-sm);
 }
 
-.pill[aria-pressed="true"] {
+.pill[aria-pressed="true"],
+.pill[aria-current] {
   border-color: transparent;
   background: linear-gradient(120deg, var(--accent), var(--accent-2)) border-box;
   color: var(--on-accent);
 }
 
 @media (hover: hover) {
-  .pill:not([aria-pressed="true"]):hover {
+  .pill:not([aria-pressed="true"], [aria-current]):hover {
     color: var(--text);
   }
 }

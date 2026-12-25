@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import App from "../src/App";
 import Constants from "../src/enum/Constants";
@@ -93,6 +94,29 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "Categories" })).toBeDefined();
     expect(screen.queryByRole("heading", { name: title })).toBeNull();
     expect(window.location.pathname).toBe("/files");
+  });
+
+  it("leads from the whitelist to the blocklist and back through the tabs", async () => {
+    openApp("/firewall/whitelist", admin);
+    expect(await screen.findByRole("heading", { name: "Allowed now" })).toBeDefined();
+    expect(currentTab()).toBe("Whitelist");
+
+    await userEvent.click(within(tabs()).getByRole("link", { name: "Blocklist" }));
+    expect(await screen.findByRole("heading", { name: "Blocked now" })).toBeDefined();
+    expect(window.location.pathname).toBe("/firewall/blocklist");
+    expect(currentTab()).toBe("Blocklist");
+
+    await userEvent.click(within(tabs()).getByRole("link", { name: "Whitelist" }));
+    expect(await screen.findByRole("heading", { name: "Allowed now" })).toBeDefined();
+    expect(window.location.pathname).toBe("/firewall/whitelist");
+
+    function tabs(): HTMLElement {
+      return screen.getByRole("navigation", { name: "Firewall" });
+    }
+
+    function currentTab(): string | null {
+      return within(tabs()).getByRole("link", { current: "page" }).textContent;
+    }
   });
 
   it("sends an address that matches no page to the library", async () => {

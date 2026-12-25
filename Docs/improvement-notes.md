@@ -86,8 +86,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 9. **Firewall page** (the whitelist, built 2026-12-24, tried in Chrome on the dev PC against made-up answers). What is left:
    - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. The removal is the site's first `DELETE` request.
 10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).
-    The steps left, with rough lines of code (the plan of 2026-12-24; the accounts' part and the blocklist's backend and page are built; the page is only reached by its address so far):
-    7. The two tabs (~40): links between the whitelist and the blocklist below the title, which is *Firewall* on both.
+    The steps left, with rough lines of code (the plan of 2026-12-24; the accounts' part and the blocklist are built):
     8. *Reject and block* in the account's dialog (~15). Accounts registered before the next deploy have no address, so it isn't offered for them.
 
     Only the server can show that a block works: block a phone's mobile address, check that the site no longer opens there, and remove it again.

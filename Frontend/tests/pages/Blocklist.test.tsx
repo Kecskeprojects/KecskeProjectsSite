@@ -38,7 +38,8 @@ describe("Blocklist", () => {
     expect(await screen.findByText("2 Jan 2026 · by kecske")).toBeDefined();
     expect(screen.getByText("Rejected spam-bot · 1 Jan 2026 · by anna")).toBeDefined();
 
-    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/user-accounts?account=7"]);
+    expect(screen.getByRole("link", { name: /1\.1\.1\.1/ }).getAttribute("href")).toBe("/user-accounts?account=7");
+    expect(screen.queryByRole("link", { name: /9\.9\.9\.9/ })).toBeNull();
   });
 
   it("blocks the typed address, says so, loads the list again and empties the field", async () => {
