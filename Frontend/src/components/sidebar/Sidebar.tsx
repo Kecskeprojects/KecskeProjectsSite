@@ -87,7 +87,7 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
             address={Constants.WhitelistRoute}
             label="Firewall"
             picture={<Icon name="firewall" />}
-            isCurrent={pathname === Constants.WhitelistRoute}
+            isCurrent={pathname === Constants.WhitelistRoute || pathname === Constants.BlocklistRoute}
           />
         </div>
       </ComponentRoleChecker>

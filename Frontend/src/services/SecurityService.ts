@@ -1,6 +1,9 @@
+import type IBlockedIpAddressJson from "../interface/json/IBlockedIpAddressJson";
 import type IWhitelistJson from "../interface/json/IWhitelistJson";
+import BlockedIpAddressData from "../models/BlockedIpAddressData";
 import type ResponseObject from "../models/ResponseObject";
 import WhitelistData from "../models/WhitelistData";
+import ConvertTools from "../tools/services/ConvertTools";
 import BaseService from "./BaseService";
 
 export default class SecurityService {
@@ -17,5 +20,18 @@ export default class SecurityService {
 
   static RemoveFromWhitelist(address: string): Promise<ResponseObject> {
     return BaseService.Delete("/Security/RemoveFromWhitelist", { address });
+  }
+
+  static async GetBlocklist(): Promise<Array<BlockedIpAddressData> | undefined> {
+    const { content } = await BaseService.Get<Array<IBlockedIpAddressJson>>("/Security/GetBlocklist");
+    return content && ConvertTools.ConvertListToType(BlockedIpAddressData, content);
+  }
+
+  static AddToBlocklist(this: void, form: FormData): Promise<ResponseObject> {
+    return BaseService.Post("/Security/AddToBlocklist", { address: form.get("address") as string });
+  }
+
+  static RemoveFromBlocklist(address: string): Promise<ResponseObject> {
+    return BaseService.Delete("/Security/RemoveFromBlocklist", { address });
   }
 }

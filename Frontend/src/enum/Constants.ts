@@ -7,6 +7,7 @@ export default class Constants {
   static FileBaseRoute = "/files";
   static UserAccountsRoute = "/user-accounts";
   static WhitelistRoute = "/firewall/whitelist";
+  static BlocklistRoute = "/firewall/blocklist";
   static FileQueryName = "file";
   static AccountQueryName = "account";
   static NoResponseError = "The server can't be reached. Please try again later.";
