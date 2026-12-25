@@ -225,6 +225,8 @@
 /* ---- Spinner, until it is known who is logged in ---- */
 
 .spinner {
+  position: fixed;
+  inset: 0;
   margin: auto;
   color: var(--accent);
   animation: spin 3s infinite linear;

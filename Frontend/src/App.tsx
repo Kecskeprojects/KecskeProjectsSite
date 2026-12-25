@@ -37,7 +37,7 @@ export default function App(): JSX.Element {
   }, []);
 
   if (loading) {
-    return <ImSpinner2 className="spinner" size={"50vh"} />;
+    return <ImSpinner2 className="spinner" size="50vmin" />;
   }
 
   function GetAdminOnlyRoutes() {
