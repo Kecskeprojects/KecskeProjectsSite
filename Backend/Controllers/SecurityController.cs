@@ -55,4 +55,34 @@ public class SecurityController(
             ? MessageResult($"{address} is no longer allowed.")
             : ErrorResult(StatusCodes.Status500InternalServerError, "Failed to update firewall rule.");
     }
+
+    [Authorize(Roles = RoleConstants.Admin)]
+    [HttpGet]
+    public async Task<IActionResult> GetBlocklist()
+    {
+        return ContentResult(await service.GetBlocklist());
+    }
+
+    [Authorize(Roles = RoleConstants.Admin)]
+    [HttpPost]
+    public async Task<IActionResult> AddToBlocklist([FromQuery] string address)
+    {
+        address = address.Trim();
+        bool success = await service.BlockAddress(LoggedInAccount!.AccountId, address, GetCallerAddress());
+
+        return success
+            ? MessageResult($"{address} is blocked.")
+            : ErrorResult(StatusCodes.Status500InternalServerError, "Failed to update firewall rule.");
+    }
+
+    [Authorize(Roles = RoleConstants.Admin)]
+    [HttpDelete]
+    public async Task<IActionResult> RemoveFromBlocklist([FromQuery] string address)
+    {
+        bool success = await service.UnblockAddress(address);
+
+        return success
+            ? MessageResult($"{address} is no longer blocked.")
+            : ErrorResult(StatusCodes.Status500InternalServerError, "Failed to update firewall rule.");
+    }
 }

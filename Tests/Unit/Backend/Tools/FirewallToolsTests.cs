@@ -3,6 +3,7 @@ using Backend.Tools;
 using Microsoft.Extensions.Logging.Abstractions;
 using NetFwTypeLib;
 using NSubstitute;
+using System.Collections;
 using System.Net;
 using System.Net.NetworkInformation;
 using static Tests.Mocks.Firewall.FirewallFakes;
@@ -129,9 +130,9 @@ public class FirewallToolsTests
     [Theory]
     [InlineData(true, "RDP Whitelist TCP")]
     [InlineData(false, "[DEBUG] RDP Whitelist TCP")]
-    public void GetWhitelistRuleName_ProductionOrNot_MarksOnlyTheDevelopmentRules(bool isProduction, string expected)
+    public void GetRuleName_ProductionOrNot_MarksOnlyTheDevelopmentRules(bool isProduction, string expected)
     {
-        Assert.Equal(expected, FirewallTools.GetWhitelistRuleName(FirewallConstants.ruleNameTCP, isProduction));
+        Assert.Equal(expected, FirewallTools.GetRuleName(FirewallConstants.ruleNameTCP, isProduction));
     }
 
     // A rule that let traffic out instead of in, blocked it, or opened another port would break the whitelist silently
@@ -169,6 +170,80 @@ public class FirewallToolsTests
             rule.Protocol = (int) NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP;
             rule.LocalPorts = "3389";
         });
+    }
+    #endregion
+
+    #region SetBlockedAddresses
+    // The reads also embed the members in this assembly's copy of the interop types (see ConfigureWhitelistRule's test)
+    [Fact]
+    public void SetBlockedAddresses_NoRuleYet_AddsOneThatAlreadyHasTheAddresses()
+    {
+        INetFwRules rules = RulesWith(RuleNamed("Another rule"));
+        INetFwRule newRule = Substitute.For<INetFwRule>();
+        string? addressesWhenAdded = null;
+        rules.When(r => r.Add(newRule)).Do(_ => addressesWhenAdded = newRule.RemoteAddresses);
+
+        FirewallTools.SetBlockedAddresses(rules, newRule, "IP Blocklist", ["1.2.3.4", "5.6.7.8"]);
+
+        Assert.Equal("1.2.3.4,5.6.7.8", addressesWhenAdded);
+        Assert.Equal("IP Blocklist", newRule.Name);
+        Assert.True(newRule.Enabled);
+        Assert.Equal(NET_FW_ACTION_.NET_FW_ACTION_BLOCK, newRule.Action);
+        Assert.Equal(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, newRule.Direction);
+        Assert.Equal(FirewallConstants.BlockRuleDescription, newRule.Description);
+    }
+
+    [Fact]
+    public void SetBlockedAddresses_ExistingRule_ReplacesItsAddresses()
+    {
+        INetFwRule blockRule = RuleNamed("IP Blocklist");
+        blockRule.RemoteAddresses = $"1.2.3.4{Mask},9.9.9.9{Mask}";
+        INetFwRules rules = RulesWith(RuleNamed("Another rule"), blockRule);
+
+        FirewallTools.SetBlockedAddresses(rules, Substitute.For<INetFwRule>(), "IP Blocklist", ["1.2.3.4", "5.6.7.8"]);
+
+        Assert.Equal("1.2.3.4,5.6.7.8", blockRule.RemoteAddresses);
+        rules.DidNotReceiveWithAnyArgs().Add(default!);
+    }
+
+    // An empty address list means any address, which would block everyone
+    [Fact]
+    public void SetBlockedAddresses_NoAddressLeft_RemovesTheRuleAndNeverEmptiesIt()
+    {
+        INetFwRule blockRule = RuleNamed("IP Blocklist");
+        blockRule.RemoteAddresses = $"1.2.3.4{Mask}";
+        INetFwRules rules = RulesWith(RuleNamed("Another rule"), blockRule);
+
+        FirewallTools.SetBlockedAddresses(rules, Substitute.For<INetFwRule>(), "IP Blocklist", []);
+
+        rules.Received(1).Remove("IP Blocklist");
+        Assert.Equal($"1.2.3.4{Mask}", blockRule.RemoteAddresses);
+        rules.DidNotReceiveWithAnyArgs().Add(default!);
+    }
+
+    [Fact]
+    public void SetBlockedAddresses_NoAddressAndNoRule_ChangesNothing()
+    {
+        INetFwRules rules = RulesWith(RuleNamed("Another rule"));
+
+        FirewallTools.SetBlockedAddresses(rules, Substitute.For<INetFwRule>(), "IP Blocklist", []);
+
+        rules.DidNotReceiveWithAnyArgs().Add(default!);
+        rules.DidNotReceiveWithAnyArgs().Remove(default!);
+    }
+
+    private static INetFwRule RuleNamed(string name)
+    {
+        INetFwRule rule = Substitute.For<INetFwRule>();
+        rule.Name = name;
+        return rule;
+    }
+
+    private static INetFwRules RulesWith(params INetFwRule[] ruleList)
+    {
+        INetFwRules rules = Substitute.For<INetFwRules>();
+        _ = ((IEnumerable) rules).GetEnumerator().Returns(_ => ruleList.GetEnumerator());
+        return rules;
     }
     #endregion
 

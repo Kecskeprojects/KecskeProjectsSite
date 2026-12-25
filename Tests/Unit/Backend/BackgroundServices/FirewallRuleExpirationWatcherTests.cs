@@ -135,6 +135,7 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
         _ = collection.AddSingleton<TimeProvider>(clock);
         _ = collection.AddSingleton(repository);
         _ = collection.AddScoped<IPermittedIpAddressService, PermittedIpAddressService>();
+        _ = collection.AddSingleton(Substitute.For<IBlockedIpAddressService>());
         _ = collection.AddSingleton(firewallRules);
         _ = collection.AddScoped<FirewallApiService>();
         services = collection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });

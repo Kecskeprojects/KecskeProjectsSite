@@ -24,6 +24,8 @@ public class FirewallApiServiceTests
 
     private readonly IGenericRepository<PermittedIpAddress> repository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
     private readonly List<PermittedIpAddress> rows;
+    private readonly IGenericRepository<BlockedIpAddress> blockedRepository = Substitute.For<IGenericRepository<BlockedIpAddress>>();
+    private readonly List<BlockedIpAddress> blockedRows;
     private readonly IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
     private readonly INetFwRule tcpRule = FirewallFakes.RuleWith("127.0.0.1");
     private readonly INetFwRule udpRule = FirewallFakes.RuleWith("127.0.0.1");
@@ -32,6 +34,7 @@ public class FirewallApiServiceTests
     public FirewallApiServiceTests()
     {
         rows = repository.HasRows();
+        blockedRows = blockedRepository.HasRows();
         firewallRules.ChangesRules(tcpRule, udpRule);
 
         IConfiguration configuration = new ConfigurationBuilder()
@@ -39,6 +42,7 @@ public class FirewallApiServiceTests
             .Build();
         service = new FirewallApiService(
             new PermittedIpAddressService(repository),
+            new BlockedIpAddressService(blockedRepository),
             firewallRules,
             NullLogger<FirewallApiService>.Instance,
             configuration,
@@ -148,6 +152,72 @@ public class FirewallApiServiceTests
         Assert.False(await service.RemoveExpiredRDPRules());
 
         _ = Assert.Single(rows);
+    }
+    #endregion
+
+    #region Blocklist
+    [Theory]
+    [InlineData("1.2.3.04")]
+    [InlineData("5.6.7.8")]
+    public async Task BlockAddress_InvalidOrTheCallersOwn_Throws400AndChangesNothing(string ipAddress)
+    {
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => service.BlockAddress(1, ipAddress, "5.6.7.8"));
+
+        Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
+        Assert.Empty(blockedRows);
+        _ = firewallRules.DidNotReceiveWithAnyArgs().SetBlockedAddresses(default!);
+    }
+
+    // The rule gets all the addresses in the table, so the row comes first, and stays when the rule fails
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BlockAddress_ValidAddress_SavesItThenSetsTheRuleFromTheTable(bool isRuleChanged)
+    {
+        Block("1.1.1.1");
+        List<string> addresses = AddressesGivenToTheRule(isRuleChanged);
+
+        Assert.Equal(isRuleChanged, await service.BlockAddress(1, "2.2.2.2", "5.6.7.8"));
+
+        Assert.Equal(["1.1.1.1", "2.2.2.2"], addresses.Order(StringComparer.Ordinal));
+        Assert.Equal(["1.1.1.1", "2.2.2.2"], blockedRows.Select(row => row.IpAddress));
+    }
+
+    [Fact]
+    public async Task UnblockAddress_BlockedAddress_LeavesTheRuleAndTheTable()
+    {
+        Block("1.1.1.1", "2.2.2.2");
+        List<string> addresses = AddressesGivenToTheRule(isRuleChanged: true);
+
+        Assert.True(await service.UnblockAddress("1.1.1.1"));
+
+        Assert.Equal(["2.2.2.2"], addresses);
+        Assert.Equal("2.2.2.2", Assert.Single(blockedRows).IpAddress);
+    }
+
+    // Without its row the page wouldn't show it, so nobody could try again
+    [Fact]
+    public async Task UnblockAddress_FirewallChangeFails_KeepsTheRow()
+    {
+        Block("1.1.1.1");
+        _ = AddressesGivenToTheRule(isRuleChanged: false);
+
+        Assert.False(await service.UnblockAddress("1.1.1.1"));
+
+        _ = Assert.Single(blockedRows);
+    }
+
+    private void Block(params string[] ipAddresses)
+    {
+        blockedRows.AddRange(ipAddresses.Select(ipAddress => new BlockedIpAddress { IpAddress = ipAddress }));
+    }
+
+    // Filled when the rule is set
+    private List<string> AddressesGivenToTheRule(bool isRuleChanged)
+    {
+        List<string> addresses = [];
+        _ = firewallRules.SetBlockedAddresses(Arg.Do<List<string>>(addresses.AddRange)).Returns(isRuleChanged);
+        return addresses;
     }
     #endregion
 

@@ -51,6 +51,7 @@ public sealed class TestBackend : IAsyncDisposable
         List<Role> roles,
         List<FileDirectory> fileDirectories,
         List<PermittedIpAddress> permittedIpAddresses,
+        List<BlockedIpAddress> blockedIpAddresses,
         IFirewallRuleService firewallRules,
         IMediaToolService ffmpeg)
     {
@@ -62,6 +63,7 @@ public sealed class TestBackend : IAsyncDisposable
         Roles = roles;
         FileDirectories = fileDirectories;
         PermittedIpAddresses = permittedIpAddresses;
+        BlockedIpAddresses = blockedIpAddresses;
         FirewallRules = firewallRules;
         Ffmpeg = ffmpeg;
     }
@@ -77,6 +79,8 @@ public sealed class TestBackend : IAsyncDisposable
     public List<FileDirectory> FileDirectories { get; }
 
     public List<PermittedIpAddress> PermittedIpAddresses { get; }
+
+    public List<BlockedIpAddress> BlockedIpAddresses { get; }
 
     // Runs each change on TcpRule and UdpRule; a test can make it fail with Returns(false)
     public IFirewallRuleService FirewallRules { get; }
@@ -149,12 +153,15 @@ public sealed class TestBackend : IAsyncDisposable
         List<FileDirectory> fileDirectories = fileDirectoryRepository.HasRows();
         IGenericRepository<PermittedIpAddress> ipAddressRepository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
         List<PermittedIpAddress> permittedIpAddresses = ipAddressRepository.HasRows();
+        IGenericRepository<BlockedIpAddress> blockedIpAddressRepository = Substitute.For<IGenericRepository<BlockedIpAddress>>();
+        List<BlockedIpAddress> blockedIpAddresses = blockedIpAddressRepository.HasRows();
 
         _ = builder.Services.RemoveAll(typeof(IGenericRepository<>));
         _ = builder.Services.AddSingleton(accountRepository);
         _ = builder.Services.AddSingleton(roleRepository);
         _ = builder.Services.AddSingleton(fileDirectoryRepository);
         _ = builder.Services.AddSingleton(ipAddressRepository);
+        _ = builder.Services.AddSingleton(blockedIpAddressRepository);
 
         IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
         _ = builder.Services.RemoveAll<IFirewallRuleService>();
@@ -184,7 +191,7 @@ public sealed class TestBackend : IAsyncDisposable
         Program.ConfigurePipeline(app);
         await app.StartAsync(TestContext.Current.CancellationToken);
 
-        TestBackend backend = new(app, files, accountRepository, roleRepository, accounts, roles, fileDirectories, permittedIpAddresses, firewallRules, ffmpeg);
+        TestBackend backend = new(app, files, accountRepository, roleRepository, accounts, roles, fileDirectories, permittedIpAddresses, blockedIpAddresses, firewallRules, ffmpeg);
         firewallRules.ChangesRules(backend.TcpRule, backend.UdpRule);
         return backend;
     }

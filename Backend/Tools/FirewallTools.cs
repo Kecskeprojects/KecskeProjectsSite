@@ -44,7 +44,7 @@ public static class FirewallTools
     }
 
     // Outside production the backend edits the developer's own firewall, so its rules are marked as such
-    public static string GetWhitelistRuleName(string ruleName, bool isProduction)
+    public static string GetRuleName(string ruleName, bool isProduction)
     {
         return isProduction ? ruleName : $"[DEBUG] {ruleName}";
     }
@@ -61,6 +61,40 @@ public static class FirewallTools
         firewallRule.LocalPorts = FirewallConstants.RDPPort;
         firewallRule.ApplicationName = FirewallConstants.ApplicationName;
         firewallRule.Description = FirewallConstants.RuleDescription;
+    }
+
+    // Without addresses there is no rule, because an empty list would block every address
+    public static void SetBlockedAddresses(INetFwRules firewallRules, INetFwRule newRule, string ruleName, List<string> ipAddresses)
+    {
+        INetFwRule? existingRule = firewallRules.OfType<INetFwRule>().FirstOrDefault(rule => rule.Name == ruleName);
+
+        if (ipAddresses.Count == 0)
+        {
+            if (existingRule is not null)
+            {
+                firewallRules.Remove(ruleName);
+            }
+
+            return;
+        }
+
+        ConfigureBlockRule(existingRule ?? newRule, ruleName, ipAddresses);
+
+        if (existingRule is null)
+        {
+            firewallRules.Add(newRule);
+        }
+    }
+
+    // A new rule is for every protocol, port and program
+    private static void ConfigureBlockRule(INetFwRule firewallRule, string ruleName, List<string> ipAddresses)
+    {
+        firewallRule.Name = ruleName;
+        firewallRule.RemoteAddresses = string.Join(',', ipAddresses);
+        firewallRule.Action = NET_FW_ACTION_.NET_FW_ACTION_BLOCK;
+        firewallRule.Direction = NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN;
+        firewallRule.Description = FirewallConstants.BlockRuleDescription;
+        firewallRule.Enabled = true;
     }
 
     // IPv4-mapped IPv6 addresses count as IPv4

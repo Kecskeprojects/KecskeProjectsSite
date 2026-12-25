@@ -58,7 +58,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 - The rule is created on the first block and deleted when its last address is removed. An empty address list would mean *any address* and block everyone.
 - Blocks don't expire: they are against malicious registrations, which in the owner's experience mostly come from Asia. An admin removes a block on the Firewall page, and can add addresses there by hand.
 - Blocking the caller's own current address is refused, because it would cut the admin off from the site and from RDP.
-- The `BlockedIpAddress` table (`BlockedIpAddressService`, which nothing uses yet) holds the address (unique), who blocked it, when, and the rejected account it came from, if any. The change runs inside the static `SemaphoreSlim` in `FirewallApiService`, like the whitelist's.
+- The `BlockedIpAddress` table holds the address (unique), who blocked it, when, and the rejected account it came from, if any. The change runs inside the static `SemaphoreSlim` in `FirewallApiService`, like the whitelist's.
 - Running the backend locally edits this PC's firewall, as the whitelist already does.
 
 **Smaller points.**
@@ -87,8 +87,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 9. **Firewall page** (the whitelist, built 2026-12-24, tried in Chrome on the dev PC against made-up answers). What is left:
    - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. The removal is the site's first `DELETE` request.
 10. **User accounts**, and the blocklist as the second tab of the Firewall page (*Decisions*).
-    The steps left, with rough lines of code (the plan of 2026-12-24; the accounts' part and the blocklist's service are built):
-    6. The block rule and the endpoints to list, add and remove (~105). The rule is made anew from the table at each change.
+    The steps left, with rough lines of code (the plan of 2026-12-24; the accounts' part and the blocklist's backend are built):
     7. The blocklist's tab (~130), with what the two tabs share taken out of `Firewall.tsx`.
     8. *Reject and block* in the account's dialog (~15). Accounts registered before the next deploy have no address, so it isn't offered for them.
 

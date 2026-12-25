@@ -12,4 +12,7 @@ public interface IFirewallRuleService
     bool ChangeWhitelistRules(WhitelistRuleChange change);
 
     HashSet<string> GetConnectedRdpAddresses();
+
+    // All there are to block: the ones that aren't given are let in again. False if the rule can't be created
+    bool SetBlockedAddresses(List<string> ipAddresses);
 }

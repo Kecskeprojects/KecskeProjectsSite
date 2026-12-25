@@ -9,13 +9,14 @@ namespace Backend.ApiServices;
 
 public class FirewallApiService(
     IPermittedIpAddressService permittedIpAddressService,
+    IBlockedIpAddressService blockedIpAddressService,
     IFirewallRuleService firewallRuleService,
     ILogger<FirewallApiService> logger,
     IConfiguration configuration,
     TimeProvider timeProvider)
 {
-    // Whitelisting and expiry runs go one at a time, so neither undoes the other's change halfway
-    private static readonly SemaphoreSlim whitelistChangeLock = new(1, 1);
+    // Changes and expiry runs go one at a time, so none undoes another halfway
+    private static readonly SemaphoreSlim firewallChangeLock = new(1, 1);
 
     public Task<List<PermittedIpAddressResource>> GetWhitelist()
     {
@@ -31,7 +32,7 @@ public class FirewallApiService(
 
         int expirationMinutes = configuration.GetValue<int>(ConfigurationKeys.RDPAccessExpirationMinutesKey);
 
-        await whitelistChangeLock.WaitAsync();
+        await firewallChangeLock.WaitAsync();
         try
         {
             // Database first: an entry without a rule expires, a rule without an entry would never be removed
@@ -42,26 +43,26 @@ public class FirewallApiService(
         }
         finally
         {
-            _ = whitelistChangeLock.Release();
+            _ = firewallChangeLock.Release();
         }
     }
 
     public async Task<bool> RemoveRDPRule(string ipAddress)
     {
-        await whitelistChangeLock.WaitAsync();
+        await firewallChangeLock.WaitAsync();
         try
         {
             return await RemoveAddressesAsync([ipAddress]);
         }
         finally
         {
-            _ = whitelistChangeLock.Release();
+            _ = firewallChangeLock.Release();
         }
     }
 
     public async Task<bool> RemoveExpiredRDPRules()
     {
-        await whitelistChangeLock.WaitAsync();
+        await firewallChangeLock.WaitAsync();
         try
         {
             DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
@@ -80,8 +81,67 @@ public class FirewallApiService(
         }
         finally
         {
-            _ = whitelistChangeLock.Release();
+            _ = firewallChangeLock.Release();
         }
+    }
+
+    public Task<List<BlockedIpAddressResource>> GetBlocklist()
+    {
+        return blockedIpAddressService.GetIPAddressesAsync();
+    }
+
+    public async Task<bool> BlockAddress(int accountId, string ipAddress, string? callerAddress)
+    {
+        if (!StringTools.ValidateIPv4(ipAddress))
+        {
+            throw new ApiException(StatusCodes.Status400BadRequest, $"'{ipAddress}' is not an IPv4 address. Only IPv4 addresses can be blocked.");
+        }
+
+        if (ipAddress == callerAddress)
+        {
+            throw new ApiException(StatusCodes.Status400BadRequest, "This is your own address. Blocking it would lock you out.");
+        }
+
+        await firewallChangeLock.WaitAsync();
+        try
+        {
+            // Database first, as the rule is made from the table
+            await blockedIpAddressService.AddAsync(accountId, ipAddress);
+            return firewallRuleService.SetBlockedAddresses(await GetBlockedAddressesAsync());
+        }
+        finally
+        {
+            _ = firewallChangeLock.Release();
+        }
+    }
+
+    public async Task<bool> UnblockAddress(string ipAddress)
+    {
+        await firewallChangeLock.WaitAsync();
+        try
+        {
+            List<string> ipAddresses = await GetBlockedAddressesAsync();
+            _ = ipAddresses.Remove(ipAddress);
+
+            // The rule changes first, so a failed change leaves the entry to try again
+            if (!firewallRuleService.SetBlockedAddresses(ipAddresses))
+            {
+                return false;
+            }
+
+            await blockedIpAddressService.RemoveAsync(ipAddress);
+            return true;
+        }
+        finally
+        {
+            _ = firewallChangeLock.Release();
+        }
+    }
+
+    private async Task<List<string>> GetBlockedAddressesAsync()
+    {
+        List<BlockedIpAddressResource> entries = await blockedIpAddressService.GetIPAddressesAsync();
+        return entries.Select(entry => entry.IpAddress).ToList();
     }
 
     private async Task<bool> RemoveAddressesAsync(List<string> ipAddresses)
