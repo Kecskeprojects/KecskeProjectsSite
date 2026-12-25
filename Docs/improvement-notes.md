@@ -77,6 +77,15 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 ### After the work
 
+**What comes next, in this order (the owner, 2026-12-25).** It starts once the steps above are built; the profile page is the last of them.
+1. An independent round of checks for code improvements, like the one of 2026-12-23: the findings first, then the owner decides on each, then small steps.
+2. An independent round for performance. Its details are still to be discussed.
+3. An independent round for security flaws. Its details are still to be discussed.
+4. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
+5. These notes are cleaned up, to see what is left.
+
+The points for these steps so far:
+
 - **Docs:** move what this section still decides into `decisions.md`, and mark the v3 README as ported.
 - **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it. With it enforced, take out `MediaPlayer`'s marker against Movi's request for a font from Google, and its test: the CSP then stops that request by itself (the owner, 2026-12-23).
 - **What the live server must have.** Each step that brings one of these gives the check to run on the server:
