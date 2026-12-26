@@ -11,7 +11,6 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class SecurityTests
 {
-    private const string Password = "correct horse";
     private const string AddAddress = "/api/Security/AddToRDPWhitelist";
     private const string RemoveAddress = "/api/Security/RemoveFromRDPWhitelist";
     private const string GetAddresses = "/api/Security/GetRDPWhitelist";
@@ -23,7 +22,7 @@ public class SecurityTests
     public async Task AddToRDPWhitelist_ThenRemoveFromIt_AllowsTheAddressForAsLong()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        using HttpClient client = await LoggedInAdminAsync(backend);
+        using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
 
         using HttpResponseMessage added = await client.PostAsync($"{AddAddress}?address=%201.2.3.4%20", null, TestContext.Current.CancellationToken);
 
@@ -45,7 +44,7 @@ public class SecurityTests
     public async Task AddToRDPWhitelist_NoAddress_WhitelistsTheCallersAsIPv4()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:5.6.7.8"));
-        using HttpClient client = await LoggedInAdminAsync(backend);
+        using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
 
         using HttpResponseMessage response = await client.PostAsync(AddAddress, null, TestContext.Current.CancellationToken);
 
@@ -58,7 +57,7 @@ public class SecurityTests
     public async Task GetRDPWhitelist_Admin_GivesTheCallersAddressAndTheAllowedOnes()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:5.6.7.8"));
-        using HttpClient client = await LoggedInAdminAsync(backend);
+        using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
         backend.PermittedIpAddresses.Add(new PermittedIpAddress
         {
             IpAddress = "1.2.3.4",
@@ -81,7 +80,7 @@ public class SecurityTests
     public async Task AddToServerBlocklist_ThenRemoveFromIt_BlocksTheAddressForAsLong()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        using HttpClient client = await LoggedInAdminAsync(backend);
+        using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
 
         using HttpResponseMessage blocked = await client.PostAsync($"{Block}?address=%201.2.3.4%20&rejectedAccountId=7", null, TestContext.Current.CancellationToken);
 
@@ -102,7 +101,7 @@ public class SecurityTests
     public async Task AddToServerBlocklist_TheCallersOwnAddress_Answers400AndBlocksNothing()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:5.6.7.8"));
-        using HttpClient client = await LoggedInAdminAsync(backend);
+        using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
 
         using HttpResponseMessage response = await client.PostAsync($"{Block}?address=%205.6.7.8%20", null, TestContext.Current.CancellationToken);
 
@@ -115,7 +114,7 @@ public class SecurityTests
     public async Task GetServerBlocklist_Admin_GivesTheBlockedAddressesWithTheirAccounts()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        using HttpClient client = await LoggedInAdminAsync(backend);
+        using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
         backend.BlockedIpAddresses.Add(new BlockedIpAddress
         {
             IpAddress = "1.2.3.4",
@@ -133,12 +132,6 @@ public class SecurityTests
         Assert.Equal(7, entry.GetProperty("rejectedAccountId").GetInt32());
         Assert.Equal("spam-bot", entry.GetProperty("rejectedUserName").GetString());
         Assert.Equal("2026-12-24T12:00:00Z", entry.GetProperty("createdOnUtc").GetString());
-    }
-
-    private static async Task<HttpClient> LoggedInAdminAsync(TestBackend backend)
-    {
-        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
-        return await backend.CreateLoggedInClientAsync("kecske", Password);
     }
 
     private static void AssertNothingBlocked(TestBackend backend)

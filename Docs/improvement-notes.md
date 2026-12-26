@@ -76,19 +76,13 @@ Components, helpers and test fakes come with the first step that uses them, so n
 ### After the work
 
 **What comes next, in this order (the owner, 2026-12-25).** The steps above are built, the last one on that day, so it starts here.
-1. An independent round of checks for code improvements, like the one of 2026-12-23. The checks are done and the owner has decided on each finding; its steps are below.
+1. An independent round of checks for code improvements, like the one of 2026-12-23. Its findings are applied (2026-12-26), except for one that needs a decision first, below.
 2. An independent round for performance. Its details are still to be discussed.
 3. An independent round for security flaws. Its details are still to be discussed.
 4. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
 5. These notes are cleaned up, to see what is left.
 
-**The steps of the code round (checked and decided with the owner, 2026-12-25).** One subject each, about 100 changed lines of code without tests and Markdown (the estimates are in brackets), committed before the next one starts. Each adapts the tests and the documents it touches. What was looked at and stays as it is is in `decisions.md`.
-
-Tests, last, so the full ones check everything before them:
-
-19. **The copied setup** (about 100 lines fewer): the password in eight files, `TestBackend`'s constructor with 11 parameters, the LocalDB classes' shared lines.
-
-Not a step yet, as it needs a decision first:
+**Left from the code round, as it needs a decision first.** Its other findings are applied, and what stays as it is is in `decisions.md`.
 
 - **What the dialogs and edit windows each solve on their own (the owner, 2026-12-26).** Go through everything built on `EditWindowBase` or `Dialog`, and decide with the owner which of it the base should offer. It changes shared classes, so it starts with a proposal. Seen so far:
   - `AccountDialog` puts a list of facts and the heading *Roles* above the fields, as the window's `children`, and `RDPWhitelist` the caller's address.

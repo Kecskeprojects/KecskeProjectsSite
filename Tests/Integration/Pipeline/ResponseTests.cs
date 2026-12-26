@@ -52,8 +52,7 @@ public class ResponseTests
     public async Task Request_WithOrWithoutApiInThePath_ReachesTheSameAction(string path)
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("anna", "correct horse");
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", "correct horse");
+        using HttpClient client = await backend.AddLoggedInAccountAsync("anna");
 
         using HttpResponseMessage response = await client.GetAsync(path, TestContext.Current.CancellationToken);
 
@@ -117,7 +116,7 @@ public class ResponseTests
     public async Task Register_TakenName_Answers409WithTheServicesMessage()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("kecske", "correct horse");
+        _ = await backend.AddAccountAsync("kecske");
         using HttpClient client = backend.CreateClient();
 
         using HttpResponseMessage response = await client.PostAsync(

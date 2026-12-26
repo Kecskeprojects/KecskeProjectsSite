@@ -10,14 +10,12 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileListingTests
 {
-    private const string Password = "correct horse";
-
     [Fact]
     public async Task GetCategories_AccountWithARole_ListsItsCategoriesAndTheOnesWithoutRoles()
     {
         await using TestBackend backend = await StartAsync();
         _ = backend.Files.CreateFileDirectory("Family", "2024");
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna");
 
         using HttpResponseMessage response = await client.GetAsync("/api/FileDirectory/GetCategories", TestContext.Current.CancellationToken);
 
@@ -33,7 +31,7 @@ public class FileListingTests
     {
         await using TestBackend backend = await StartAsync();
         backend.ShareFileDirectory("Public/Private", "Admin");
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna");
 
         using HttpResponseMessage list = await client.GetAsync("/api/File/GetFileDirectoryList/Public", TestContext.Current.CancellationToken);
         using HttpResponseMessage fileDirectory = await client.GetAsync("/api/File/GetFileList/Public/Private", TestContext.Current.CancellationToken);
@@ -51,7 +49,7 @@ public class FileListingTests
         _ = backend.Files.CreateFileDirectory("Elsewhere");
         _ = backend.Files.CreateFileDirectory("Public", ".thumbnails");
         File.SetAttributes(backend.Files.PathOf("Public", ".thumbnails"), FileAttributes.Directory | FileAttributes.Hidden);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna");
 
         (HttpStatusCode Status, string Body) missing = await AnswerToAsync(client, "Public/Missing");
 
@@ -69,7 +67,7 @@ public class FileListingTests
     {
         await using TestBackend backend = await StartAsync(IPAddress.Parse("203.0.113.7"));
         backend.ShareFileDirectory("Public/Private", "Admin");
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("anna");
         _ = backend.TakeLogEntries();
 
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Public/Private", TestContext.Current.CancellationToken);
@@ -87,7 +85,7 @@ public class FileListingTests
         await using TestBackend backend = await StartAsync();
         string video = backend.Files.PathOf("Videos", "a.mp4");
         await File.WriteAllBytesAsync(video, [1, 2, 3], TestContext.Current.CancellationToken);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
 
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Videos", TestContext.Current.CancellationToken);
 
@@ -104,7 +102,7 @@ public class FileListingTests
     public async Task GetFileList_WithoutAPath_Answers400()
     {
         await using TestBackend backend = await StartAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
 
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList", TestContext.Current.CancellationToken);
 
@@ -119,8 +117,8 @@ public class FileListingTests
         backend.ShareFileDirectory("Videos", "Admin");
         backend.ShareFileDirectory("Family", "Family");
         backend.ShareFileDirectory("Public");
-        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
-        _ = await backend.AddAccountAsync("anna", Password, "Family");
+        _ = await backend.AddAccountAsync("kecske", "Admin");
+        _ = await backend.AddAccountAsync("anna", "Family");
         return backend;
     }
 

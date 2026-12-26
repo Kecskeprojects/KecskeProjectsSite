@@ -14,8 +14,6 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class AuthenticationTests
 {
-    private const string Password = "correct horse";
-
     [Fact]
     public async Task Request_NotLoggedIn_Answers401WithTheJsonError()
     {
@@ -32,10 +30,10 @@ public class AuthenticationTests
     public async Task Login_RightPassword_ReturnsTheAccountAndAnHttpOnlySecureStrictCookie()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
+        _ = await backend.AddAccountAsync("kecske", "Admin");
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement account = await JsonResponses.ContentOfAsync(response);
@@ -44,7 +42,7 @@ public class AuthenticationTests
         Assert.Equal("Admin", Assert.Single(account.GetProperty("roles").EnumerateArray()).GetString());
         Assert.False(account.TryGetProperty("passwordMark", out _));
 
-        string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        string cookie = TestBackend.GetCookie(response);
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
@@ -58,21 +56,21 @@ public class AuthenticationTests
     public async Task Login_WithACookieDomain_CountsAtBothAddressesUntilTheLogoutAtEither(string loginAddress, string otherAddress)
     {
         await using TestBackend backend = await TestBackend.StartAsync(settings: new Dictionary<string, string?> { [ConfigurationKeys.CookieDomainKey] = "site.test" });
-        _ = await backend.AddAccountAsync("kecske", Password);
+        _ = await backend.AddAccountAsync("kecske");
         CookieContainer browser = new();
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage login = await TestBackend.LoginAsync(client, "kecske", Password);
-        browser.SetCookies(new Uri(loginAddress), Assert.Single(login.Headers.GetValues("Set-Cookie")));
+        using HttpResponseMessage login = await TestBackend.LoginAsync(client, "kecske");
+        browser.SetCookies(new Uri(loginAddress), TestBackend.GetCookie(login));
 
         string cookieAtTheOther = browser.GetCookieHeader(new Uri(otherAddress));
         Assert.Equal(browser.GetCookieHeader(new Uri(loginAddress)), cookieAtTheOther);
-        using HttpResponseMessage atTheOther = await GetLoggedInAccountAsync(backend, cookieAtTheOther);
+        client.DefaultRequestHeaders.Add("Cookie", cookieAtTheOther);
+        using HttpResponseMessage atTheOther = await GetLoggedInAccountAsync(client);
         Assert.Equal(HttpStatusCode.OK, atTheOther.StatusCode);
 
-        client.DefaultRequestHeaders.Add("Cookie", cookieAtTheOther);
         using HttpResponseMessage logout = await client.PostAsync("/api/Account/Logout", null, TestContext.Current.CancellationToken);
-        browser.SetCookies(new Uri(otherAddress), Assert.Single(logout.Headers.GetValues("Set-Cookie")));
+        browser.SetCookies(new Uri(otherAddress), TestBackend.GetCookie(logout));
 
         Assert.Empty(browser.GetCookieHeader(new Uri(loginAddress)));
         Assert.Empty(browser.GetCookieHeader(new Uri(otherAddress)));
@@ -82,12 +80,12 @@ public class AuthenticationTests
     public async Task Login_WithoutACookieDomain_SetsACookieForItsOwnAddressOnly()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("kecske", Password);
+        _ = await backend.AddAccountAsync("kecske");
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske");
 
-        Assert.DoesNotContain("domain=", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("domain=", TestBackend.GetCookie(response), StringComparison.OrdinalIgnoreCase);
     }
 
     // The log needs the address as IPv4, the form in which it can be blocked
@@ -95,7 +93,7 @@ public class AuthenticationTests
     public async Task Login_WrongPassword_Answers401WithoutACookieAndLogsTheAddress()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:203.0.113.7"));
-        _ = await backend.AddAccountAsync("kecske", Password);
+        _ = await backend.AddAccountAsync("kecske");
         using HttpClient client = backend.CreateClient();
 
         using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", "wrong password");
@@ -111,8 +109,7 @@ public class AuthenticationTests
     public async Task Request_LoggedInWithoutTheRole_Answers403KeepsTheLoginAndIsLogged()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("203.0.113.7"));
-        _ = await backend.AddAccountAsync("anna", Password);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
+        using HttpClient client = await backend.AddLoggedInAccountAsync("anna");
         _ = backend.TakeLogEntries();
 
         using HttpResponseMessage forbidden = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
@@ -130,8 +127,7 @@ public class AuthenticationTests
     public async Task Request_LoggedInWithTheRole_IsServed()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
 
         using HttpResponseMessage response = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
 
@@ -146,12 +142,12 @@ public class AuthenticationTests
     public async Task Login_WithoutRememberMe_SetsACookieThatEndsWithTheBrowserSession()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("kecske", Password);
+        _ = await backend.AddAccountAsync("kecske");
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske");
 
-        string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        string cookie = TestBackend.GetCookie(response);
         Assert.DoesNotContain("expires=", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("max-age=", cookie, StringComparison.OrdinalIgnoreCase);
     }
@@ -162,13 +158,13 @@ public class AuthenticationTests
     {
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
         await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
-        _ = await backend.AddAccountAsync("kecske", Password);
+        _ = await backend.AddAccountAsync("kecske");
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password, rememberMe: true);
+        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", rememberMe: true);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(clock.GetUtcNow() + AuthenticationConstants.LoginLifetime, ExpiryOf(Assert.Single(response.Headers.GetValues("Set-Cookie"))));
+        Assert.Equal(clock.GetUtcNow() + AuthenticationConstants.LoginLifetime, ExpiryOf(TestBackend.GetCookie(response)));
     }
 
     // The login lasts AuthenticationConstants.LoginLifetime and slides: a request in the second half of it gets a new cookie
@@ -180,17 +176,17 @@ public class AuthenticationTests
         TimeSpan halfLifetime = AuthenticationConstants.LoginLifetime / 2;
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
         await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
-        _ = await backend.AddAccountAsync("kecske", Password);
-        string loginCookie = await LoginCookieAsync(backend);
+        using HttpClient original = await backend.AddLoggedInAccountAsync("kecske");
+        using HttpClient renewed = backend.CreateClient();
 
         clock.Advance(halfLifetime - TimeSpan.FromHours(1));
-        using HttpResponseMessage firstHalf = await GetLoggedInAccountAsync(backend, loginCookie);
+        using HttpResponseMessage firstHalf = await GetLoggedInAccountAsync(original);
         clock.Advance(TimeSpan.FromHours(2));
-        using HttpResponseMessage secondHalf = await GetLoggedInAccountAsync(backend, loginCookie);
-        string renewedCookie = Assert.Single(secondHalf.Headers.GetValues("Set-Cookie")).Split(';')[0];
+        using HttpResponseMessage secondHalf = await GetLoggedInAccountAsync(original);
+        TestBackend.KeepCookie(renewed, secondHalf);
         clock.Advance(halfLifetime);
-        using HttpResponseMessage originalAfterItsLifetime = await GetLoggedInAccountAsync(backend, loginCookie);
-        using HttpResponseMessage renewedAtTheSameTime = await GetLoggedInAccountAsync(backend, renewedCookie);
+        using HttpResponseMessage originalAfterItsLifetime = await GetLoggedInAccountAsync(original);
+        using HttpResponseMessage renewedAtTheSameTime = await GetLoggedInAccountAsync(renewed);
 
         Assert.Equal(HttpStatusCode.OK, firstHalf.StatusCode);
         Assert.False(firstHalf.Headers.Contains("Set-Cookie"));
@@ -199,18 +195,9 @@ public class AuthenticationTests
         Assert.Equal(HttpStatusCode.OK, renewedAtTheSameTime.StatusCode);
     }
 
-    private static async Task<string> LoginCookieAsync(TestBackend backend)
+    private static Task<HttpResponseMessage> GetLoggedInAccountAsync(HttpClient client)
     {
-        using HttpClient client = backend.CreateClient();
-        using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
-        return Assert.Single(response.Headers.GetValues("Set-Cookie")).Split(';')[0];
-    }
-
-    private static async Task<HttpResponseMessage> GetLoggedInAccountAsync(TestBackend backend, string cookie)
-    {
-        using HttpClient client = backend.CreateClient();
-        client.DefaultRequestHeaders.Add("Cookie", cookie);
-        return await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
+        return client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
     }
 
     // The "expires=..." attribute of a Set-Cookie header ("expires=Wed, 02 Dec 2026 08:00:00 GMT")

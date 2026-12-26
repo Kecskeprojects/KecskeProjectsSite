@@ -10,13 +10,11 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class ThumbnailTests
 {
-    private const string Password = "correct horse";
-
     [Fact]
     public async Task GetThumbnail_Video_ServesItsThumbnail()
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
 
         using HttpResponseMessage response = await client.GetAsync(ThumbnailUrl("a.mp4"), TestContext.Current.CancellationToken);
 
@@ -29,8 +27,8 @@ public class ThumbnailTests
     [Fact]
     public async Task GetThumbnail_TheBrowserHasIt_Answers304()
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
         using HttpResponseMessage first = await client.GetAsync(ThumbnailUrl("a.mp4"), TestContext.Current.CancellationToken);
         using HttpRequestMessage again = new(HttpMethod.Get, ThumbnailUrl("a.mp4"));
         again.Headers.IfModifiedSince = first.Content.Headers.LastModified;
@@ -43,10 +41,9 @@ public class ThumbnailTests
     [Fact]
     public async Task GetThumbnail_FileTheAccountCantAccess_AnswersAsAMissingOne()
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        _ = await backend.AddAccountAsync("anna", Password);
-        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
-        using HttpClient other = await backend.CreateLoggedInClientAsync("anna", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske");
+        using HttpClient other = await backend.AddLoggedInAccountAsync("anna");
 
         using HttpResponseMessage missing = await admin.GetAsync(ThumbnailUrl("missing.mp4"), TestContext.Current.CancellationToken);
         using HttpResponseMessage refused = await other.GetAsync(ThumbnailUrl("a.mp4"), TestContext.Current.CancellationToken);
@@ -61,8 +58,8 @@ public class ThumbnailTests
     [Fact]
     public async Task GetFileList_AfterTheThumbnail_SendsTheVideosLength()
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
         using HttpResponseMessage thumbnail = await client.GetAsync(ThumbnailUrl("a.mp4"), TestContext.Current.CancellationToken);
 
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Videos", TestContext.Current.CancellationToken);
@@ -75,9 +72,9 @@ public class ThumbnailTests
     [Fact]
     public async Task GetThumbnail_FileWithoutOne_Answers404()
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
         await File.WriteAllTextAsync(backend.Files.PathOf("Videos", "notes.txt"), "text", TestContext.Current.CancellationToken);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
 
         using HttpResponseMessage response = await client.GetAsync(ThumbnailUrl("notes.txt"), TestContext.Current.CancellationToken);
 
@@ -85,18 +82,6 @@ public class ThumbnailTests
         Assert.Equal("This file has no thumbnail.", await JsonResponses.ErrorOfAsync(response));
         // It may get one later, so the browser must not remember this answer
         Assert.Null(response.Headers.CacheControl);
-    }
-
-    // "Videos" for the Admin role, with a.mp4, and the admin account "kecske"
-    private static async Task<TestBackend> StartWithAVideoAsync()
-    {
-        TestBackend backend = await TestBackend.StartAsync();
-
-        backend.ShareFileDirectory("Videos", "Admin");
-        await File.WriteAllBytesAsync(backend.Files.PathOf("Videos", "a.mp4"), [1, 2, 3], TestContext.Current.CancellationToken);
-        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
-
-        return backend;
     }
 
     private static string ThumbnailUrl(string fileName)

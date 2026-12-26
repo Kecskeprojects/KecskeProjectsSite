@@ -6,8 +6,8 @@ using Backend.Logging;
 using DatabaseORM.Constants;
 using DatabaseORM.Enums;
 using DatabaseORM.Interface.Repository;
+using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
-using DatabaseORM.Service;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -34,38 +34,71 @@ namespace Tests.Common.Tools;
 /// </summary>
 public sealed class TestBackend : IAsyncDisposable
 {
-    private readonly WebApplication app;
-    private readonly IGenericRepository<Account> accountRepository;
-    private readonly IGenericRepository<Role> roleRepository;
+    // Every account's
+    public const string Password = "correct horse";
 
-    private TestBackend(
-        WebApplication app,
-        TemporaryDirectory files,
-        IGenericRepository<Account> accountRepository,
-        IGenericRepository<Role> roleRepository,
-        List<Account> accounts,
-        List<Role> roles,
-        List<FileDirectory> fileDirectories,
-        List<PermittedIpAddress> permittedIpAddresses,
-        List<BlockedIpAddress> blockedIpAddresses,
-        IFirewallRuleService firewallRules,
-        IMediaToolService ffmpeg)
+    // What is in StartWithAVideoAsync's a.mp4
+    public static readonly byte[] Video = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+    private readonly WebApplication app;
+
+    private TestBackend(string environment, IReadOnlyDictionary<string, string?>? settings, TimeProvider? timeProvider, IPAddress? remoteIpAddress)
     {
-        this.app = app;
-        this.accountRepository = accountRepository;
-        this.roleRepository = roleRepository;
-        Files = files;
-        Accounts = accounts;
-        Roles = roles;
-        FileDirectories = fileDirectories;
-        PermittedIpAddresses = permittedIpAddresses;
-        BlockedIpAddresses = blockedIpAddresses;
-        FirewallRules = firewallRules;
-        Ffmpeg = ffmpeg;
+        WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            // MVC looks for the controllers in the application's assembly
+            ApplicationName = typeof(Program).Assembly.GetName().Name,
+            EnvironmentName = Environments.Production,
+        });
+
+        // Only these values, not the developer's appsettings.json or user secrets
+        builder.Configuration.Sources.Clear();
+        _ = builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] = "Server=localhost;Database=NotUsed;Integrated Security=true",
+            [ConfigurationKeys.Environment] = environment,
+            [ConfigurationKeys.BaseFileDirectoryKey] = Files.FullPath,
+        });
+        if (settings is not null)
+        {
+            _ = builder.Configuration.AddInMemoryCollection(settings);
+        }
+
+        _ = builder.WebHost.UseTestServer();
+
+        Program.ConfigureServices(builder.Configuration, builder.Services);
+        RemoveHostedServices(builder.Services);
+
+        _ = builder.Services.RemoveAll(typeof(IGenericRepository<>));
+        Accounts = AddFakeTable<Account>(builder.Services, account => account.AccountId);
+        Roles = AddFakeTable<Role>(builder.Services);
+        FileDirectories = AddFakeTable<FileDirectory>(builder.Services);
+        PermittedIpAddresses = AddFakeTable<PermittedIpAddress>(builder.Services);
+        BlockedIpAddresses = AddFakeTable<BlockedIpAddress>(builder.Services);
+
+        _ = builder.Services.Replace(ServiceDescriptor.Singleton(FirewallRules));
+        _ = builder.Services.Replace(ServiceDescriptor.Singleton(Ffmpeg));
+        if (timeProvider is not null)
+        {
+            _ = builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
+        }
+
+        app = builder.Build();
+        if (remoteIpAddress is not null)
+        {
+            // A real server fills it in before any middleware runs
+            _ = app.Use((context, next) =>
+            {
+                context.Connection.RemoteIpAddress = remoteIpAddress;
+                return next(context);
+            });
+        }
+
+        Program.ConfigurePipeline(app);
     }
 
     // The base file directory of the shared files
-    public TemporaryDirectory Files { get; }
+    public TemporaryDirectory Files { get; } = new();
 
     public List<Account> Accounts { get; }
 
@@ -78,10 +111,9 @@ public sealed class TestBackend : IAsyncDisposable
 
     public List<BlockedIpAddress> BlockedIpAddresses { get; }
 
-    public IFirewallRuleService FirewallRules { get; }
+    public IFirewallRuleService FirewallRules { get; } = Substitute.For<IFirewallRuleService>();
 
-    // MediaToolFakes.MakingThumbnails
-    public IMediaToolService Ffmpeg { get; }
+    public IMediaToolService Ffmpeg { get; } = MediaToolFakes.MakingThumbnails();
 
     // The routes the app answers, with their metadata, such as an action's attributes. TestServer has no request size
     // limit, so a test reads an action's limit here instead of sending a body over it
@@ -109,80 +141,19 @@ public sealed class TestBackend : IAsyncDisposable
         TimeProvider? timeProvider = null,
         IPAddress? remoteIpAddress = null)
     {
-        TemporaryDirectory files = new();
-        WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
-        {
-            // MVC looks for the controllers in the application's assembly
-            ApplicationName = typeof(Program).Assembly.GetName().Name,
-            EnvironmentName = Environments.Production,
-        });
+        TestBackend backend = new(environment, settings, timeProvider, remoteIpAddress);
+        await backend.app.StartAsync(TestContext.Current.CancellationToken);
+        return backend;
+    }
 
-        // Only these values, not the developer's appsettings.json or user secrets
-        builder.Configuration.Sources.Clear();
-        _ = builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] = "Server=localhost;Database=NotUsed;Integrated Security=true",
-            [ConfigurationKeys.Environment] = environment,
-            [ConfigurationKeys.BaseFileDirectoryKey] = files.FullPath,
-        });
-        if (settings is not null)
-        {
-            _ = builder.Configuration.AddInMemoryCollection(settings);
-        }
-
-        _ = builder.WebHost.UseTestServer();
-
-        Program.ConfigureServices(builder.Configuration, builder.Services);
-        RemoveHostedServices(builder.Services);
-
-        IGenericRepository<Account> accountRepository = Substitute.For<IGenericRepository<Account>>();
-        List<Account> accounts = accountRepository.HasRows();
-        accountRepository.FindsRowsBy(accounts, account => account.AccountId);
-        IGenericRepository<Role> roleRepository = Substitute.For<IGenericRepository<Role>>();
-        List<Role> roles = roleRepository.HasRows();
-        IGenericRepository<FileDirectory> fileDirectoryRepository = Substitute.For<IGenericRepository<FileDirectory>>();
-        List<FileDirectory> fileDirectories = fileDirectoryRepository.HasRows();
-        IGenericRepository<PermittedIpAddress> ipAddressRepository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
-        List<PermittedIpAddress> permittedIpAddresses = ipAddressRepository.HasRows();
-        IGenericRepository<BlockedIpAddress> blockedIpAddressRepository = Substitute.For<IGenericRepository<BlockedIpAddress>>();
-        List<BlockedIpAddress> blockedIpAddresses = blockedIpAddressRepository.HasRows();
-
-        _ = builder.Services.RemoveAll(typeof(IGenericRepository<>));
-        _ = builder.Services.AddSingleton(accountRepository);
-        _ = builder.Services.AddSingleton(roleRepository);
-        _ = builder.Services.AddSingleton(fileDirectoryRepository);
-        _ = builder.Services.AddSingleton(ipAddressRepository);
-        _ = builder.Services.AddSingleton(blockedIpAddressRepository);
-
-        IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
-        _ = builder.Services.RemoveAll<IFirewallRuleService>();
-        _ = builder.Services.AddSingleton(firewallRules);
-
-        IMediaToolService ffmpeg = MediaToolFakes.MakingThumbnails();
-        _ = builder.Services.RemoveAll<IMediaToolService>();
-        _ = builder.Services.AddSingleton(ffmpeg);
-
-        if (timeProvider is not null)
-        {
-            _ = builder.Services.RemoveAll<TimeProvider>();
-            _ = builder.Services.AddSingleton(timeProvider);
-        }
-
-        WebApplication app = builder.Build();
-        if (remoteIpAddress is not null)
-        {
-            // A real server fills it in before any middleware runs
-            _ = app.Use((context, next) =>
-            {
-                context.Connection.RemoteIpAddress = remoteIpAddress;
-                return next(context);
-            });
-        }
-
-        Program.ConfigurePipeline(app);
-        await app.StartAsync(TestContext.Current.CancellationToken);
-
-        return new TestBackend(app, files, accountRepository, roleRepository, accounts, roles, fileDirectories, permittedIpAddresses, blockedIpAddresses, firewallRules, ffmpeg);
+    // With "Videos" for the Admin role, a.mp4 in it, and the admin account "kecske"
+    public static async Task<TestBackend> StartWithAVideoAsync()
+    {
+        TestBackend backend = await StartAsync();
+        backend.ShareFileDirectory("Videos", "Admin");
+        await File.WriteAllBytesAsync(backend.Files.PathOf("Videos", "a.mp4"), Video, TestContext.Current.CancellationToken);
+        _ = await backend.AddAccountAsync("kecske", "Admin");
+        return backend;
     }
 
     // Requests go to https://localhost, so HTTPS redirection leaves them alone
@@ -194,18 +165,29 @@ public sealed class TestBackend : IAsyncDisposable
     }
 
     // Logs in through AccountController and returns a client that sends the login cookie back, as a browser would
-    public async Task<HttpClient> CreateLoggedInClientAsync(string userName, string password)
+    public async Task<HttpClient> CreateLoggedInClientAsync(string userName)
     {
         HttpClient client = CreateClient();
-        using HttpResponseMessage response = await LoginAsync(client, userName, password);
+        using HttpResponseMessage response = await LoginAsync(client, userName);
         _ = response.EnsureSuccessStatusCode();
-
-        string cookie = response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
-        client.DefaultRequestHeaders.Add("Cookie", cookie);
+        KeepCookie(client, response);
         return client;
     }
 
-    public static Task<HttpResponseMessage> LoginAsync(HttpClient client, string userName, string password, bool rememberMe = false)
+    // The client sends the cookie of the answer from now on, in place of the one before
+    public static void KeepCookie(HttpClient client, HttpResponseMessage response)
+    {
+        _ = client.DefaultRequestHeaders.Remove("Cookie");
+        client.DefaultRequestHeaders.Add("Cookie", GetCookie(response).Split(';')[0]);
+    }
+
+    // With its attributes, such as httponly
+    public static string GetCookie(HttpResponseMessage response)
+    {
+        return Assert.Single(response.Headers.GetValues("Set-Cookie"));
+    }
+
+    public static Task<HttpResponseMessage> LoginAsync(HttpClient client, string userName, string password = Password, bool rememberMe = false)
     {
         return client.PostAsync("/api/Account/Login", LoginForm(userName, password, rememberMe), TestContext.Current.CancellationToken);
     }
@@ -224,9 +206,10 @@ public sealed class TestBackend : IAsyncDisposable
 
     // Registers the account through AccountService, as the app does, then approves it and gives it its roles. The accounts
     // get the IDs 1, 2, ... in the order they are added. Returns the secret key, the only way to reset the password
-    public async Task<string> AddAccountAsync(string userName, string password, params string[] roleNames)
+    public async Task<string> AddAccountAsync(string userName, params string[] roleNames)
     {
-        string secretKey = await new AccountService(accountRepository, roleRepository).RegisterAsync(userName, password, ipAddress: null);
+        await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
+        string secretKey = await scope.ServiceProvider.GetRequiredService<IAccountService>().RegisterAsync(userName, Password, ipAddress: null);
 
         Account account = Accounts.Single(account => account.UserName == userName);
         account.AccountId = Accounts.Count;
@@ -237,6 +220,12 @@ public sealed class TestBackend : IAsyncDisposable
         }
 
         return secretKey;
+    }
+
+    public async Task<HttpClient> AddLoggedInAccountAsync(string userName, params string[] roleNames)
+    {
+        _ = await AddAccountAsync(userName, roleNames);
+        return await CreateLoggedInClientAsync(userName);
     }
 
     // Makes the file directory of the path ("Videos" or "Videos/Private"), and its row with the given roles (none: accessible to every
@@ -259,6 +248,21 @@ public sealed class TestBackend : IAsyncDisposable
         await app.StopAsync(TestContext.Current.CancellationToken);
         await app.DisposeAsync();
         Files.Dispose();
+    }
+
+    // An empty table in place of the database's. keyOf is needed only where the app finds a row by its ID
+    private static List<TEntity> AddFakeTable<TEntity>(IServiceCollection services, Func<TEntity, int>? keyOf = null)
+        where TEntity : class
+    {
+        IGenericRepository<TEntity> repository = Substitute.For<IGenericRepository<TEntity>>();
+        List<TEntity> rows = repository.HasRows();
+        if (keyOf is not null)
+        {
+            repository.FindsRowsBy(rows, keyOf);
+        }
+
+        _ = services.AddSingleton(repository);
+        return rows;
     }
 
     private static void RemoveHostedServices(IServiceCollection services)

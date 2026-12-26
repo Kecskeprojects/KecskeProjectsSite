@@ -11,14 +11,12 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileDirectoryRowTests
 {
-    private const string Password = "correct horse";
-
     [Fact]
     public async Task GetFileDirectoryRows_Admin_ListsThemAndMarksTheMissingOne()
     {
         await using TestBackend backend = await StartAsync();
         backend.FileDirectories.Add(new FileDirectory { Path = "Videos/Renamed" });
-        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
+        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske");
 
         using HttpResponseMessage response = await admin.GetAsync("/api/FileDirectory/GetFileDirectoryRows", TestContext.Current.CancellationToken);
 
@@ -34,8 +32,8 @@ public class FileDirectoryRowTests
     {
         await using TestBackend backend = await StartAsync();
         _ = backend.Files.CreateFileDirectory("New pictures");
-        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
-        using HttpClient friend = await backend.CreateLoggedInClientAsync("anna", Password);
+        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske");
+        using HttpClient friend = await backend.CreateLoggedInClientAsync("anna");
 
         using HttpResponseMessage saved = await SaveAsync(admin, "New%20pictures", "Friends");
         string?[] shared = await CategoriesAsync(friend);
@@ -52,8 +50,8 @@ public class FileDirectoryRowTests
     public async Task SaveFileDirectoryRow_WithoutRoles_LetsEveryAccountIn()
     {
         await using TestBackend backend = await StartAsync();
-        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
-        using HttpClient friend = await backend.CreateLoggedInClientAsync("anna", Password);
+        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske");
+        using HttpClient friend = await backend.CreateLoggedInClientAsync("anna");
         using StringContent emptyForm = new("--form--\r\n", Encoding.ASCII);
         emptyForm.Headers.ContentType = new("multipart/form-data") { Parameters = { new("boundary", "form") } };
 
@@ -69,7 +67,7 @@ public class FileDirectoryRowTests
     {
         await using TestBackend backend = await StartAsync();
         _ = backend.Files.CreateFileDirectory("Secret");
-        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
+        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske");
         _ = backend.TakeLogEntries();
 
         using HttpResponseMessage forbidden = await SaveAsync(admin, "Secret", "Friends");
@@ -93,8 +91,8 @@ public class FileDirectoryRowTests
             settings: new Dictionary<string, string?> { [$"{ConfigurationKeys.ForbiddenCategoriesKey}:0"] = "Secret" });
         backend.Roles.AddRange([new Role { Name = "Family" }, new Role { Name = "Friends" }]);
         backend.ShareFileDirectory("Videos", "Family");
-        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
-        _ = await backend.AddAccountAsync("anna", Password, "Friends");
+        _ = await backend.AddAccountAsync("kecske", "Admin");
+        _ = await backend.AddAccountAsync("anna", "Friends");
         return backend;
     }
 

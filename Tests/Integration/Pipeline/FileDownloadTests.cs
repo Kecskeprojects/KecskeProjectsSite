@@ -8,17 +8,13 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileDownloadTests
 {
-    private const string Password = "correct horse";
-
-    private static readonly byte[] video = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-
     // Its address ends in the file directory's name, which the browser would otherwise save it as
     [Fact]
     public async Task GetSingle_Download_NamesTheFile()
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        await File.WriteAllBytesAsync(backend.Files.PathOf("Videos", "Nyár 2024.mp4"), video, TestContext.Current.CancellationToken);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        await File.WriteAllBytesAsync(backend.Files.PathOf("Videos", "Nyár 2024.mp4"), TestBackend.Video, TestContext.Current.CancellationToken);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
 
         using HttpResponseMessage response = await client.GetAsync(SingleFileUrl("Nyár 2024.mp4"), TestContext.Current.CancellationToken);
 
@@ -33,9 +29,9 @@ public class FileDownloadTests
     [InlineData("web.config")]
     public async Task GetSingle_NameWithSpecialMeaning_ServesTheFile(string name)
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
         await File.WriteAllBytesAsync(backend.Files.PathOf("Videos", name), [42], TestContext.Current.CancellationToken);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
 
         using HttpResponseMessage response = await client.GetAsync(SingleFileUrl(name), TestContext.Current.CancellationToken);
 
@@ -46,8 +42,8 @@ public class FileDownloadTests
     [Fact]
     public async Task GetSingle_RangeRequest_Answers206WithThatPart()
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
         using HttpRequestMessage request = new(HttpMethod.Get, SingleFileUrl("a.mp4"));
         request.Headers.Range = new RangeHeaderValue(2, 5);
 
@@ -55,21 +51,21 @@ public class FileDownloadTests
 
         Assert.Equal(HttpStatusCode.PartialContent, response.StatusCode);
         Assert.Equal("bytes 2-5/10", response.Content.Headers.ContentRange?.ToString());
-        Assert.Equal(video[2..6], await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(TestBackend.Video[2..6], await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
     // The video player asks for the size like this first, and plays nothing without it
     [Fact]
     public async Task GetSingle_HeadRequest_AnswersWithTheSizeAlone()
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
         using HttpRequestMessage request = new(HttpMethod.Head, SingleFileUrl("a.mp4"));
 
         using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(video.Length, response.Content.Headers.ContentLength);
+        Assert.Equal(TestBackend.Video.Length, response.Content.Headers.ContentLength);
         Assert.Empty(await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
@@ -79,8 +75,8 @@ public class FileDownloadTests
     [InlineData(5L)]
     public async Task GetSingle_TheBrowserHasIt_Answers304UntilTheFileChanges(long? lastByte)
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
         using HttpResponseMessage first = await AskAsync(null);
         DateTimeOffset? lastModified = first.Content.Headers.LastModified;
 
@@ -105,10 +101,9 @@ public class FileDownloadTests
     [Fact]
     public async Task GetSingle_FileTheAccountCantAccess_AnswersAsAMissingOne()
     {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        _ = await backend.AddAccountAsync("anna", Password);
-        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
-        using HttpClient other = await backend.CreateLoggedInClientAsync("anna", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske");
+        using HttpClient other = await backend.AddLoggedInAccountAsync("anna");
 
         using HttpResponseMessage missing = await admin.GetAsync(SingleFileUrl("missing.mp4"), TestContext.Current.CancellationToken);
         using HttpResponseMessage refused = await other.GetAsync(SingleFileUrl("a.mp4"), TestContext.Current.CancellationToken);
@@ -118,18 +113,6 @@ public class FileDownloadTests
         Assert.Equal(
             await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
             await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-    }
-
-    // "Videos" for the Admin role, with a 10-byte a.mp4, and the admin account "kecske"
-    private static async Task<TestBackend> StartWithAVideoAsync()
-    {
-        TestBackend backend = await TestBackend.StartAsync();
-
-        backend.ShareFileDirectory("Videos", "Admin");
-        await File.WriteAllBytesAsync(backend.Files.PathOf("Videos", "a.mp4"), video, TestContext.Current.CancellationToken);
-        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
-
-        return backend;
     }
 
     private static string SingleFileUrl(string fileName)

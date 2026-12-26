@@ -10,8 +10,6 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public partial class AccessTests
 {
-    private const string Password = "correct horse";
-
     // A 1 stands for each parameter in the path
     private static readonly string[] forEveryone =
     [
@@ -40,9 +38,8 @@ public partial class AccessTests
     public async Task EveryAction_WithoutTheLoginItNeeds_IsRefused()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("anna", Password, "Family");
         using HttpClient visitor = backend.CreateClient();
-        using HttpClient friend = await backend.CreateLoggedInClientAsync("anna", Password);
+        using HttpClient friend = await backend.AddLoggedInAccountAsync("anna", "Family");
         List<string> actions = GetActions(backend);
 
         // A renamed one mustn't stay in the lists

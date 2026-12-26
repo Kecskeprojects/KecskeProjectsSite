@@ -12,15 +12,13 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FileUploadTests
 {
-    private const string Password = "correct horse";
-
     private static readonly byte[] bytes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
     [Fact]
     public async Task Upload_TwoChunks_SavesTheFileAfterTheSecond()
     {
-        await using TestBackend backend = await StartWithVideosAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
 
         using HttpResponseMessage first = await client.PostAsync(UploadUrl("a.bin", 0), Chunk(bytes[..5]), TestContext.Current.CancellationToken);
         using HttpResponseMessage second = await client.PostAsync(UploadUrl("a.bin", 5), Chunk(bytes[5..]), TestContext.Current.CancellationToken);
@@ -37,8 +35,8 @@ public class FileUploadTests
     [InlineData("offset=0&totalSize=10", "The file name is not valid.")]
     public async Task Upload_WithoutTheSizeOrTheName_Answers400(string query, string error)
     {
-        await using TestBackend backend = await StartWithVideosAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
+        await using TestBackend backend = await TestBackend.StartWithAVideoAsync();
+        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske");
 
         using HttpResponseMessage response = await client.PostAsync($"/api/File/Upload/Videos?{query}", Chunk(bytes), TestContext.Current.CancellationToken);
 
@@ -59,15 +57,6 @@ public class FileUploadTests
 
         Assert.NotNull(limit);
         Assert.Null(limit.MaxRequestBodySize);
-    }
-
-    // "Videos" for the Admin role, and the admin account "kecske"
-    private static async Task<TestBackend> StartWithVideosAsync()
-    {
-        TestBackend backend = await TestBackend.StartAsync();
-        backend.ShareFileDirectory("Videos", "Admin");
-        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
-        return backend;
     }
 
     private static string UploadUrl(string fileName, long offset)
