@@ -1,12 +1,10 @@
 ﻿using Backend.Constants;
 using Backend.Tools;
-using Microsoft.Extensions.Logging.Abstractions;
 using NetFwTypeLib;
 using NSubstitute;
 using System.Collections;
 using System.Net;
 using System.Net.NetworkInformation;
-using static Tests.Mocks.Firewall.FirewallFakes;
 
 namespace Tests.Unit.Backend.Tools;
 
@@ -15,116 +13,6 @@ namespace Tests.Unit.Backend.Tools;
 public class FirewallToolsTests
 {
     private const string Mask = "/255.255.255.255";
-
-    #region RemoveIpAddresses
-    [Fact]
-    public void RemoveIpAddresses_OneAddress_RemovesOnlyThatOne()
-    {
-        INetFwRule rule = RuleWith($"1.2.3.4{Mask},5.6.7.8{Mask}");
-
-        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
-
-        Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
-    }
-
-    // Matching by substring removed 11.2.3.45 and 21.2.3.4 too when 1.2.3.4 expired (fixed 2026-11-15)
-    [Fact]
-    public void RemoveIpAddresses_AddressesContainingTheRemovedOne_StayWhitelisted()
-    {
-        INetFwRule rule = RuleWith($"11.2.3.45{Mask},1.2.3.4{Mask},21.2.3.4{Mask}");
-
-        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
-
-        Assert.Equal($"11.2.3.45{Mask},21.2.3.4{Mask}", rule.RemoteAddresses);
-    }
-
-    [Fact]
-    public void RemoveIpAddresses_SeveralAddresses_RemovesThemAll()
-    {
-        INetFwRule rule = RuleWith($"1.2.3.4{Mask},5.6.7.8{Mask},9.9.9.9{Mask}");
-
-        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4", "9.9.9.9"]);
-
-        Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
-    }
-
-    [Fact]
-    public void RemoveIpAddresses_EntriesWithoutMaskOrWithSpaces_AreMatchedToo()
-    {
-        INetFwRule rule = RuleWith($"1.2.3.4, 5.6.7.8{Mask}");
-
-        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
-
-        Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
-    }
-
-    // A rule's address list can't be empty, and "*" would let every address in
-    [Fact]
-    public void RemoveIpAddresses_LastAddress_LeavesTheLocalhostPlaceholder()
-    {
-        INetFwRule rule = RuleWith($"1.2.3.4{Mask}");
-
-        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
-
-        Assert.Equal(FirewallConstants.DefaultRemoteAddress, rule.RemoteAddresses);
-    }
-
-    [Fact]
-    public void RemoveIpAddresses_AddressNotInTheRule_KeepsTheOthers()
-    {
-        INetFwRule rule = RuleWith($"5.6.7.8{Mask}");
-
-        FirewallTools.RemoveIpAddresses(NullLogger.Instance, rule, ["1.2.3.4"]);
-
-        Assert.Equal($"5.6.7.8{Mask}", rule.RemoteAddresses);
-    }
-    #endregion
-
-    #region AddIpAddress
-    [Fact]
-    public void AddIpAddress_NewAddress_AppendsIt()
-    {
-        INetFwRule rule = RuleWith($"{FirewallConstants.DefaultRemoteAddress}{Mask}");
-
-        FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4");
-
-        Assert.Equal($"{FirewallConstants.DefaultRemoteAddress}{Mask},1.2.3.4", rule.RemoteAddresses);
-    }
-
-    [Theory]
-    [InlineData($"1.2.3.4{Mask}")]
-    [InlineData("1.2.3.4")]
-    public void AddIpAddress_AddressAlreadyInTheRule_DoesNotRewriteTheRule(string existingEntry)
-    {
-        INetFwRule rule = RuleWith($"5.6.7.8{Mask},{existingEntry}");
-        rule.ClearReceivedCalls();
-
-        FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4");
-
-        rule.DidNotReceive().RemoteAddresses = Arg.Any<string>();
-    }
-
-    // 11.2.3.45 in the rule doesn't mean 1.2.3.4 is
-    [Fact]
-    public void AddIpAddress_OnlyALongerAddressInTheRule_AddsIt()
-    {
-        INetFwRule rule = RuleWith($"11.2.3.45{Mask}");
-
-        FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4");
-
-        Assert.Equal($"11.2.3.45{Mask},1.2.3.4", rule.RemoteAddresses);
-    }
-
-    [Fact]
-    public void AddIpAddress_RuleOpenToAnyAddress_ReplacesTheWildcard()
-    {
-        INetFwRule rule = RuleWith("*");
-
-        FirewallTools.AddIpAddress(NullLogger.Instance, rule, "1.2.3.4");
-
-        Assert.Equal("1.2.3.4", rule.RemoteAddresses);
-    }
-    #endregion
 
     #region New rules
     [Theory]
@@ -137,17 +25,15 @@ public class FirewallToolsTests
 
     // A rule that let traffic out instead of in, blocked it, or opened another port would break the whitelist silently
     [Fact]
-    public void ConfigureWhitelistRule_NewRule_AllowsInboundRdpFromTheLocalhostPlaceholderOnly()
+    public void ConfigureWhitelistRule_NewRule_AllowsInboundRdp()
     {
         INetFwRule rule = Substitute.For<INetFwRule>();
 
         FirewallTools.ConfigureWhitelistRule(rule, "RDP Whitelist UDP", NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP);
 
         Assert.Equal("RDP Whitelist UDP", rule.Name);
-        Assert.True(rule.Enabled);
         Assert.Equal(NET_FW_ACTION_.NET_FW_ACTION_ALLOW, rule.Action);
         Assert.Equal(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, rule.Direction);
-        Assert.Equal("127.0.0.1", rule.RemoteAddresses);
         Assert.Equal((int) NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP, rule.Protocol);
         Assert.Equal("3389", rule.LocalPorts);
         // These two also make the compiler embed the members in this assembly's copy of the interop types: it embeds only
@@ -171,62 +57,71 @@ public class FirewallToolsTests
             rule.LocalPorts = "3389";
         });
     }
+
+    [Fact]
+    public void ConfigureBlockRule_NewRule_BlocksInboundTraffic()
+    {
+        INetFwRule rule = Substitute.For<INetFwRule>();
+
+        FirewallTools.ConfigureBlockRule(rule, "IP Blocklist");
+
+        Assert.Equal("IP Blocklist", rule.Name);
+        Assert.Equal(NET_FW_ACTION_.NET_FW_ACTION_BLOCK, rule.Action);
+        Assert.Equal(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, rule.Direction);
+        Assert.Equal(FirewallConstants.BlockRuleDescription, rule.Description);
+    }
     #endregion
 
-    #region SetBlockedAddresses
+    #region SetRuleAddresses
     // The reads also embed the members in this assembly's copy of the interop types (see ConfigureWhitelistRule's test)
     [Fact]
-    public void SetBlockedAddresses_NoRuleYet_AddsOneThatAlreadyHasTheAddresses()
+    public void SetRuleAddresses_NoRuleYet_AddsTheNewOneThatAlreadyHasTheAddresses()
     {
         INetFwRules rules = RulesWith(RuleNamed("Another rule"));
-        INetFwRule newRule = Substitute.For<INetFwRule>();
+        INetFwRule newRule = RuleNamed("IP Blocklist");
         string? addressesWhenAdded = null;
         rules.When(r => r.Add(newRule)).Do(_ => addressesWhenAdded = newRule.RemoteAddresses);
 
-        FirewallTools.SetBlockedAddresses(rules, newRule, "IP Blocklist", ["1.2.3.4", "5.6.7.8"]);
+        FirewallTools.SetRuleAddresses(rules, newRule, ["1.2.3.4", "5.6.7.8"]);
 
         Assert.Equal("1.2.3.4,5.6.7.8", addressesWhenAdded);
-        Assert.Equal("IP Blocklist", newRule.Name);
         Assert.True(newRule.Enabled);
-        Assert.Equal(NET_FW_ACTION_.NET_FW_ACTION_BLOCK, newRule.Action);
-        Assert.Equal(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, newRule.Direction);
-        Assert.Equal(FirewallConstants.BlockRuleDescription, newRule.Description);
     }
 
     [Fact]
-    public void SetBlockedAddresses_ExistingRule_ReplacesItsAddresses()
+    public void SetRuleAddresses_ExistingRule_ReplacesItsAddresses()
     {
-        INetFwRule blockRule = RuleNamed("IP Blocklist");
-        blockRule.RemoteAddresses = $"1.2.3.4{Mask},9.9.9.9{Mask}";
-        INetFwRules rules = RulesWith(RuleNamed("Another rule"), blockRule);
+        INetFwRule existingRule = RuleNamed("IP Blocklist");
+        existingRule.RemoteAddresses = $"1.2.3.4{Mask},9.9.9.9{Mask}";
+        INetFwRules rules = RulesWith(RuleNamed("Another rule"), existingRule);
 
-        FirewallTools.SetBlockedAddresses(rules, Substitute.For<INetFwRule>(), "IP Blocklist", ["1.2.3.4", "5.6.7.8"]);
+        FirewallTools.SetRuleAddresses(rules, RuleNamed("IP Blocklist"), ["1.2.3.4", "5.6.7.8"]);
 
-        Assert.Equal("1.2.3.4,5.6.7.8", blockRule.RemoteAddresses);
+        Assert.Equal("1.2.3.4,5.6.7.8", existingRule.RemoteAddresses);
         rules.DidNotReceiveWithAnyArgs().Add(default!);
     }
 
-    // An empty address list means any address, which would block everyone
+    // An empty address list means any address, which would block everyone, or let everyone in over RDP
     [Fact]
-    public void SetBlockedAddresses_NoAddressLeft_RemovesTheRuleAndNeverEmptiesIt()
+    public void SetRuleAddresses_NoAddressLeft_RemovesTheRuleAndNeverEmptiesIt()
     {
-        INetFwRule blockRule = RuleNamed("IP Blocklist");
-        blockRule.RemoteAddresses = $"1.2.3.4{Mask}";
-        INetFwRules rules = RulesWith(RuleNamed("Another rule"), blockRule);
+        INetFwRule existingRule = RuleNamed("IP Blocklist");
+        existingRule.RemoteAddresses = $"1.2.3.4{Mask}";
+        INetFwRules rules = RulesWith(RuleNamed("Another rule"), existingRule);
 
-        FirewallTools.SetBlockedAddresses(rules, Substitute.For<INetFwRule>(), "IP Blocklist", []);
+        FirewallTools.SetRuleAddresses(rules, RuleNamed("IP Blocklist"), []);
 
         rules.Received(1).Remove("IP Blocklist");
-        Assert.Equal($"1.2.3.4{Mask}", blockRule.RemoteAddresses);
+        Assert.Equal($"1.2.3.4{Mask}", existingRule.RemoteAddresses);
         rules.DidNotReceiveWithAnyArgs().Add(default!);
     }
 
     [Fact]
-    public void SetBlockedAddresses_NoAddressAndNoRule_ChangesNothing()
+    public void SetRuleAddresses_NoAddressAndNoRule_ChangesNothing()
     {
         INetFwRules rules = RulesWith(RuleNamed("Another rule"));
 
-        FirewallTools.SetBlockedAddresses(rules, Substitute.For<INetFwRule>(), "IP Blocklist", []);
+        FirewallTools.SetRuleAddresses(rules, RuleNamed("IP Blocklist"), []);
 
         rules.DidNotReceiveWithAnyArgs().Add(default!);
         rules.DidNotReceiveWithAnyArgs().Remove(default!);

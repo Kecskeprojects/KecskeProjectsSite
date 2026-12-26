@@ -34,10 +34,11 @@ public class FirewallApiService(
 
         await ChangeFirewallAsync(async () =>
         {
-            // Database first: an entry without a rule expires, a rule without an entry would never be removed
+            // Database first, as the rules are made from the table
             DateTime expiresOnUtc = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(expirationMinutes);
             await permittedIpAddressService.AddAsync(accountId, ipAddress, expiresOnUtc);
-            firewallRuleService.ChangeWhitelistRules(firewallRule => FirewallTools.AddIpAddress(logger, firewallRule, ipAddress));
+            firewallRuleService.SetRDPWhitelist(await GetPermittedAddressesAsync());
+            logger.LogInformation($"Added the following IP address to the whitelist: {ipAddress}");
         });
     }
 
@@ -88,6 +89,7 @@ public class FirewallApiService(
             // Database first, as the rule is made from the table
             await blockedIpAddressService.AddAsync(accountId, ipAddress, rejectedAccountId);
             firewallRuleService.SetBlockedAddresses(await GetBlockedAddressesAsync());
+            logger.LogInformation($"Added the following IP address to the blocklist: {ipAddress}");
         });
     }
 
@@ -101,6 +103,7 @@ public class FirewallApiService(
             // The rule changes first, so a failed change leaves the entry to try again
             firewallRuleService.SetBlockedAddresses(ipAddresses);
             await blockedIpAddressService.RemoveAsync(ipAddress);
+            logger.LogInformation($"Removed the following IP address from the blocklist: {ipAddress}");
         });
     }
 
@@ -117,6 +120,12 @@ public class FirewallApiService(
         }
     }
 
+    private async Task<List<string>> GetPermittedAddressesAsync()
+    {
+        List<PermittedIpAddressResource> entries = await permittedIpAddressService.GetIPAddressesAsync();
+        return entries.Select(entry => entry.IpAddress).ToList();
+    }
+
     private async Task<List<string>> GetBlockedAddressesAsync()
     {
         List<BlockedIpAddressResource> entries = await blockedIpAddressService.GetIPAddressesAsync();
@@ -125,8 +134,12 @@ public class FirewallApiService(
 
     private async Task RemoveAddressesAsync(List<string> ipAddresses)
     {
-        // The rules change first, so a failed change leaves the database entries for the next run
-        firewallRuleService.ChangeWhitelistRules(firewallRule => FirewallTools.RemoveIpAddresses(logger, firewallRule, ipAddresses));
+        List<string> remainingAddresses = await GetPermittedAddressesAsync();
+        _ = remainingAddresses.RemoveAll(ipAddresses.Contains);
+
+        // The rules change first, so a failed change leaves the entries to try again
+        firewallRuleService.SetRDPWhitelist(remainingAddresses);
         await permittedIpAddressService.RemoveIPAddressesAsync(ipAddresses);
+        logger.LogInformation($"Removed the following IP addresses from the whitelist: {string.Join(", ", ipAddresses)}");
     }
 }

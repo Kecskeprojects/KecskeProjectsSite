@@ -1,7 +1,6 @@
 ﻿using Backend;
 using Backend.BackgroundServices;
 using Backend.Communication.Internal;
-using Backend.Constants;
 using Backend.Interface.SystemServices;
 using Backend.Logging;
 using DatabaseORM.Constants;
@@ -17,11 +16,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using NetFwTypeLib;
 using NSubstitute;
 using System.Net;
 using Tests.Mocks.Database;
-using Tests.Mocks.Firewall;
 using Tests.Mocks.Media;
 
 namespace Tests.Common.Tools;
@@ -31,8 +28,7 @@ namespace Tests.Common.Tools;
 /// test configuration from the start. Nothing reaches outside the test:
 /// - the repositories answer from the lists below (RepositoryFakes), so no query reaches a database;
 /// - the hosted services are removed, so the firewall watcher never runs and no log file is written;
-/// - the firewall is a substitute (FirewallRules), so an admin's whitelisting changes the two rules below instead of
-///   this PC's firewall;
+/// - the firewall is a substitute (FirewallRules), which only records the addresses it is given;
 /// - ffmpeg is a substitute too (Ffmpeg), which writes MediaToolFakes.Thumbnail for every file.
 /// The services map through Mapster's global settings, so a test class using this joins MapsterGlobalSettingsCollection.
 /// </summary>
@@ -82,12 +78,7 @@ public sealed class TestBackend : IAsyncDisposable
 
     public List<BlockedIpAddress> BlockedIpAddresses { get; }
 
-    // Runs each change on TcpRule and UdpRule; a test can make it fail with Returns(false)
     public IFirewallRuleService FirewallRules { get; }
-
-    public INetFwRule TcpRule { get; } = FirewallFakes.RuleWith(FirewallConstants.DefaultRemoteAddress);
-
-    public INetFwRule UdpRule { get; } = FirewallFakes.RuleWith(FirewallConstants.DefaultRemoteAddress);
 
     // MediaToolFakes.MakingThumbnails
     public IMediaToolService Ffmpeg { get; }
@@ -191,9 +182,7 @@ public sealed class TestBackend : IAsyncDisposable
         Program.ConfigurePipeline(app);
         await app.StartAsync(TestContext.Current.CancellationToken);
 
-        TestBackend backend = new(app, files, accountRepository, roleRepository, accounts, roles, fileDirectories, permittedIpAddresses, blockedIpAddresses, firewallRules, ffmpeg);
-        firewallRules.ChangesRules(backend.TcpRule, backend.UdpRule);
-        return backend;
+        return new TestBackend(app, files, accountRepository, roleRepository, accounts, roles, fileDirectories, permittedIpAddresses, blockedIpAddresses, firewallRules, ffmpeg);
     }
 
     // Requests go to https://localhost, so HTTPS redirection leaves them alone

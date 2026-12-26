@@ -11,16 +11,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using NetFwTypeLib;
 using NSubstitute;
 using Tests.Common.Tools;
 using Tests.Mocks.Database;
-using Tests.Mocks.Firewall;
 
 namespace Tests.Unit.Backend.ApiServices;
 
-// Whitelisting and expiry over a fake table and two substitute rules, the way FirewallRuleService runs a change on the
-// TCP and the UDP rule. Addresses are whitelisted for 60 minutes
+// Both lists over fake tables and a substitute firewall, which only keeps the addresses it was given last. Addresses are
+// whitelisted for 60 minutes
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FirewallApiServiceTests
 {
@@ -32,16 +30,18 @@ public class FirewallApiServiceTests
     private readonly IGenericRepository<BlockedIpAddress> blockedRepository = Substitute.For<IGenericRepository<BlockedIpAddress>>();
     private readonly List<BlockedIpAddress> blockedRows;
     private readonly IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
-    private readonly INetFwRule tcpRule = FirewallFakes.RuleWith("127.0.0.1");
-    private readonly INetFwRule udpRule = FirewallFakes.RuleWith("127.0.0.1");
     private readonly FirewallApiService service;
+    private List<string>? whitelistedAddresses;
+    private List<string>? blockedAddresses;
 
     public FirewallApiServiceTests()
     {
         MappingConfiguration.RegisterMappings(TypeAdapterConfig.GlobalSettings);
         rows = repository.HasRows();
         blockedRows = blockedRepository.HasRows();
-        firewallRules.ChangesRules(tcpRule, udpRule);
+        _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => []);
+        firewallRules.SetRDPWhitelist(Arg.Do<List<string>>(addresses => whitelistedAddresses = addresses));
+        firewallRules.SetBlockedAddresses(Arg.Do<List<string>>(addresses => blockedAddresses = addresses));
 
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.RDPAccessExpirationMinutesKey] = "60" })
@@ -63,23 +63,20 @@ public class FirewallApiServiceTests
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
         Assert.Empty(rows);
-        firewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
+        Assert.Null(whitelistedAddresses);
     }
 
-    // The row comes first: one without a firewall entry expires harmlessly, a firewall entry without a row never would
+    // The rules get all the addresses in the table, so the row comes first
     [Fact]
-    public async Task AddRDPRule_ValidAddress_SavesItsExpiryThenWhitelistsIt()
+    public async Task AddRDPRule_ValidAddress_SavesItsExpiryThenSetsTheRulesFromTheTable()
     {
-        int rowsWhenTheRulesChanged = -1;
-        firewallRules.When(rules => rules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>())).Do(_ => rowsWhenTheRulesChanged = rows.Count);
+        AddRows(("5.6.7.8", now.AddMinutes(30)));
 
         await service.AddRDPRule(1, "1.2.3.4");
 
-        PermittedIpAddress row = Assert.Single(rows);
-        Assert.Equal((1, "1.2.3.4", now.UtcDateTime.AddMinutes(60)), (row.AccountId, row.IpAddress, row.ExpiresOnUtc));
-        Assert.Equal(1, rowsWhenTheRulesChanged);
-        Assert.Equal("127.0.0.1,1.2.3.4", tcpRule.RemoteAddresses);
-        Assert.Equal("127.0.0.1,1.2.3.4", udpRule.RemoteAddresses);
+        PermittedIpAddress row = Assert.Single(rows, row => row.IpAddress == "1.2.3.4");
+        Assert.Equal((1, now.UtcDateTime.AddMinutes(60)), (row.AccountId, row.ExpiresOnUtc));
+        Assert.Equal(["1.2.3.4", "5.6.7.8"], whitelistedAddresses!.Order(StringComparer.Ordinal));
     }
     #endregion
 
@@ -88,14 +85,12 @@ public class FirewallApiServiceTests
     public async Task RemoveRDPRule_ConnectedAddressWithTimeLeft_LeavesTheRulesAndTheTable()
     {
         AddRows(("1.1.1.1", now.AddMinutes(30)), ("2.2.2.2", now.AddMinutes(30)));
-        WhitelistInTheRules("1.1.1.1", "2.2.2.2");
         _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => ["1.1.1.1"]);
 
         await service.RemoveRDPRule("1.1.1.1");
 
         Assert.Equal("2.2.2.2", Assert.Single(rows).IpAddress);
-        Assert.Equal("2.2.2.2", tcpRule.RemoteAddresses);
-        Assert.Equal("2.2.2.2", udpRule.RemoteAddresses);
+        Assert.Equal(["2.2.2.2"], whitelistedAddresses);
     }
 
     #region RemoveExpiredRDPRules
@@ -103,28 +98,24 @@ public class FirewallApiServiceTests
     public async Task RemoveExpiredRDPRules_ExpiredAddress_LeavesTheRulesAndTheTable()
     {
         AddRows(("1.1.1.1", now.AddMinutes(-1)), ("2.2.2.2", now.AddMinutes(30)));
-        WhitelistInTheRules("1.1.1.1", "2.2.2.2");
 
         await service.RemoveExpiredRDPRules();
 
         Assert.Equal("2.2.2.2", Assert.Single(rows).IpAddress);
-        Assert.Equal("2.2.2.2", tcpRule.RemoteAddresses);
-        Assert.Equal("2.2.2.2", udpRule.RemoteAddresses);
+        Assert.Equal(["2.2.2.2"], whitelistedAddresses);
     }
 
     // Closing the firewall on an open session ends it shortly after
     [Fact]
     public async Task RemoveExpiredRDPRules_ExpiredAddressWithAnOpenConnection_StaysUntilTheConnectionEnds()
     {
-        AddRows(("1.1.1.1", now.AddMinutes(-1)));
-        WhitelistInTheRules("1.1.1.1");
+        AddRows(("1.1.1.1", now.AddMinutes(-1)), ("2.2.2.2", now.AddMinutes(-1)));
         _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => ["1.1.1.1"]);
 
         await service.RemoveExpiredRDPRules();
 
-        _ = Assert.Single(rows);
-        Assert.Equal("1.1.1.1", tcpRule.RemoteAddresses);
-        firewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
+        Assert.Equal("1.1.1.1", Assert.Single(rows).IpAddress);
+        Assert.Equal(["1.1.1.1"], whitelistedAddresses);
     }
 
     [Fact]
@@ -135,7 +126,7 @@ public class FirewallApiServiceTests
         await service.RemoveExpiredRDPRules();
 
         _ = Assert.Single(rows);
-        firewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
+        Assert.Null(whitelistedAddresses);
     }
 
     // The rules change first, so the rows stay for the next run to try again
@@ -143,7 +134,7 @@ public class FirewallApiServiceTests
     public async Task RemoveExpiredRDPRules_FirewallChangeFails_KeepsTheRowsForTheNextRun()
     {
         AddRows(("1.1.1.1", now.AddMinutes(-1)));
-        firewallRules.When(rules => rules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>())).Throw(firewallError);
+        firewallRules.When(rules => rules.SetRDPWhitelist(Arg.Any<List<string>>())).Throw(firewallError);
 
         _ = await Assert.ThrowsAsync<UnauthorizedAccessException>(service.RemoveExpiredRDPRules);
 
@@ -161,7 +152,7 @@ public class FirewallApiServiceTests
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
         Assert.Empty(blockedRows);
-        firewallRules.DidNotReceiveWithAnyArgs().SetBlockedAddresses(default!);
+        Assert.Null(blockedAddresses);
     }
 
     // The rule gets all the addresses in the table, so the row comes first
@@ -169,11 +160,10 @@ public class FirewallApiServiceTests
     public async Task BlockAddress_ValidAddress_SavesItThenSetsTheRuleFromTheTable()
     {
         Block("1.1.1.1");
-        List<string> addresses = AddressesGivenToTheRule();
 
         await service.BlockAddress(1, "2.2.2.2", "5.6.7.8");
 
-        Assert.Equal(["1.1.1.1", "2.2.2.2"], addresses.Order(StringComparer.Ordinal));
+        Assert.Equal(["1.1.1.1", "2.2.2.2"], blockedAddresses!.Order(StringComparer.Ordinal));
         Assert.Equal(["1.1.1.1", "2.2.2.2"], blockedRows.Select(row => row.IpAddress));
     }
 
@@ -181,11 +171,10 @@ public class FirewallApiServiceTests
     public async Task UnblockAddress_BlockedAddress_LeavesTheRuleAndTheTable()
     {
         Block("1.1.1.1", "2.2.2.2");
-        List<string> addresses = AddressesGivenToTheRule();
 
         await service.UnblockAddress("1.1.1.1");
 
-        Assert.Equal(["2.2.2.2"], addresses);
+        Assert.Equal(["2.2.2.2"], blockedAddresses);
         Assert.Equal("2.2.2.2", Assert.Single(blockedRows).IpAddress);
     }
 
@@ -205,24 +194,16 @@ public class FirewallApiServiceTests
     {
         blockedRows.AddRange(ipAddresses.Select(ipAddress => new BlockedIpAddress { IpAddress = ipAddress }));
     }
-
-    // Filled when the rule is set
-    private List<string> AddressesGivenToTheRule()
-    {
-        List<string> addresses = [];
-        firewallRules.SetBlockedAddresses(Arg.Do<List<string>>(addresses.AddRange));
-        return addresses;
-    }
     #endregion
 
-    // A whitelisting writes the table and then the rules, which hold the whole address list; an expiry run in between
+    // A whitelisting writes the table and then the rules, which get the whole address list; an expiry run in between
     // could undo half of it. The lock is static, because the service is scoped
     [Fact]
     public async Task RemoveExpiredRDPRules_DuringAWhitelisting_WaitsForItToFinish()
     {
         using ManualResetEventSlim rulesBeingChanged = new();
         using ManualResetEventSlim releaseTheRules = new();
-        firewallRules.When(rules => rules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>())).Do(call =>
+        firewallRules.When(rules => rules.SetRDPWhitelist(Arg.Any<List<string>>())).Do(call =>
         {
             rulesBeingChanged.Set();
             _ = releaseTheRules.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -249,11 +230,5 @@ public class FirewallApiServiceTests
         {
             rows.Add(new PermittedIpAddress { PermittedIpAddressId = rows.Count + 1, AccountId = 1, IpAddress = ipAddress, ExpiresOnUtc = expiresOn.UtcDateTime });
         }
-    }
-
-    private void WhitelistInTheRules(params string[] ipAddresses)
-    {
-        tcpRule.RemoteAddresses = string.Join(',', ipAddresses);
-        udpRule.RemoteAddresses = string.Join(',', ipAddresses);
     }
 }

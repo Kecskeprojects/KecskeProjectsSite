@@ -11,7 +11,6 @@ public static class FirewallConstants
     public const string BlockRuleName = "IP Blocklist";
     public const string BlockRuleDescription = "Blocks all inbound traffic from specified IP addresses. Created and modified by KecskeProjects Backend.";
 
-    public const string DefaultRemoteAddress = "127.0.0.1";
     public const string RDPPort = "3389";
     public const string ApplicationName = "%SystemRoot%\\system32\\svchost.exe";
     public const string RuleDescription = "Allows RDP access from specified IP addresses. Created and modified by KecskeProjects Backend.";

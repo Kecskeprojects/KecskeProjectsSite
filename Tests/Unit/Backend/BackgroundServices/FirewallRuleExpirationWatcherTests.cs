@@ -4,37 +4,38 @@ using Backend.Interface.SystemServices;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Interface.Service;
+using DatabaseORM.Mapping.MappingProfiles;
 using DatabaseORM.Model;
 using DatabaseORM.Service;
+using Mapster;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using NetFwTypeLib;
 using NSubstitute;
+using Tests.Common.Tools;
 using Tests.Mocks.Database;
-using Tests.Mocks.Firewall;
 
 namespace Tests.Unit.Backend.BackgroundServices;
 
 // The watcher as the app runs it, from StartAsync to StopAsync, with the real FirewallApiService from a scope of its own.
 // The clock is a FakeTimeProvider, whose timers fire when the test moves it. Each run asks once for the open RDP
 // connections, so that call counts the runs
+[Collection(MapsterGlobalSettingsCollection.Name)]
 public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
 {
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
     private readonly IGenericRepository<PermittedIpAddress> repository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
     private readonly List<PermittedIpAddress> rows;
     private readonly IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
-    private readonly INetFwRule rule = FirewallFakes.RuleWith("127.0.0.1");
     private ServiceProvider? services;
     private FirewallRuleExpirationWatcher? watcher;
     private int runs;
 
     public FirewallRuleExpirationWatcherTests()
     {
+        MappingConfiguration.RegisterMappings(TypeAdapterConfig.GlobalSettings);
         rows = repository.HasRows();
-        firewallRules.ChangesRules(rule);
         _ = firewallRules.GetConnectedRdpAddresses().Returns(call =>
         {
             _ = Interlocked.Increment(ref runs);
@@ -111,7 +112,6 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
     public async Task AddressExpiringBeforeTheNextRun_IsRemovedByIt()
     {
         rows.Add(new PermittedIpAddress { PermittedIpAddressId = 1, AccountId = 1, IpAddress = "1.2.3.4", ExpiresOnUtc = clock.GetUtcNow().UtcDateTime.AddMinutes(3) });
-        rule.RemoteAddresses = "1.2.3.4";
         await StartWatcherAsync(EnvironmentConstants.Production);
         await WaitForRunsAsync(1);
         _ = Assert.Single(rows);
@@ -120,7 +120,7 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
         await WaitForRunsAsync(2);
 
         await WaitUntilAsync(() => rows.Count == 0, "the expired row to be removed");
-        Assert.Equal("127.0.0.1", rule.RemoteAddresses);
+        firewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Count == 0));
     }
 
     private async Task StartWatcherAsync(string environment)

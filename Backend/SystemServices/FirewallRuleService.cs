@@ -10,40 +10,29 @@ namespace Backend.SystemServices;
 // Windows Firewall through its COM API; edits the machine's real firewall, so it needs admin rights
 public class FirewallRuleService(IConfiguration configuration) : IFirewallRuleService
 {
-    public void ChangeWhitelistRules(WhitelistRuleChange change)
-    {
-        INetFwPolicy2 firewallPolicy = CreateFirewallPolicy();
-        bool isProduction = configuration.IsProduction();
-        INetFwRule firewallRuleTCP = GetOrCreateFirewallRule(firewallPolicy, FirewallTools.GetRuleName(FirewallConstants.ruleNameTCP, isProduction), NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP);
-        INetFwRule firewallRuleUDP = GetOrCreateFirewallRule(firewallPolicy, FirewallTools.GetRuleName(FirewallConstants.ruleNameUDP, isProduction), NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP);
-
-        change(firewallRuleTCP);
-        change(firewallRuleUDP);
-    }
-
     public HashSet<string> GetConnectedRdpAddresses()
     {
         return FirewallTools.GetConnectedRdpAddresses(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections());
     }
 
-    public void SetBlockedAddresses(List<string> ipAddresses)
+    public void SetRDPWhitelist(List<string> ipAddresses)
     {
-        string ruleName = FirewallTools.GetRuleName(FirewallConstants.BlockRuleName, configuration.IsProduction());
-        FirewallTools.SetBlockedAddresses(CreateFirewallPolicy().Rules, CreateFirewallRule(), ruleName, ipAddresses);
+        SetWhitelistRule(FirewallConstants.ruleNameTCP, NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP, ipAddresses);
+        SetWhitelistRule(FirewallConstants.ruleNameUDP, NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP, ipAddresses);
     }
 
-    private static INetFwRule GetOrCreateFirewallRule(INetFwPolicy2 firewallPolicy, string ruleName, NET_FW_IP_PROTOCOL_ protocol)
+    public void SetBlockedAddresses(List<string> ipAddresses)
     {
-        INetFwRule? firewallRuleInstance = firewallPolicy.Rules.OfType<INetFwRule>().FirstOrDefault(x => x.Name == ruleName);
-        if (firewallRuleInstance is not null)
-        {
-            return firewallRuleInstance;
-        }
+        INetFwRule newRule = CreateFirewallRule();
+        FirewallTools.ConfigureBlockRule(newRule, FirewallTools.GetRuleName(FirewallConstants.BlockRuleName, configuration.IsProduction()));
+        FirewallTools.SetRuleAddresses(CreateFirewallPolicy().Rules, newRule, ipAddresses);
+    }
 
-        firewallRuleInstance = CreateFirewallRule();
-        FirewallTools.ConfigureWhitelistRule(firewallRuleInstance, ruleName, protocol);
-        firewallPolicy.Rules.Add(firewallRuleInstance);
-        return firewallRuleInstance;
+    private void SetWhitelistRule(string ruleName, NET_FW_IP_PROTOCOL_ protocol, List<string> ipAddresses)
+    {
+        INetFwRule newRule = CreateFirewallRule();
+        FirewallTools.ConfigureWhitelistRule(newRule, FirewallTools.GetRuleName(ruleName, configuration.IsProduction()), protocol);
+        FirewallTools.SetRuleAddresses(CreateFirewallPolicy().Rules, newRule, ipAddresses);
     }
 
     private static INetFwPolicy2 CreateFirewallPolicy()

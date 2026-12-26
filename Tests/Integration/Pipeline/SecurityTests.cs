@@ -6,8 +6,8 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// The requests of the RDP whitelist's and the blocklist's page, through the real controller and FirewallApiService; the rules are TestBackend's
-// substitutes, so nothing reaches this PC's firewall
+// The requests of the RDP whitelist's and the blocklist's page, through the real controller and FirewallApiService; the
+// firewall is TestBackend's substitute, so nothing reaches this PC's
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class SecurityTests
 {
@@ -31,8 +31,7 @@ public class SecurityTests
         Assert.Equal("Firewall rule updated successfully.", await JsonResponses.MessageOf(response));
         PermittedIpAddress row = Assert.Single(backend.PermittedIpAddresses);
         Assert.Equal((1, "1.2.3.4"), (row.AccountId, row.IpAddress));
-        Assert.Equal("127.0.0.1,1.2.3.4", backend.TcpRule.RemoteAddresses);
-        Assert.Equal("127.0.0.1,1.2.3.4", backend.UdpRule.RemoteAddresses);
+        backend.FirewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));
     }
 
     // The page sends no address when the field is empty, so the caller's own is whitelisted. Behind a dual-stack
@@ -47,7 +46,7 @@ public class SecurityTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("5.6.7.8", Assert.Single(backend.PermittedIpAddresses).IpAddress);
-        Assert.Equal("127.0.0.1,5.6.7.8", backend.TcpRule.RemoteAddresses);
+        backend.FirewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Single() == "5.6.7.8"));
     }
 
     [Fact]
@@ -111,7 +110,7 @@ public class SecurityTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("1.2.3.4 is no longer allowed.", await JsonResponses.MessageOf(response));
         Assert.Empty(backend.PermittedIpAddresses);
-        Assert.Equal("127.0.0.1", backend.TcpRule.RemoteAddresses);
+        backend.FirewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Count == 0));
     }
 
     [Fact]
@@ -187,6 +186,6 @@ public class SecurityTests
     private static void AssertNothingWhitelisted(TestBackend backend)
     {
         Assert.Empty(backend.PermittedIpAddresses);
-        backend.FirewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
+        backend.FirewallRules.DidNotReceiveWithAnyArgs().SetRDPWhitelist(default!);
     }
 }
