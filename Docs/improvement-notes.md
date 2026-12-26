@@ -97,6 +97,16 @@ Tests, last, so the full ones check everything before them:
 18. **What is tested on two or three levels, or only tests .NET** (about 550 lines fewer), in several commits. Every security rule keeps a test.
 19. **The copied setup** (about 100 lines fewer): the password in eight files, `TestBackend`'s constructor with 11 parameters, the LocalDB classes' shared lines.
 
+Not a step yet, as it needs a decision first:
+
+- **What the dialogs and edit windows each solve on their own (the owner, 2026-12-26).** Go through everything built on `EditWindowBase` or `Dialog`, and decide with the owner which of it the base should offer. It changes shared classes, so it starts with a proposal. Seen so far:
+  - `AccountDialog` puts a list of facts and the heading *Roles* above the fields, as the window's `children`, and `RDPWhitelist` the caller's address.
+  - `AccountDialog` tells which button was answered by the type of the answer's content, because an extra button has no `onSuccess` of its own.
+  - `AccountDialog`, `Profile` and `Register` each keep a new secret key in their state to show it after the answer.
+  - `UploadDialog` and `SecretKeyDialog` build their title and their row of buttons themselves, with an `h2` and *Close* at the bottom, where a window has an `h1` and a cross at the top.
+  - `FileDirectoryRowWindowDescription` is three windows in one: a new row, an existing one, and one whose folder is missing.
+  - An extra button acts at once, also one like *Reject* or *New secret key*.
+
 The points for the steps after it so far:
 
 - **Docs:** move what this section still decides into `decisions.md`, and mark the v3 README as ported.
