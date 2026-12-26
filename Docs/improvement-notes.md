@@ -86,7 +86,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 Backend:
 
-8. **What .NET does already** (100): `IPAddress.TryParse` for the IPv4 check and `WriteAsJsonAsync` for the 401 and 403. An ended login's cookie is no longer deleted, as that could hit the new one just after a password change. The small leftovers: `MediaToolService`'s second check of its folder, `SignIn` reading the account back from the claims, `AccountResource.ModifiedOnUtc`, the filter of blank and repeated messages, the comment on `SimpleMapper`'s separators. A commit of its own: `PermittedIpAddress.IpAddress` becomes `VARCHAR(45)`, like the other two, to fit IPv6 one day; then the owner publishes and re-scaffolds.
 9. **`FileDirectoryController`** (120) for the rows' three actions and `GetCategories`, with a class for the form with the roles. `FileStorageService`'s methods that only need the path get it in one call, and a row is saved the way `PermittedIpAddressService` does it.
 10. **`SecurityController` like the other controllers** (50): the service builds the data and trims the address, and the check for one's own account and address is made on the same level. The profile's two password fields are called `currentPasswordForChange` and `currentPasswordForSecretKey`, as a field's name is its id on the page. A commit of its own: every async method ends in `Async`, but a controller's actions.
 

@@ -3,7 +3,6 @@ using DatabaseORM.Communication.Resource;
 using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using System.Security.Claims;
 
 namespace Backend.Authentication;
 
@@ -21,14 +20,12 @@ public class AuthorizationCookieManager(IAccountService accountService)
             return null;
         }
 
-        ClaimsPrincipal principal = ClaimsPrincipalTools.CreateAccountClaimsPrincipal(account);
-
         await httpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
-            principal,
+            ClaimsPrincipalTools.CreateAccountClaimsPrincipal(account),
             new AuthenticationProperties { IsPersistent = rememberMe });
 
-        return ClaimsPrincipalTools.GetLoggedInAccount(principal);
+        return account;
     }
 
     // Keeps this login after a changed password, which ends the others. With the properties it had, so it ends when it would have

@@ -9,7 +9,7 @@ public static class MappingConfiguration
 {
     public static void RegisterMappings(TypeAdapterConfig config)
     {
-        // The rows are typed by hand, and a path with other separators would restrict nothing
+        // A row typed straight into the table may have other separators, and would then restrict nothing
         config.NewConfig<FileDirectory, FileDirectoryResource>()
             .Map(dest => dest.Path, src => src.Path.Replace('\\', '/').Trim('/'))
             .Map(dest => dest.Roles, src => src.Roles.Select(role => role.Name).ToList())

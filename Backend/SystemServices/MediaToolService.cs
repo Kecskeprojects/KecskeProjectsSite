@@ -41,12 +41,7 @@ public class MediaToolService(ILogger<MediaToolService> logger, IConfiguration c
 
     private async Task<string> RunAsync(string toolFileName, IEnumerable<string> arguments)
     {
-        if (toolDirectory is null)
-        {
-            throw new InvalidOperationException("ffmpeg and ffprobe aren't configured.");
-        }
-
-        ProcessStartInfo startInfo = new(Path.Combine(toolDirectory, toolFileName))
+        ProcessStartInfo startInfo = new(Path.Combine(toolDirectory!, toolFileName))
         {
             UseShellExecute = false,
             CreateNoWindow = true,

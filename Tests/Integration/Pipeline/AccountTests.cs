@@ -101,8 +101,8 @@ public class AccountTests
         Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, ownAfterTheReset);
 
-        // The ended cookie is deleted first, so the new one is what the browser keeps
-        Assert.DoesNotContain("expires=Thu, 01 Jan 1970", newLogin.Headers.GetValues("Set-Cookie").Last(), StringComparison.OrdinalIgnoreCase);
+        // An ended cookie sent along with a login doesn't get in the way of the new one
+        Assert.DoesNotContain("expires=Thu, 01 Jan 1970", CookieOf(newLogin), StringComparison.OrdinalIgnoreCase);
 
         static async Task<HttpStatusCode> StatusOfARequestAsync(HttpClient client)
         {
@@ -111,8 +111,9 @@ public class AccountTests
         }
     }
 
+    // An answer that deletes the cookie could arrive after a password change's, which has just set the new one
     [Fact]
-    public async Task Request_RejectedSinceTheLogin_Answers401AndDeletesTheCookie()
+    public async Task Request_RejectedSinceTheLogin_Answers401AndLeavesTheCookie()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         _ = await backend.AddAccountAsync("anna", Password);
@@ -122,7 +123,7 @@ public class AccountTests
         using HttpResponseMessage response = await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.StartsWith($"{AuthenticationConstants.CookieName}=;", CookieOf(response));
+        Assert.False(response.Headers.Contains("Set-Cookie"));
     }
 
     [Fact]

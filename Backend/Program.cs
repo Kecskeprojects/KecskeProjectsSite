@@ -118,18 +118,13 @@ public static class Program
     }
 
     #region Configuration Methods
-    // As a GenericResponse, which the frontend shows. Internal for its test
-    internal static BadRequestObjectResult CreateInvalidModelStateResponse(ActionContext context)
+    // As a GenericResponse, which the frontend shows
+    private static BadRequestObjectResult CreateInvalidModelStateResponse(ActionContext context)
     {
-        List<string> messages = context.ModelState.Values
+        IEnumerable<string> messages = context.ModelState.Values
             .SelectMany(entry => entry.Errors)
-            .Select(error => error.ErrorMessage)
-            .Where(message => !string.IsNullOrWhiteSpace(message))
-            .Distinct()
-            .ToList();
-
-        string error = messages.Count > 0 ? string.Join(" ", messages) : "The request is not valid.";
-        return new BadRequestObjectResult(new GenericResponse(error, isError: true));
+            .Select(error => error.ErrorMessage);
+        return new BadRequestObjectResult(new GenericResponse(string.Join(" ", messages), isError: true));
     }
 
     private static void ConfigureRateLimiter(RateLimiterOptions options)

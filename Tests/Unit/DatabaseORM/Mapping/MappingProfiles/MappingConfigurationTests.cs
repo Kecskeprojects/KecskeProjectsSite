@@ -10,7 +10,6 @@ namespace Tests.Unit.DatabaseORM.Mapping.MappingProfiles;
 public class MappingConfigurationTests
 {
     private static readonly DateTime createdOnUtc = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
-    private static readonly DateTime modifiedOnUtc = createdOnUtc.AddDays(1);
     private static readonly DateTime lastLoginOnUtc = createdOnUtc.AddDays(2);
 
     private readonly TypeAdapterConfig config = new();
@@ -38,7 +37,6 @@ public class MappingConfigurationTests
         Assert.Equal(RegistrationStatusEnum.Approved, resource.RegistrationStatus);
         Assert.Equal(lastLoginOnUtc, resource.LastLoginOnUtc);
         Assert.Equal(createdOnUtc, resource.CreatedOnUtc);
-        Assert.Equal(modifiedOnUtc, resource.ModifiedOnUtc);
         string[] expectedRoles = ["Admin", "Uploader"];
         Assert.Equal(expectedRoles, resource.Roles);
     }
@@ -106,7 +104,6 @@ public class MappingConfigurationTests
             RegistrationStatus = (byte) RegistrationStatusEnum.Approved,
             LastLoginOnUtc = lastLoginOnUtc,
             CreatedOnUtc = createdOnUtc,
-            ModifiedOnUtc = modifiedOnUtc,
         };
 
         foreach (string roleName in roleNames)

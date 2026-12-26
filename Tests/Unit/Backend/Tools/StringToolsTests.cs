@@ -14,11 +14,14 @@ public class StringToolsTests
         Assert.True(StringTools.ValidateIPv4(address));
     }
 
-    // Windows Firewall rejects leading zeros, signs and spaces, which byte.TryParse's defaults let through
+    // Windows Firewall rejects all of them, but .NET reads some: leading zeros as octal, and one number as a whole address
     [Theory]
     [InlineData("01.2.3.4")]
     [InlineData("1.2.3.04")]
     [InlineData("00.0.0.0")]
+    [InlineData("1.2.3.010")]
+    [InlineData("0x1.2.3.4")]
+    [InlineData("16909060")]
     [InlineData("+1.2.3.4")]
     [InlineData("-1.2.3.4")]
     [InlineData(" 1.2.3.4")]

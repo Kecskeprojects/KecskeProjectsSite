@@ -16,7 +16,5 @@ public class AccountResource
 
     public DateTime CreatedOnUtc { get; set; }
 
-    public DateTime ModifiedOnUtc { get; set; }
-
     public List<string> Roles { get; set; } = [];
 }
