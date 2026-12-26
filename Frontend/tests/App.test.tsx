@@ -50,10 +50,11 @@ async function expectOneUserStateRequest(): Promise<void> {
 }
 
 describe("App", () => {
-  it("asks the backend once who is logged in, for a visitor who isn't logged in", async () => {
+  it("asks the backend once who is logged in, and sends a visitor who isn't to the login page", async () => {
     openApp("/");
 
     await screen.findByRole("heading", { name: "Welcome back" });
+    expect(window.location.pathname).toBe("/login");
     await expectOneUserStateRequest();
   });
 
@@ -74,13 +75,6 @@ describe("App", () => {
 
     expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeDefined();
     expect(await screen.findByText("Backend route parameter is incorrect!")).toBeDefined();
-  });
-
-  it("shows a visitor who isn't logged in the login page", async () => {
-    openApp("/");
-
-    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeDefined();
-    expect(window.location.pathname).toBe("/login");
   });
 
   it.each([

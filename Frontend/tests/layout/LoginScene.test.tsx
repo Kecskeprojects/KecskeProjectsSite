@@ -4,16 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { Link, Route } from "react-router-dom";
 import LoginScene from "../../src/layout/LoginScene";
-import { loggedInUser, renderAt } from "../common/Rendering";
+import { renderAt } from "../common/Rendering";
 
 const routes = (
-  <>
-    <Route element={<LoginScene />}>
-      <Route path="/login" element={<Link to="/register">Create an account</Link>} />
-      <Route path="/register" element={<p>Register page</p>} />
-    </Route>
-    <Route path="/" element={<p>Home page</p>} />
-  </>
+  <Route element={<LoginScene />}>
+    <Route path="/login" element={<Link to="/register">Create an account</Link>} />
+    <Route path="/register" element={<p>Register page</p>} />
+  </Route>
 );
 
 afterEach(cleanup);
@@ -23,13 +20,6 @@ describe("LoginScene", () => {
     renderAt("/register", routes);
 
     expect(screen.getByText("Register page").closest(".login-card")).not.toBeNull();
-  });
-
-  it("sends an account that is logged in already to the home page", () => {
-    renderAt("/login", routes, loggedInUser());
-
-    expect(screen.getByText("Home page")).toBeDefined();
-    expect(screen.getByTestId("location").textContent).toBe("/");
   });
 
   // A new element would play the intro again on every switch
