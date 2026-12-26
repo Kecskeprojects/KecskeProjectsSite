@@ -41,11 +41,11 @@ export default function AccountDialog(props: IAccountDialogProps): JSX.Element {
         <dt>Status</dt>
         <dd>{props.account.StatusText}</dd>
         <dt>Registered</dt>
-        <dd>{FormatTools.dateTime(props.account.CreatedOnUtc)}</dd>
+        <dd>{FormatTools.formatDateTime(props.account.CreatedOnUtc)}</dd>
         <dt>From</dt>
         <dd>{props.account.RegistrationIpAddress ?? "Not known"}</dd>
         <dt>Last login</dt>
-        <dd>{lastLogin ? FormatTools.dateTime(lastLogin) : "Never"}</dd>
+        <dd>{lastLogin ? FormatTools.formatDateTime(lastLogin) : "Never"}</dd>
       </dl>
       <h2>Roles</h2>
     </EditWindowBase>

@@ -45,7 +45,7 @@ export default class UserAccountData implements IListItem {
 
   private getDetails(): string {
     if (this.RegistrationStatus !== RegistrationStatusEnum.Approved) {
-      return `${this.StatusText} · registered ${FormatTools.date(this.CreatedOnUtc)}`;
+      return `${this.StatusText} · registered ${FormatTools.formatDate(this.CreatedOnUtc)}`;
     }
 
     return this.Roles.length > 0 ? this.Roles.join(" · ") : "No roles";

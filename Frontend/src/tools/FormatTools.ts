@@ -10,7 +10,7 @@ export default class FormatTools {
   private static readonly countFormat = new Intl.NumberFormat("en-GB");
 
   // As Windows counts: 1024 bytes are a KB
-  static size(bytes: number): string {
+  static formatSize(bytes: number): string {
     let value = bytes;
     let unit = 0;
     while (Math.round(value) >= 1024 && unit < Constants.SizeUnits.length - 1) {
@@ -23,16 +23,16 @@ export default class FormatTools {
   }
 
   // In the device's time zone, such as "5 Mar 2024"
-  static date(date: Date): string {
+  static formatDate(date: Date): string {
     return FormatTools.dateFormat.format(date);
   }
 
-  static dateTime(date: Date): string {
+  static formatDateTime(date: Date): string {
     return FormatTools.dateTimeFormat.format(date);
   }
 
   // Such as "4:07", or "1:42:05" from an hour
-  static length(seconds: number): string {
+  static formatLength(seconds: number): string {
     const wholeSeconds = Math.round(seconds);
     const hours = Math.floor(wholeSeconds / 3600);
     const minutes = Math.floor((wholeSeconds % 3600) / 60);
@@ -40,24 +40,24 @@ export default class FormatTools {
     return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
   }
 
-  static pictureSize(width: number, height: number): string {
+  static formatPictureSize(width: number, height: number): string {
     return `${width} × ${height}`;
   }
 
-  static itemCount(count: number): string {
-    return FormatTools.count(count, "item");
+  static formatItemCount(count: number): string {
+    return FormatTools.formatCount(count, "item");
   }
 
-  static fileCount(count: number): string {
-    return FormatTools.count(count, "file");
+  static formatFileCount(count: number): string {
+    return FormatTools.formatCount(count, "file");
   }
 
   // 100 only for the whole
-  static share(part: number, whole: number): string {
+  static formatShare(part: number, whole: number): string {
     return `${whole > 0 ? Math.floor((part / whole) * 100) : 0}%`;
   }
 
-  private static count(count: number, name: string): string {
+  private static formatCount(count: number, name: string): string {
     return count === 1 ? `1 ${name}` : `${FormatTools.countFormat.format(count)} ${name}s`;
   }
 }

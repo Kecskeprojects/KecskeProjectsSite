@@ -40,14 +40,14 @@ export default function UploadDialog(props: IUploadDialogProps): JSX.Element {
 
   // The first one is on its way
   function renderUpload({ file, sentBytes }: IUpload, index: number): JSX.Element {
-    const size = FormatTools.size(file.size);
+    const size = FormatTools.formatSize(file.size);
 
     return (
       <li key={index} className="upload-row">
         <strong title={file.name}>{file.name}</strong>
         <small>
           {index === 0
-            ? `${FormatTools.size(sentBytes)} of ${size} · ${FormatTools.share(sentBytes, file.size)}`
+            ? `${FormatTools.formatSize(sentBytes)} of ${size} · ${FormatTools.formatShare(sentBytes, file.size)}`
             : `Waiting · ${size}`}
         </small>
         {index === 0 ? <progress className="meter" aria-label={file.name} value={sentBytes} max={file.size} /> : <></>}

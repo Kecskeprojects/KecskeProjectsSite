@@ -15,7 +15,7 @@ export default function UploadPill(props: IUploadPillProps): JSX.Element {
       {uploads.length > 0 ? (
         <button type="button" className="upload-pill glass" inert={props.isInert} onClick={() => setIsOpen(true)}>
           <Icon name="upload" />
-          Uploading {FormatTools.fileCount(uploads.length)}
+          Uploading {FormatTools.formatFileCount(uploads.length)}
           <progress className="meter" aria-hidden="true" value={uploads[0].sentBytes} max={uploads[0].file.size} />
         </button>
       ) : (

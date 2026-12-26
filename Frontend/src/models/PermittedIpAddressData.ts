@@ -11,7 +11,7 @@ export default class PermittedIpAddressData implements IListItem {
   constructor(data: IPermittedIpAddressJson) {
     const expiresOn = new Date(data.expiresOnUtc);
     // It stays in the list while somebody is connected from it
-    const expiry = expiresOn > new Date() ? `Until ${FormatTools.dateTime(expiresOn)}` : "Time is up";
+    const expiry = expiresOn > new Date() ? `Until ${FormatTools.formatDateTime(expiresOn)}` : "Time is up";
 
     this.Name = data.ipAddress;
     this.Key = data.ipAddress;

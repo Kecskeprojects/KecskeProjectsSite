@@ -41,7 +41,7 @@ export default function FilePreview(props: IFilePreviewProps): JSX.Element {
           {text}
         </pre>
         {isCut ? (
-          <p>{`The first ${FormatTools.size(Constants.TextPreviewLength)}. Download the file for the rest.`}</p>
+          <p>{`The first ${FormatTools.formatSize(Constants.TextPreviewLength)}. Download the file for the rest.`}</p>
         ) : (
           <></>
         )}

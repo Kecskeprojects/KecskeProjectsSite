@@ -37,11 +37,11 @@ export default class FileData implements IListItem {
     // Without the type, which the picture already shows
     this.CardDetails = [
       ...this.getMediaDetails(data),
-      FormatTools.size(this.SizeInBytes),
-      FormatTools.date(this.CreatedAtUtc),
+      FormatTools.formatSize(this.SizeInBytes),
+      FormatTools.formatDate(this.CreatedAtUtc),
     ].join(" · ");
     this.Details = `${this.getTypeName()} · ${this.CardDetails}`;
-    this.DetailsTitle = `Added ${FormatTools.dateTime(this.CreatedAtUtc)}`;
+    this.DetailsTitle = `Added ${FormatTools.formatDateTime(this.CreatedAtUtc)}`;
     this.Icon = FileTypeIcons[this.Type];
     this.IconCaption = data.extension;
     this.PictureAddress = data.hasThumbnail
@@ -69,11 +69,11 @@ export default class FileData implements IListItem {
 
   private getMediaDetails(data: IFileJson): Array<string> {
     if (this.Type === FileTypeEnum.Video && data.lengthInSeconds) {
-      return [FormatTools.length(data.lengthInSeconds)];
+      return [FormatTools.formatLength(data.lengthInSeconds)];
     }
 
     if (this.Type === FileTypeEnum.Image && data.width && data.height) {
-      return [FormatTools.pictureSize(data.width, data.height)];
+      return [FormatTools.formatPictureSize(data.width, data.height)];
     }
 
     return [];

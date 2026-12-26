@@ -61,7 +61,7 @@ export default class UploadStore {
 
     // Why the others failed has been shown
     if (savedCount > 0) {
-      const all = FormatTools.fileCount(sentCount);
+      const all = FormatTools.formatFileCount(sentCount);
       LogTools.setSuccessNotification(`${savedCount < sentCount ? `${savedCount} of ${all}` : all} uploaded.`);
     }
   }

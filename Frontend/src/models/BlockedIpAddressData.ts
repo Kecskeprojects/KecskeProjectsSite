@@ -14,7 +14,7 @@ export default class BlockedIpAddressData implements IListItem {
   constructor(data: IBlockedIpAddressJson) {
     this.Name = data.ipAddress;
     this.Key = data.ipAddress;
-    this.Details = `${FormatTools.date(new Date(data.createdOnUtc))} · by ${data.userName}`;
+    this.Details = `${FormatTools.formatDate(new Date(data.createdOnUtc))} · by ${data.userName}`;
 
     if (data.rejectedAccountId && data.rejectedUserName) {
       this.Details = `Rejected ${data.rejectedUserName} · ${this.Details}`;

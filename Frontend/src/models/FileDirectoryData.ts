@@ -27,7 +27,7 @@ export default class FileDirectoryData implements IListItem {
     this.IsCategory = !data.path.includes("/");
 
     this.Key = data.path;
-    this.Details = FormatTools.itemCount(data.itemCount);
+    this.Details = FormatTools.formatItemCount(data.itemCount);
     // A category has its letter, as in the sidebar
     this.Icon = this.IsCategory ? undefined : "fileDirectory";
     this.Address = FileRouteTools.getPageAddress(data.path);
