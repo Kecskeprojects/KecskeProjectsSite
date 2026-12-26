@@ -14,7 +14,4 @@ public static class FirewallConstants
         IPNetwork.Parse("192.168.0.0/16"),
         IPNetwork.Parse("224.0.0.0/3"),
     ];
-
-    public static readonly TimeSpan ExpirationCheckInterval = TimeSpan.FromMinutes(5);
-    public static readonly TimeSpan DevelopmentExpirationCheckInterval = TimeSpan.FromMinutes(1);
 }

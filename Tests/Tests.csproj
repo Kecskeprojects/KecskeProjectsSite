@@ -17,7 +17,7 @@
 	<ItemGroup>
 		<!-- An in-memory server for the pipeline tests (Integration/Pipeline); the framework's version -->
 		<PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
-		<!-- FakeTimeProvider, a clock whose timers fire when the test moves it (the firewall watcher's PeriodicTimer) -->
+		<!-- FakeTimeProvider, a clock whose timers fire when the test moves it (the firewall companion's PeriodicTimer) -->
 		<PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
 		<!-- The coverage collector behind dotnet test's coverage option (Microsoft.Testing.Platform) -->
 		<PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />

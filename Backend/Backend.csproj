@@ -20,7 +20,6 @@
 	
 	<ItemGroup>
 	  <ProjectReference Include="..\DatabaseORM\DatabaseORM.csproj" />
-	  <ProjectReference Include="..\FirewallCompanion\FirewallCompanion.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -29,7 +28,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <!-- The backend runs on Windows only (it edits Windows Firewall rules), and the whole assembly says so, so the
+	  <!-- The backend runs on Windows only (it sets the Windows permissions of uploaded files), and the whole assembly says so, so the
 	       platform analyzer (CA1416) needs no [SupportedOSPlatform] on each type that uses a Windows-only API.
 	       net11.0-windows would do the same, but would also change the output folders and the publish profile -->
 	  <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">

@@ -1,14 +1,12 @@
 ﻿using Backend.Constants;
 using DatabaseORM.Model;
-using NSubstitute;
 using System.Net;
 using System.Text.Json;
 using Tests.Common.Tools;
 
 namespace Tests.Integration.Pipeline;
 
-// The requests of the RDP whitelist's and the blocklist's page, through the real controller and FirewallApiService; the
-// firewall is TestBackend's substitute, so nothing reaches this PC's
+// The requests of the RDP whitelist's and the blocklist's page, through the real controller and FirewallApiService
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class SecurityTests
 {
@@ -27,20 +25,18 @@ public class SecurityTests
 
         using HttpResponseMessage added = await client.PostAsync(AddAddress, AddressForm(" 1.2.3.4 "), TestContext.Current.CancellationToken);
 
-        Assert.Equal("Firewall rule updated successfully.", await JsonResponses.MessageOfAsync(added));
+        Assert.Equal("The address will be allowed in a few seconds.", await JsonResponses.MessageOfAsync(added));
         PermittedIpAddress row = Assert.Single(backend.PermittedIpAddresses);
         Assert.Equal((1, "1.2.3.4"), (row.AccountId, row.IpAddress));
-        backend.FirewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));
 
         using HttpResponseMessage removed = await client.DeleteAsync($"{RemoveAddress}?address=1.2.3.4", TestContext.Current.CancellationToken);
 
         Assert.Equal("1.2.3.4 is no longer allowed.", await JsonResponses.MessageOfAsync(removed));
         Assert.Empty(backend.PermittedIpAddresses);
-        backend.FirewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Count == 0));
     }
 
     // The page sends no address when the field is empty, so the caller's own is whitelisted. Behind a dual-stack
-    // listener an IPv4 caller shows up as ::ffff:1.2.3.4, which the firewall wouldn't match
+    // listener an IPv4 caller shows up as ::ffff:1.2.3.4, which the firewall's rules wouldn't match
     [Fact]
     public async Task AddToRDPWhitelist_NoAddress_WhitelistsTheCallersAsIPv4()
     {
@@ -51,7 +47,6 @@ public class SecurityTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("5.6.7.8", Assert.Single(backend.PermittedIpAddresses).IpAddress);
-        backend.FirewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Single() == "5.6.7.8"));
     }
 
     // An admin's login in the wrong hands isn't enough, and trying passwords ends at the rate limit, where the login counts too
@@ -72,7 +67,6 @@ public class SecurityTests
 
         Assert.Equal(HttpStatusCode.TooManyRequests, right.StatusCode);
         Assert.Empty(backend.PermittedIpAddresses);
-        backend.FirewallRules.DidNotReceiveWithAnyArgs().SetRDPWhitelist(default!);
     }
 
     [Fact]
@@ -106,16 +100,14 @@ public class SecurityTests
 
         using HttpResponseMessage blocked = await client.PostAsync($"{Block}?address=%201.2.3.4%20&rejectedAccountId=7", null, TestContext.Current.CancellationToken);
 
-        Assert.Equal("The address is blocked.", await JsonResponses.MessageOfAsync(blocked));
+        Assert.Equal("The address will be blocked in a few seconds.", await JsonResponses.MessageOfAsync(blocked));
         BlockedIpAddress row = Assert.Single(backend.BlockedIpAddresses);
         Assert.Equal((1, "1.2.3.4", 7), (row.BlockedByAccountId, row.IpAddress, row.RejectedAccountId));
-        backend.FirewallRules.Received(1).SetServerBlocklist(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));
 
         using HttpResponseMessage unblocked = await client.DeleteAsync($"{Unblock}?address=1.2.3.4", TestContext.Current.CancellationToken);
 
         Assert.Equal("1.2.3.4 is no longer blocked.", await JsonResponses.MessageOfAsync(unblocked));
         Assert.Empty(backend.BlockedIpAddresses);
-        backend.FirewallRules.Received(1).SetServerBlocklist(Arg.Is<List<string>>(addresses => addresses.Count == 0));
     }
 
     // Behind a dual-stack listener the caller shows up as ::ffff:5.6.7.8, which must count as the same address
@@ -129,7 +121,7 @@ public class SecurityTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("This is your own address. Blocking it would lock you out.", await JsonResponses.ErrorOfAsync(response));
-        AssertNothingBlocked(backend);
+        Assert.Empty(backend.BlockedIpAddresses);
     }
 
     [Fact]
@@ -165,11 +157,5 @@ public class SecurityTests
         }
 
         return new FormUrlEncodedContent(fields);
-    }
-
-    private static void AssertNothingBlocked(TestBackend backend)
-    {
-        Assert.Empty(backend.BlockedIpAddresses);
-        backend.FirewallRules.DidNotReceiveWithAnyArgs().SetServerBlocklist(default!);
     }
 }

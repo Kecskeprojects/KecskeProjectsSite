@@ -8,7 +8,6 @@ using DatabaseORM.Enums;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
-using FirewallCompanion.Interface.SystemServices;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
@@ -29,9 +28,8 @@ namespace Tests.Common.Tools;
 /// The backend's own services and pipeline (Program.ConfigureServices and ConfigurePipeline) on an in-memory server, with
 /// test configuration from the start. Nothing reaches outside the test:
 /// - the repositories answer from the lists below (RepositoryFakes), so no query reaches a database;
-/// - the hosted services are removed, so the firewall watcher never runs and no log file is written;
-/// - the firewall is a substitute (FirewallRules), which only records the addresses it is given;
-/// - ffmpeg is a substitute too (Ffmpeg), which writes MediaToolFakes.Thumbnail for every file.
+/// - the service that writes the log is removed, so no log file is written;
+/// - ffmpeg is a substitute (Ffmpeg), which writes MediaToolFakes.Thumbnail for every file.
 /// The services map through Mapster's global settings, so a test class using this joins MapsterGlobalSettingsCollection.
 /// </summary>
 public sealed class TestBackend : IAsyncDisposable
@@ -73,7 +71,7 @@ public sealed class TestBackend : IAsyncDisposable
         _ = builder.WebHost.UseTestServer();
 
         Program.ConfigureServices(builder.Configuration, builder.Services);
-        RemoveHostedServices(builder.Services);
+        _ = builder.Services.Remove(builder.Services.Single(service => service.ImplementationType == typeof(FileLoggerBackgroundService)));
 
         _ = builder.Services.RemoveAll(typeof(IGenericRepository<>));
         Accounts = AddFakeTable<Account>(builder.Services, account => account.AccountId);
@@ -82,7 +80,6 @@ public sealed class TestBackend : IAsyncDisposable
         PermittedIpAddresses = AddFakeTable<PermittedIpAddress>(builder.Services);
         BlockedIpAddresses = AddFakeTable<BlockedIpAddress>(builder.Services);
 
-        _ = builder.Services.Replace(ServiceDescriptor.Singleton(FirewallRules));
         _ = builder.Services.Replace(ServiceDescriptor.Singleton(Ffmpeg));
         if (timeProvider is not null)
         {
@@ -115,8 +112,6 @@ public sealed class TestBackend : IAsyncDisposable
     public List<PermittedIpAddress> PermittedIpAddresses { get; }
 
     public List<BlockedIpAddress> BlockedIpAddresses { get; }
-
-    public IFirewallRuleService FirewallRules { get; } = Substitute.For<IFirewallRuleService>();
 
     public IMediaToolService Ffmpeg { get; } = MediaToolFakes.MakingThumbnails();
 
@@ -275,18 +270,5 @@ public sealed class TestBackend : IAsyncDisposable
 
         _ = services.AddSingleton(repository);
         return rows;
-    }
-
-    private static void RemoveHostedServices(IServiceCollection services)
-    {
-        for (int index = services.Count - 1; index >= 0; index--)
-        {
-            Type? implementation = services[index].ImplementationType;
-            if (implementation == typeof(FirewallRuleExpirationWatcher)
-                || implementation == typeof(FileLoggerBackgroundService))
-            {
-                services.RemoveAt(index);
-            }
-        }
     }
 }

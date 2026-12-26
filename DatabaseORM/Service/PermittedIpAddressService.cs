@@ -33,12 +33,6 @@ internal sealed class PermittedIpAddressService(IGenericRepository<PermittedIpAd
         return MapList<PermittedIpAddress, PermittedIpAddressResource>(entries);
     }
 
-    public async Task<List<string>> GetExpiredIPAddressesAsync(DateTime nowUtc)
-    {
-        List<PermittedIpAddress> expiredEntries = await repository.GetListAsync(entry => entry.ExpiresOnUtc <= nowUtc);
-        return expiredEntries.Select(entry => entry.IpAddress).ToList();
-    }
-
     public async Task RemoveIPAddressesAsync(List<string> ipAddresses)
     {
         List<PermittedIpAddress> entriesToRemove = await repository.GetListAsync(entry => ipAddresses.Contains(entry.IpAddress));

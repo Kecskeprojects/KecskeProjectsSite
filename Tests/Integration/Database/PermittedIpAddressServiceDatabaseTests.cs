@@ -7,8 +7,7 @@ using Tests.Common.Tools;
 
 namespace Tests.Integration.Database;
 
-// PermittedIpAddressService on SQL Server: the expiry comparisons and the address list (Contains) translated to SQL. Times
-// are whole seconds, because SQL Server's datetime rounds to 1/300 of a second
+// PermittedIpAddressService on SQL Server: the address list (Contains) translated to SQL. Times are whole seconds, because SQL Server's datetime rounds to 1/300 of a second
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase database) : DatabaseTestBase(database)
 {
@@ -54,18 +53,6 @@ public sealed class PermittedIpAddressServiceDatabaseTests(LocalDatabase databas
         Assert.Equal(expectedAddresses, entries.Select(entry => entry.IpAddress));
         Assert.All(entries, entry => Assert.Equal("kecske", entry.UserName));
         Assert.Equal(DateTimeKind.Utc, entries[0].ExpiresOnUtc.Kind);
-    }
-
-    [Fact]
-    public async Task GetExpiredIPAddressesAsync_MixedEntries_ReturnsTheOnesExpiredAtOrBeforeTheTime()
-    {
-        await AddEntriesAsync(("1.1.1.1", nowUtc.AddMinutes(-1)), ("2.2.2.2", nowUtc), ("3.3.3.3", nowUtc.AddMinutes(1)));
-
-        await using AsyncServiceScope scope = Database.NewScope();
-        List<string> expired = await GetService<IPermittedIpAddressService>(scope).GetExpiredIPAddressesAsync(nowUtc);
-
-        string[] expectedAddresses = ["1.1.1.1", "2.2.2.2"];
-        Assert.Equal(expectedAddresses, expired.Order(StringComparer.Ordinal));
     }
 
     // The address list becomes a parameter that SQL Server reads as a table

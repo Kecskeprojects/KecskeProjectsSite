@@ -40,7 +40,7 @@ public class SecurityController(
         await accountService.ThrowIfWrongPasswordAsync(LoggedInAccount!.AccountId, form.CurrentPassword);
         await service.AddToRDPWhitelistAsync(LoggedInAccount!.AccountId, form.Address, GetCallerAddress());
         Logger.LogInformation($"{form.Address ?? GetCallerAddress()} was added to the RDP whitelist by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
-        return MessageResult("Firewall rule updated successfully.");
+        return MessageResult("The address will be allowed in a few seconds.");
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
@@ -66,7 +66,7 @@ public class SecurityController(
     {
         await service.AddToServerBlocklistAsync(LoggedInAccount!.AccountId, address, GetCallerAddress(), rejectedAccountId);
         Logger.LogInformation($"{address} was added to the server blocklist by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
-        return MessageResult("The address is blocked.");
+        return MessageResult("The address will be blocked in a few seconds.");
     }
 
     [Authorize(Roles = RoleConstants.Admin)]

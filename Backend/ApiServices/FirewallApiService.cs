@@ -1,6 +1,5 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
-using FirewallCompanion.Interface.SystemServices;
 using Backend.Tools;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
@@ -8,17 +7,13 @@ using DatabaseORM.Interface.Service;
 
 namespace Backend.ApiServices;
 
+// Only changes the two tables: the companion app makes the firewall rules from them
 public class FirewallApiService(
     IPermittedIpAddressService permittedIpAddressService,
     IBlockedIpAddressService blockedIpAddressService,
-    IFirewallRuleService firewallRuleService,
-    ILogger<FirewallApiService> logger,
     IConfiguration configuration,
     TimeProvider timeProvider)
 {
-    // Changes and expiry runs go one at a time, so none undoes another halfway
-    private static readonly SemaphoreSlim firewallChangeLock = new(1, 1);
-
     public async Task<RDPWhitelistData> GetRDPWhitelistAsync(string callerAddress)
     {
         return new RDPWhitelistData
@@ -38,35 +33,13 @@ public class FirewallApiService(
         }
 
         int expirationMinutes = configuration.GetValue<int>(ConfigurationKeys.RDPAccessExpirationMinutesKey);
-
-        await ChangeFirewallAsync(async () =>
-        {
-            // Database first, as the rules are made from the table
-            DateTime expiresOnUtc = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(expirationMinutes);
-            await permittedIpAddressService.AddAsync(accountId, ipAddress, expiresOnUtc);
-            firewallRuleService.SetRDPWhitelist(await GetPermittedAddressesAsync());
-        });
+        DateTime expiresOnUtc = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(expirationMinutes);
+        await permittedIpAddressService.AddAsync(accountId, ipAddress, expiresOnUtc);
     }
 
     public Task RemoveFromRDPWhitelistAsync(string ipAddress)
     {
-        return ChangeFirewallAsync(() => RemoveAddressesAsync([ipAddress]));
-    }
-
-    public Task RemoveExpiredFromRDPWhitelistAsync()
-    {
-        return ChangeFirewallAsync(async () =>
-        {
-            DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
-            List<string> expiredIPs = await permittedIpAddressService.GetExpiredIPAddressesAsync(nowUtc);
-            if (expiredIPs.Count == 0)
-            {
-                return;
-            }
-
-            await RemoveAddressesAsync(expiredIPs);
-            logger.LogInformation($"Removed the following expired IP addresses from the RDP whitelist: {string.Join(", ", expiredIPs)}");
-        });
+        return permittedIpAddressService.RemoveIPAddressesAsync([ipAddress]);
     }
 
     public Task<List<BlockedIpAddressResource>> GetServerBlocklistAsync()
@@ -92,59 +65,11 @@ public class FirewallApiService(
             throw new ApiException(StatusCodes.Status400BadRequest, $"'{ipAddress}' is not an address on the internet. Only those can be blocked.");
         }
 
-        await ChangeFirewallAsync(async () =>
-        {
-            // Database first, as the rule is made from the table
-            await blockedIpAddressService.AddAsync(accountId, ipAddress, rejectedAccountId);
-            firewallRuleService.SetServerBlocklist(await GetBlockedAddressesAsync());
-        });
+        await blockedIpAddressService.AddAsync(accountId, ipAddress, rejectedAccountId);
     }
 
     public Task RemoveFromServerBlocklistAsync(string ipAddress)
     {
-        return ChangeFirewallAsync(async () =>
-        {
-            List<string> ipAddresses = await GetBlockedAddressesAsync();
-            _ = ipAddresses.Remove(ipAddress);
-
-            // The rule changes first, so a failed change leaves the entry to try again
-            firewallRuleService.SetServerBlocklist(ipAddresses);
-            await blockedIpAddressService.RemoveAsync(ipAddress);
-        });
-    }
-
-    private static async Task ChangeFirewallAsync(Func<Task> change)
-    {
-        await firewallChangeLock.WaitAsync();
-        try
-        {
-            await change();
-        }
-        finally
-        {
-            _ = firewallChangeLock.Release();
-        }
-    }
-
-    private async Task<List<string>> GetPermittedAddressesAsync()
-    {
-        List<PermittedIpAddressResource> entries = await permittedIpAddressService.GetIPAddressesAsync();
-        return entries.Select(entry => entry.IpAddress).ToList();
-    }
-
-    private async Task<List<string>> GetBlockedAddressesAsync()
-    {
-        List<BlockedIpAddressResource> entries = await blockedIpAddressService.GetIPAddressesAsync();
-        return entries.Select(entry => entry.IpAddress).ToList();
-    }
-
-    private async Task RemoveAddressesAsync(List<string> ipAddresses)
-    {
-        List<string> remainingAddresses = await GetPermittedAddressesAsync();
-        _ = remainingAddresses.RemoveAll(ipAddresses.Contains);
-
-        // The rules change first, so a failed change leaves the entries to try again
-        firewallRuleService.SetRDPWhitelist(remainingAddresses);
-        await permittedIpAddressService.RemoveIPAddressesAsync(ipAddresses);
+        return blockedIpAddressService.RemoveAsync(ipAddress);
     }
 }

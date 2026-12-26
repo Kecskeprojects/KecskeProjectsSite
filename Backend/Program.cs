@@ -9,8 +9,6 @@ using Backend.SystemServices;
 using Backend.Tools;
 using Backend.Tools.Extensions;
 using DatabaseORM;
-using FirewallCompanion.Interface.SystemServices;
-using FirewallCompanion.SystemServices;
 using DatabaseORM.Constants;
 using DatabaseORM.Tools.Extensions;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -85,10 +83,6 @@ public static class Program
         //Background service responsible for transferring ILogger entries into permanent file logs
         _ = services.AddHostedService<FileLoggerBackgroundService>();
 
-        //Background service for custom RDP connection solution using temporary firewall rules
-        //this service is responsible for removing expired firewall rules from the system
-        _ = services.AddHostedService<FirewallRuleExpirationWatcher>();
-
         //Custom authorization overriding built in microsoft cookie authentication
         _ = services.AddTransient<AuthorizationCookieManager>();
 
@@ -106,8 +100,7 @@ public static class Program
         _ = services.AddSingleton<ThumbnailService>();
         _ = services.AddScoped<FirewallApiService>();
 
-        //The firewall and ffmpeg, behind interfaces so the tests can replace them
-        _ = services.AddSingleton<IFirewallRuleService, FirewallRuleService>();
+        //ffmpeg, behind an interface so the tests can replace it
         _ = services.AddSingleton<IMediaToolService, MediaToolService>();
 
         //Authentication

@@ -95,7 +95,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 **What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, and performance is measured (both 2026-12-26).
 1. The points of the independent round for security flaws (settled with the owner 2026-12-26) are built in these steps. What the server needs for them is in section 1.
-   8. The backend without its firewall code, so its app pool needs no administrator rights.
    9. The `Build` repository: the headers, and the companion app's deployment.
 2. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
 3. These notes are cleaned up, to see what is left.
@@ -225,7 +224,7 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
   - It sends a general client name, without personal details.
   - An answer in an unexpected form changes nothing in the database: the fund is skipped and logged, and several in a row end the run as failed.
   - A 403 or 429 ends the run at once.
-- **Weekly:** a `BackgroundService` on a `PeriodicTimer`, like `FirewallRuleExpirationWatcher`, checks at startup and every hour whether the last successful update is over 7 days old. After a failed run it waits a day. Because it goes by age, an app pool that was asleep or restarted just catches up.
+- **Weekly:** a `BackgroundService` on a `PeriodicTimer`, like the companion's `FirewallRuleUpdater`, checks at startup and every hour whether the last successful update is over 7 days old. After a failed run it waits a day. Because it goes by age, an app pool that was asleep or restarted just catches up.
 - **By hand:** a `POST` starts the same update and returns at once, and a second endpoint tells the progress. One update runs at a time, and a new one can't start within an hour of the last; both hold for the weekly one too.
 - **The results** are calculated after each update and on the first request after a start, and kept in memory. They need no table.
 

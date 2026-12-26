@@ -9,8 +9,8 @@ using Tests.Common.Tools;
 namespace Tests.Integration.Container;
 
 // Building the app checks that every registered service can be created (ValidateOnBuild) and that no singleton holds a
-// scoped service (ValidateScopes). Nothing runs: the hosted services, such as the firewall watcher, only start with the
-// app, and the database is only reached by a query
+// scoped service (ValidateScopes). Nothing runs: the hosted services only start with the app, and the
+// database is only reached by a query
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class ServiceRegistrationTests
 {

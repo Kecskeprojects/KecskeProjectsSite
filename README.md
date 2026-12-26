@@ -7,17 +7,16 @@ A personal site for sharing media and files, at kecske-projects.hu: a React sing
 The server:
 
 - Windows x64 with IIS, the .NET 11 Hosting Bundle (the ASP.NET Core Module) and the URL Rewrite module. The backend is an application, `api`, under the site, not a virtual directory. Its app pool must be 64-bit.
-- The background tasks run only while the backend does, so the app pool has an idle time-out of 0 and the start mode `AlwaysRunning`, and `api` has *Preload Enabled* (the Application Initialization feature).
+- The app pool has an idle time-out of 0 and the start mode `AlwaysRunning`, and `api` has *Preload Enabled* (the Application Initialization feature), so nobody waits for the backend to start.
 - SQL Server with the schema from `Database/`, an SSDT project that is published from Visual Studio.
-- Rights for the backend's app pool to edit Windows Firewall rules, which the RDP whitelist and the blocklist change.
-- A scheduled task that starts `FirewallCompanion.exe` every few minutes unless it is running, with the highest privileges. It keeps those rules as the database says, and writes to the event log (*Application*, *Firewall Companion*).
+- A scheduled task that starts `FirewallCompanion.exe` every few minutes unless it is running, with the highest privileges. It makes the Windows Firewall rules from the whitelist and the blocklist in the database, and writes to the event log (*Application*, *Firewall Companion*).
 - `ffmpeg.exe` and `ffprobe.exe` (the essentials build from gyan.dev) in the folder `FfmpegDirectory` names, which the app pool can run.
 
 Development:
 
 - The .NET 11 SDK, Node.js (a version Vite 8 supports) and Visual Studio, which builds and publishes the SSDT project.
 - LocalDB (`(localdb)\MSSQLLocalDB`) for the database tests.
-- Admin rights to run the backend: it edits this PC's real firewall, with `[DEBUG]` rule names.
+- Admin rights to run `FirewallCompanion`: it edits this PC's real firewall, with `[DEBUG]` rule names. The site works without it, but the Firewall pages then change only the database.
 - ffmpeg as on the server, in any folder; one unpacked into the repository as `ffmpeg*` is git-ignored.
 
 ## Configuration

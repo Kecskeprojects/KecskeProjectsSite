@@ -29,7 +29,7 @@ beforeEach(() => {
     status: 200,
     data: config.url === getRDPWhitelist
       ? { content: { ownAddress: "5.6.7.8", addresses } }
-      : { message: "Firewall rule updated successfully." },
+      : { message: "The address will be allowed in a few seconds." },
   }));
   renderAt("/firewall", <Route path="/firewall" element={<RDPWhitelist />} />, loggedInUser("Admin"));
 });
@@ -61,7 +61,7 @@ describe("RDPWhitelist", () => {
       ["get", getRDPWhitelist],
     ]));
     expect(Object.fromEntries(requests[1].data as FormData)).toEqual({ currentPassword: "correct horse", address: "1.2.3.4" });
-    expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("Firewall rule updated successfully.");
+    expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("The address will be allowed in a few seconds.");
     expect(screen.getByLabelText<HTMLInputElement>("IPv4 address").value).toBe("");
   });
 
