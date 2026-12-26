@@ -3,18 +3,12 @@ using Backend.Interface.SystemServices;
 using Backend.Tools;
 using DatabaseORM.Tools.Extensions;
 using NetFwTypeLib;
-using System.Net.NetworkInformation;
 
 namespace Backend.SystemServices;
 
 // Windows Firewall through its COM API; edits the machine's real firewall, so it needs admin rights
 public class FirewallRuleService(IConfiguration configuration) : IFirewallRuleService
 {
-    public HashSet<string> GetConnectedRdpAddresses()
-    {
-        return FirewallTools.GetConnectedRdpAddresses(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections());
-    }
-
     public void SetRDPWhitelist(List<string> ipAddresses)
     {
         SetRDPWhitelistRule(FirewallConstants.ruleNameTCP, NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP, ipAddresses);

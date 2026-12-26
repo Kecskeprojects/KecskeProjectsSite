@@ -3,8 +3,6 @@ using Backend.Tools;
 using NetFwTypeLib;
 using NSubstitute;
 using System.Collections;
-using System.Net;
-using System.Net.NetworkInformation;
 
 namespace Tests.Unit.Backend.Tools;
 
@@ -139,38 +137,6 @@ public class FirewallToolsTests
         INetFwRules rules = Substitute.For<INetFwRules>();
         _ = ((IEnumerable) rules).GetEnumerator().Returns(_ => ruleList.GetEnumerator());
         return rules;
-    }
-    #endregion
-
-    #region GetConnectedRdpAddresses
-    [Fact]
-    public void GetConnectedRdpAddresses_Connections_KeepsTheEstablishedOnesToTheRdpPort()
-    {
-        TcpConnectionInformation[] connections =
-        [
-            Connection(TcpState.Established, 3389, "1.2.3.4"),
-            Connection(TcpState.Established, 443, "5.6.7.8"),
-            Connection(TcpState.TimeWait, 3389, "9.9.9.9"),
-            Connection(TcpState.Established, 3389, "1.2.3.4"),
-        ];
-
-        Assert.Equal(["1.2.3.4"], FirewallTools.GetConnectedRdpAddresses(connections));
-    }
-
-    // Behind a dual-stack listener an IPv4 client shows up as ::ffff:1.2.3.4, while the whitelist holds 1.2.3.4
-    [Fact]
-    public void GetConnectedRdpAddresses_IPv4MappedAddress_IsGivenAsIPv4()
-    {
-        Assert.Equal(["1.2.3.4"], FirewallTools.GetConnectedRdpAddresses([Connection(TcpState.Established, 3389, "::ffff:1.2.3.4")]));
-    }
-
-    private static TcpConnectionInformation Connection(TcpState state, int localPort, string remoteAddress)
-    {
-        TcpConnectionInformation connection = Substitute.For<TcpConnectionInformation>();
-        _ = connection.State.Returns(state);
-        _ = connection.LocalEndPoint.Returns(new IPEndPoint(IPAddress.Parse("10.0.0.2"), localPort));
-        _ = connection.RemoteEndPoint.Returns(new IPEndPoint(IPAddress.Parse(remoteAddress), 50000));
-        return connection;
     }
     #endregion
 }

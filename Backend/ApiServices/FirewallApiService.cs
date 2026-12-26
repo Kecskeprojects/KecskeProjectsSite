@@ -59,11 +59,6 @@ public class FirewallApiService(
         {
             DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
             List<string> expiredIPs = await permittedIpAddressService.GetExpiredIPAddressesAsync(nowUtc);
-
-            // An expired address with an open RDP connection stays whitelisted until the connection ends
-            HashSet<string> currentlyConnected = firewallRuleService.GetConnectedRdpAddresses();
-            _ = expiredIPs.RemoveAll(currentlyConnected.Contains);
-
             if (expiredIPs.Count == 0)
             {
                 return;

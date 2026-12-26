@@ -2,40 +2,29 @@
 using Backend.BackgroundServices;
 using Backend.Interface.SystemServices;
 using DatabaseORM.Constants;
-using DatabaseORM.Interface.Repository;
 using DatabaseORM.Interface.Service;
-using DatabaseORM.Mapping.MappingProfiles;
-using DatabaseORM.Model;
-using DatabaseORM.Service;
-using Mapster;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
-using Tests.Common.Tools;
-using Tests.Mocks.Database;
 
 namespace Tests.Unit.Backend.BackgroundServices;
 
 // The watcher as the app runs it, from StartAsync to StopAsync, with the real FirewallApiService from a scope of its own.
-// The clock is a FakeTimeProvider, whose timers fire when the test moves it. Each run asks once for the open RDP
-// connections, so that call counts the runs
-[Collection(MapsterGlobalSettingsCollection.Name)]
+// The clock is a FakeTimeProvider, whose timers fire when the test moves it. Each run asks once for the expired
+// addresses, so that call counts the runs
 public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
 {
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
-    private readonly IGenericRepository<PermittedIpAddress> repository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
-    private readonly IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
+    private readonly IPermittedIpAddressService whitelist = Substitute.For<IPermittedIpAddressService>();
     private ServiceProvider? services;
     private FirewallRuleExpirationWatcher? watcher;
     private int runs;
 
     public FirewallRuleExpirationWatcherTests()
     {
-        MappingConfiguration.RegisterMappings(TypeAdapterConfig.GlobalSettings);
-        _ = repository.HasRows();
-        _ = firewallRules.GetConnectedRdpAddresses().Returns(call =>
+        _ = whitelist.GetExpiredIPAddressesAsync(Arg.Any<DateTime>()).Returns(call =>
         {
             _ = Interlocked.Increment(ref runs);
             return [];
@@ -87,11 +76,11 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
     [Fact]
     public async Task RunThatFails_DoesNotStopTheWatcher()
     {
-        _ = firewallRules.GetConnectedRdpAddresses().Returns(
+        _ = whitelist.GetExpiredIPAddressesAsync(Arg.Any<DateTime>()).Returns(
             call =>
             {
                 _ = Interlocked.Increment(ref runs);
-                throw new InvalidOperationException("The connection table can't be read.");
+                throw new InvalidOperationException("The database can't be read.");
             },
             call =>
             {
@@ -116,10 +105,9 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
         _ = collection.AddLogging();
         _ = collection.AddSingleton(configuration);
         _ = collection.AddSingleton<TimeProvider>(clock);
-        _ = collection.AddSingleton(repository);
-        _ = collection.AddScoped<IPermittedIpAddressService, PermittedIpAddressService>();
+        _ = collection.AddSingleton(whitelist);
         _ = collection.AddSingleton(Substitute.For<IBlockedIpAddressService>());
-        _ = collection.AddSingleton(firewallRules);
+        _ = collection.AddSingleton(Substitute.For<IFirewallRuleService>());
         _ = collection.AddScoped<FirewallApiService>();
         services = collection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 

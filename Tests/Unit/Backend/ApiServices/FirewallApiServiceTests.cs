@@ -39,7 +39,6 @@ public class FirewallApiServiceTests
         MappingConfiguration.RegisterMappings(TypeAdapterConfig.GlobalSettings);
         rows = repository.HasRows();
         blockedRows = blockedRepository.HasRows();
-        _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => []);
         firewallRules.SetRDPWhitelist(Arg.Do<List<string>>(addresses => whitelistedAddresses = addresses));
         firewallRules.SetServerBlocklist(Arg.Do<List<string>>(addresses => blockedAddresses = addresses));
 
@@ -85,7 +84,6 @@ public class FirewallApiServiceTests
     public async Task RemoveFromRDPWhitelistAsync_ConnectedAddressWithTimeLeft_LeavesTheRulesAndTheTable()
     {
         AddRows(("1.1.1.1", now.AddMinutes(30)), ("2.2.2.2", now.AddMinutes(30)));
-        _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => ["1.1.1.1"]);
 
         await service.RemoveFromRDPWhitelistAsync("1.1.1.1");
 
@@ -103,19 +101,6 @@ public class FirewallApiServiceTests
 
         Assert.Equal("2.2.2.2", Assert.Single(rows).IpAddress);
         Assert.Equal(["2.2.2.2"], whitelistedAddresses);
-    }
-
-    // Closing the firewall on an open session ends it shortly after
-    [Fact]
-    public async Task RemoveExpiredFromRDPWhitelistAsync_ExpiredAddressWithAnOpenConnection_StaysUntilTheConnectionEnds()
-    {
-        AddRows(("1.1.1.1", now.AddMinutes(-1)), ("2.2.2.2", now.AddMinutes(-1)));
-        _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => ["1.1.1.1"]);
-
-        await service.RemoveExpiredFromRDPWhitelistAsync();
-
-        Assert.Equal("1.1.1.1", Assert.Single(rows).IpAddress);
-        Assert.Equal(["1.1.1.1"], whitelistedAddresses);
     }
 
     [Fact]

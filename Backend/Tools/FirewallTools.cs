@@ -1,6 +1,5 @@
 ﻿using Backend.Constants;
 using NetFwTypeLib;
-using System.Net.NetworkInformation;
 
 namespace Backend.Tools;
 
@@ -56,16 +55,5 @@ public static class FirewallTools
         {
             firewallRules.Add(newRule);
         }
-    }
-
-    // IPv4-mapped IPv6 addresses count as IPv4
-    public static HashSet<string> GetConnectedRdpAddresses(IEnumerable<TcpConnectionInformation> connections)
-    {
-        return connections
-            .Where(c => c.State == TcpState.Established && c.LocalEndPoint.Port.ToString() == FirewallConstants.RDPPort)
-            .Select(c => c.RemoteEndPoint.Address)
-            .Select(a => a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a)
-            .Select(a => a.ToString())
-            .ToHashSet();
     }
 }
