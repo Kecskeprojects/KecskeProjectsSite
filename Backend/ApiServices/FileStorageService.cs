@@ -81,12 +81,14 @@ public class FileStorageService(
     {
         string filePath = FileTools.GetFilePathInFileDirectory(await GetFullPathAsync(loggedInAccount, fileDirectoryPath), fileName);
         string partialFilePath = FileUploadTools.GetPartialFilePath(GetFullBaseFileDirectoryPath(), filePath, loggedInAccount.AccountId);
+        FileUploadTools.ThrowIfTooLarge(filePath, totalSize, configuration.GetValue<int>(ConfigurationKeys.MaxUploadSizeInGBKey));
 
         // An upload that starts clears away those nobody has continued
         if (offset == 0)
         {
             DateTime lastWriteBeforeUtc = (timeProvider.GetUtcNow() - UploadConstants.AbandonedPartialUploadAge).UtcDateTime;
             FileUploadTools.DeleteAbandonedPartialUploads(logger, GetFullBaseFileDirectoryPath(), lastWriteBeforeUtc);
+            FileUploadTools.ThrowIfDriveIsFull(GetFullBaseFileDirectoryPath(), configuration.GetValue<int>(ConfigurationKeys.MaxDriveUsageInPercentKey));
         }
 
         logger.LogInformation($"Receiving '{fileName}' from byte {offset} of {totalSize}.");

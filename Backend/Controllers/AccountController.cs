@@ -17,6 +17,7 @@ namespace Backend.Controllers;
 [ErrorLoggingFilter]
 [Route("[controller]/[action]")]
 [EnableRateLimiting(RateLimitPolicies.Authentication)]
+[RequestSizeLimit(AuthenticationConstants.MaxRequestSize)]
 public class AccountController(
     IAccountService accountService,
     AuthorizationCookieManager AccountManager,

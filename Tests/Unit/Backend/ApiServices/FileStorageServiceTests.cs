@@ -36,6 +36,7 @@ public sealed class FileStorageServiceTests : IDisposable
         new() { Path = "Open" },
     ];
     private readonly IMediaToolService tools = MediaToolFakes.MakingThumbnails();
+    private readonly IConfiguration configuration;
     private readonly ThumbnailService thumbnailService;
     private readonly FileStorageService service;
 
@@ -47,8 +48,13 @@ public sealed class FileStorageServiceTests : IDisposable
         IFileDirectoryService fileDirectoryService = Substitute.For<IFileDirectoryService>();
         _ = fileDirectoryService.GetFileDirectoryRowsAsync().Returns(rows);
 
-        IConfiguration configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath })
+        configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath,
+                [ConfigurationKeys.MaxUploadSizeInGBKey] = "1",
+                [ConfigurationKeys.MaxDriveUsageInPercentKey] = "100",
+            })
             .Build();
 
         thumbnailService = new ThumbnailService(NullLogger<ThumbnailService>.Instance, configuration, tools);
@@ -387,6 +393,28 @@ public sealed class FileStorageServiceTests : IDisposable
         abandoned = directory.CreateFile(FileAttributes.Normal, dayAgoUtc.AddMinutes(-1), ".uploads", "a.1");
         Assert.True(await UploadAsync(admin, "Videos", "a.bin", 3, 6, [4, 5, 6]));
         Assert.True(File.Exists(abandoned));
+    }
+
+    [Fact]
+    public async Task SaveUploadChunkAsync_FileOverTheLimit_Throws413AndWritesNothing()
+    {
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => UploadAsync(admin, "Videos", "a.bin", 0, (1024L * 1024 * 1024) + 1, [1, 2, 3]));
+
+        Assert.Equal(StatusCodes.Status413PayloadTooLarge, exception.StatusCode);
+        Assert.False(Directory.Exists(directory.PathOf(".uploads")));
+    }
+
+    // Every drive is at least 0% full
+    [Fact]
+    public async Task SaveUploadChunkAsync_DriveFull_StartsNoUploadButFinishesTheStartedOne()
+    {
+        _ = await UploadAsync(admin, "Videos", "a.bin", 0, 6, [1, 2, 3]);
+        configuration[ConfigurationKeys.MaxDriveUsageInPercentKey] = "0";
+
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => UploadAsync(admin, "Videos", "b.bin", 0, 6, [1, 2, 3]));
+
+        Assert.Equal(StatusCodes.Status507InsufficientStorage, exception.StatusCode);
+        Assert.True(await UploadAsync(admin, "Videos", "a.bin", 3, 6, [4, 5, 6]));
     }
 
     // The file name comes from the client, so it must not point outside the file directory

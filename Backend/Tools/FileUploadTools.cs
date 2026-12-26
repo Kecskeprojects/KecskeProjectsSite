@@ -13,6 +13,24 @@ public static class FileUploadTools
         return Path.Combine(fullBaseFileDirectoryPath, UploadConstants.PartialUploadDirectoryName, name);
     }
 
+    public static void ThrowIfTooLarge(string filePath, long totalSize, int maxSizeInGB)
+    {
+        if (totalSize > maxSizeInGB * 1024L * 1024 * 1024)
+        {
+            throw new ApiException(StatusCodes.Status413PayloadTooLarge, $"'{Path.GetFileName(filePath)}' is too large: a file can have at most {maxSizeInGB} GB.");
+        }
+    }
+
+    public static void ThrowIfDriveIsFull(string fullBaseFileDirectoryPath, int maxUsageInPercent)
+    {
+        DriveInfo drive = new(fullBaseFileDirectoryPath);
+        double usageInPercent = 100.0 * (drive.TotalSize - drive.TotalFreeSpace) / drive.TotalSize;
+        if (usageInPercent >= maxUsageInPercent)
+        {
+            throw new ApiException(StatusCodes.Status507InsufficientStorage, "There is no room for new files at the moment.", $"{usageInPercent:0}% of the drive is used");
+        }
+    }
+
     // True once the file is complete. A chunk replaces what had arrived from its offset on, as a broken one is sent again
     public static async Task<bool> WriteUploadChunkAsync(string filePath, string partialFilePath, long offset, long totalSize, Stream content, CancellationToken cancellationToken)
     {
@@ -87,6 +105,8 @@ public static class FileUploadTools
 
     private static void MoveFinishedUpload(string partialFilePath, string filePath)
     {
+        // So Windows warns before the file is run on the server
+        File.WriteAllText(partialFilePath + UploadConstants.InternetMarkStream, UploadConstants.InternetMark);
         File.Move(partialFilePath, filePath);
 
         // Windows lets a moved file keep the permissions of its old folder, so it is told to inherit the new one's

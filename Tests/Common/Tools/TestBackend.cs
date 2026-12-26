@@ -10,6 +10,7 @@ using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -58,6 +59,8 @@ public sealed class TestBackend : IAsyncDisposable
             [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] = "Server=localhost;Database=NotUsed;Integrated Security=true",
             [ConfigurationKeys.Environment] = environment,
             [ConfigurationKeys.BaseFileDirectoryKey] = Files.FullPath,
+            [ConfigurationKeys.MaxUploadSizeInGBKey] = "1",
+            [ConfigurationKeys.MaxDriveUsageInPercentKey] = "100",
         });
         if (settings is not null)
         {
@@ -84,15 +87,14 @@ public sealed class TestBackend : IAsyncDisposable
         }
 
         app = builder.Build();
-        if (remoteIpAddress is not null)
+
+        // A real server fills these in before any middleware runs. Without the limit, each request to an action with one logs a warning
+        _ = app.Use((context, next) =>
         {
-            // A real server fills it in before any middleware runs
-            _ = app.Use((context, next) =>
-            {
-                context.Connection.RemoteIpAddress = remoteIpAddress;
-                return next(context);
-            });
-        }
+            context.Features.Set(Substitute.For<IHttpMaxRequestBodySizeFeature>());
+            context.Connection.RemoteIpAddress = remoteIpAddress;
+            return next(context);
+        });
 
         Program.ConfigurePipeline(app);
     }
@@ -115,8 +117,8 @@ public sealed class TestBackend : IAsyncDisposable
 
     public IMediaToolService Ffmpeg { get; } = MediaToolFakes.MakingThumbnails();
 
-    // The routes the app answers, with their metadata, such as an action's attributes. TestServer has no request size
-    // limit, so a test reads an action's limit here instead of sending a body over it
+    // The routes the app answers, with their metadata, such as an action's attributes. TestServer enforces no request
+    // size limit, so a test reads an action's limit here instead of sending a body over it
     public IReadOnlyList<Endpoint> Endpoints => app.Services.GetRequiredService<EndpointDataSource>().Endpoints;
 
     // The log entries written since the last call, at the file logger's default level (Warning) and above. They wait in

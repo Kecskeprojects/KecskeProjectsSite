@@ -94,7 +94,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 **What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, and performance is measured (both 2026-12-26).
 1. The points of the independent round for security flaws (settled with the owner 2026-12-26) are built in these steps. What the server needs for them is in section 1.
-   1. Files: which formats ffmpeg may read, 5 GB as the largest upload and none on a drive that is 90% full (both in the settings), and Windows' mark for files from the internet.
    2. Shared folders and roles: a list of the categories that may be shared, in place of `ForbiddenCategories`, and the Admin role given only in the database.
    3. Passwords, keys and the login: at least 12 characters, a new key with every reset, more hash rounds, and a login of 14 days that doesn't slide.
    4. The registration: one code for everybody (`RegistrationCode` in the settings; without one, nobody can register), the same answers for every name, and no changes started by another site.

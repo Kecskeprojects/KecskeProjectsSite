@@ -1,6 +1,9 @@
 ﻿using Backend.Constants;
+using Backend.Controllers;
 using DatabaseORM.Enums;
 using DatabaseORM.Model;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.Time.Testing;
 using System.Globalization;
 using System.Net;
@@ -15,6 +18,21 @@ namespace Tests.Integration.Pipeline;
 public class AccountTests
 {
     private const string NewPassword = "new password";
+
+    // Anybody can send these requests, and IIS alone would take 100 MB
+    [Fact]
+    public async Task EveryAction_AnyRequest_MayOnlyBeSmall()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+
+        List<long?> limits = backend.Endpoints
+            .Where(endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>()?.ControllerTypeInfo == typeof(AccountController))
+            .Select(endpoint => endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize)
+            .ToList();
+
+        Assert.NotEmpty(limits);
+        Assert.All(limits, limit => Assert.Equal(AuthenticationConstants.MaxRequestSize, limit));
+    }
 
     // A new account can't log in until it is approved, and the secret key it gets back is the only way to reset its password
     [Fact]

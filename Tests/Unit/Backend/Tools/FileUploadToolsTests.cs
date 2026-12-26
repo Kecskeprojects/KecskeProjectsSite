@@ -186,6 +186,16 @@ public sealed class FileUploadToolsTests : IDisposable
         Assert.Equal(WindowsIdentity.GetCurrent().User, rule.IdentityReference);
     }
 
+    // Windows warns before it runs a file with this mark, and keeps it when the file is moved or copied
+    [Fact]
+    public async Task WriteUploadChunkAsync_FinishedFile_IsMarkedAsFromTheInternet()
+    {
+        Assert.True(await WriteAsync("a.bin", 0, wholeFile));
+
+        string mark = await File.ReadAllTextAsync(directory.PathOf("a.bin") + ":Zone.Identifier", TestContext.Current.CancellationToken);
+        Assert.Contains("ZoneId=3", mark);
+    }
+
     [Theory]
     [InlineData(-1, TotalSize)]
     [InlineData(TotalSize + 1, TotalSize)]
@@ -195,6 +205,17 @@ public sealed class FileUploadToolsTests : IDisposable
         ApiException exception = await FailedWriteAsync("a.bin", offset, wholeFile[..5], totalSize);
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
+    }
+
+    [Fact]
+    public void ThrowIfTooLarge_OneByteOverTheLimit_Throws413()
+    {
+        const long twoGB = 2L * 1024 * 1024 * 1024;
+
+        FileUploadTools.ThrowIfTooLarge("a.bin", twoGB, maxSizeInGB: 2);
+        ApiException exception = Assert.Throws<ApiException>(() => FileUploadTools.ThrowIfTooLarge("a.bin", twoGB + 1, maxSizeInGB: 2));
+
+        Assert.Equal(StatusCodes.Status413PayloadTooLarge, exception.StatusCode);
     }
 
     // The base file directory can be a whole drive, with much that has nothing to do with the site
