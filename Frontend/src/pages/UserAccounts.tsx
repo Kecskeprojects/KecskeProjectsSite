@@ -9,7 +9,7 @@ import RoleService from "../services/RoleService";
 
 export default function UserAccounts(): JSX.Element {
   const [query] = useSearchParams();
-  const { data: accounts, countChange } = useAdminPageData(AccountService.GetUserAccounts);
+  const { data: accounts, countChange } = useAdminPageData(AccountService.GetUsers);
   const { data: roles } = useAdminPageData(RoleService.GetRoles);
   const openAccount = accounts?.find((account) => account.Key === query.get(Constants.AccountQueryName));
 

@@ -21,7 +21,7 @@ export default class FileDirectoryService {
     return rows?.toSorted((a, b) => Number(b.IsMissing) - Number(a.IsMissing));
   }
 
-  static SaveFileDirectoryRow(path: string, roles: Array<string>): Promise<ResponseObject> {
+  static async SaveFileDirectoryRow(path: string, roles: Array<string>): Promise<ResponseObject> {
     const form = new FormData();
     roles.forEach((role) => form.append("roles", role));
 
@@ -29,7 +29,7 @@ export default class FileDirectoryService {
     return BaseService.Put(route, null, form);
   }
 
-  static RemoveFileDirectoryRow(path: string): Promise<ResponseObject> {
+  static async RemoveFileDirectoryRow(path: string): Promise<ResponseObject> {
     return BaseService.Delete(BackendServiceTools.BuildWithTargetPath("/FileDirectory/RemoveFileDirectoryRow", path));
   }
 }

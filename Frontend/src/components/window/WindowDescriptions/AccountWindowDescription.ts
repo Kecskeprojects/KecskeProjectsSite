@@ -22,7 +22,7 @@ export default class AccountWindowDescription implements IWindowDescription {
     this.buttonText = account.RegistrationStatus === RegistrationStatusEnum.Approved ? "Save the roles" : "Approve";
 
     this.serviceFunction = (form) =>
-      AccountService.UpdateUserAccount(
+      AccountService.UpdateAccount(
         account.AccountId,
         RegistrationStatusEnum.Approved,
         RoleTools.getSwitchedOnRoles(roles, form),
@@ -48,7 +48,7 @@ export default class AccountWindowDescription implements IWindowDescription {
   }
 
   private reject(account: UserAccountData): Promise<ResponseObject> {
-    return AccountService.UpdateUserAccount(account.AccountId, RegistrationStatusEnum.Rejected, account.Roles);
+    return AccountService.UpdateAccount(account.AccountId, RegistrationStatusEnum.Rejected, account.Roles);
   }
 
   // Blocked first, so an address that can't be blocked leaves the account as it was

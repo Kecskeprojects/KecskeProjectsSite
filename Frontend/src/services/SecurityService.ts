@@ -8,16 +8,16 @@ import BaseService from "./BaseService";
 
 export default class SecurityService {
   static async GetRDPWhitelist(this: void): Promise<RDPWhitelistData | undefined> {
-    const response = await BaseService.Get<IRDPWhitelistJson>("/Security/GetRDPWhitelist");
-    return response.content ? new RDPWhitelistData(response.content) : undefined;
+    const { content } = await BaseService.Get<IRDPWhitelistJson>("/Security/GetRDPWhitelist");
+    return content && new RDPWhitelistData(content);
   }
 
   // Without an address the backend takes the one the request comes from
-  static AddToRDPWhitelist(address?: string): Promise<ResponseObject> {
+  static async AddToRDPWhitelist(address?: string): Promise<ResponseObject> {
     return BaseService.Post("/Security/AddToRDPWhitelist", { address });
   }
 
-  static RemoveFromRDPWhitelist(address: string): Promise<ResponseObject> {
+  static async RemoveFromRDPWhitelist(address: string): Promise<ResponseObject> {
     return BaseService.Delete("/Security/RemoveFromRDPWhitelist", { address });
   }
 
@@ -26,11 +26,11 @@ export default class SecurityService {
     return content && ConvertTools.ConvertListToType(BlockedIpAddressData, content);
   }
 
-  static AddToServerBlocklist(address: string, rejectedAccountId?: number): Promise<ResponseObject> {
+  static async AddToServerBlocklist(address: string, rejectedAccountId?: number): Promise<ResponseObject> {
     return BaseService.Post("/Security/AddToServerBlocklist", { address, rejectedAccountId });
   }
 
-  static RemoveFromServerBlocklist(address: string): Promise<ResponseObject> {
+  static async RemoveFromServerBlocklist(address: string): Promise<ResponseObject> {
     return BaseService.Delete("/Security/RemoveFromServerBlocklist", { address });
   }
 }

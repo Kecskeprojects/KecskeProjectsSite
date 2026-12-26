@@ -9,8 +9,8 @@ import BaseService from "./BaseService";
 
 export default class AccountService {
   static async GetLoggedInUser(): Promise<UserData> {
-    const data = await BaseService.Get<IAccountJson>(Constants.GetUserStateEndpoint);
-    return new UserData(data.content);
+    const { content } = await BaseService.Get<IAccountJson>(Constants.GetUserStateEndpoint);
+    return new UserData(content);
   }
 
   // this: void here and below, because the window descriptions pass them on unbound
@@ -35,22 +35,20 @@ export default class AccountService {
     return BaseService.Put("/Account/ChangePassword", null, ChangePasswordData);
   }
 
-  // Its content is the new key, as below
   static async GenerateOwnSecretKey(this: void, SecretKeyData: FormData): Promise<ResponseObject<string>> {
     return BaseService.Put<string>("/Account/GenerateOwnSecretKey", null, SecretKeyData);
   }
 
-  static async GetUserAccounts(this: void): Promise<Array<UserAccountData> | undefined> {
+  static async GetUsers(this: void): Promise<Array<UserAccountData> | undefined> {
     const { content } = await BaseService.Get<Array<IUserAccountJson>>("/Account/GetUsers");
     return content && ConvertTools.ConvertListToType(UserAccountData, content);
   }
 
-  // Its content is the new key
-  static GenerateNewSecretKey(accountId: number): Promise<ResponseObject> {
-    return BaseService.Put(`/Account/GenerateNewSecretKey/${accountId}`);
+  static async GenerateNewSecretKey(accountId: number): Promise<ResponseObject<string>> {
+    return BaseService.Put<string>(`/Account/GenerateNewSecretKey/${accountId}`);
   }
 
-  static UpdateUserAccount(
+  static async UpdateAccount(
     accountId: number,
     registrationStatus: number,
     roles: Array<string>,
