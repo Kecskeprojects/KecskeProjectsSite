@@ -1,4 +1,3 @@
-import type { PlayerConfig } from "movi-player/element/slim";
 import { MoviPlayer, type MoviElement } from "movi-player/react/slim";
 import wasmAddress from "movi-player/movi.wasm?url";
 import { useLayoutEffect, useRef, useState, type JSX } from "react";
@@ -6,6 +5,7 @@ import Constants from "../../enum/Constants";
 import FileTypeEnum from "../../enum/files/FileTypeEnum";
 import type IMediaPlayerProps from "../../interface/viewer/IMediaPlayerProps";
 import FileRouteTools from "../../tools/files/FileRouteTools";
+import MoviTools from "../../tools/MoviTools";
 import StyleTools from "../../tools/StyleTools";
 import Thumb from "../Thumb";
 import StyledSubtitles from "./StyledSubtitles";
@@ -26,7 +26,7 @@ export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
       return;
     }
 
-    setBufferSize(element, bufferInMB);
+    MoviTools.setBufferSize(element, bufferInMB);
     element.addEventListener("audiostripchange", (e) => setIsBar((e as CustomEvent<{ strip: boolean }>).detail.strip));
 
     // Each styled subtitle track gets its own renderer, and every other track is Movi's to show
@@ -45,7 +45,7 @@ export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
       element.focus();
     }
 
-    return keepMenuIn(frame.current);
+    return MoviTools.keepMenuIn(frame.current);
   }, [bufferInMB]);
 
   return (
@@ -71,27 +71,4 @@ export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
       </div>
     </>
   );
-}
-
-// Set as the player starts to load. Its own buffersize comes later, and turns what it has read by then into zeros
-function setBufferSize(element: MoviElement, bufferInMB: number): void {
-  element.addEventListener("statechange", () => {
-    // eslint-disable-next-line @typescript-eslint/dot-notation -- private in Movi, and TypeScript allows it only like this
-    const settings = element.player?.["config"] as PlayerConfig | undefined;
-    if (settings) {
-      settings.cache = { type: "lru", maxSizeMB: bufferInMB };
-    }
-  });
-}
-
-// The player puts its right-click menu at the end of the page, where the viewer would cover it
-function keepMenuIn(frame: HTMLElement): () => void {
-  const menuMover = new MutationObserver(() => {
-    const menu = document.body.querySelector(":scope > [data-movi-menu-portal]");
-    if (menu) {
-      frame.append(menu);
-    }
-  });
-  menuMover.observe(document.body, { childList: true });
-  return () => menuMover.disconnect();
 }

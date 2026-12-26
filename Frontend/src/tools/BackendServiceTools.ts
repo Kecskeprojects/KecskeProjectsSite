@@ -1,4 +1,4 @@
-export type QueryItems = Record<string, string | number | boolean | undefined>;
+import type IQueryItems from "../interface/IQueryItems";
 
 export default class BackendServiceTools {
   static BuildWithTargetPath(action: string, targetPath?: string): string {
@@ -15,7 +15,7 @@ export default class BackendServiceTools {
   }
 
   // 0 and false are values too; only a missing or empty value is left out
-  static BuildQuery(queryItems?: QueryItems | null): string {
+  static BuildQuery(queryItems?: IQueryItems | null): string {
     const parameters = Object.entries(queryItems ?? {})
       .filter(([, value]) => value !== undefined && value !== "")
       .map(([name, value]) => `${name}=${encodeURIComponent(String(value))}`);

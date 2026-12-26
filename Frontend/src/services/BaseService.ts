@@ -1,14 +1,15 @@
 import axios, { AxiosError, AxiosHeaders, type AxiosProgressEvent } from "axios";
 import Constants from "../enum/Constants";
+import type IQueryItems from "../interface/IQueryItems";
 import ResponseObject from "../models/ResponseObject";
-import BackendServiceTools, { type QueryItems } from "../tools/BackendServiceTools";
+import BackendServiceTools from "../tools/BackendServiceTools";
 import EnvironmentTools from "../tools/EnvironmentTools";
 import LogTools from "../tools/LogTools";
 
 export default class BaseService {
   static async Get<T = unknown>(
     route: string,
-    queryItems?: QueryItems | null,
+    queryItems?: IQueryItems | null,
     additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
     return BaseService.BaseFetch<T>("GET", route, queryItems, undefined, undefined, additionalHeaders);
@@ -16,7 +17,7 @@ export default class BaseService {
 
   static async Post<T = unknown>(
     route: string,
-    queryItems?: QueryItems | null,
+    queryItems?: IQueryItems | null,
     body?: FormData | Blob,
     onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
     additionalHeaders?: AxiosHeaders,
@@ -27,7 +28,7 @@ export default class BaseService {
 
   static async Put<T = unknown>(
     route: string,
-    queryItems?: QueryItems | null,
+    queryItems?: IQueryItems | null,
     body?: FormData,
     additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
@@ -36,7 +37,7 @@ export default class BaseService {
 
   static async Delete<T = unknown>(
     route: string,
-    queryItems?: QueryItems | null,
+    queryItems?: IQueryItems | null,
     body?: FormData,
     additionalHeaders?: AxiosHeaders,
   ): Promise<ResponseObject<T>> {
@@ -46,7 +47,7 @@ export default class BaseService {
   static async BaseFetch<T = unknown>(
     method: string,
     route: string,
-    queryItems?: QueryItems | null,
+    queryItems?: IQueryItems | null,
     body?: FormData | Blob,
     onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
     additionalHeaders?: AxiosHeaders,

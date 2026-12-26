@@ -13,6 +13,14 @@ export default function FileDrop(props: IFileDropProps): JSX.Element {
     const listeners = new AbortController();
     const { signal } = listeners;
 
+    // Leaves alone a link or a picture dragged within the page
+    function takeFiles(e: DragEvent, handle: (data: DataTransfer) => void): void {
+      if (e.dataTransfer?.types.includes("Files")) {
+        e.preventDefault();
+        handle(e.dataTransfer);
+      }
+    }
+
     // Without this the browser would open a dropped file
     window.addEventListener("dragover", (e) => takeFiles(e, () => sign.current?.togglePopover(true)), { signal });
 
@@ -44,12 +52,4 @@ export default function FileDrop(props: IFileDropProps): JSX.Element {
       <p>Drop to upload to {FileRouteTools.getName(props.path)}</p>
     </div>
   );
-}
-
-// Leaves alone a link or a picture dragged within the page
-function takeFiles(e: DragEvent, handle: (data: DataTransfer) => void): void {
-  if (e.dataTransfer?.types.includes("Files")) {
-    e.preventDefault();
-    handle(e.dataTransfer);
-  }
 }

@@ -89,7 +89,6 @@ Backend:
 
 Frontend:
 
-15. **Files in their places** (90): `tools/services/` back into `tools/`, `QueryItems` into `interface/`, the single files of `components/accounts/` and `interface/accounts/` one level up, `TopBar` into `components/`. One class or function per file: a new `tools/MoviTools.ts` for `MediaPlayer`'s two, and `takeFiles` inside `FileDrop`.
 16. **CSS** (90): the viewer's *Download* reacts to the mouse, the text in *Share a folder* keeps its distance from the title, `Firewall.css` and `UserAccounts.css` join `AdminPage.css`, `shell.css` becomes `Layout.css`, and what is written twice goes.
 17. **`AccountService`'s methods alike** (40): the secret key's type, `async`, the endpoints' names. Two commits of their own: verbs for `FormatTools`' methods, and `null` in place of `<></>` (34 places).
 
