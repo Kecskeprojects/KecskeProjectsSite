@@ -9,7 +9,6 @@ export default interface IWindowDescription<T = unknown> {
   lead?: string;
   inputArray: Array<IInputForEdit>;
   serviceFunction: (data: FormData) => Promise<ResponseObject<T>>;
-  className?: string;
   buttonText?: string;
   // In a row below the main button; they send none of the fields
   extraButtons?: Array<IWindowButton<T>>;

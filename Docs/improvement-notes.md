@@ -75,21 +75,13 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 ### After the work
 
-**What comes next, in this order (the owner, 2026-12-25).** The steps above are built, the last one on that day, so it starts here.
-1. An independent round of checks for code improvements, like the one of 2026-12-23. Its findings are applied (2026-12-26), except for one that needs a decision first, below.
-2. An independent round for performance. Its details are still to be discussed.
-3. An independent round for security flaws. Its details are still to be discussed.
-4. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
-5. These notes are cleaned up, to see what is left.
+**What comes next, in this order (the owner, 2026-12-25).** The steps above are built, and what the independent round of checks for code improvements found is applied (2026-12-26).
+1. An independent round for performance. Its details are still to be discussed.
+2. An independent round for security flaws. Its details are still to be discussed.
+3. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
+4. These notes are cleaned up, to see what is left.
 
-**Left from the code round.** Its other findings are applied, and what stays as it is is in `decisions.md`.
-
-- **Every form is declared on its page, in one way (the owner, 2026-12-26).** A page has only an `EditWindowBase` with its description, inline or as a dialog, with no component around it and no `children`, even if a form loses some of its own looks. What only shows something, the secret key and the uploads on their way, is a plain `Dialog` instead. A draft of all of it was tried in Chrome and Firefox. The step left:
-  - One layout for every form, without the `className` of windows and fields. About 20 new lines and 30 fewer.
-
-  Not part of it: `FileDirectoryRowWindowDescription` stays one description for its three cases, and an extra button still acts without asking first (a question would be one property of the button, about 15 lines).
-
-The points for the steps after it so far:
+The points for these steps so far:
 
 - **Docs:** move what this section still decides into `decisions.md`, and mark the v3 README as ported.
 - **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it. With it enforced, take out `MediaPlayer`'s marker against Movi's request for a font from Google, and its test: the CSP then stops that request by itself (the owner, 2026-12-23).
@@ -108,6 +100,7 @@ The points for the steps after it so far:
   - after a recycle of the app pool, the backend starts without a visitor. The IIS settings for it are made (2026-12-22), but it needs the site's `web.config` of the next deploy: with the one before, the HTTPS redirect may catch the preload request. IIS Express can't preload, so only the server shows it. Check: recycle it, open no page, and see whether "started successfully" was logged at that time: `Get-WinEvent -MaxEvents 3 -FilterHashtable @{LogName='Application'; ProviderName='IIS*AspNetCore Module V2'; Id=1032}`. (That the pool's process runs proves nothing: `AlwaysRunning` starts it with or without the backend.)
   - no hidden `.partial` files are left in the categories from before 2026-12-22, when unfinished uploads moved to `.uploads`: the cleanup no longer looks there, so delete them by hand
 - **Real devices:** an iPhone, an Android phone and Windows, in Chrome and Firefox, and `fonts.html` on each. In a long list, scroll fast and check that the rows keep up.
+- **A question before an extra button acts** (*New secret key*, *Reject and block*, *Stop sharing*, *Remove the restriction*): one property of the button, about 15 lines (an idea of 2026-12-26, not decided yet).
 - **Replace the images** (a former code TODO in `Frontend/index.html`): the Open Graph image and the icons (`public/img/logo192.png`, `logo512.png`) are still Create React App's default React logo. `theme-color` could follow the theme.
 - **A coverage run**, updating the numbers in `decisions.md` if they changed.
 - **Later:** Movi can go on where a film was left (its `resume` attribute, kept on the device), a name filter inside `List` (the owner, 2026-12-20: useful, and for now in the frontend only), compressing the backend's answers (the server has no types for that, `dynamicTypes` is empty, so the list of 5,000 files goes out as 936 KB instead of 180), and the Console look as an easter egg (v4, `Frontend/UI-Test/v3/README.md`).

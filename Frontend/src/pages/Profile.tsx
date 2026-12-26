@@ -21,12 +21,8 @@ export default function Profile(): JSX.Element {
         </div>
       </header>
       <div className="page-forms">
-        <section className="glass">
-          <EditWindowBase windowDescription={new ChangePasswordWindowDescription()} />
-        </section>
-        <section className="glass">
-          <EditWindowBase windowDescription={new OwnSecretKeyWindowDescription()} onSuccess={setSecretKey} />
-        </section>
+        <EditWindowBase windowDescription={new ChangePasswordWindowDescription()} />
+        <EditWindowBase windowDescription={new OwnSecretKeyWindowDescription()} onSuccess={setSecretKey} />
       </div>
       {secretKey ? (
         <SecretKeyDialog

@@ -5,7 +5,6 @@ export default interface IInputForEdit {
   name: string;
   // One of InputTypes
   inputType: IInputTypeDefinition;
-  className?: string;
   // What the field has when the window opens; "true" for a ticked checkbox
   startValue?: string;
   // The browser checks these before the form is sent

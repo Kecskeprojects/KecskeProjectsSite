@@ -11,7 +11,6 @@ import RoleTools from "../../../tools/RoleTools";
 export default class FileDirectoryRowWindowDescription implements IWindowDescription {
   title: string;
   lead: string;
-  className = "role-window";
   buttonText: string;
   serviceFunction: (form: FormData) => Promise<ResponseObject>;
   inputArray: Array<IInputForEdit>;
@@ -51,7 +50,6 @@ export default class FileDirectoryRowWindowDescription implements IWindowDescrip
         label: "Path, such as Videos/Private",
         name: "path",
         inputType: InputTypes.Text,
-        className: "wide",
         isRequired: true,
         autoComplete: "off",
       });

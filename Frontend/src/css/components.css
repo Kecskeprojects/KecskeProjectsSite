@@ -2,7 +2,8 @@
 
 /* ---- Surfaces and marks ---- */
 
-.glass {
+.glass,
+.page-forms .editwindow-base {
   border: 1px solid var(--line);
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.3);
@@ -142,10 +143,6 @@ input::file-selector-button {
   background: linear-gradient(120deg, var(--accent), var(--accent-2));
   color: var(--on-accent);
   box-shadow: var(--shadow-glow);
-}
-
-.button.wide {
-  width: 100%;
 }
 
 .button:disabled {
@@ -392,6 +389,7 @@ input::file-selector-button {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  padding-block: var(--space-1);
   color: var(--muted);
   cursor: pointer;
 }
@@ -441,9 +439,21 @@ input::file-selector-button {
 }
 
 .editwindow-base form {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: 18px;
+}
+
+.editwindow-base form > * {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+/* Side by side, as many as fit */
+.editwindow-base form > :has(> .toggle) {
+  flex: none;
+  min-width: 140px;
 }
 
 .editwindow-base footer {
@@ -462,7 +472,7 @@ input::file-selector-button {
   gap: var(--space-4);
 }
 
-.page-forms section {
+.page-forms .editwindow-base {
   padding: var(--space-5);
   border-radius: var(--radius-lg);
 }
@@ -554,6 +564,7 @@ html:has(dialog:modal :fullscreen) {
 .dialog-box footer,
 .editwindow-base footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-3);
 }

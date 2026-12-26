@@ -5,7 +5,6 @@ import type IEditWindowBaseProps from "../../interface/window/IEditWindowBasePro
 import type IWindowButton from "../../interface/window/IWindowButton";
 import type ResponseObject from "../../models/ResponseObject";
 import LogTools from "../../tools/LogTools";
-import StyleTools from "../../tools/StyleTools";
 import Button from "../Button";
 import Dialog from "../Dialog";
 import InputBase from "../InputBase";
@@ -76,14 +75,14 @@ export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.E
 
   function renderWindow(): JSX.Element {
     return (
-      <div className={StyleTools.joinClasses("editwindow-base", windowDescription.className)}>
+      <div className="editwindow-base">
         {props.isDialog ? null : <h1>{windowDescription.title}</h1>}
         {windowDescription.lead ? <p className="lead">{windowDescription.lead}</p> : null}
         <form onSubmit={submitHandler}>
           {windowDescription.inputArray.map((input, ind) => {
             return renderInput(input, ind);
           })}
-          <Button type="submit" variant="glow" isWide disabled={isSending}>
+          <Button type="submit" variant="glow" disabled={isSending}>
             {windowDescription.buttonText ?? "Submit"}
           </Button>
         </form>

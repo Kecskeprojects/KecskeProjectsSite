@@ -20,9 +20,7 @@ export default function ServerBlocklist(): JSX.Element {
     >
       <FirewallTabs />
       <div className="page-forms">
-        <section className="glass">
-          <EditWindowBase windowDescription={new BlockAddressWindowDescription()} onSuccess={countChange} />
-        </section>
+        <EditWindowBase windowDescription={new BlockAddressWindowDescription()} onSuccess={countChange} />
       </div>
     </AdminPage>
   );

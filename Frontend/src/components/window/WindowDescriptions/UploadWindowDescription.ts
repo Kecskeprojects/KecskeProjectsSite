@@ -12,7 +12,7 @@ export default class UploadWindowDescription implements IWindowDescription {
 
   inputArray: Array<IInputForEdit> = [
     {
-      label: "Drop files here or anywhere on the folder's page, or",
+      label: "Drop files here or anywhere, or",
       name: "files",
       inputType: InputTypes.DropArea,
       isRequired: true,

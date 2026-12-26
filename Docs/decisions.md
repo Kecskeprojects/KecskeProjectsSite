@@ -53,7 +53,7 @@ Choices made on purpose, and facts about the code that explain why something loo
   - *Fields that can be hidden, switched off or validated, and the input for one file.* No form uses them yet; they are for later.
   - *The parameter `saveChanges` of `GenericRepository`*, which nobody here passes (the Discord bot does), and *`FileLoggerLogStorage`*, which only wraps a `Channel`.
   - *One class for the windows that allow and block an address.* Each window has a description of its own.
-  - *The usual window for a shared folder that is missing on the drive.* It would offer to save roles, which the backend always refuses.
+  - *The usual window for a shared folder that is missing on the drive.* It would offer to save roles, which the backend always refuses. So `FileDirectoryRowWindowDescription` has three cases, and stays one description (2026-12-26).
   - *`GenericResponse.cs` and `Contexts.ts`* hold two things each, though a file otherwise has one class, function or interface.
 
 **Security (2026-11-30):**

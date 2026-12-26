@@ -87,11 +87,10 @@ describe("InputBase", () => {
 
   // Disabled, it lost its label and could still be typed in (fixed 2026-11-27)
   it("keeps the label of a disabled field, which can't be typed in", () => {
-    renderField({ isDisabled: () => true, className: "wide" });
+    renderField({ isDisabled: () => true });
 
     const input = screen.getByLabelText<HTMLInputElement>("Name");
     expect(input.disabled).toBe(true);
-    expect(input.closest(".wide")).not.toBeNull();
   });
 
   it("passes the browser's checks and the password manager's hint to the input", () => {

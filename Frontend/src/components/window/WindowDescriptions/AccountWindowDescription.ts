@@ -14,7 +14,6 @@ import RoleTools from "../../../tools/RoleTools";
 export default class AccountWindowDescription implements IWindowDescription {
   title: string;
   lead = "Switch on the roles it should have.";
-  className = "role-window";
   buttonText: string;
   serviceFunction: (form: FormData) => Promise<ResponseObject>;
   inputArray: Array<IInputForEdit>;

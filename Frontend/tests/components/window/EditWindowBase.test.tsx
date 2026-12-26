@@ -20,7 +20,6 @@ const saved = new ResponseObject({ message: "Saved." });
 
 class TestWindow implements IWindowDescription {
   title = "Test window";
-  className = "test";
   buttonText?: string = "Save";
   serviceFunction = serviceFunction;
   inputArray: Array<IInputForEdit> = [

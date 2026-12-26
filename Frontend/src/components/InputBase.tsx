@@ -49,7 +49,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element | null {
   }
 
   return (
-    <div className={props.className}>
+    <div>
       {/* The label comes after the input, so the CSS can style it by the input's state */}
       <div className={type.fieldClass ?? "field"}>
         {type.typeText ? renderInput() : <output id={props.name}>{props.startValue}</output>}
