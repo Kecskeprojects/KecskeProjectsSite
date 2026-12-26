@@ -25,11 +25,14 @@ describe("Themes", () => {
   });
 
   // Written into the page, as no CSS has arrived yet when a browser first draws it
-  it("starts the page with the default theme's background", () => {
+  it("starts the page and the installed site with the default theme's background", () => {
     const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+    const manifest = readFileSync(new URL("../../public/manifest.json", import.meta.url), "utf8");
     const background = /:root,[^{]*\{\s*--bg: (#\w+);/.exec(css)?.[1] ?? "";
 
     expect(html).toContain(`background: ${background};`);
+    expect(html).toContain(`name="theme-color" content="${background}"`);
+    expect(JSON.parse(manifest)).toMatchObject({ theme_color: background, background_color: background });
   });
 
   // The pickers show them in this order, under Dark and Light

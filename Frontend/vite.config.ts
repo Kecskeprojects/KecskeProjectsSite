@@ -10,7 +10,11 @@ function moveCssIntoBody(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler: (html) => {
-        const link = /<link rel="stylesheet".*?>/.exec(html)?.[0] ?? "";
+        const link = /<link rel="stylesheet".*?>/.exec(html)?.[0];
+        if (!link) {
+          throw new Error("The page has no CSS link to move into the body.");
+        }
+
         return html.replace(link, "").replace('<div id="root">', `${link}$&`);
       },
     },
