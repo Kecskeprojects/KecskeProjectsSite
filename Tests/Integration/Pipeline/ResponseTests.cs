@@ -138,12 +138,12 @@ public class ResponseTests
 
         using HttpResponseMessage response = await client.PostAsync(
             "/api/Account/Register",
-            TestBackend.LoginForm("", "short"),
+            TestBackend.LoginForm("", "elevenchars"),
             TestContext.Current.CancellationToken);
 
         string? error = await JsonResponses.ErrorOfAsync(response);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("UserName", error);
-        Assert.Contains("Password has to be between 6-100 characters!", error);
+        Assert.Contains("Password has to be between 12-100 characters!", error);
     }
 }

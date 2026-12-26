@@ -10,6 +10,6 @@ public class CredentialsData
     public string UserName { get; set; } = null!;
 
     [Required]
-    [Length(6, 100, ErrorMessage = ErrorMessageConstants.PasswordLength)]
+    [Length(12, 100, ErrorMessage = ErrorMessageConstants.PasswordLength)]
     public string Password { get; set; } = null!;
 }

@@ -1,4 +1,5 @@
 ﻿using DatabaseORM.Communication.Exceptions;
+using DatabaseORM.Constants;
 using DatabaseORM.Enums;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Mapping.MappingProfiles;
@@ -6,6 +7,7 @@ using DatabaseORM.Model;
 using DatabaseORM.Service;
 using Mapster;
 using NSubstitute;
+using System.Buffers.Binary;
 using System.Text;
 using Tests.Common.Tools;
 using Tests.Mocks.Database;
@@ -46,6 +48,9 @@ public class AccountServiceTests
         Assert.True(Guid.TryParse(secretKey, out _));
         Assert.NotEqual(Encoding.UTF8.GetBytes(Password), account.Password);
         Assert.NotEqual(Encoding.UTF8.GetBytes(secretKey), account.SecretKey);
+        // Identity writes the number of iterations after the format and the hash function
+        byte[] hash = Convert.FromBase64String(Encoding.UTF8.GetString(account.Password));
+        Assert.Equal(PasswordConstants.HashIterationCount, BinaryPrimitives.ReadInt32BigEndian(hash.AsSpan(5)));
     }
     #endregion
 

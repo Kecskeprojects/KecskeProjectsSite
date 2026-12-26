@@ -39,7 +39,7 @@ export default class Constants {
   static ThemeMenuGapInPixels = 8;
   // The limits the backend checks (CredentialsData, ResetPasswordData, ChangePasswordData)
   static MaxUserNameLength = 200;
-  static MinPasswordLength = 6;
+  static MinPasswordLength = 12;
   static MaxPasswordLength = 100;
   static SecretKeyLength = 36;
   static DebugSeparator = "============================================================";

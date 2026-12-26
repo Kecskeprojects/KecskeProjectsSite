@@ -9,6 +9,6 @@ public class ChangePasswordData
     public string CurrentPasswordForChange { get; set; } = null!;
 
     [Required]
-    [Length(6, 100, ErrorMessage = ErrorMessageConstants.PasswordLength)]
+    [Length(12, 100, ErrorMessage = ErrorMessageConstants.PasswordLength)]
     public string NewPassword { get; set; } = null!;
 }
