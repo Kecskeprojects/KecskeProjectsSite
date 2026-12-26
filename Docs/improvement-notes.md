@@ -18,7 +18,7 @@ What is set on the server by hand, and how, is in `Deployment/Server-Setup.txt` 
 **At the go-live:**
 - The page's headers and files (since 2026-12-26): `curl.exe -sI https://kecske-projects.hu/` shows `Strict-Transport-Security: max-age=86400`, and neither `Server` nor `X-Powered-By`. `https://kecske-projects.hu/assets/` and `https://kecske-projects.hu/api/appsettings.json` give an error (403 or 404) in a browser. If every page is an error 500.19, the server's IIS refuses something in a `web.config` that IIS Express took.
 - Before the deploy: `RegistrationCode` in the production `appsettings.json` (the `Build` repository) needs a code, chosen by the owner. Without one nobody can register, the first admin included. Check: registering with a wrong code is refused, and with the right one it works.
-- The server has no database for the site yet (the owner, 2026-12-26), so it starts with a new one. The setup file has the app pool's login, and the first admin account.
+- The server has no database for the site yet (the owner, 2026-12-26), so it starts with a new one, which `Update-Database.cmd` makes (`CLAUDE.md`, *Deployment*). The setup file has the steps, the app pool's login, and the first admin account.
 - An upload into each shared category works, and so do the thumbnails: the app pool has only the rights every account has on the drive (since 2026-12-26; tried on a folder with the same rights).
 - The log has who did what: log in, open the newest file in the backend's `BackendLogs` folder, and find the line with the account and the address. An address of the router there would mean that the visitors' own ones don't arrive.
 - The login outlasts a restart: log in, recycle the app pool, and reload the page.
@@ -111,7 +111,7 @@ The points for these steps so far:
   - The backend compiled ahead (`PublishReadyToRun`): the first requests after a start take 0.85 instead of 1.3 seconds together, for 14 MB more to publish. IIS is set to start the backend before a visitor comes (see below).
   - Not measured: the server's own drive, Safari on an iPhone, and the memory over a long session.
 - **What the live server must have.** Each step that brings one of these gives the check to run on the server:
-  - the schema, in a new database (the server has none for the site yet), published from the *Release* build, as *Debug* adds test accounts. Check: log in as an admin, share the folders on the *Shared folders* page, and they are in the sidebar.
+  - the schema, in a new database (the server has none for the site yet), made by `Update-Database.cmd`, without test accounts. Check: log in as an admin, share the folders on the *Shared folders* page, and they are in the sidebar.
   - deep links reach `index.html`, also for a folder with `img` or `api` in its name (the rule was changed and tried on IIS Express 2026-12-19, not on the server yet)
   - the backend answers at the site's own address, with `www` and without: the frontend calls `/api` there since 2026-12-23. Check: `https://kecske-projects.hu/api/Account/GetLoggedInAccount` and the same with `www.` both answer with JSON in a browser, not with the site's page.
   - one login counts at both addresses (`CookieDomain` in the backend's settings since 2026-12-23). Check: log in at `https://www.kecske-projects.hu`, then open `https://kecske-projects.hu`: you are logged in there too, and after a logout at one, a reload of the other asks for the login.
@@ -148,6 +148,7 @@ There is no CI (no `.github/workflows/`). The plan from the Discord bot (not sta
 `Database.sqlproj` is in the same original SSDT format as the bot's.
 - The `Microsoft.Build.Sql` SDK lets `dotnet build` make the dacpac, for CI and for test databases with the real schema, triggers included, and lets `dotnet build` build the whole solution (now MSB4278).
 - Visual Studio 2026 can't open SDK-style SQL projects. SSMS 22.4 and later can, through the Database DevOps workload (preview, no table designer), and so can VS Code's SQL Database Projects extension.
+- `Update-Database.cmd` stays as it is, as the new project gives a `.dacpac` too. In `database-deploy.cmd` only the build changes, to `dotnet build`. Development would be published with SqlPackage, as Visual Studio couldn't (Microsoft's docs, 2026-12-26; not tried).
 - Revisit when Visual Studio supports them. The conversion steps and the tool details are in the bot's notes.
 
 ## 5. What .NET 11 can still bring (investigated 2026-12-08, not started)
