@@ -37,6 +37,7 @@ public sealed class TestBackend : IAsyncDisposable
 {
     // Every account's
     public const string Password = "correct horse";
+    public const string RegistrationCode = "battery staple";
 
     // What is in StartWithAVideoAsync's a.mp4
     public static readonly byte[] Video = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -59,6 +60,7 @@ public sealed class TestBackend : IAsyncDisposable
             [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] = "Server=localhost;Database=NotUsed;Integrated Security=true",
             [ConfigurationKeys.Environment] = environment,
             [ConfigurationKeys.BaseFileDirectoryKey] = Files.FullPath,
+            [ConfigurationKeys.RegistrationCodeKey] = RegistrationCode,
             [ConfigurationKeys.MaxUploadSizeInGBKey] = "1",
             [ConfigurationKeys.MaxDriveUsageInPercentKey] = "100",
         });
@@ -204,6 +206,11 @@ public sealed class TestBackend : IAsyncDisposable
         }
 
         return new FormUrlEncodedContent(fields);
+    }
+
+    public static FormUrlEncodedContent RegisterForm(string userName, string password = Password, string registrationCode = RegistrationCode)
+    {
+        return new FormUrlEncodedContent([new("username", userName), new("password", password), new("registrationCode", registrationCode)]);
     }
 
     // Registers the account through AccountService, as the app does, then approves it and gives it its roles. The accounts

@@ -1,5 +1,6 @@
 ﻿using Backend.Constants;
 using Backend.Controllers;
+using DatabaseORM.Constants;
 using DatabaseORM.Enums;
 using DatabaseORM.Model;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -41,7 +42,7 @@ public class AccountTests
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("203.0.113.7"));
         using HttpClient client = backend.CreateClient();
 
-        using HttpResponseMessage response = await client.PostAsync("/api/Account/Register", TestBackend.LoginForm("kecske", TestBackend.Password), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.PostAsync("/api/Account/Register", TestBackend.RegisterForm("kecske"), TestContext.Current.CancellationToken);
         using HttpResponseMessage login = await TestBackend.LoginAsync(client, "kecske");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -57,6 +58,26 @@ public class AccountTests
         string? newSecretKey = (await JsonResponses.ContentOfAsync(reset)).GetString();
         Assert.True(Guid.TryParse(newSecretKey, out _));
         Assert.NotEqual(secretKey, newSecretKey);
+    }
+
+    // Not even whether the name is taken. Without a code in the settings none is right, an empty one included
+    [Theory]
+    [InlineData(TestBackend.RegistrationCode, "correct horse", "The registration code is incorrect.")]
+    [InlineData("", "correct horse", "The registration code is incorrect.")]
+    [InlineData("", "", "The RegistrationCode field is required.")]
+    public async Task Register_WrongCode_Answers400AndTellsNothingElse(string rightCode, string code, string expectedError)
+    {
+        await using TestBackend backend = await TestBackend.StartAsync(settings: new Dictionary<string, string?> { [ConfigurationKeys.RegistrationCodeKey] = rightCode });
+        _ = await backend.AddAccountAsync("kecske");
+        using HttpClient client = backend.CreateClient();
+
+        using HttpResponseMessage taken = await client.PostAsync("/api/Account/Register", TestBackend.RegisterForm("kecske", registrationCode: code), TestContext.Current.CancellationToken);
+        using HttpResponseMessage free = await client.PostAsync("/api/Account/Register", TestBackend.RegisterForm("anna", registrationCode: code), TestContext.Current.CancellationToken);
+
+        Assert.Equal([HttpStatusCode.BadRequest, HttpStatusCode.BadRequest], new[] { taken.StatusCode, free.StatusCode });
+        Assert.Equal(expectedError, await JsonResponses.ErrorOfAsync(taken));
+        Assert.Equal(expectedError, await JsonResponses.ErrorOfAsync(free));
+        _ = Assert.Single(backend.Accounts);
     }
 
     // The cookie has the roles of the login, but the account's present ones count

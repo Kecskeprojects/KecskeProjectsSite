@@ -26,12 +26,17 @@ it("shows the new account's secret key once, and then leads to the login page", 
 
   await userEvent.type(screen.getByLabelText("User name"), "kecske");
   await userEvent.type(screen.getByLabelText("Password"), "correct horse");
+  await userEvent.type(screen.getByLabelText("Registration code"), "battery staple");
   await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
   await screen.findByRole("dialog", { name: "New secret key" });
   expect(screen.getByText(secretKey)).toBeDefined();
   expect(sentRequests()).toEqual([["post", `${backendUrl}/Account/Register`]]);
-  expect(Object.fromEntries(requests[0].data as FormData)).toEqual({ username: "kecske", password: "correct horse" });
+  expect(Object.fromEntries(requests[0].data as FormData)).toEqual({
+    username: "kecske",
+    password: "correct horse",
+    registrationCode: "battery staple",
+  });
 
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
 

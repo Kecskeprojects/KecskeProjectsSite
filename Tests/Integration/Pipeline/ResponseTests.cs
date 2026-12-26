@@ -121,7 +121,7 @@ public class ResponseTests
 
         using HttpResponseMessage response = await client.PostAsync(
             "/api/Account/Register",
-            TestBackend.LoginForm("kecske", "another password"),
+            TestBackend.RegisterForm("kecske", "another password"),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -138,7 +138,7 @@ public class ResponseTests
 
         using HttpResponseMessage response = await client.PostAsync(
             "/api/Account/Register",
-            TestBackend.LoginForm("", "elevenchars"),
+            TestBackend.RegisterForm("", "elevenchars"),
             TestContext.Current.CancellationToken);
 
         string? error = await JsonResponses.ErrorOfAsync(response);

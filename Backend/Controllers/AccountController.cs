@@ -21,6 +21,7 @@ namespace Backend.Controllers;
 public class AccountController(
     IAccountService accountService,
     AuthorizationCookieManager AccountManager,
+    IConfiguration configuration,
     ILogger<AccountController> logger
     ) : ApiControllerBase<IAccountService>(logger, accountService)
 {
@@ -53,6 +54,12 @@ public class AccountController(
     [HttpPost]
     public async Task<IActionResult> Register([FromForm] RegisterData form)
     {
+        // Before the name is looked up. The form's is never empty, so without one in the settings nobody can register
+        if (form.RegistrationCode != configuration[ConfigurationKeys.RegistrationCodeKey])
+        {
+            throw new ApiException(StatusCodes.Status400BadRequest, "The registration code is incorrect.");
+        }
+
         string secretKey = await service.RegisterAsync(form.UserName, form.Password, GetCallerAddress());
         return ContentResult(secretKey);
     }

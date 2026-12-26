@@ -16,6 +16,7 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 What is set on the server by hand, and how, is in `Deployment/Server-Setup.txt` of the `Build` repository, for a reinstall too. Only what is still to do is here.
 
 **At the go-live:**
+- Before the deploy: `RegistrationCode` in the production `appsettings.json` (the `Build` repository) needs a code, chosen by the owner. Without one nobody can register, the first admin included. Check: registering with a wrong code is refused, and with the right one it works.
 - The server has no database for the site yet (the owner, 2026-12-26), so it starts with a new one. The setup file has the app pool's login, and the first admin account.
 - An upload into each shared category works, and so do the thumbnails: the app pool has only the rights every account has on the drive (since 2026-12-26; tried on a folder with the same rights).
 - The login outlasts a restart: log in, recycle the app pool, and reload the page.

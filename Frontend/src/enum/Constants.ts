@@ -13,6 +13,7 @@ export default class Constants {
   static FileQueryName = "file";
   static AccountQueryName = "account";
   static FileDirectoryQueryName = "folder";
+  static RegistrationCodeHashName = "code";
   static NoResponseError = "The server can't be reached. Please try again later.";
   static UnexpectedError = "Unexpected error!";
   static SizeUnits = ["B", "KB", "MB", "GB", "TB"];
