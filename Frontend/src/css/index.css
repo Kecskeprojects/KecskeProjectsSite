@@ -2,13 +2,11 @@
 @import "./variables.css";
 @import "./base.css";
 @import "./components.css";
-@import "./shell.css";
+@import "./Layout.css";
 @import "./Login.css";
 @import "./List.css";
 @import "./PageBanner.css";
 @import "./Viewer.css";
 @import "./Upload.css";
 @import "./AdminPage.css";
-@import "./UserAccounts.css";
-@import "./Firewall.css";
 @import "./Profile.css";

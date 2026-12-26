@@ -1,4 +1,4 @@
-/* What the pages under Manage share (AdminPage.tsx): a title with a line below it, and a list */
+/* The pages under Manage (AdminPage.tsx): a title with a line below it, and a list */
 
 .admin-page {
   display: grid;
@@ -28,6 +28,16 @@
   font-size: var(--text-xl);
 }
 
+/* ---- The caller's address on the whitelist's page (RDPWhitelist.tsx) ---- */
+
+/* With the form's margin below it as high as the field beside it, so the buttons are in line */
+.own-address {
+  margin: 18px 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: 36px;
+}
+
 /* ---- A dialog with roles to switch on ---- */
 
 /* The roles in columns, as many as fit */
@@ -46,4 +56,22 @@
 /* An account's three buttons don't fit side by side on a phone */
 .role-window footer {
   flex-wrap: wrap;
+}
+
+/* ---- What is known of an account, in its dialog (AccountDialog.tsx) ---- */
+
+.account-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-4) 0;
+}
+
+.account-details dt {
+  color: var(--muted);
+}
+
+.account-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }

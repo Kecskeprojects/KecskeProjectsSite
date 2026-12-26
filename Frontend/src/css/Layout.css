@@ -1,6 +1,6 @@
-/* The frame around every page: the sidebar, which folds into a rail and opens as a drawer, and the phone's top bar.
-   1100 and 640 pixels are the widest windows of a tablet and of a phone. Only this file follows the window: the pages
-   follow the width of .content, and what is in the sidebar the sidebar's own */
+/* The frame around every page (Layout.tsx): the sidebar, which folds into a rail and opens as a drawer, and the phone's
+   top bar. 1100 and 640 pixels are the widest windows of a tablet and of a phone. Only this file follows the window: the
+   pages follow the width of .content, and what is in the sidebar the sidebar's own */
 
 /* ---- Layout ---- */
 

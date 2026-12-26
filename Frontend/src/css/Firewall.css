@@ -1,9 +1,0 @@
-/* The Firewall pages (RDPWhitelist.tsx, ServerBlocklist.tsx) */
-
-/* With the form's margin below it as high as the field beside it, so the buttons are in line */
-.own-address {
-  margin: 18px 0 0;
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  line-height: 36px;
-}
