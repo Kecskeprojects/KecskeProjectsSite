@@ -4,20 +4,18 @@ import { Route } from "react-router-dom";
 import { userEvent } from "vitest/browser";
 import "../../src/css/index.css";
 import type IFileDirectoryJson from "../../src/interface/json/IFileDirectoryJson";
+import type IFileDirectoryRowJson from "../../src/interface/json/IFileDirectoryRowJson";
 import Layout from "../../src/layout/Layout";
 import FileDirectoryRows from "../../src/pages/FileDirectoryRows";
 import LogTools from "../../src/tools/LogTools";
+import { dialogButtonNames, switchRole } from "../common/Dialogs";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { answerLibrary, category } from "../common/Library";
 import { catchNotifications } from "../common/Notifications";
 import { loggedInUser, renderAt } from "../common/Rendering";
 import { answerEveryRequestWith, requests } from "../mocks/AxiosMock";
 
-const rows = [
-  { path: "Videos", roles: ["Family", "Friends"], isMissing: false },
-  { path: "Videos/Home & garden", roles: ["Family"], isMissing: false },
-  { path: "Renamed", roles: ["Family"], isMissing: true },
-];
+let rows: Array<IFileDirectoryRowJson>;
 
 let categories: Array<IFileDirectoryJson>;
 
@@ -25,6 +23,11 @@ setUpFakeBackend();
 
 beforeEach(() => {
   catchNotifications();
+  rows = [
+    { path: "Videos", roles: ["Family", "Friends"], isMissing: false },
+    { path: "Videos/Home & garden", roles: ["Family"], isMissing: false },
+    { path: "Renamed", roles: ["Family"], isMissing: true },
+  ];
   categories = [category("Videos", 12)];
   answerLibrary(categories, {}, ({ url }) => {
     switch (url) {
@@ -63,16 +66,6 @@ async function openEmptyDialog(): Promise<void> {
   await screen.findByRole("dialog", { name: "Share a folder" });
 }
 
-// The label lies over its checkbox, as it draws the switch
-async function switchRole(role: string): Promise<void> {
-  await userEvent.click(screen.getByText(role, { selector: "label" }));
-}
-
-function dialogButtonNames(): Array<string | null> {
-  const buttons = screen.getByRole("dialog").querySelectorAll("button");
-  return Array.from(buttons, (button) => button.getAttribute("aria-label") ?? button.textContent);
-}
-
 function sentChanges(): Array<[string | undefined, string | undefined, Array<FormDataEntryValue> | undefined]> {
   return requests
     .filter(({ method }) => method !== "get")
@@ -82,6 +75,26 @@ function sentChanges(): Array<[string | undefined, string | undefined, Array<For
 function requestCount(address: string): number {
   return requests.filter(({ url }) => url === `${backendUrl}${address}`).length;
 }
+
+it("lists the shared folders by their paths with who may open them, the missing ones first", async () => {
+  rows = [
+    { path: "Videos/Private", roles: ["Family"], isMissing: false },
+    { path: "Videos", roles: ["Family", "Friends"], isMissing: false },
+    { path: "Videos/Renamed", roles: ["Family"], isMissing: true },
+    { path: "Music", roles: [], isMissing: false },
+    { path: "Gone", roles: [], isMissing: true },
+  ];
+  openPage();
+
+  const names = await screen.findAllByRole("heading", { level: 3 });
+  expect(names.map((name) => [name.textContent, name.nextElementSibling?.textContent])).toEqual([
+    ["Gone", "Not found on the drive · Every account"],
+    ["Videos/Renamed", "Not found on the drive · Family"],
+    ["Music", "Every account"],
+    ["Videos", "Family · Friends"],
+    ["Videos/Private", "Family"],
+  ]);
+});
 
 describe("the dialog of a shared folder", () => {
   it("shares the typed folder with the chosen roles, and the sidebar shows it", async () => {

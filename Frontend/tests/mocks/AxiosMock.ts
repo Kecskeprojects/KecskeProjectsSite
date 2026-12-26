@@ -8,6 +8,11 @@ const originalAdapter = axios.defaults.adapter;
 // Every request sent since answer was last called, in order
 export const requests: Array<InternalAxiosRequestConfig> = [];
 
+// The method and the address of each
+export function sentRequests(): Array<[string | undefined, string | undefined]> {
+  return requests.map(({ method, url }) => [method, url]);
+}
+
 // Replaces axios's network adapter, so requests run through the real axios but never reach the network. Each request is
 // recorded and gets what answerFor returns for it (index counts from 0)
 export function answer(answerFor: (config: InternalAxiosRequestConfig, index: number) => Answer): void {

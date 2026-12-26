@@ -7,10 +7,11 @@ import RegistrationStatusEnum from "../../src/enum/RegistrationStatusEnum";
 import UserAccounts from "../../src/pages/UserAccounts";
 import LogTools from "../../src/tools/LogTools";
 import { answerAccounts, userAccount } from "../common/Accounts";
+import { dialogButtonNames, switchRole } from "../common/Dialogs";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { catchNotifications } from "../common/Notifications";
 import { loggedInUser, renderAt } from "../common/Rendering";
-import { answer, answerEveryRequestWith, requests } from "../mocks/AxiosMock";
+import { answer, answerEveryRequestWith, requests, sentRequests } from "../mocks/AxiosMock";
 
 setUpFakeBackend();
 
@@ -38,15 +39,6 @@ async function openAccount(name: string): Promise<void> {
   await screen.findByRole("dialog", { name });
 }
 
-// The label lies over its checkbox, as it draws the switch
-async function switchRole(role: string): Promise<void> {
-  await userEvent.click(screen.getByText(role, { selector: "label" }));
-}
-
-function buttonNames(): Array<string | null> {
-  return screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
-}
-
 // The status and the roles of each change that was sent
 function sentChanges(): Array<[string | undefined, FormDataEntryValue | null, Array<FormDataEntryValue>]> {
   return requests
@@ -54,12 +46,31 @@ function sentChanges(): Array<[string | undefined, FormDataEntryValue | null, Ar
     .map(({ url, data }) => [url, (data as FormData).get("registrationStatus"), (data as FormData).getAll("roles")]);
 }
 
+// The backend puts the waiting ones first
+it("lists the accounts in the backend's order, each with its roles or why it can't log in", async () => {
+  answer(answerAccounts([
+    userAccount(3, "zoli", RegistrationStatusEnum.Waiting),
+    userAccount(1, "kecske", RegistrationStatusEnum.Approved, ["Admin", "Family"]),
+    userAccount(4, "laci", RegistrationStatusEnum.Approved),
+    userAccount(2, "anna", RegistrationStatusEnum.Rejected, ["Family"]),
+  ]));
+  openPage();
+
+  const names = await screen.findAllByRole("heading", { level: 3 });
+  expect(names.map((name) => [name.textContent, name.nextElementSibling?.textContent])).toEqual([
+    ["zoli", "Waiting for approval · registered 2 Jan 2026"],
+    ["kecske", "Admin · Family"],
+    ["laci", "No roles"],
+    ["anna", "Rejected · registered 2 Jan 2026"],
+  ]);
+});
+
 describe("the dialog of an account", () => {
   it("shows a waiting account's details, and approves it with the chosen roles", async () => {
     await openAccount("zoli");
     expect(screen.getByText("203.0.113.7")).toBeDefined();
     expect(screen.getByText("Never")).toBeDefined();
-    expect(buttonNames()).toEqual(["Close", "Approve", "New secret key", "Reject", "Reject and block"]);
+    expect(dialogButtonNames()).toEqual(["Close", "Approve", "New secret key", "Reject", "Reject and block"]);
 
     await switchRole("Family");
     await switchRole("Friends");
@@ -75,7 +86,7 @@ describe("the dialog of an account", () => {
   it("starts with an approved account's roles, and saves the changed ones", async () => {
     await openAccount("anna");
     expect(screen.getAllByRole<HTMLInputElement>("checkbox").map((role) => role.checked)).toEqual([false, true, false]);
-    expect(buttonNames()).toEqual(["Close", "Save the roles", "New secret key", "Reject"]);
+    expect(dialogButtonNames()).toEqual(["Close", "Save the roles", "New secret key", "Reject"]);
 
     await switchRole("Family");
     await switchRole("Admin");
@@ -100,7 +111,7 @@ describe("the dialog of an account", () => {
     await userEvent.click(screen.getByRole("button", { name: "Reject and block" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(requests.filter(({ method }) => method !== "get").map(({ method, url }) => [method, url])).toEqual([
+    expect(sentRequests().filter(([method]) => method !== "get")).toEqual([
       ["post", `${backendUrl}/Security/AddToServerBlocklist?address=203.0.113.7&rejectedAccountId=3`],
       ["put", `${backendUrl}/Account/UpdateAccount/3`],
     ]);
@@ -126,7 +137,7 @@ describe("the dialog of an account", () => {
 
     await screen.findByRole("dialog", { name: "New secret key" });
     expect(screen.getByText("0f8fad5b-d9cb-469f-a165-70867728950e")).toBeDefined();
-    expect(requests.map(({ method, url }) => [method, url])).toEqual([["put", `${backendUrl}/Account/GenerateNewSecretKey/2`]]);
+    expect(sentRequests()).toEqual([["put", `${backendUrl}/Account/GenerateNewSecretKey/2`]]);
 
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -150,7 +161,7 @@ describe("the dialog of an account", () => {
   // Such as an admin's own account
   it("stays open with the chosen roles when the change is refused", async () => {
     await openAccount("laci");
-    expect(buttonNames()).toEqual(["Close", "Approve", "New secret key"]);
+    expect(dialogButtonNames()).toEqual(["Close", "Approve", "New secret key"]);
     answerEveryRequestWith(400, { error: "You can't change your own account here." });
 
     await switchRole("Friends");

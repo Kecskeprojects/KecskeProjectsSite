@@ -8,7 +8,7 @@ import LogTools from "../../src/tools/LogTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { catchNotifications } from "../common/Notifications";
 import { loggedInUser, renderAt } from "../common/Rendering";
-import { answerEveryRequestWith, requests } from "../mocks/AxiosMock";
+import { answerEveryRequestWith, requests, sentRequests } from "../mocks/AxiosMock";
 
 setUpFakeBackend();
 
@@ -46,7 +46,7 @@ describe("Profile", () => {
     await changePassword();
 
     await waitFor(() => expect(typedPasswords()).toEqual(["", ""]));
-    expect(requests.map(({ method, url }) => [method, url])).toEqual([["put", `${backendUrl}/Account/ChangePassword`]]);
+    expect(sentRequests()).toEqual([["put", `${backendUrl}/Account/ChangePassword`]]);
     expect(Object.fromEntries(requests[0].data as FormData)).toEqual({ currentPasswordForChange: "correct horse", newPassword: "new password" });
     expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("Your password has been changed!");
   });

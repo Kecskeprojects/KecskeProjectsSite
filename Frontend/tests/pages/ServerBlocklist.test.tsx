@@ -4,11 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Route } from "react-router-dom";
 import ServerBlocklist from "../../src/pages/ServerBlocklist";
-import LogTools from "../../src/tools/LogTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { catchNotifications } from "../common/Notifications";
 import { loggedInUser, renderAt } from "../common/Rendering";
-import { answer, requests } from "../mocks/AxiosMock";
+import { answer, sentRequests } from "../mocks/AxiosMock";
 import { setUpFakeIntersections } from "../mocks/IntersectionMock";
 
 const getServerBlocklist = `${backendUrl}/Security/GetServerBlocklist`;
@@ -42,31 +41,19 @@ describe("ServerBlocklist", () => {
     expect(screen.queryByRole("link", { name: /9\.9\.9\.9/ })).toBeNull();
   });
 
-  it("blocks the typed address, says so, loads the list again and empties the field", async () => {
+  // The rest of what follows a change is in RDPWhitelist.test.tsx, as both pages use useAdminPageData
+  it("blocks the typed address, removes one, and loads the list again after each", async () => {
     await userEvent.type(screen.getByLabelText("IPv4 address"), "1.2.3.4");
     await userEvent.click(screen.getByRole("button", { name: "Block the address" }));
+    await waitFor(() => expect(sentRequests()).toHaveLength(3));
+    await userEvent.click(screen.getByRole("button", { name: "Remove 1.1.1.1" }));
 
     await waitFor(() => expect(sentRequests()).toEqual([
       ["get", getServerBlocklist],
       ["post", `${backendUrl}/Security/AddToServerBlocklist?address=1.2.3.4`],
       ["get", getServerBlocklist],
-    ]));
-    expect(LogTools.setSuccessNotification).toHaveBeenCalledExactlyOnceWith("The blocklist has changed.");
-    expect(screen.getByLabelText<HTMLInputElement>("IPv4 address").value).toBe("");
-  });
-
-  it("removes an address, says so and loads the list again", async () => {
-    await userEvent.click(await screen.findByRole("button", { name: "Remove 1.1.1.1" }));
-
-    await waitFor(() => expect(sentRequests()).toEqual([
-      ["get", getServerBlocklist],
       ["delete", `${backendUrl}/Security/RemoveFromServerBlocklist?address=1.1.1.1`],
       ["get", getServerBlocklist],
     ]));
-    expect(LogTools.setSuccessNotification).toHaveBeenCalledExactlyOnceWith("The blocklist has changed.");
   });
-
-  function sentRequests(): Array<[string | undefined, string | undefined]> {
-    return requests.map((request) => [request.method, request.url]);
-  }
 });

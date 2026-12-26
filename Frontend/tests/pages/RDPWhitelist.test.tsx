@@ -8,7 +8,7 @@ import LogTools from "../../src/tools/LogTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { catchNotifications } from "../common/Notifications";
 import { loggedInUser, renderAt } from "../common/Rendering";
-import { answer, answerEveryRequestWith, requests } from "../mocks/AxiosMock";
+import { answer, answerEveryRequestWith, sentRequests } from "../mocks/AxiosMock";
 import { setUpFakeIntersections } from "../mocks/IntersectionMock";
 
 const addAddress = `${backendUrl}/Security/AddToRDPWhitelist`;
@@ -92,8 +92,4 @@ describe("RDPWhitelist", () => {
     await waitFor(() => expect(LogTools.setSuccessNotification).toHaveBeenCalledOnce());
     expect(sentRequests()).toContainEqual(["post", addAddress]);
   });
-
-  function sentRequests(): Array<[string | undefined, string | undefined]> {
-    return requests.map((request) => [request.method, request.url]);
-  }
 });
