@@ -123,7 +123,7 @@ describe("EditWindowBase", () => {
   it("shows the description's lead under the title", () => {
     renderWindow(WindowWithLead);
 
-    expect(document.querySelector("header")?.nextElementSibling?.textContent).toBe("What this window is for.");
+    expect(screen.getByRole("heading").nextElementSibling?.textContent).toBe("What this window is for.");
   });
 
   it("starts with the fields' values, for their callbacks too, and sends them", async () => {

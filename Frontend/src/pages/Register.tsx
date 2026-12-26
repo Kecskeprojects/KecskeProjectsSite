@@ -1,26 +1,15 @@
 import { useState, type JSX } from "react";
+import { useNavigate } from "react-router-dom";
 import BackToLogin from "../components/BackToLogin";
-import SecretKey from "../components/SecretKey";
+import SecretKeyDialog from "../components/SecretKeyDialog";
 import EditWindowBase from "../components/window/EditWindowBase";
 import RegisterWindowDescription from "../components/window/WindowDescriptions/RegisterWindowDescription";
+import Constants from "../enum/Constants";
 
 export default function Register(): JSX.Element {
+  const navigate = useNavigate();
   // The backend keeps only the key's hash, so it can't be shown again
   const [secretKey, setSecretKey] = useState<string>();
-
-  if (secretKey) {
-    return (
-      <>
-        <h1>You&apos;re on the list</h1>
-        <p className="lead">
-          This is your secret key. It&apos;s shown only now, and it&apos;s the only way to reset your password.
-        </p>
-        <SecretKey secretKey={secretKey} />
-        <p className="lead">You can sign in once an admin approves the account.</p>
-        <BackToLogin />
-      </>
-    );
-  }
 
   return (
     <>
@@ -29,6 +18,13 @@ export default function Register(): JSX.Element {
         onSuccess={(response) => setSecretKey(response.content)}
       />
       <BackToLogin />
+      {secretKey ? (
+        <SecretKeyDialog
+          secretKey={secretKey}
+          lead="It's shown only now, and it's the only way to reset your password. You can sign in once an admin approves the account."
+          onClose={() => void navigate(Constants.LoginRoute)}
+        />
+      ) : null}
     </>
   );
 }

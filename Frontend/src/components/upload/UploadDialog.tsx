@@ -69,15 +69,13 @@ export default function UploadDialog(props: IUploadDialogProps): JSX.Element {
 
   return (
     <Dialog label={title} onClose={props.onClose}>
-      <div className="dialog-box">
-        <h2>{title}</h2>
-        {props.path ? renderDropTarget(props.path) : null}
-        {renderUploads()}
+      {props.path ? renderDropTarget(props.path) : null}
+      {renderUploads()}
+      {uploads.length > 0 ? (
         <footer>
-          {uploads.length > 0 ? <Button onClick={UploadStore.cancelAll}>Cancel all</Button> : null}
-          <Button onClick={props.onClose}>Close</Button>
+          <Button onClick={UploadStore.cancelAll}>Cancel all</Button>
         </footer>
-      </div>
+      ) : null}
     </Dialog>
   );
 }

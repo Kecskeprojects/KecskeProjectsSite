@@ -377,16 +377,8 @@
 
 /* ---- Edit window: a title and a form ---- */
 
-.editwindow-base header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .editwindow-base h1 {
-  flex: 1;
   font-size: var(--text-xl);
-  overflow-wrap: anywhere;
 }
 
 .editwindow-base form {
@@ -483,8 +475,21 @@ html:has(dialog:modal :fullscreen) {
   box-shadow: var(--shadow-lg);
 }
 
-.dialog-box h2 {
+.dialog-box header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dialog-box header h2 {
+  flex: 1;
+  font-size: var(--text-xl);
   overflow-wrap: anywhere;
+}
+
+/* The box keeps the distance to the title */
+.dialog-box .editwindow-base > :first-child {
+  margin-top: 0;
 }
 
 .dialog-box footer,

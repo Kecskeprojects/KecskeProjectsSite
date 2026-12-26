@@ -1,5 +1,5 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { Route } from "react-router-dom";
 import { userEvent } from "vitest/browser";
 import "../../src/css/index.css";
@@ -19,7 +19,8 @@ function currentPassword(): HTMLInputElement {
   return screen.getAllByLabelText<HTMLInputElement>("Current password")[1];
 }
 
-it("shows a new secret key once, and empties the field", async () => {
+it("shows a new secret key once, with a button that copies it, and empties the field", async () => {
+  const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
   answerEveryRequestWith(200, { content: secretKey });
   renderAt("/profile", <Route path="/profile" element={<Profile />} />, loggedInUser());
 
@@ -31,6 +32,8 @@ it("shows a new secret key once, and empties the field", async () => {
   expect(sentRequests()).toEqual([["put", `${backendUrl}/Account/GenerateOwnSecretKey`]]);
   expect(Object.fromEntries(requests[0].data as FormData)).toEqual({ currentPasswordForSecretKey: "correct horse" });
 
+  await userEvent.click(screen.getByRole("button", { name: "Copy" }));
+  expect(writeText).toHaveBeenCalledWith(secretKey);
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

@@ -8,7 +8,6 @@ import LogTools from "../../tools/LogTools";
 import StyleTools from "../../tools/StyleTools";
 import Button from "../Button";
 import Dialog from "../Dialog";
-import IconButton from "../IconButton";
 import InputBase from "../InputBase";
 
 export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.Element {
@@ -77,10 +76,7 @@ export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.E
   function renderWindow(): JSX.Element {
     return (
       <div className={StyleTools.joinClasses("editwindow-base", windowDescription.className)}>
-        <header>
-          <h1>{windowDescription.title}</h1>
-          {props.isDialog ? <IconButton icon="close" label="Close" onClick={props.onClose} /> : null}
-        </header>
+        {props.isDialog ? null : <h1>{windowDescription.title}</h1>}
         {windowDescription.lead ? <p className="lead">{windowDescription.lead}</p> : null}
         {props.children}
         <form onSubmit={submitHandler}>
@@ -100,7 +96,7 @@ export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.E
 
   return props.isDialog ? (
     <Dialog label={windowDescription.title} onClose={() => props.onClose?.()}>
-      <div className="dialog-box">{renderWindow()}</div>
+      {renderWindow()}
     </Dialog>
   ) : (
     renderWindow()

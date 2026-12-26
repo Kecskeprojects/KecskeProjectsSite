@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type JSX, type MouseEvent } from "react";
 import type IDialogProps from "../interface/IDialogProps";
 import StyleTools from "../tools/StyleTools";
+import IconButton from "./IconButton";
 
 export default function Dialog(props: IDialogProps): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -39,7 +40,17 @@ export default function Dialog(props: IDialogProps): JSX.Element {
         }
       }}
     >
-      {props.children}
+      {props.isFrameless ? (
+        props.children
+      ) : (
+        <div className="dialog-box">
+          <header>
+            <h2>{props.label}</h2>
+            <IconButton icon="close" label="Close" onClick={props.onClose} />
+          </header>
+          {props.children}
+        </div>
+      )}
     </dialog>
   );
 }

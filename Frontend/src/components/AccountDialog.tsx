@@ -24,9 +24,11 @@ export default function AccountDialog(props: IAccountDialogProps): JSX.Element {
 
   if (secretKey) {
     return (
-      <SecretKeyDialog secretKey={secretKey} onClose={close}>
-        It&apos;s shown only now. Give it to <strong>{props.account.Name}</strong>: the old one no longer works.
-      </SecretKeyDialog>
+      <SecretKeyDialog
+        secretKey={secretKey}
+        lead={`It's shown only now. Give it to ${props.account.Name}: the old one no longer works.`}
+        onClose={close}
+      />
     );
   }
 

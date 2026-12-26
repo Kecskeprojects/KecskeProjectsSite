@@ -82,15 +82,14 @@ Components, helpers and test fakes come with the first step that uses them, so n
 4. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
 5. These notes are cleaned up, to see what is left.
 
-**Left from the code round, as it needs a decision first.** Its other findings are applied, and what stays as it is is in `decisions.md`.
+**Left from the code round.** Its other findings are applied, and what stays as it is is in `decisions.md`.
 
-- **What the dialogs and edit windows each solve on their own (the owner, 2026-12-26).** Go through everything built on `EditWindowBase` or `Dialog`, and decide with the owner which of it the base should offer. It changes shared classes, so it starts with a proposal. Seen so far:
-  - `AccountDialog` puts a list of facts and the heading *Roles* above the fields, as the window's `children`, and `RDPWhitelist` the caller's address.
-  - `AccountDialog` tells which button was answered by the type of the answer's content, because an extra button has no `onSuccess` of its own.
-  - `AccountDialog`, `Profile` and `Register` each keep a new secret key in their state to show it after the answer.
-  - `UploadDialog` and `SecretKeyDialog` build their title and their row of buttons themselves, with an `h2` and *Close* at the bottom, where a window has an `h1` and a cross at the top.
-  - `FileDirectoryRowWindowDescription` is three windows in one: a new row, an existing one, and one whose folder is missing.
-  - An extra button acts at once, also one like *Reject* or *New secret key*.
+- **Every form is declared on its page, in one way (the owner, 2026-12-26).** A page has only an `EditWindowBase` with its description, inline or as a dialog, with no component around it and no `children`, even if a form loses some of its own looks. What only shows something, the secret key and the uploads on their way, is a plain `Dialog` instead. A draft of all of it was tried in Chrome and Firefox. The steps left:
+  1. A new input type, `Information`: a label and a value that isn't sent, for an account's facts and the caller's own address. A dialog closes itself after a success, and `onSuccess` gets the answer's content. `AccountDialog`, `FileDirectoryRowDialog` and the `children` go. About 110 new lines and 145 fewer.
+  2. A new input type for dropping files, and the upload as a form with it: files are picked, then sent with *Upload*. The file input itself is the dashed area, so a click opens the picker anywhere in it, and the browser takes dropped files by itself. On a file directory's page `FileDrop` takes them first and sends them at once, as now, and the form then closes. The uploads on their way are a plain `Dialog` with *Cancel all*.
+  3. One layout for every form, without the `className` of windows and fields. About 20 new lines and 30 fewer.
+
+  Not part of it: `FileDirectoryRowWindowDescription` stays one description for its three cases, and an extra button still acts without asking first (a question would be one property of the button, about 15 lines).
 
 The points for the steps after it so far:
 

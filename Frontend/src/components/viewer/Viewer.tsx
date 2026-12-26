@@ -11,7 +11,7 @@ export default function Viewer(props: IViewerProps): JSX.Element {
   const navigation = useFileNavigation(props.files, props.file);
 
   return (
-    <Dialog className="viewer" label={props.file.Name} onClose={navigation.close}>
+    <Dialog isFrameless className="viewer" label={props.file.Name} onClose={navigation.close}>
       <div className="viewer-stage">
         <FilePreview key={props.file.Key} file={props.file} />
         <aside className="viewer-side">

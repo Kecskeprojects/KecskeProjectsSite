@@ -32,9 +32,11 @@ export default function Profile(): JSX.Element {
         </section>
       </div>
       {secretKey ? (
-        <SecretKeyDialog secretKey={secretKey} onClose={() => setSecretKey(undefined)}>
-          It&apos;s shown only now, and it&apos;s the only way to reset your password. Keep it somewhere safe.
-        </SecretKeyDialog>
+        <SecretKeyDialog
+          secretKey={secretKey}
+          lead="It's shown only now, and it's the only way to reset your password. Keep it somewhere safe."
+          onClose={() => setSecretKey(undefined)}
+        />
       ) : null}
     </>
   );

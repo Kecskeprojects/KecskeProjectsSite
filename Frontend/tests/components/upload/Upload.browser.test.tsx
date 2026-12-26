@@ -56,7 +56,7 @@ describe("the dialog", () => {
     expect(onPickerClick).toHaveBeenCalledTimes(1);
 
     screen.getByRole("button", { name: "Close" }).focus();
-    await userEvent.tab({ shift: true });
+    await userEvent.tab();
     expect(document.activeElement).toBe(picker());
     expect(getComputedStyle(screen.getByText("Choose files")).outlineStyle).toBe("solid");
     await userEvent.keyboard("{Enter}");

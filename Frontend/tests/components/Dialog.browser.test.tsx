@@ -14,7 +14,7 @@ beforeEach(async () => {
 
 afterEach(cleanup);
 
-// The dialog covers the middle 400 × 300 pixels of the window. As the pages do, what is behind it stays
+// The dialog covers the middle of the window. As the pages do, what is behind it stays
 function pageWith(isOpen: boolean): JSX.Element {
   return (
     <StrictMode>
@@ -60,7 +60,7 @@ describe("Dialog", () => {
     screen.getByRole("button", { name: "Behind" }).focus();
 
     rerender(pageWith(true));
-    expect(document.activeElement?.textContent).toBe("Inside");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
     rerender(pageWith(false));
 
     expect(document.activeElement?.textContent).toBe("Behind");

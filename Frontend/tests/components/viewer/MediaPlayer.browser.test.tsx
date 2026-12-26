@@ -24,7 +24,7 @@ const onClose = vi.fn();
 
 function viewer(name: string, sizeInBytes?: number): JSX.Element {
   return (
-    <Dialog label="Viewer" onClose={onClose}>
+    <Dialog isFrameless label="Viewer" onClose={onClose}>
       <div className="file-preview" style={{ width: 640, height: 360 }}>
         <MediaPlayer key={name} file={new FileData(file("Films", name, sizeInBytes))} />
       </div>
