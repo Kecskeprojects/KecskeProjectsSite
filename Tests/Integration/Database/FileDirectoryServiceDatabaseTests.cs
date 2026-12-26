@@ -75,6 +75,16 @@ public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : 
         _ = await Assert.ThrowsAsync<NotFoundException>(() => GetService<IFileDirectoryService>(scope).RemoveFileDirectoryRowAsync("Music"));
     }
 
+    // SQL Server takes the two names for the same, but on the drive they are two file directories
+    [Fact]
+    public async Task RemoveFileDirectoryRowAsync_AnotherNameSqlServerTakesForTheSame_ThrowsNotFound()
+    {
+        await SaveAsync("Straße");
+        await using AsyncServiceScope scope = Database.NewScope();
+
+        _ = await Assert.ThrowsAsync<NotFoundException>(() => GetService<IFileDirectoryService>(scope).RemoveFileDirectoryRowAsync("Strasse"));
+    }
+
     // In a scope of its own, as a request has, so nothing is remembered from the last one
     private async Task SaveAsync(string path, params string[] roleNames)
     {

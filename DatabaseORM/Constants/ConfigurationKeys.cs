@@ -3,7 +3,7 @@
 public static class ConfigurationKeys
 {
     public const string BaseFileDirectoryKey = "BaseFileDirectory";
-    public const string ForbiddenCategoriesKey = "ForbiddenCategories";
+    public const string AllowedCategoriesKey = "AllowedCategories";
     public const string MaxUploadSizeInGBKey = "MaxUploadSizeInGB";
     public const string MaxDriveUsageInPercentKey = "MaxDriveUsageInPercent";
     public const string RDPAccessExpirationMinutesKey = "RDPAccessExpirationMinutes";

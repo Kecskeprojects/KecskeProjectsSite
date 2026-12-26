@@ -63,32 +63,36 @@ public class FileDirectoryRowTests
 
     // So an admin's login doesn't map the drive: only the log tells them apart
     [Fact]
-    public async Task SaveFileDirectoryRow_ForbiddenCategory_AnswersAsForAMissingOneAndLogsWhy()
+    public async Task SaveFileDirectoryRow_CategoryTheSettingsDontAllow_AnswersAsForAMissingOneAndLogsWhy()
     {
         await using TestBackend backend = await StartAsync();
         _ = backend.Files.CreateFileDirectory("Secret");
         using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske");
         _ = backend.TakeLogEntries();
 
-        using HttpResponseMessage forbidden = await SaveAsync(admin, "Secret", "Friends");
+        using HttpResponseMessage notAllowed = await SaveAsync(admin, "Secret", "Friends");
         string logged = Assert.Single(backend.TakeLogEntries()).Content;
         using HttpResponseMessage missing = await SaveAsync(admin, "Missing", "Friends");
 
-        Assert.Equal(HttpStatusCode.NotFound, forbidden.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, notAllowed.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         Assert.Equal(
             await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
-            await forbidden.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        Assert.Contains("Reason: the category is a forbidden one", logged);
+            await notAllowed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Contains("Reason: the path isn't inside a shared category that the settings allow", logged);
         Assert.Contains("PUT /FileDirectory/SaveFileDirectoryRow/Secret", logged);
         _ = Assert.Single(backend.FileDirectories);
     }
 
-    // "Videos" for Family, with "Secret" forbidden; "kecske" is an admin and "anna" a friend
+    // "Videos" for Family; the settings also allow "New pictures" and "Missing", but not "Secret"; "kecske" is an admin and "anna" a friend
     private static async Task<TestBackend> StartAsync()
     {
         TestBackend backend = await TestBackend.StartAsync(
-            settings: new Dictionary<string, string?> { [$"{ConfigurationKeys.ForbiddenCategoriesKey}:0"] = "Secret" });
+            settings: new Dictionary<string, string?>
+            {
+                [$"{ConfigurationKeys.AllowedCategoriesKey}:0"] = "New pictures",
+                [$"{ConfigurationKeys.AllowedCategoriesKey}:1"] = "Missing",
+            });
         backend.Roles.AddRange([new Role { Name = "Family" }, new Role { Name = "Friends" }]);
         backend.ShareFileDirectory("Videos", "Family");
         _ = await backend.AddAccountAsync("kecske", "Admin");

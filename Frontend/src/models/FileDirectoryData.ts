@@ -9,7 +9,8 @@ export default class FileDirectoryData implements IListItem {
   CreatedAtUtc: Date;
   // Such as "Videos/2024"
   Path: string;
-  Roles: Array<string>;
+  // Only for an admin
+  Roles?: Array<string>;
   ItemCount: number;
   IsCategory: boolean;
   Key: string;
@@ -22,7 +23,7 @@ export default class FileDirectoryData implements IListItem {
     this.Name = data.name;
     this.CreatedAtUtc = new Date(data.createdAtUtc);
     this.Path = data.path;
-    this.Roles = data.roles;
+    this.Roles = data.roles ?? undefined;
     this.ItemCount = data.itemCount;
     this.IsCategory = !data.path.includes("/");
 

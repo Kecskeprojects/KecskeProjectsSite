@@ -30,7 +30,12 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-const categories = [category("Family videos", 4, ["Family", "Friends"]), category("Music", 1284)];
+// The roles of the last one aren't sent, as to anybody but an admin
+const categories = [
+  category("Family videos", 4, ["Family", "Friends"]),
+  category("Music", 1284),
+  { ...category("Pictures"), roles: null },
+];
 
 // The answers come first
 function renderFileDirectoryAt(address: string): void {
@@ -80,7 +85,8 @@ describe("the banner", () => {
   it.each([
     ["/files/Family%20videos", "0 items · open to Family, Friends"],
     ["/files/Music", "0 items · open to everyone"],
-  ])("says at %s who the category is open to", async (address, details) => {
+    ["/files/Pictures", "0 items"],
+  ])("says at %s who the category is open to, if it knows", async (address, details) => {
     answerLibrary([]);
     renderFileDirectoryAt(address);
 

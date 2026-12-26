@@ -30,22 +30,10 @@ public static class FileAccessTools
             : throw CreateNoAccessException("a file directory on the path is hidden or a system one");
     }
 
-    // The refusals are the same for a missing file directory and a forbidden one, so an admin's login can't map the drive either
-    public static void ThrowIfNotShareable(
-        LoggedInAccount loggedInAccount,
-        List<FileDirectoryResource> rows,
-        string[] forbiddenCategories,
-        string fullBaseFileDirectoryPath,
-        string fileDirectoryPath)
+    // Whatever is in another category stays closed, as nothing is accessible without its category's row
+    public static List<FileDirectoryResource> GetAllowedRows(IEnumerable<FileDirectoryResource> rows, string[] allowedCategories)
     {
-        if (forbiddenCategories.Contains(fileDirectoryPath.Split('/')[0], StringComparer.OrdinalIgnoreCase))
-        {
-            throw CreateNoAccessException("the category is a forbidden one");
-        }
-
-        // With its own row, as a new category isn't accessible without it
-        List<FileDirectoryResource> rowsWithItsOwn = [.. rows, new FileDirectoryResource { Path = fileDirectoryPath }];
-        _ = GetFullPathIfAccessible(loggedInAccount, rowsWithItsOwn, fullBaseFileDirectoryPath, fileDirectoryPath);
+        return rows.Where(row => allowedCategories.Contains(row.Path.Split('/')[0], StringComparer.OrdinalIgnoreCase)).ToList();
     }
 
     // One answer for whatever keeps the account out, so a typed path tells nothing about what is there
@@ -109,7 +97,7 @@ public static class FileAccessTools
         List<FileDirectoryResource> rowsOnPath = rows.Where(row => IsSameOrInside(row.Path, fileDirectoryPath)).ToList();
         if (!rowsOnPath.Any(row => IsCategory(row.Path)))
         {
-            return "the path isn't inside a category";
+            return "the path isn't inside a shared category that the settings allow";
         }
 
         FileDirectoryResource? refusingRow = rowsOnPath.Find(row => !HasAccess(loggedInAccount, row));

@@ -22,7 +22,7 @@ public class FileListingTests
         List<JsonElement> categories = (await JsonResponses.ContentOfAsync(response)).EnumerateArray().ToList();
         Assert.Equal(["Family", "Public"], categories.Select(category => category.GetProperty("path").GetString()));
         Assert.Equal([1, 0], categories.Select(category => category.GetProperty("itemCount").GetInt32()));
-        Assert.Equal(["""["Family"]""", "[]"], categories.Select(category => category.GetProperty("roles").GetRawText()));
+        Assert.All(categories, category => Assert.Equal(JsonValueKind.Null, category.GetProperty("roles").ValueKind));
     }
 
     // The whole way, from the rows to the answers: the file directory isn't in the list, and its own address is refused

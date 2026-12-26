@@ -42,6 +42,10 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 - An IIS overlapped recycle runs the old and the new worker process side by side for a few seconds, so a whitelisting in one could meet an expiry run in the other, past the static `SemaphoreSlim` in `FirewallApiService`. Only an admin whitelists, the overlap comes about once a day and on deploys, and the expiry run has to fire in the same seconds with an address to remove: roughly one in a few hundred thousand whitelistings. The worst case is a rule that lacks an address or still has a removed one, until the next change writes it from the table again. Whitelisting the address again does that at once. "Disable Overlapped Recycle" on the app pool would close it, at the cost of a short pause in requests during a recycle.
 - Account updates change different columns (login time, password, secret key), and EF writes only the changed ones, so users can't overwrite each other. Only two secret-key requests for one account at once leave the first key shown invalid; generating another fixes it. The account's dialog turns its button off while the request runs, so that takes two windows. A `rowversion` column, with `DbUpdateConcurrencyException` mapped to `ConflictException` (409), would be the tool if that changes.
 
+**Shared folders (2026-12-26):**
+- One whose category the settings no longer allow stays in the list like any other, although nobody gets in, and saving it says that it doesn't exist. Remove it from the list, or allow its category again.
+- Two folders whose names SQL Server takes for the same (`Straße` and `Strasse`) can't both have a row: sharing the second one gives the general error message, and changes nothing.
+
 **Firewall whitelist:**
 - **IPv4 only.** `StringTools.ValidateIPv4` refuses an IPv6 address, though the columns have room for one (45 characters). It would have to let them in once the server gets IPv6 clients. The domain has no IPv6 (AAAA) record (checked 2026-12-26), so there are none.
 

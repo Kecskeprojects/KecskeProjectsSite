@@ -85,7 +85,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
     - Accounts registered before that deploy have no registration address, so *Reject and block* isn't offered for them. Try it with a new one.
 11. **The page for the file directories' rows, *Shared folders*** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
     - On the server, after the deploy: share a folder, change its roles and stop sharing it, and look each time at what an account without the Admin role sees. Rename a shared folder in the Explorer: the page lists it first, as not found.
-    - On the server, before the page is used: `ForbiddenCategories` in the backend's `appsettings.json` names every first-level folder of the drive that must never be shared. Check: try to share one of them on the page, and it is refused.
+    - On the server, before the page is used: `AllowedCategories` in the backend's `appsettings.json` names every first-level folder of the drive that may be shared, spelled as in the Explorer. Check: share each of them on the page, and then try one that isn't in it, which has to be refused.
 12. **Profile** (built 2026-12-25, tried in Chrome and Firefox on the dev PC against the real backend's code). What is left:
     - On the server, after the deploy: change the password on the PC while a phone is signed in with the same account. The PC stays signed in, and the phone asks for the login at its next click.
     - Left out: theme cards (the sidebar has the themes), the dates of the registration and the last login, and typing the new password twice.
@@ -94,14 +94,13 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 **What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, and performance is measured (both 2026-12-26).
 1. The points of the independent round for security flaws (settled with the owner 2026-12-26) are built in these steps. What the server needs for them is in section 1.
-   2. Shared folders and roles: a list of the categories that may be shared, in place of `ForbiddenCategories`, and the Admin role given only in the database.
    3. Passwords, keys and the login: at least 12 characters, a new key with every reset, more hash rounds, and a login of 14 days that doesn't slide.
    4. The registration: one code for everybody (`RegistrationCode` in the settings; without one, nobody can register), the same answers for every name, and no changes started by another site.
    5. The log: our own entries from Information up in production, the packages' from Warning, and who changed what.
    6. The Firewall page: the password for allowing an address, no exemption for an open connection, and no home addresses in the blocklist.
    7. The companion app: a console program that a scheduled task starts and keeps running, under the account and with the connection string the backend has today. It writes the firewall rules from the two tables every few seconds, so no nightly cleanup is needed.
    8. The backend without its firewall code, so its app pool needs no administrator rights.
-   9. The `Build` repository: the headers, the settings (`RegistrationCode` and the categories that may be shared), and the companion app's deployment.
+   9. The `Build` repository: the headers, the settings (`RegistrationCode` and the log levels), and the companion app's deployment.
 2. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
 3. These notes are cleaned up, to see what is left.
 

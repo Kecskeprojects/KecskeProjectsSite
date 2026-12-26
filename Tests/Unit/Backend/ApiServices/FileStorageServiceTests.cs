@@ -20,12 +20,14 @@ namespace Tests.Unit.Backend.ApiServices;
 
 // Each method has one refusal, which shows that it asks FileAccessTools at all; the cases are in FileAccessToolsTests.
 // The base file directory is a temp one with the categories "Videos" for Friends, with "Videos/Private" in it for Family,
-// and "Open" with no roles (accessible to every logged-in account)
+// and "Open" with no roles (accessible to every logged-in account). The settings also allow "Music"
 public sealed class FileStorageServiceTests : IDisposable
 {
     private static readonly LoggedInAccount admin = new() { AccountId = 1, UserName = "kecske", Roles = ["Admin"] };
     private static readonly LoggedInAccount friend = new() { AccountId = 3, UserName = "zoli", Roles = ["Friends"] };
     private static readonly LoggedInAccount guest = new() { AccountId = 2, UserName = "anna", Roles = [] };
+
+    private const string NotAllowed = "the path isn't inside a shared category that the settings allow";
 
     private readonly TemporaryDirectory directory = new();
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
@@ -36,6 +38,7 @@ public sealed class FileStorageServiceTests : IDisposable
         new() { Path = "Open" },
     ];
     private readonly IMediaToolService tools = MediaToolFakes.MakingThumbnails();
+    private readonly IFileDirectoryService fileDirectoryService = Substitute.For<IFileDirectoryService>();
     private readonly IConfiguration configuration;
     private readonly ThumbnailService thumbnailService;
     private readonly FileStorageService service;
@@ -45,13 +48,15 @@ public sealed class FileStorageServiceTests : IDisposable
         _ = directory.CreateFileDirectory("Videos");
         _ = directory.CreateFileDirectory("Open");
 
-        IFileDirectoryService fileDirectoryService = Substitute.For<IFileDirectoryService>();
         _ = fileDirectoryService.GetFileDirectoryRowsAsync().Returns(rows);
 
         configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 [ConfigurationKeys.BaseFileDirectoryKey] = directory.FullPath,
+                [$"{ConfigurationKeys.AllowedCategoriesKey}:0"] = "Videos",
+                [$"{ConfigurationKeys.AllowedCategoriesKey}:1"] = "Open",
+                [$"{ConfigurationKeys.AllowedCategoriesKey}:2"] = "Music",
                 [ConfigurationKeys.MaxUploadSizeInGBKey] = "1",
                 [ConfigurationKeys.MaxDriveUsageInPercentKey] = "100",
             })
@@ -84,7 +89,7 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFileDirectoriesAsync_FileDirectoryWithRoles_NamesThem()
+    public async Task GetFileDirectoriesAsync_FileDirectoryWithRoles_NamesThemOnlyForAnAdmin()
     {
         _ = directory.CreateFileDirectory("Videos", "2024");
         _ = directory.CreateFileDirectory("Videos", "Private");
@@ -92,8 +97,9 @@ public sealed class FileStorageServiceTests : IDisposable
         List<FileDirectoryData> categories = await service.GetFileDirectoriesAsync(admin);
         List<FileDirectoryData> fileDirectories = await service.GetFileDirectoriesAsync(admin, "Videos");
 
-        Assert.Equal([("Open", ""), ("Videos", "Friends")], categories.Select(category => (category.Path, string.Join(", ", category.Roles))));
-        Assert.Equal([("Videos/2024", ""), ("Videos/Private", "Family")], fileDirectories.Select(fileDirectory => (fileDirectory.Path, string.Join(", ", fileDirectory.Roles))));
+        Assert.Equal([("Open", ""), ("Videos", "Friends")], categories.Select(category => (category.Path, string.Join(", ", category.Roles!))));
+        Assert.Equal([("Videos/2024", ""), ("Videos/Private", "Family")], fileDirectories.Select(fileDirectory => (fileDirectory.Path, string.Join(", ", fileDirectory.Roles!))));
+        Assert.All(await service.GetFileDirectoriesAsync(friend), category => Assert.Null(category.Roles));
     }
 
     // The base file directory can be a whole drive, which holds much that has nothing to do with the site
@@ -105,11 +111,23 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.Equal(["Open", "Videos"], (await service.GetFileDirectoriesAsync(admin)).Select(category => category.Name));
     }
 
+    // Also for an admin, and although it has a row
+    [Fact]
+    public async Task CategoryTheSettingsDontAllow_IsNeitherListedNorAccessible()
+    {
+        _ = directory.CreateFileDirectory("Secret", "Inside");
+        rows.Add(new FileDirectoryResource { Path = "Secret" });
+
+        Assert.Equal(["Open", "Videos"], (await service.GetFileDirectoriesAsync(admin)).Select(category => category.Name));
+        NoAccess.AssertRefusal(await Assert.ThrowsAsync<ApiException>(() => service.GetFileDirectoriesAsync(admin, "Secret")), NotAllowed);
+        NoAccess.AssertRefusal(await Assert.ThrowsAsync<ApiException>(() => service.GetFilesAsync(admin, "Secret/Inside")), NotAllowed);
+    }
+
     // Deleted or renamed by hand, or hidden: its row is still there
     [Fact]
     public async Task GetFileDirectoriesAsync_CategoryMissingOrHidden_IsLeftOut()
     {
-        rows.Add(new FileDirectoryResource { Path = "Deleted" });
+        rows.Add(new FileDirectoryResource { Path = "Music" });
         DirectoryInfo open = new(directory.PathOf("Open"));
         open.Attributes |= FileAttributes.Hidden;
 
@@ -436,6 +454,40 @@ public sealed class FileStorageServiceTests : IDisposable
             StatusCodes.Status404NotFound,
             await StatusOfFailedUploadAsync(friend, "Videos/Private", "a.bin"));
         Assert.Empty(Directory.EnumerateFileSystemEntries(restricted));
+    }
+    #endregion
+
+    #region SaveFileDirectoryRowAsync
+    // The last two have a row already, and are saved with other roles
+    [Theory]
+    [InlineData("Music")]
+    [InlineData("Videos/2024")]
+    [InlineData("Videos")]
+    [InlineData("Videos/Private")]
+    public async Task SaveFileDirectoryRowAsync_AllowedCategoryOrFileDirectoryInASharedOne_SavesIt(string fileDirectoryPath)
+    {
+        _ = directory.CreateFileDirectory(fileDirectoryPath.Split('/'));
+
+        await service.SaveFileDirectoryRowAsync(admin, fileDirectoryPath, ["Family"]);
+
+        await fileDirectoryService.Received(1).SaveFileDirectoryRowAsync(fileDirectoryPath, Arg.Is<List<string>>(roles => roles.Single() == "Family"));
+    }
+
+    // "Music" is allowed, but has no row
+    [Theory]
+    [InlineData("Secret", NotAllowed)]
+    [InlineData("Music/2024", NotAllowed)]
+    [InlineData("Videos/2024.", "the path leads to a file directory, but not by its own name")]
+    [InlineData("Videos/Missing", "no file directory has this path")]
+    public async Task SaveFileDirectoryRowAsync_AnythingElse_Throws404(string fileDirectoryPath, string expectedLogReason)
+    {
+        _ = directory.CreateFileDirectory("Secret");
+        _ = directory.CreateFileDirectory("Music", "2024");
+        _ = directory.CreateFileDirectory("Videos", "2024");
+
+        NoAccess.AssertRefusal(await Assert.ThrowsAsync<ApiException>(() => service.SaveFileDirectoryRowAsync(admin, fileDirectoryPath, [])), expectedLogReason);
+
+        await fileDirectoryService.DidNotReceiveWithAnyArgs().SaveFileDirectoryRowAsync(default!, default!);
     }
     #endregion
 

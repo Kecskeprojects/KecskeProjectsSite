@@ -47,8 +47,10 @@ internal sealed class FileDirectoryService(
         _ = await repository.RemoveAsync(fileDirectory);
     }
 
-    private Task<FileDirectory?> GetByPathAsync(string path)
+    // Not compared by SQL Server, which takes some names Windows tells apart for the same, such as "Strasse" and "Straße"
+    private async Task<FileDirectory?> GetByPathAsync(string path)
     {
-        return repository.FirstOrDefaultAsync(fileDirectory => fileDirectory.Path == path, fileDirectory => fileDirectory.Roles);
+        List<FileDirectory> fileDirectories = await repository.GetListAsync(includes: fileDirectory => fileDirectory.Roles);
+        return fileDirectories.Find(fileDirectory => fileDirectory.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
     }
 }

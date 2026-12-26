@@ -56,7 +56,7 @@ export default function FileDirectory(): JSX.Element {
     }
 
     const itemCount = FormatTools.formatItemCount(items.length);
-    if (!category) {
+    if (!category?.Roles) {
       return itemCount;
     }
 

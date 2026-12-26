@@ -231,10 +231,12 @@ public sealed class TestBackend : IAsyncDisposable
     }
 
     // Makes the file directory of the path ("Videos" or "Videos/Private"), and its row with the given roles (none: accessible to every
-    // account)
+    // account). The settings allow its category from then on
     public void ShareFileDirectory(string path, params string[] roleNames)
     {
         _ = Files.CreateFileDirectory(path.Split('/'));
+        string category = path.Split('/')[0];
+        app.Configuration[$"{ConfigurationKeys.AllowedCategoriesKey}:{category}"] = category;
 
         FileDirectory fileDirectory = new() { FileDirectoryId = FileDirectories.Count + 1, Path = path };
         foreach (string roleName in roleNames)

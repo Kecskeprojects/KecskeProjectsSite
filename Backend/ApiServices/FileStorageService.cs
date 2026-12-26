@@ -18,7 +18,8 @@ public class FileStorageService(
     // Without a path, the categories
     public async Task<List<FileDirectoryData>> GetFileDirectoriesAsync(LoggedInAccount loggedInAccount, string? fileDirectoryPath = null)
     {
-        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
+        List<FileDirectoryResource> rows = GetAllowedRows(await fileDirectoryService.GetFileDirectoryRowsAsync());
+        bool isAdmin = loggedInAccount.Roles.Contains(RoleConstants.Admin);
         string fullBaseFileDirectoryPath = GetFullBaseFileDirectoryPath();
         DirectoryInfo fileDirectory = new(fileDirectoryPath is null
             ? fullBaseFileDirectoryPath
@@ -35,7 +36,7 @@ public class FileStorageService(
                 Name = childFileDirectory.Name,
                 CreatedAtUtc = childFileDirectory.CreationTimeUtc,
                 Path = childFileDirectoryPath,
-                Roles = FileAccessTools.GetRoles(rows, childFileDirectoryPath),
+                Roles = isAdmin ? FileAccessTools.GetRoles(rows, childFileDirectoryPath) : null,
                 ItemCount = CountItems(loggedInAccount, rows, childFileDirectory, childFileDirectoryPath)
             });
         }
@@ -118,9 +119,10 @@ public class FileStorageService(
 
     public async Task SaveFileDirectoryRowAsync(LoggedInAccount loggedInAccount, string fileDirectoryPath, List<string> roleNames)
     {
+        // With its own row, as a new category isn't accessible without it. A refusal doesn't tell what is on the drive
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
-        string[] forbiddenCategories = configuration.GetSection(ConfigurationKeys.ForbiddenCategoriesKey).Get<string[]>() ?? [];
-        FileAccessTools.ThrowIfNotShareable(loggedInAccount, rows, forbiddenCategories, GetFullBaseFileDirectoryPath(), fileDirectoryPath);
+        rows.Add(new FileDirectoryResource { Path = fileDirectoryPath });
+        _ = FileAccessTools.GetFullPathIfAccessible(loggedInAccount, GetAllowedRows(rows), GetFullBaseFileDirectoryPath(), fileDirectoryPath);
 
         await fileDirectoryService.SaveFileDirectoryRowAsync(fileDirectoryPath, roleNames);
     }
@@ -132,8 +134,13 @@ public class FileStorageService(
 
     private async Task<string> GetFullPathAsync(LoggedInAccount loggedInAccount, string fileDirectoryPath)
     {
-        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
+        List<FileDirectoryResource> rows = GetAllowedRows(await fileDirectoryService.GetFileDirectoryRowsAsync());
         return FileAccessTools.GetFullPathIfAccessible(loggedInAccount, rows, GetFullBaseFileDirectoryPath(), fileDirectoryPath);
+    }
+
+    private List<FileDirectoryResource> GetAllowedRows(List<FileDirectoryResource> rows)
+    {
+        return FileAccessTools.GetAllowedRows(rows, configuration.GetSection(ConfigurationKeys.AllowedCategoriesKey).Get<string[]>() ?? []);
     }
 
     private string GetFullBaseFileDirectoryPath()
