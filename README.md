@@ -45,7 +45,7 @@ npm test
 
 ## Deployment
 
-`Build/Deployment/Deploy-All.cmd` publishes the backend, builds the frontend and copies the database patches, each with its production configuration, into `Build/Backend`, `Build/Frontend` and `Build/Database`.
+`Build/Deployment/Deploy-All.cmd` publishes the backend and the firewall companion, builds the frontend and copies the database patches, each with its production configuration, into `Build/Backend`, `Build/FirewallCompanion`, `Build/Frontend` and `Build/Database`.
 
 ## More
 

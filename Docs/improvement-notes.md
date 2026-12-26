@@ -4,7 +4,7 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ## 1. Security (from the reviews of 2026-11-30 and 2026-12-26)
 
-- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, register, reset a password, a folder with an upload and a download, Firewall) with the DevTools console open; with no CSP messages there but the video player's (its font from Google, which the CSP is to stop, and those of *In a hidden tab* in section 2), rename the header to `Content-Security-Policy` and deploy again. Before that, add `worker-src 'self' blob:` and `form-action 'self'`, and `blob:` to `img-src` (2026-12-26): the player's worker for a hidden tab and its preview pictures need the two `blob:`. Don't put this off after the go-live. Since 2026-12-23 it allows only the page's own address, and what the video player needs. Checked locally that day with the policy enforced: a folder and the viewer, with pictures, videos and sounds. The live headers, from any machine:
+- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, register, reset a password, a folder with an upload and a download, Firewall) with the DevTools console open; with no CSP messages there but the video player's (its font from Google, which the CSP is to stop, and the one of *In a hidden tab* in section 2), rename the header to `Content-Security-Policy` and deploy again. Don't put this off after the go-live. It allows only the page's own address, and what the video player needs. Checked locally with the policy enforced (2026-12-26, IIS Express, headless Chrome, made-up answers of the backend): every page, a picture, a text, and a video, a sound and styled subtitles, played on in a hidden tab. Nothing was refused. An upload and a download weren't tried. The live headers, from any machine:
   ```powershell
   (Invoke-WebRequest -Uri "https://www.kecske-projects.hu/" -Method Head -UseBasicParsing).Headers
   ```
@@ -16,6 +16,7 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 What is set on the server by hand, and how, is in `Deployment/Server-Setup.txt` of the `Build` repository, for a reinstall too. Only what is still to do is here.
 
 **At the go-live:**
+- The page's headers and files (since 2026-12-26): `curl.exe -sI https://kecske-projects.hu/` shows `Strict-Transport-Security: max-age=86400`, and neither `Server` nor `X-Powered-By`. `https://kecske-projects.hu/assets/` and `https://kecske-projects.hu/api/appsettings.json` give an error (403 or 404) in a browser. If every page is an error 500.19, the server's IIS refuses something in a `web.config` that IIS Express took.
 - Before the deploy: `RegistrationCode` in the production `appsettings.json` (the `Build` repository) needs a code, chosen by the owner. Without one nobody can register, the first admin included. Check: registering with a wrong code is refused, and with the right one it works.
 - The server has no database for the site yet (the owner, 2026-12-26), so it starts with a new one. The setup file has the app pool's login, and the first admin account.
 - An upload into each shared category works, and so do the thumbnails: the app pool has only the rights every account has on the drive (since 2026-12-26; tried on a folder with the same rights).
@@ -58,7 +59,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 **The player: Movi Player** (built 2026-12-23; https://moviplayer.com/docs/, Apache-2.0, one author). Tried in headless Chrome on the dev PC with the CSP enforced: MP4 (also a film of 5 GB), MKV with several tracks, 10-bit HEVC, FLAC and MP3. In headless Firefox 162 too, against the real backend's code (2026-12-25): MP4, MKV, styled subtitles and FLAC. Nobody has listened to the sound yet, and no phone was tried. For the device test:
 - **HEVC in Firefox:** the headless one couldn't decode it, so the player said *Format Unsupported*, and played the film after its *Try Software Decoding* button. See whether a real window, which has the graphics card, plays it at once.
-- **In a hidden tab** it starts a worker from a `blob:`, which the CSP refuses, and it does without. The device test should show whether sound goes on well enough there. With several films playing at once, Chrome also reports a picture from a `data:` address (`connect-src`); they played on.
+- **In a hidden tab** it starts a worker from a `blob:`, which the CSP allows since 2026-12-26. The device test should show whether sound goes on well there. With several films playing at once, Chrome also reports a picture from a `data:` address (`connect-src`); they played on.
 - **On an iPhone** fullscreen only fills the browser's window, with its bars: Safari lets nothing but `<video>` do more there, and Movi draws on a canvas (its issue #24).
 
 **Accounts.**
@@ -93,11 +94,9 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 ### After the work
 
-**What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, and performance is measured (both 2026-12-26).
-1. The points of the independent round for security flaws (settled with the owner 2026-12-26) are built in these steps. What the server needs for them is in section 1.
-   9. The `Build` repository: the headers, and the companion app's deployment.
-2. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
-3. These notes are cleaned up, to see what is left.
+**What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, performance is measured, and what was settled about security is built (all 2026-12-26). What the server needs for the last is in section 1.
+1. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
+2. These notes are cleaned up, to see what is left.
 
 **Two points on the frontend's code, to look at with the owner later (the owner, 2026-12-26).** When, and how each is solved, isn't decided yet.
 - **The constructors of the window descriptions should do as little as possible.** The fields (`inputArray`), the extra buttons and the like belong outside of them. Five of the eleven have a constructor, and each makes its `inputArray` there: `AccountWindowDescription` (its extra buttons and its title too), `AllowOwnAddressWindowDescription`, `FileDirectoryRowWindowDescription`, `RegisterWindowDescription` and `UploadWindowDescription`. Mostly it is there because a field's `startValue` comes from what is edited; for the registration that is only the code of an invite link.
