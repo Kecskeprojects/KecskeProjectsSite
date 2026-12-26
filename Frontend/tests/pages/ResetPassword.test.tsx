@@ -25,15 +25,15 @@ afterEach(cleanup);
 
 // The new key is in a dialog: ResetPassword.browser.test.tsx
 describe("ResetPassword", () => {
-  it("stays on the page when the key is wrong", async () => {
-    answerEveryRequestWith(400, { error: "Key is incorrect." });
+  it("stays on the page when the name or the key is wrong", async () => {
+    answerEveryRequestWith(400, { error: "Username or key incorrect!" });
 
     await userEvent.type(screen.getByLabelText("User name"), "kecske");
     await userEvent.type(screen.getByLabelText("Secret key"), "0b1c2d3e-0000-4000-8000-000000000000");
     await userEvent.type(screen.getByLabelText("New password"), "battery staple");
     await userEvent.click(screen.getByRole("button", { name: "Set the new password" }));
 
-    await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Key is incorrect."));
+    await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledWith("Username or key incorrect!"));
     expect(screen.getByTestId("location").textContent).toBe("/reset-password");
   });
 });

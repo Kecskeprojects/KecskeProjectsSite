@@ -14,20 +14,21 @@ internal sealed class AccountService(
     IGenericRepository<Role> roleRepository
     ) : GenericService<Account>(repository), IAccountService
 {
+    // Stands in for an account that doesn't exist, so neither the answer nor its time tells which names do
+    private static readonly Account nobody = CreateNobody();
+
     // Checked here, so the account and its password hash stay in the database layer
     public async Task<LoggedInAccount?> ValidateLoginAsync(string username, string password)
     {
         username = username.Trim();
-        Account? account = await repository.FirstOrDefaultAsync(a => a.UserName == username, a => a.Roles);
+        Account account = await repository.FirstOrDefaultAsync(a => a.UserName == username, a => a.Roles) ?? nobody;
 
-        if (account is null
-            || account.RegistrationStatus != (byte) RegistrationStatusEnum.Approved
-            || !PasswordHasherTools.VerifyPassword(account, password, account.Password))
-        {
-            return null;
-        }
+        // Always checked, as the hash is what takes the time
+        bool isRightPassword = PasswordHasherTools.VerifyPassword(account, password, account.Password);
 
-        return Map<Account, LoggedInAccount>(account);
+        return isRightPassword && account.RegistrationStatus == (byte) RegistrationStatusEnum.Approved
+            ? Map<Account, LoggedInAccount>(account)
+            : null;
     }
 
     public async Task<LoggedInAccount?> GetApprovedAccountAsync(int accountId)
@@ -95,12 +96,11 @@ internal sealed class AccountService(
     public async Task<string> ResetPasswordAsync(string username, string secretKey, string newPassword)
     {
         username = username.Trim();
-        Account account = await repository.FirstOrDefaultAsync(a => a.UserName == username)
-            ?? throw new NotFoundException("Account with that name doesn't exist.");
+        Account account = await repository.FirstOrDefaultAsync(a => a.UserName == username) ?? nobody;
 
         if (!PasswordHasherTools.VerifyPassword(account, secretKey, account.SecretKey))
         {
-            throw new InvalidSecretException("Key is incorrect.");
+            throw new InvalidSecretException("Username or key incorrect!");
         }
 
         account.Password = PasswordHasherTools.GetHashBytes(account, newPassword);
@@ -140,6 +140,15 @@ internal sealed class AccountService(
         Account account = await repository.FirstOrDefaultAsync(a => a.AccountId == accountId, a => a.Roles)
             ?? throw new NotFoundException("Account with that ID doesn't exist.");
         ThrowIfAdmin(account.Roles);
+
+        return account;
+    }
+
+    private static Account CreateNobody()
+    {
+        Account account = new();
+        account.Password = PasswordHasherTools.GetHashBytes(account, Guid.NewGuid().ToString());
+        account.SecretKey = account.Password;
 
         return account;
     }

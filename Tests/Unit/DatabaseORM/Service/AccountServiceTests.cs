@@ -118,11 +118,18 @@ public class AccountServiceTests
         Assert.NotNull(await service.ValidateLoginAsync(UserName, Password));
     }
 
+    // So nobody can find out which names exist
     [Fact]
-    public async Task ResetPasswordAsync_UnknownName_ThrowsNotFound()
+    public async Task ResetPasswordAsync_UnknownName_AnswersAsForAWrongKey()
     {
-        _ = await Assert.ThrowsAsync<NotFoundException>(
+        _ = await RegisterApprovedAccountAsync();
+
+        InvalidSecretException unknownName = await Assert.ThrowsAsync<InvalidSecretException>(
+            () => service.ResetPasswordAsync("someone else", Guid.NewGuid().ToString(), NewPassword));
+        InvalidSecretException wrongKey = await Assert.ThrowsAsync<InvalidSecretException>(
             () => service.ResetPasswordAsync(UserName, Guid.NewGuid().ToString(), NewPassword));
+
+        Assert.Equal(wrongKey.Message, unknownName.Message);
     }
     #endregion
 
