@@ -13,6 +13,8 @@ beforeEach(catchNotifications);
 
 afterEach(cleanup);
 
+const onDrop = vi.fn();
+
 const files = [fileOfSize(3, "a.mp4"), fileOfSize(3, "b.mp4")];
 
 function dragOf(...dragged: Array<File | string>): DataTransfer {
@@ -32,7 +34,7 @@ function sign(): HTMLElement {
 
 describe("FileDrop", () => {
   it("shows where dragged files go, until they leave the window", () => {
-    render(<FileDrop path="Videos/2024" />);
+    render(<FileDrop path="Videos/2024" onDrop={onDrop} />);
     expect(sign().checkVisibility()).toBe(false);
 
     expect(send("dragover", dragOf(...files))).toBe(true);
@@ -46,7 +48,7 @@ describe("FileDrop", () => {
   it("uploads what is dropped, also over a dialog, which the sign covers", () => {
     render(
       <>
-        <FileDrop path="Videos/2024" />
+        <FileDrop path="Videos/2024" onDrop={onDrop} />
         <Dialog label="Test" onClose={() => {}}>
           <p>Over the page</p>
         </Dialog>
@@ -62,10 +64,11 @@ describe("FileDrop", () => {
 
     expect(sign().checkVisibility()).toBe(false);
     expect(sentFiles.map(({ name, path }) => [name, path])).toEqual([["a.mp4", "Videos/2024"]]);
+    expect(onDrop).toHaveBeenCalledOnce();
   });
 
   it("leaves a dragged link alone", () => {
-    render(<FileDrop path="Videos/2024" />);
+    render(<FileDrop path="Videos/2024" onDrop={onDrop} />);
     const link = dragOf("https://example.com/");
 
     expect([send("dragover", link), send("drop", link)]).toEqual([false, false]);
@@ -74,7 +77,7 @@ describe("FileDrop", () => {
   });
 
   it("says that a folder can't be uploaded, and takes the files beside it", () => {
-    render(<FileDrop path="Videos/2024" />);
+    render(<FileDrop path="Videos/2024" onDrop={onDrop} />);
     // Only a real drag has a folder, and it comes as a file too
     vi.spyOn(DataTransferItem.prototype, "webkitGetAsEntry").mockReturnValueOnce({ isDirectory: true } as FileSystemEntry);
 
@@ -85,7 +88,7 @@ describe("FileDrop", () => {
   });
 
   it("no longer takes files once its page is gone", () => {
-    render(<FileDrop path="Videos/2024" />).unmount();
+    render(<FileDrop path="Videos/2024" onDrop={onDrop} />).unmount();
 
     expect(send("dragover", dragOf(...files))).toBe(false);
   });

@@ -1,10 +1,13 @@
 import { useContext, useEffect, useState, useSyncExternalStore, type JSX } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
+import Button from "../components/Button";
+import Icon from "../components/Icon";
 import List from "../components/list/List";
 import PageBanner from "../components/PageBanner";
 import FileDrop from "../components/upload/FileDrop";
-import UploadButton from "../components/upload/UploadButton";
 import Viewer from "../components/viewer/Viewer";
+import EditWindowBase from "../components/window/EditWindowBase";
+import UploadWindowDescription from "../components/window/WindowDescriptions/UploadWindowDescription";
 import Constants from "../enum/Constants";
 import SortOptions from "../enum/list/SortOptions";
 import useListSettings from "../hooks/useListSettings";
@@ -25,6 +28,7 @@ export default function FileDirectory(): JSX.Element {
   const [fileDirectories, setFileDirectories] = useState<Array<FileDirectoryData>>();
   const [files, setFiles] = useState<Array<FileData>>();
   const [hasFailed, setHasFailed] = useState<boolean>(false);
+  const [isUploading, setIsUploading] = useState<boolean>(false);
   const finishedCount = useSyncExternalStore(UploadStore.subscribe, UploadStore.getFinishedCount);
 
   const settings = useListSettings("files", [SortOptions.CreatedOn, SortOptions.Name, SortOptions.Size]);
@@ -71,11 +75,21 @@ export default function FileDirectory(): JSX.Element {
   return (
     <>
       <PageBanner path={path} details={describe()}>
-        <UploadButton path={path} />
+        <Button variant="glow" onClick={() => setIsUploading(true)}>
+          <Icon name="upload" />
+          Upload
+        </Button>
       </PageBanner>
       <List settings={settings} items={items} emptyText="This folder is empty." />
       {openFile ? <Viewer files={sortedFiles} file={openFile} /> : null}
-      <FileDrop path={path} />
+      {isUploading ? (
+        <EditWindowBase
+          isDialog
+          windowDescription={new UploadWindowDescription(path)}
+          onClose={() => setIsUploading(false)}
+        />
+      ) : null}
+      <FileDrop path={path} onDrop={() => setIsUploading(false)} />
     </>
   );
 }

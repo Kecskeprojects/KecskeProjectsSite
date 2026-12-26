@@ -3,34 +3,6 @@
 
 /* ---- The dialog ---- */
 
-.drop-target {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-  padding: 28px 20px;
-  border: 2px dashed var(--line);
-  border-radius: var(--radius-lg);
-  text-align: center;
-}
-
-.drop-target > .icon {
-  width: 40px;
-  height: 40px;
-  color: var(--accent-2);
-}
-
-/* A phone has nothing to drag files from */
-.drop-hint {
-  display: none;
-  color: var(--muted);
-}
-
-@media (hover: hover) {
-  .drop-hint {
-    display: block;
-  }
-}
-
 .upload-list {
   display: grid;
   grid-auto-rows: max-content;

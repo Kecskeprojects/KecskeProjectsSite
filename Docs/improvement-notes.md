@@ -84,9 +84,8 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 **Left from the code round.** Its other findings are applied, and what stays as it is is in `decisions.md`.
 
-- **Every form is declared on its page, in one way (the owner, 2026-12-26).** A page has only an `EditWindowBase` with its description, inline or as a dialog, with no component around it and no `children`, even if a form loses some of its own looks. What only shows something, the secret key and the uploads on their way, is a plain `Dialog` instead. A draft of all of it was tried in Chrome and Firefox. The steps left:
-  1. A new input type for dropping files, and the upload as a form with it: files are picked, then sent with *Upload*. The file input itself is the dashed area, so a click opens the picker anywhere in it, and the browser takes dropped files by itself. On a file directory's page `FileDrop` takes them first and sends them at once, as now, and the form then closes. The uploads on their way are a plain `Dialog` with *Cancel all*.
-  2. One layout for every form, without the `className` of windows and fields. About 20 new lines and 30 fewer.
+- **Every form is declared on its page, in one way (the owner, 2026-12-26).** A page has only an `EditWindowBase` with its description, inline or as a dialog, with no component around it and no `children`, even if a form loses some of its own looks. What only shows something, the secret key and the uploads on their way, is a plain `Dialog` instead. A draft of all of it was tried in Chrome and Firefox. The step left:
+  - One layout for every form, without the `className` of windows and fields. About 20 new lines and 30 fewer.
 
   Not part of it: `FileDirectoryRowWindowDescription` stays one description for its three cases, and an extra button still acts without asking first (a question would be one property of the button, about 15 lines).
 
@@ -257,7 +256,7 @@ Calculated from the stored prices by static methods in `Backend/Tools/`, with th
 - **The countdown ring on the Firewall page, to look at again later (the owner, 2026-12-24).** The Lobby mockup has it beside the caller's own address (`firewall()` in `Frontend/UI-Test/v3/lobby/app.js`): a ring that empties, with the minutes left in it. The page says until when the address is allowed instead. The ring would cost about 60 lines, a timer included, and the backend would have to send `RDPAccessExpirationMinutes`.
 - **To look at again later (the owner, 2026-12-23, from the review for overengineering).** Both stay for now:
   - *A video's length and a picture's size in the lists.* They cost about 250 lines, ffprobe's facts file beside each thumbnail, and the reading of those files at a folder's first listing after a start.
-  - *Dropping files anywhere on a file directory's page* (`FileDrop`). Dropping them only on the upload dialog would save about 85 lines.
+  - *Dropping files anywhere on a file directory's page* (`FileDrop`). Dropping them only on the upload form would save about 85 lines.
 
 ## Feature ideas
 

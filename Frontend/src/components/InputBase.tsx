@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import InputTypes from "../enum/InputTypes";
 import type IInputBaseProps from "../interface/input/IInputBaseProps";
 import type IInputTypeDefinition from "../interface/input/IInputTypeDefinition";
+import Icon from "./Icon";
 
 export default function InputBase(props: IInputBaseProps): JSX.Element | null {
   const isHidden = props.isHidden ? props.isHidden(props.name, props.editedItem) : false;
@@ -22,7 +23,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element | null {
     // A checkbox's value is always "true"; unticked, it counts as empty, as the form sends nothing
     const value = input.type === "checkbox" && !input.checked ? "" : input.value;
 
-    props.onUpdate(input.name, value, input);
+    props.onUpdate(input.name, value);
   }
 
   function renderInput(): JSX.Element {
@@ -53,6 +54,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element | null {
       <div className={type.fieldClass ?? "field"}>
         {type.typeText ? renderInput() : <output id={props.name}>{props.startValue}</output>}
         <label htmlFor={props.name}>{props.label}</label>
+        {type.icon ? <Icon name={type.icon} /> : null}
       </div>
       {validationMessage ? <span className="field-error">{validationMessage}</span> : null}
     </div>

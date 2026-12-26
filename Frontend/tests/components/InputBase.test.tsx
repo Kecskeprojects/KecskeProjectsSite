@@ -30,7 +30,7 @@ describe("InputBase", () => {
     ["Text", "text", false],
     ["Password", "password", false],
     ["File", "file", false],
-    ["MultiFile", "file", true],
+    ["DropArea", "file", true],
     ["Checkbox", "checkbox", false],
     ["Disabled", "text", false],
   ])("renders the %s type as an input of type %s", (typeName, expectedType, expectedMultiple) => {
@@ -54,7 +54,7 @@ describe("InputBase", () => {
 
     await userEvent.type(screen.getByLabelText("Name"), "kecske");
 
-    expect(onUpdate).toHaveBeenLastCalledWith("name", "kecske", screen.getByLabelText("Name"));
+    expect(onUpdate).toHaveBeenLastCalledWith("name", "kecske");
   });
 
   // A checkbox's value is always "true"; whether it is ticked is what the form's other fields may depend on
@@ -62,22 +62,10 @@ describe("InputBase", () => {
     renderField({ inputType: InputTypes.Checkbox });
 
     await userEvent.click(screen.getByLabelText("Name"));
-    expect(onUpdate).toHaveBeenLastCalledWith("name", "true", screen.getByLabelText("Name"));
+    expect(onUpdate).toHaveBeenLastCalledWith("name", "true");
 
     await userEvent.click(screen.getByLabelText("Name"));
-    expect(onUpdate).toHaveBeenLastCalledWith("name", "", screen.getByLabelText("Name"));
-  });
-
-  it("passes the input on, for the files picked in it", async () => {
-    const files = [new File(["a"], "a.txt"), new File(["b"], "b.txt")];
-    onUpdate.mockReset();
-    renderField({ inputType: InputTypes.MultiFile });
-
-    await userEvent.upload(screen.getByLabelText("Name"), files);
-
-    expect(onUpdate).toHaveBeenCalledTimes(1);
-    const [, , input] = onUpdate.mock.lastCall as [string, string, HTMLInputElement];
-    expect(Array.from(input.files ?? [])).toEqual(files);
+    expect(onUpdate).toHaveBeenLastCalledWith("name", "");
   });
 
   it("only shows an information field's value, with nothing the form could send", () => {
@@ -122,7 +110,7 @@ describe("InputBase", () => {
     ["Password", "field"],
     ["Checkbox", "toggle"],
     ["File", "file-field"],
-    ["MultiFile", "file-field"],
+    ["DropArea", "drop-area"],
   ])("puts the label of the %s type after the input, in a %s", (typeName, fieldClass) => {
     renderField({ inputType: InputTypes[typeName] });
 

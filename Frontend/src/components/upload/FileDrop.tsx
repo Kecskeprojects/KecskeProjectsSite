@@ -1,4 +1,4 @@
-import { useEffect, useRef, type JSX } from "react";
+import { useEffect, useEffectEvent, useRef, type JSX } from "react";
 import type IFileDropProps from "../../interface/upload/IFileDropProps";
 import FileRouteTools from "../../tools/files/FileRouteTools";
 import FileTools from "../../tools/files/FileTools";
@@ -8,6 +8,17 @@ import UploadStore from "../../utilities/UploadStore";
 // The sign is a popover, so it lies above a dialog too
 export default function FileDrop(props: IFileDropProps): JSX.Element {
   const sign = useRef<HTMLDivElement>(null);
+
+  const dropHandler = useEffectEvent((data: DataTransfer) => {
+    sign.current?.togglePopover(false);
+    const files = FileTools.getDroppedFiles(data);
+    UploadStore.add(files, props.path);
+    props.onDrop();
+
+    if (files.length < data.files.length) {
+      LogTools.setErrorNotification("A folder can't be uploaded, only the files in it.");
+    }
+  });
 
   useEffect(() => {
     const listeners = new AbortController();
@@ -24,20 +35,7 @@ export default function FileDrop(props: IFileDropProps): JSX.Element {
     // Without this the browser would open a dropped file
     window.addEventListener("dragover", (e) => takeFiles(e, () => sign.current?.togglePopover(true)), { signal });
 
-    window.addEventListener(
-      "drop",
-      (e) =>
-        takeFiles(e, (data) => {
-          sign.current?.togglePopover(false);
-          const files = FileTools.getDroppedFiles(data);
-          UploadStore.add(files, props.path);
-
-          if (files.length < data.files.length) {
-            LogTools.setErrorNotification("A folder can't be uploaded, only the files in it.");
-          }
-        }),
-      { signal },
-    );
+    window.addEventListener("drop", (e) => takeFiles(e, dropHandler), { signal });
 
     // Out of the window, or given up with Esc
     window.addEventListener("dragleave", (e) => e.relatedTarget === null && sign.current?.togglePopover(false), {
@@ -45,7 +43,7 @@ export default function FileDrop(props: IFileDropProps): JSX.Element {
     });
 
     return () => listeners.abort();
-  }, [props.path]);
+  }, []);
 
   return (
     <div ref={sign} className="file-drop" popover="manual">

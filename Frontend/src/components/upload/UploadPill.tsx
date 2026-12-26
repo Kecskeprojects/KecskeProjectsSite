@@ -3,7 +3,7 @@ import type IUploadPillProps from "../../interface/upload/IUploadPillProps";
 import FormatTools from "../../tools/FormatTools";
 import UploadStore from "../../utilities/UploadStore";
 import Icon from "../Icon";
-import UploadDialog from "./UploadDialog";
+import UploadProgressDialog from "./UploadProgressDialog";
 
 export default function UploadPill(props: IUploadPillProps): JSX.Element {
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -19,7 +19,7 @@ export default function UploadPill(props: IUploadPillProps): JSX.Element {
           <progress className="meter" aria-hidden="true" value={uploads[0].sentBytes} max={uploads[0].file.size} />
         </button>
       ) : null}
-      {isOpen ? <UploadDialog onClose={() => setIsOpen(false)} /> : null}
+      {isOpen ? <UploadProgressDialog onClose={() => setIsOpen(false)} /> : null}
     </>
   );
 }

@@ -118,7 +118,7 @@
 /* ---- Buttons ---- */
 
 .button,
-.file-button label {
+input::file-selector-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -171,7 +171,7 @@
 /* Only where a pointer hovers: on a phone a tap would leave these on */
 @media (hover: hover) {
   .button:not(.glow, :disabled):hover,
-  .file-button label:hover {
+  input::file-selector-button:hover {
     background: var(--hover-strong);
   }
 
@@ -294,21 +294,55 @@
   order: -1;
 }
 
-/* Or its label is the button, and the input lies unseen under the pointer, so the keyboard and screen readers still reach it */
-.file-button .file-field {
+/* ---- Drop area: the file input itself, so a click or a drop anywhere in it counts ---- */
+
+.drop-area {
   position: relative;
 }
 
-.file-button input {
+.drop-area input {
+  width: 100%;
+  padding: 112px 20px 28px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-lg);
+  text-align-last: center;
+  cursor: pointer;
+}
+
+.drop-area input::file-selector-button {
+  display: block;
+  margin: 0 auto var(--space-3);
+}
+
+.drop-area label,
+.drop-area .icon {
   position: absolute;
-  inset: 0;
-  opacity: 0;
   pointer-events: none;
 }
 
-.file-button input:focus-visible + label {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.drop-area label {
+  inset: 78px 0 auto;
+  color: var(--muted);
+  text-align: center;
+}
+
+.drop-area .icon {
+  top: 26px;
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 40px;
+  color: var(--accent-2);
+}
+
+/* A phone has nothing to drag files from */
+@media (hover: none) {
+  .drop-area input {
+    padding-top: 80px;
+  }
+
+  .drop-area label {
+    opacity: 0;
+  }
 }
 
 /* ---- Information: a value to read, after its label ---- */
