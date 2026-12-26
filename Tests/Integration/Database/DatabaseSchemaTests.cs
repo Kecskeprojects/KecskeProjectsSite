@@ -11,21 +11,11 @@ namespace Tests.Integration.Database;
 // up to date. The triggers come from the SSDT scripts, so these also prove that EF can save to tables that have triggers:
 // without the model's HasTrigger, EF writes UPDATE statements with an OUTPUT clause, which SQL Server rejects there
 [Collection(MapsterGlobalSettingsCollection.Name)]
-public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<LocalDatabase>, IAsyncLifetime
+public sealed class DatabaseSchemaTests(LocalDatabase database) : DatabaseTestBase(database)
 {
     // Saved as the rows' ModifiedOnUtc; a later value can only come from a trigger, since no update here sets it
     private static readonly DateTime longAgoUtc = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime expiresOnUtc = new(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
-
-    public async ValueTask InitializeAsync()
-    {
-        await database.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync()
-    {
-        return ValueTask.CompletedTask;
-    }
 
     // The service renews an existing address, but two processes whitelisting the same new address at once would both
     // insert it; the database stops the second
@@ -33,10 +23,10 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
     public async Task PermittedIpAddress_SecondRowWithTheSameAddress_IsRejected()
     {
         int accountId = await AddAccountAsync();
-        await database.AddAsync(new PermittedIpAddress { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = expiresOnUtc });
+        await Database.AddAsync(new PermittedIpAddress { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = expiresOnUtc });
 
         DbUpdateException exception = await Assert.ThrowsAsync<DbUpdateException>(() =>
-            database.AddAsync(new PermittedIpAddress { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = expiresOnUtc.AddHours(1) }));
+            Database.AddAsync(new PermittedIpAddress { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = expiresOnUtc.AddHours(1) }));
 
         // A unique index here (error 2601), a unique constraint in the published database (2627); both name it
         SqlException sqlException = Assert.IsType<SqlException>(exception.InnerException);
@@ -47,14 +37,14 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
     public async Task EveryTableWithATrigger_RowUpdated_SetsModifiedOnUtc()
     {
         int accountId = await AddAccountAsync();
-        await database.AddAsync(
+        await Database.AddAsync(
             new Role { Name = "Family", CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc },
             new FileDirectory { Path = "Videos", CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc },
             new PermittedIpAddress { AccountId = accountId, IpAddress = "1.2.3.4", ExpiresOnUtc = expiresOnUtc, CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc });
         CancellationToken token = TestContext.Current.CancellationToken;
         DateTime beforeUpdateUtc = DateTime.UtcNow;
 
-        await using (AsyncServiceScope scope = database.NewScope())
+        await using (AsyncServiceScope scope = Database.NewScope())
         {
             KecskeDatabaseContext context = LocalDatabase.Context(scope);
             (await context.Accounts.SingleAsync(token)).UserName = "anna";
@@ -64,7 +54,7 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
             _ = await context.SaveChangesAsync(token);
         }
 
-        await using AsyncServiceScope readScope = database.NewScope();
+        await using AsyncServiceScope readScope = Database.NewScope();
         KecskeDatabaseContext saved = LocalDatabase.Context(readScope);
         DateTime[] modifiedOnUtc =
         [
@@ -80,7 +70,7 @@ public sealed class DatabaseSchemaTests(LocalDatabase database) : IClassFixture<
     private async Task<int> AddAccountAsync()
     {
         Account account = new() { UserName = "kecske", Password = [1], SecretKey = [2], CreatedOnUtc = longAgoUtc, ModifiedOnUtc = longAgoUtc };
-        await database.AddAsync(account);
+        await Database.AddAsync(account);
         return account.AccountId;
     }
 }

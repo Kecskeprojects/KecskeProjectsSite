@@ -10,24 +10,22 @@ namespace Tests.Common.Tools;
 // A database of its own on LocalDB's MSSQLLocalDB instance, for what only SQL Server itself shows: the case-insensitive
 // collation, the Includes, the constraints and triggers, and whether EF can translate a query at all. It is created from
 // the scaffolded model (with its collation, keys, unique indexes and defaults), gets the triggers from the SSDT scripts,
-// and is dropped at the end. A test class gets one as a class fixture and empties it with ResetAsync before each test. The services come from DatabaseStartup, as in the app, so the
-// real repository and the retry strategy run; DatabaseStartup also registers the Mapster mappings into the global
-// settings, so a test class using this joins MapsterGlobalSettingsCollection.
+// and is dropped at the end. A test class gets one through DatabaseTestBase. The services come from DatabaseStartup, as in
+// the app, so the real repository and the retry strategy run; DatabaseStartup also registers the Mapster mappings into the
+// global settings, so a test class using this joins MapsterGlobalSettingsCollection.
 public sealed class LocalDatabase : IAsyncLifetime
 {
     // The services read it as long as they live, so it is disposed with them
     private readonly ConfigurationManager configuration = new();
     private ServiceProvider? services;
 
-    public string ConnectionString { get; } =
-        $"Server=(localdb)\\MSSQLLocalDB;Database=KecskeTests_{Guid.NewGuid():N};Integrated Security=true;TrustServerCertificate=true";
-
     public async ValueTask InitializeAsync()
     {
         // Development, so GenericRepository.CheckQueryString builds each query's SQL too
         _ = configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] = ConnectionString,
+            [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] =
+                $"Server=(localdb)\\MSSQLLocalDB;Database=KecskeTests_{Guid.NewGuid():N};Integrated Security=true;TrustServerCertificate=true",
             [ConfigurationKeys.Environment] = EnvironmentConstants.Development,
         });
 

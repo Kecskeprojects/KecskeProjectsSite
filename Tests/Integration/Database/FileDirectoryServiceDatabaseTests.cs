@@ -9,12 +9,10 @@ namespace Tests.Integration.Database;
 
 // FileDirectoryService on SQL Server: the rows are read, saved and removed with their roles, through the join table
 [Collection(MapsterGlobalSettingsCollection.Name)]
-public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : IClassFixture<LocalDatabase>, IAsyncLifetime
+public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : DatabaseTestBase(database)
 {
-    public async ValueTask InitializeAsync()
+    protected override async Task AddRowsAsync()
     {
-        await database.ResetAsync();
-
         Role friends = new() { Name = "Friends" };
         Role family = new() { Name = "Family" };
         FileDirectory videos = new() { Path = "Videos" };
@@ -22,12 +20,7 @@ public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : 
         videos.Roles.Add(family);
         FileDirectory restricted = new() { Path = "Videos/Private" };
         restricted.Roles.Add(family);
-        await database.AddAsync(videos, restricted, new FileDirectory { Path = "Public" });
-    }
-
-    public ValueTask DisposeAsync()
-    {
-        return ValueTask.CompletedTask;
+        await Database.AddAsync(videos, restricted, new FileDirectory { Path = "Public" });
     }
 
     [Fact]
@@ -66,9 +59,9 @@ public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : 
     [Fact]
     public async Task RemoveFileDirectoryRowAsync_RowWithRoles_RemovesOnlyIt()
     {
-        await using (AsyncServiceScope scope = database.NewScope())
+        await using (AsyncServiceScope scope = Database.NewScope())
         {
-            await Service(scope).RemoveFileDirectoryRowAsync("Videos");
+            await GetService<IFileDirectoryService>(scope).RemoveFileDirectoryRowAsync("Videos");
         }
 
         Assert.Equal([("Public", ""), ("Videos/Private", "Family")], await RowsAsync());
@@ -77,31 +70,26 @@ public sealed class FileDirectoryServiceDatabaseTests(LocalDatabase database) : 
     [Fact]
     public async Task RemoveFileDirectoryRowAsync_PathWithoutARow_ThrowsNotFound()
     {
-        await using AsyncServiceScope scope = database.NewScope();
+        await using AsyncServiceScope scope = Database.NewScope();
 
-        _ = await Assert.ThrowsAsync<NotFoundException>(() => Service(scope).RemoveFileDirectoryRowAsync("Music"));
+        _ = await Assert.ThrowsAsync<NotFoundException>(() => GetService<IFileDirectoryService>(scope).RemoveFileDirectoryRowAsync("Music"));
     }
 
     // In a scope of its own, as a request has, so nothing is remembered from the last one
     private async Task SaveAsync(string path, params string[] roleNames)
     {
-        await using AsyncServiceScope scope = database.NewScope();
-        await Service(scope).SaveFileDirectoryRowAsync(path, roleNames.ToList());
+        await using AsyncServiceScope scope = Database.NewScope();
+        await GetService<IFileDirectoryService>(scope).SaveFileDirectoryRowAsync(path, roleNames.ToList());
     }
 
     private async Task<List<(string Path, string Roles)>> RowsAsync()
     {
-        await using AsyncServiceScope scope = database.NewScope();
-        List<FileDirectoryResource> rows = await Service(scope).GetFileDirectoryRowsAsync();
+        await using AsyncServiceScope scope = Database.NewScope();
+        List<FileDirectoryResource> rows = await GetService<IFileDirectoryService>(scope).GetFileDirectoryRowsAsync();
 
         return rows
             .Select(row => (row.Path, string.Join(", ", row.Roles.Order(StringComparer.Ordinal))))
             .OrderBy(row => row.Path, StringComparer.Ordinal)
             .ToList();
-    }
-
-    private static IFileDirectoryService Service(AsyncServiceScope scope)
-    {
-        return scope.ServiceProvider.GetRequiredService<IFileDirectoryService>();
     }
 }

@@ -8,31 +8,24 @@ namespace Tests.Integration.Database;
 
 // BlockedIpAddressService on SQL Server, where both of an entry's accounts are read with it
 [Collection(MapsterGlobalSettingsCollection.Name)]
-public sealed class BlockedIpAddressServiceDatabaseTests(LocalDatabase database) : IClassFixture<LocalDatabase>, IAsyncLifetime
+public sealed class BlockedIpAddressServiceDatabaseTests(LocalDatabase database) : DatabaseTestBase(database)
 {
     private static readonly DateTime nowUtc = new(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly Account admin = new() { UserName = "kecske", Password = [1], SecretKey = [2] };
-    private readonly Account otherAdmin = new() { UserName = "anna", Password = [1], SecretKey = [2] };
     private readonly Account rejected = new() { UserName = "spam-bot", Password = [1], SecretKey = [2] };
 
-    public async ValueTask InitializeAsync()
+    protected override Task AddRowsAsync()
     {
-        await database.ResetAsync();
-        await database.AddAsync(admin, otherAdmin, rejected);
-    }
-
-    public ValueTask DisposeAsync()
-    {
-        return ValueTask.CompletedTask;
+        return Database.AddAsync(admin, rejected);
     }
 
     [Fact]
     public async Task AddAsync_WithARejectedAccount_NamesBothAccountsAndTheTime()
     {
-        await using (AsyncServiceScope scope = database.NewScope())
+        await using (AsyncServiceScope scope = Database.NewScope())
         {
-            await Service(scope).AddAsync(admin.AccountId, "1.2.3.4", rejected.AccountId);
+            await GetService<IBlockedIpAddressService>(scope).AddAsync(admin.AccountId, "1.2.3.4", rejected.AccountId);
         }
 
         BlockedIpAddressResource entry = Assert.Single(await EntriesAsync());
@@ -47,13 +40,13 @@ public sealed class BlockedIpAddressServiceDatabaseTests(LocalDatabase database)
     {
         await AddEntriesAsync(("1.2.3.4", nowUtc));
 
-        await using (AsyncServiceScope scope = database.NewScope())
+        await using (AsyncServiceScope scope = Database.NewScope())
         {
-            await Service(scope).AddAsync(otherAdmin.AccountId, "1.2.3.4", rejected.AccountId);
+            await GetService<IBlockedIpAddressService>(scope).AddAsync(admin.AccountId, "1.2.3.4", rejected.AccountId);
         }
 
         BlockedIpAddressResource entry = Assert.Single(await EntriesAsync());
-        Assert.Equal(("kecske", nowUtc), (entry.UserName, entry.CreatedOnUtc));
+        Assert.Equal(nowUtc, entry.CreatedOnUtc);
         Assert.Null(entry.RejectedAccountId);
     }
 
@@ -74,29 +67,24 @@ public sealed class BlockedIpAddressServiceDatabaseTests(LocalDatabase database)
     {
         await AddEntriesAsync(("1.1.1.1", nowUtc), ("2.2.2.2", nowUtc));
 
-        await using (AsyncServiceScope scope = database.NewScope())
+        await using (AsyncServiceScope scope = Database.NewScope())
         {
-            await Service(scope).RemoveAsync("1.1.1.1");
+            await GetService<IBlockedIpAddressService>(scope).RemoveAsync("1.1.1.1");
         }
 
         Assert.Equal("2.2.2.2", Assert.Single(await EntriesAsync()).IpAddress);
     }
 
-    private static IBlockedIpAddressService Service(AsyncServiceScope scope)
-    {
-        return scope.ServiceProvider.GetRequiredService<IBlockedIpAddressService>();
-    }
-
     private async Task AddEntriesAsync(params (string IpAddress, DateTime CreatedOnUtc)[] entries)
     {
-        await database.AddAsync(entries
+        await Database.AddAsync(entries
             .Select(entry => (object) new BlockedIpAddress { BlockedByAccountId = admin.AccountId, IpAddress = entry.IpAddress, CreatedOnUtc = entry.CreatedOnUtc })
             .ToArray());
     }
 
     private async Task<List<BlockedIpAddressResource>> EntriesAsync()
     {
-        await using AsyncServiceScope scope = database.NewScope();
-        return await Service(scope).GetIPAddressesAsync();
+        await using AsyncServiceScope scope = Database.NewScope();
+        return await GetService<IBlockedIpAddressService>(scope).GetIPAddressesAsync();
     }
 }

@@ -13,19 +13,9 @@ namespace Tests.Integration.Database;
 // AccountService on SQL Server: the case-insensitive user names, the roles loaded with an Include and replaced, the order
 // and the UTC dates
 [Collection(MapsterGlobalSettingsCollection.Name)]
-public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClassFixture<LocalDatabase>, IAsyncLifetime
+public sealed class AccountServiceDatabaseTests(LocalDatabase database) : DatabaseTestBase(database)
 {
     private const string Password = "correct horse";
-
-    public async ValueTask InitializeAsync()
-    {
-        await database.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync()
-    {
-        return ValueTask.CompletedTask;
-    }
 
     // The column's collation is case-insensitive, so "Kecske" and "kecske" are the same user
     [Fact]
@@ -33,8 +23,8 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
     {
         _ = await RegisterAsync("Kecske");
 
-        await using AsyncServiceScope scope = database.NewScope();
-        _ = await Assert.ThrowsAsync<ConflictException>(() => Service(scope).RegisterAsync("kecske", Password, null));
+        await using AsyncServiceScope scope = Database.NewScope();
+        _ = await Assert.ThrowsAsync<ConflictException>(() => GetService<IAccountService>(scope).RegisterAsync("kecske", Password, null));
     }
 
     // The fake repository counts every navigation as loaded; here the roles come only through the Include
@@ -44,8 +34,8 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         _ = await RegisterAsync("kecske");
         await ApproveAsync("kecske", "Admin", "Uploader");
 
-        await using AsyncServiceScope scope = database.NewScope();
-        LoggedInAccount? account = await Service(scope).ValidateLoginAsync("kecske", Password);
+        await using AsyncServiceScope scope = Database.NewScope();
+        LoggedInAccount? account = await GetService<IAccountService>(scope).ValidateLoginAsync("kecske", Password);
 
         Assert.NotNull(account);
         string[] expectedRoles = ["Admin", "Uploader"];
@@ -58,9 +48,9 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         _ = await RegisterAsync("Kecske");
         await ApproveAsync("Kecske");
 
-        await using AsyncServiceScope scope = database.NewScope();
+        await using AsyncServiceScope scope = Database.NewScope();
 
-        Assert.NotNull(await Service(scope).ValidateLoginAsync("KECSKE", Password));
+        Assert.NotNull(await GetService<IAccountService>(scope).ValidateLoginAsync("KECSKE", Password));
     }
 
     [Fact]
@@ -71,8 +61,8 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         _ = await RegisterAsync("kecske");
         await ApproveAsync("anna", "Admin");
 
-        await using AsyncServiceScope scope = database.NewScope();
-        List<AccountResource> users = await Service(scope).GetUsersAsync();
+        await using AsyncServiceScope scope = Database.NewScope();
+        List<AccountResource> users = await GetService<IAccountService>(scope).GetUsersAsync();
 
         string?[] expectedNames = ["kecske", "zoli", "anna"];
         Assert.Equal(expectedNames, users.Select(user => user.UserName));
@@ -91,13 +81,13 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         int accountId = await AccountIdOfAsync("kecske");
         int adminAccountId = await AccountIdOfAsync("anna");
 
-        await using (AsyncServiceScope scope = database.NewScope())
+        await using (AsyncServiceScope scope = Database.NewScope())
         {
-            await Service(scope).UpdateAccountAsync(adminAccountId, accountId, RegistrationStatusEnum.Rejected, ["Admin", "Friends"]);
+            await GetService<IAccountService>(scope).UpdateAccountAsync(adminAccountId, accountId, RegistrationStatusEnum.Rejected, ["Admin", "Friends"]);
         }
 
-        await using AsyncServiceScope readScope = database.NewScope();
-        List<AccountResource> users = await Service(readScope).GetUsersAsync();
+        await using AsyncServiceScope readScope = Database.NewScope();
+        List<AccountResource> users = await GetService<IAccountService>(readScope).GetUsersAsync();
         AccountResource changed = users.Single(user => user.AccountId == accountId);
         string[] expectedRoles = ["Admin", "Friends"];
         Assert.Equal(expectedRoles, changed.Roles.Order(StringComparer.Ordinal));
@@ -112,13 +102,13 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         DateTime before = DateTime.UtcNow.AddSeconds(-1);
         _ = await RegisterAsync("kecske");
         await ApproveAsync("kecske");
-        await using (AsyncServiceScope scope = database.NewScope())
+        await using (AsyncServiceScope scope = Database.NewScope())
         {
-            await Service(scope).UpdateLastLoginAsync(await AccountIdOfAsync("kecske"));
+            await GetService<IAccountService>(scope).UpdateLastLoginAsync(await AccountIdOfAsync("kecske"));
         }
 
-        await using AsyncServiceScope readScope = database.NewScope();
-        AccountResource user = Assert.Single(await Service(readScope).GetUsersAsync());
+        await using AsyncServiceScope readScope = Database.NewScope();
+        AccountResource user = Assert.Single(await GetService<IAccountService>(readScope).GetUsersAsync());
 
         Assert.Equal(DateTimeKind.Utc, user.CreatedOnUtc.Kind);
         Assert.InRange(user.CreatedOnUtc, before, DateTime.UtcNow.AddSeconds(1));
@@ -126,21 +116,16 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         Assert.Equal(DateTimeKind.Utc, lastLogin.Kind);
     }
 
-    private static IAccountService Service(AsyncServiceScope scope)
-    {
-        return scope.ServiceProvider.GetRequiredService<IAccountService>();
-    }
-
     private async Task<string> RegisterAsync(string userName)
     {
-        await using AsyncServiceScope scope = database.NewScope();
-        return await Service(scope).RegisterAsync(userName, Password, null);
+        await using AsyncServiceScope scope = Database.NewScope();
+        return await GetService<IAccountService>(scope).RegisterAsync(userName, Password, null);
     }
 
     // Straight on the row, which also makes the roles that aren't there yet
     private async Task ApproveAsync(string userName, params string[] roleNames)
     {
-        await using AsyncServiceScope scope = database.NewScope();
+        await using AsyncServiceScope scope = Database.NewScope();
         KecskeDatabaseContext context = LocalDatabase.Context(scope);
         Account account = await context.Accounts.SingleAsync(account => account.UserName == userName, TestContext.Current.CancellationToken);
         account.RegistrationStatus = (byte) RegistrationStatusEnum.Approved;
@@ -156,7 +141,7 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
 
     private async Task<int> AccountIdOfAsync(string userName)
     {
-        await using AsyncServiceScope scope = database.NewScope();
+        await using AsyncServiceScope scope = Database.NewScope();
         return await LocalDatabase.Context(scope).Accounts
             .Where(account => account.UserName == userName)
             .Select(account => account.AccountId)
