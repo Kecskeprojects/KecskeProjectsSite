@@ -22,7 +22,7 @@ export default class FileDirectoryRowWindowDescription implements IWindowDescrip
     this.serviceFunction = (form) =>
       FileDirectoryService.SaveFileDirectoryRow(
         row?.Name ?? (form.get("path") as string).trim(),
-        roles.filter((role) => form.has(role)),
+        RoleTools.getSwitchedOnRoles(roles, form),
       );
     this.inputArray = RoleTools.getInputs(roles, row?.Roles);
 

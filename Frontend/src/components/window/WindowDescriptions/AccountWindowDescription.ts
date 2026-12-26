@@ -25,7 +25,7 @@ export default class AccountWindowDescription implements IWindowDescription {
       AccountService.UpdateUserAccount(
         account.AccountId,
         RegistrationStatusEnum.Approved,
-        roles.filter((role) => form.has(role)),
+        RoleTools.getSwitchedOnRoles(roles, form),
       );
 
     this.inputArray = RoleTools.getInputs(roles, account.Roles);

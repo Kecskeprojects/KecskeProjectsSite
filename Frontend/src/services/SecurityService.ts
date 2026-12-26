@@ -13,8 +13,7 @@ export default class SecurityService {
   }
 
   // Without an address the backend takes the one the request comes from
-  static AddToRDPWhitelist(this: void, form?: FormData): Promise<ResponseObject> {
-    const address = form?.get("address") as string | undefined;
+  static AddToRDPWhitelist(address?: string): Promise<ResponseObject> {
     return BaseService.Post("/Security/AddToRDPWhitelist", { address });
   }
 

@@ -89,7 +89,6 @@ Backend:
 
 Frontend:
 
-11. **A form's values reach the service in one way** (80): the window description reads them, and a helper beside `RoleTools.getInputs` reads the roles. *Your address* is an `EditWindowBase` without fields, with the address as its `children`.
 12. **`FileDirectoryRowDialog`** (120), a component like `AccountDialog`, and the addresses of an open account and folder from a tool method. `FileDirectoryRowWindowDescription` sets what depends on the row in its constructor.
 13. **One object for the input types** (190, mostly deleted files), like `SortOptions`, in place of six classes, their list and `InputTypesEnum`.
 14. **Leftovers** (80): `CardDetails` and `getSortValue` optional in `IListItem`; `tsconfig.node.json` extends the app's; `setCaughtErrorNotification` with two cases; `hasRole`, `NotificationTypeEnum.None` and three fields of `FileData` go; the site's name and the default theme's background in `manifest.json` and `theme-color`; the build fails if the CSS link it moves into the body isn't found.

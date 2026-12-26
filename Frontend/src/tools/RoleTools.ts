@@ -11,4 +11,8 @@ export default class RoleTools {
       startValue: switchedOnRoles.includes(role) ? "true" : undefined,
     }));
   }
+
+  static getSwitchedOnRoles(roles: Array<string>, form: FormData): Array<string> {
+    return roles.filter((role) => form.has(role));
+  }
 }

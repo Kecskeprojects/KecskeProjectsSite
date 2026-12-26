@@ -1,9 +1,9 @@
 import type { JSX } from "react";
 import AdminPage from "../components/AdminPage";
-import Button from "../components/Button";
 import FirewallTabs from "../components/FirewallTabs";
 import EditWindowBase from "../components/window/EditWindowBase";
 import AllowAddressWindowDescription from "../components/window/WindowDescriptions/AllowAddressWindowDescription";
+import AllowOwnAddressWindowDescription from "../components/window/WindowDescriptions/AllowOwnAddressWindowDescription";
 import useAdminPageData from "../hooks/useAdminPageData";
 import SecurityService from "../services/SecurityService";
 
@@ -22,11 +22,9 @@ export default function RDPWhitelist(): JSX.Element {
       <FirewallTabs />
       <div className="page-forms">
         <section className="glass">
-          <h2>Your address</h2>
-          <p className="own-address">{whitelist?.OwnAddress ?? "\u00a0"}</p>
-          <Button variant="glow" isWide onClick={() => sendChange(SecurityService.AddToRDPWhitelist())}>
-            Allow my address
-          </Button>
+          <EditWindowBase windowDescription={new AllowOwnAddressWindowDescription()} onSuccess={countChange}>
+            <p className="own-address">{whitelist?.OwnAddress ?? "\u00a0"}</p>
+          </EditWindowBase>
         </section>
         <section className="glass">
           <EditWindowBase windowDescription={new AllowAddressWindowDescription()} onSuccess={countChange} />
