@@ -63,7 +63,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 
 **Code and design:**
 - **Deleting the members nothing uses yet (2026-12-01).** The coverage report found them unused (2026-11-27); they are kept for later use:
-  - Backend: the `GenericResponse<T>(string, bool)` constructor (constructors aren't inherited, so a typed response with an error or a message needs its own).
+  - Backend: the `GenericResponse<T>(string, bool)` constructor (constructors aren't inherited, so a typed response with an error or a message needs its own), and `CollectionTools.IsNullOrEmpty` (the owner, 2026-12-25).
   - DatabaseORM: `GenericRepository`'s `AddAsync(ICollection)` and `UpdateAsync(ICollection)`, and `MapperUtilities`' `IEnumerable` and array `Map` overloads.
 - **Memory caching in `GenericRepository`** (a former code TODO in `GenericRepository.cs`, https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory; 2026-11-26): the tables hold a handful of rows, and clearing the cache when roles or approvals change would take more code than the queries it saves. Reconsider when the database grows.
 - **Serving the site's own font files (the owner, 2026-12-13).** Not sustainable to keep up. The redesign uses fonts that iPhone, Android and Windows already have, or close look-alikes per platform; `Frontend/UI-Test/v3/README.md` has the stacks.

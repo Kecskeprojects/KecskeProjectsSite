@@ -25,6 +25,7 @@ namespace Tests.Unit.Backend.ApiServices;
 public class FirewallApiServiceTests
 {
     private static readonly DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
+    private static readonly UnauthorizedAccessException firewallError = new("Access is denied.");
 
     private readonly IGenericRepository<PermittedIpAddress> repository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
     private readonly List<PermittedIpAddress> rows;
@@ -62,7 +63,7 @@ public class FirewallApiServiceTests
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
         Assert.Empty(rows);
-        _ = firewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
+        firewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
     }
 
     // The row comes first: one without a firewall entry expires harmlessly, a firewall entry without a row never would
@@ -72,23 +73,13 @@ public class FirewallApiServiceTests
         int rowsWhenTheRulesChanged = -1;
         firewallRules.When(rules => rules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>())).Do(_ => rowsWhenTheRulesChanged = rows.Count);
 
-        Assert.True(await service.AddRDPRule(1, "1.2.3.4"));
+        await service.AddRDPRule(1, "1.2.3.4");
 
         PermittedIpAddress row = Assert.Single(rows);
         Assert.Equal((1, "1.2.3.4", now.UtcDateTime.AddMinutes(60)), (row.AccountId, row.IpAddress, row.ExpiresOnUtc));
         Assert.Equal(1, rowsWhenTheRulesChanged);
         Assert.Equal("127.0.0.1,1.2.3.4", tcpRule.RemoteAddresses);
         Assert.Equal("127.0.0.1,1.2.3.4", udpRule.RemoteAddresses);
-    }
-
-    [Fact]
-    public async Task AddRDPRule_FirewallChangeFails_ReturnsFalseAndKeepsTheRowToExpire()
-    {
-        _ = firewallRules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>()).Returns(false);
-
-        Assert.False(await service.AddRDPRule(1, "1.2.3.4"));
-
-        _ = Assert.Single(rows);
     }
     #endregion
 
@@ -100,7 +91,7 @@ public class FirewallApiServiceTests
         WhitelistInTheRules("1.1.1.1", "2.2.2.2");
         _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => ["1.1.1.1"]);
 
-        Assert.True(await service.RemoveRDPRule("1.1.1.1"));
+        await service.RemoveRDPRule("1.1.1.1");
 
         Assert.Equal("2.2.2.2", Assert.Single(rows).IpAddress);
         Assert.Equal("2.2.2.2", tcpRule.RemoteAddresses);
@@ -114,7 +105,7 @@ public class FirewallApiServiceTests
         AddRows(("1.1.1.1", now.AddMinutes(-1)), ("2.2.2.2", now.AddMinutes(30)));
         WhitelistInTheRules("1.1.1.1", "2.2.2.2");
 
-        Assert.True(await service.RemoveExpiredRDPRules());
+        await service.RemoveExpiredRDPRules();
 
         Assert.Equal("2.2.2.2", Assert.Single(rows).IpAddress);
         Assert.Equal("2.2.2.2", tcpRule.RemoteAddresses);
@@ -129,11 +120,11 @@ public class FirewallApiServiceTests
         WhitelistInTheRules("1.1.1.1");
         _ = firewallRules.GetConnectedRdpAddresses().Returns(_ => ["1.1.1.1"]);
 
-        Assert.True(await service.RemoveExpiredRDPRules());
+        await service.RemoveExpiredRDPRules();
 
         _ = Assert.Single(rows);
         Assert.Equal("1.1.1.1", tcpRule.RemoteAddresses);
-        _ = firewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
+        firewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
     }
 
     [Fact]
@@ -141,10 +132,10 @@ public class FirewallApiServiceTests
     {
         AddRows(("1.1.1.1", now.AddMinutes(1)));
 
-        Assert.True(await service.RemoveExpiredRDPRules());
+        await service.RemoveExpiredRDPRules();
 
         _ = Assert.Single(rows);
-        _ = firewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
+        firewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
     }
 
     // The rules change first, so the rows stay for the next run to try again
@@ -152,9 +143,9 @@ public class FirewallApiServiceTests
     public async Task RemoveExpiredRDPRules_FirewallChangeFails_KeepsTheRowsForTheNextRun()
     {
         AddRows(("1.1.1.1", now.AddMinutes(-1)));
-        _ = firewallRules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>()).Returns(false);
+        firewallRules.When(rules => rules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>())).Throw(firewallError);
 
-        Assert.False(await service.RemoveExpiredRDPRules());
+        _ = await Assert.ThrowsAsync<UnauthorizedAccessException>(service.RemoveExpiredRDPRules);
 
         _ = Assert.Single(rows);
     }
@@ -170,19 +161,17 @@ public class FirewallApiServiceTests
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
         Assert.Empty(blockedRows);
-        _ = firewallRules.DidNotReceiveWithAnyArgs().SetBlockedAddresses(default!);
+        firewallRules.DidNotReceiveWithAnyArgs().SetBlockedAddresses(default!);
     }
 
-    // The rule gets all the addresses in the table, so the row comes first, and stays when the rule fails
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task BlockAddress_ValidAddress_SavesItThenSetsTheRuleFromTheTable(bool isRuleChanged)
+    // The rule gets all the addresses in the table, so the row comes first
+    [Fact]
+    public async Task BlockAddress_ValidAddress_SavesItThenSetsTheRuleFromTheTable()
     {
         Block("1.1.1.1");
-        List<string> addresses = AddressesGivenToTheRule(isRuleChanged);
+        List<string> addresses = AddressesGivenToTheRule();
 
-        Assert.Equal(isRuleChanged, await service.BlockAddress(1, "2.2.2.2", "5.6.7.8"));
+        await service.BlockAddress(1, "2.2.2.2", "5.6.7.8");
 
         Assert.Equal(["1.1.1.1", "2.2.2.2"], addresses.Order(StringComparer.Ordinal));
         Assert.Equal(["1.1.1.1", "2.2.2.2"], blockedRows.Select(row => row.IpAddress));
@@ -192,9 +181,9 @@ public class FirewallApiServiceTests
     public async Task UnblockAddress_BlockedAddress_LeavesTheRuleAndTheTable()
     {
         Block("1.1.1.1", "2.2.2.2");
-        List<string> addresses = AddressesGivenToTheRule(isRuleChanged: true);
+        List<string> addresses = AddressesGivenToTheRule();
 
-        Assert.True(await service.UnblockAddress("1.1.1.1"));
+        await service.UnblockAddress("1.1.1.1");
 
         Assert.Equal(["2.2.2.2"], addresses);
         Assert.Equal("2.2.2.2", Assert.Single(blockedRows).IpAddress);
@@ -205,9 +194,9 @@ public class FirewallApiServiceTests
     public async Task UnblockAddress_FirewallChangeFails_KeepsTheRow()
     {
         Block("1.1.1.1");
-        _ = AddressesGivenToTheRule(isRuleChanged: false);
+        firewallRules.When(rules => rules.SetBlockedAddresses(Arg.Any<List<string>>())).Throw(firewallError);
 
-        Assert.False(await service.UnblockAddress("1.1.1.1"));
+        _ = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.UnblockAddress("1.1.1.1"));
 
         _ = Assert.Single(blockedRows);
     }
@@ -218,10 +207,10 @@ public class FirewallApiServiceTests
     }
 
     // Filled when the rule is set
-    private List<string> AddressesGivenToTheRule(bool isRuleChanged)
+    private List<string> AddressesGivenToTheRule()
     {
         List<string> addresses = [];
-        _ = firewallRules.SetBlockedAddresses(Arg.Do<List<string>>(addresses.AddRange)).Returns(isRuleChanged);
+        firewallRules.SetBlockedAddresses(Arg.Do<List<string>>(addresses.AddRange));
         return addresses;
     }
     #endregion
@@ -233,25 +222,24 @@ public class FirewallApiServiceTests
     {
         using ManualResetEventSlim rulesBeingChanged = new();
         using ManualResetEventSlim releaseTheRules = new();
-        _ = firewallRules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>()).Returns(call =>
+        firewallRules.When(rules => rules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>())).Do(call =>
         {
             rulesBeingChanged.Set();
             _ = releaseTheRules.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            return true;
         });
-        Task<bool> whitelisting = Task.Run(() => service.AddRDPRule(1, "1.2.3.4"), TestContext.Current.CancellationToken);
+        Task whitelisting = Task.Run(() => service.AddRDPRule(1, "1.2.3.4"), TestContext.Current.CancellationToken);
         Assert.True(rulesBeingChanged.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         int callsBefore = repository.ReceivedCalls().Count();
 
-        Task<bool> expiry = Task.Run(service.RemoveExpiredRDPRules, TestContext.Current.CancellationToken);
+        Task expiry = Task.Run(service.RemoveExpiredRDPRules, TestContext.Current.CancellationToken);
         await Task.Delay(200, TestContext.Current.CancellationToken);
 
         Assert.False(expiry.IsCompleted);
         Assert.Equal(callsBefore, repository.ReceivedCalls().Count());
 
         releaseTheRules.Set();
-        Assert.True(await whitelisting);
-        Assert.True(await expiry);
+        await whitelisting;
+        await expiry;
         Assert.True(repository.ReceivedCalls().Count() > callsBefore);
     }
 

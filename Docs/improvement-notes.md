@@ -86,7 +86,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 Backend:
 
-4. **The firewall code without its `true` / `false`** (130), which stands for a failure that never happens, as the real ones throw. The lock is written once. `CollectionTools` loses its only use, but stays (the owner).
 5. **The whitelist's rule is written from the table, like the blocklist's** (110). The rule doesn't exist on the server yet, so no address typed into it by hand can be lost. Blocking and unblocking are logged.
 6. **Every refusal is an `ApiException`** (80), so each is logged with the account and the address; `ErrorResult` goes. One helper gives the caller's address. `ErrorMessageConstants` holds the texts used more than once. No property patterns (`is { ... }`). `[BindRequired]` for an upload's `totalSize`, and no check for a caller without an address.
 7. **`RDPWhitelist` and `ServerBlocklist` in every name** (90 places), from the controller to the pages, and *Server Blocklist* for the rule in Windows. The tables, the pages' addresses and their texts stay.

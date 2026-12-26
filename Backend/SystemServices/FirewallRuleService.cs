@@ -8,28 +8,17 @@ using System.Net.NetworkInformation;
 namespace Backend.SystemServices;
 
 // Windows Firewall through its COM API; edits the machine's real firewall, so it needs admin rights
-public class FirewallRuleService(ILogger<FirewallRuleService> logger, IConfiguration configuration) : IFirewallRuleService
+public class FirewallRuleService(IConfiguration configuration) : IFirewallRuleService
 {
-    public bool ChangeWhitelistRules(WhitelistRuleChange change)
+    public void ChangeWhitelistRules(WhitelistRuleChange change)
     {
-        INetFwPolicy2? firewallPolicy = GetFirewallPolicy();
-        if (firewallPolicy is null)
-        {
-            return false;
-        }
-
+        INetFwPolicy2 firewallPolicy = CreateFirewallPolicy();
         bool isProduction = configuration.IsProduction();
-        INetFwRule? firewallRuleTCP = GetOrCreateFirewallRule(firewallPolicy, FirewallTools.GetRuleName(FirewallConstants.ruleNameTCP, isProduction), NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP);
-        INetFwRule? firewallRuleUDP = GetOrCreateFirewallRule(firewallPolicy, FirewallTools.GetRuleName(FirewallConstants.ruleNameUDP, isProduction), NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP);
-
-        if (firewallRuleTCP is null || firewallRuleUDP is null)
-        {
-            return false;
-        }
+        INetFwRule firewallRuleTCP = GetOrCreateFirewallRule(firewallPolicy, FirewallTools.GetRuleName(FirewallConstants.ruleNameTCP, isProduction), NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP);
+        INetFwRule firewallRuleUDP = GetOrCreateFirewallRule(firewallPolicy, FirewallTools.GetRuleName(FirewallConstants.ruleNameUDP, isProduction), NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP);
 
         change(firewallRuleTCP);
         change(firewallRuleUDP);
-        return true;
     }
 
     public HashSet<string> GetConnectedRdpAddresses()
@@ -37,39 +26,13 @@ public class FirewallRuleService(ILogger<FirewallRuleService> logger, IConfigura
         return FirewallTools.GetConnectedRdpAddresses(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections());
     }
 
-    public bool SetBlockedAddresses(List<string> ipAddresses)
+    public void SetBlockedAddresses(List<string> ipAddresses)
     {
-        INetFwPolicy2? firewallPolicy = GetFirewallPolicy();
-        INetFwRule? newRule = CreateFirewallRule();
-        if (firewallPolicy is null || newRule is null)
-        {
-            return false;
-        }
-
         string ruleName = FirewallTools.GetRuleName(FirewallConstants.BlockRuleName, configuration.IsProduction());
-        FirewallTools.SetBlockedAddresses(firewallPolicy.Rules, newRule, ruleName, ipAddresses);
-        return true;
+        FirewallTools.SetBlockedAddresses(CreateFirewallPolicy().Rules, CreateFirewallRule(), ruleName, ipAddresses);
     }
 
-    private INetFwPolicy2? GetFirewallPolicy()
-    {
-        Type? fwPolicy = Type.GetTypeFromProgID(FirewallConstants.FWPolicyProgID);
-        if (fwPolicy is null)
-        {
-            logger.LogError("Failed to get type for firewall list.");
-            return null;
-        }
-
-        INetFwPolicy2? firewallPolicy = (INetFwPolicy2?) Activator.CreateInstance(fwPolicy);
-        if (firewallPolicy is null)
-        {
-            logger.LogError("Failed to create firewall policy instance.");
-        }
-
-        return firewallPolicy;
-    }
-
-    private INetFwRule? GetOrCreateFirewallRule(INetFwPolicy2 firewallPolicy, string ruleName, NET_FW_IP_PROTOCOL_ protocol)
+    private static INetFwRule GetOrCreateFirewallRule(INetFwPolicy2 firewallPolicy, string ruleName, NET_FW_IP_PROTOCOL_ protocol)
     {
         INetFwRule? firewallRuleInstance = firewallPolicy.Rules.OfType<INetFwRule>().FirstOrDefault(x => x.Name == ruleName);
         if (firewallRuleInstance is not null)
@@ -78,31 +41,24 @@ public class FirewallRuleService(ILogger<FirewallRuleService> logger, IConfigura
         }
 
         firewallRuleInstance = CreateFirewallRule();
-        if (firewallRuleInstance is null)
-        {
-            return null;
-        }
-
         FirewallTools.ConfigureWhitelistRule(firewallRuleInstance, ruleName, protocol);
         firewallPolicy.Rules.Add(firewallRuleInstance);
         return firewallRuleInstance;
     }
 
-    private INetFwRule? CreateFirewallRule()
+    private static INetFwPolicy2 CreateFirewallPolicy()
     {
-        Type? fwRuleType = Type.GetTypeFromProgID(FirewallConstants.FWRuleProgID);
-        if (fwRuleType is null)
-        {
-            logger.LogError("Failed to get type for firewall rule creation.");
-            return null;
-        }
+        return (INetFwPolicy2) CreateComObject(FirewallConstants.FWPolicyProgID);
+    }
 
-        INetFwRule? firewallRule = (INetFwRule?) Activator.CreateInstance(fwRuleType);
-        if (firewallRule is null)
-        {
-            logger.LogError("Failed to create firewall rule instance.");
-        }
+    private static INetFwRule CreateFirewallRule()
+    {
+        return (INetFwRule) CreateComObject(FirewallConstants.FWRuleProgID);
+    }
 
-        return firewallRule;
+    // Neither is ever null: an unknown name throws, and so does a type that can't be created
+    private static object CreateComObject(string progId)
+    {
+        return Activator.CreateInstance(Type.GetTypeFromProgID(progId, throwOnError: true)!)!;
     }
 }

@@ -38,22 +38,16 @@ public class SecurityController(
             return ErrorResult(StatusCodes.Status400BadRequest, "IP address cannot be determined!");
         }
 
-        bool success = await service.AddRDPRule(LoggedInAccount!.AccountId, address);
-
-        return success
-            ? MessageResult("Firewall rule updated successfully.")
-            : ErrorResult(StatusCodes.Status500InternalServerError, "Failed to update firewall rule.");
+        await service.AddRDPRule(LoggedInAccount!.AccountId, address);
+        return MessageResult("Firewall rule updated successfully.");
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpDelete]
     public async Task<IActionResult> RemoveFromWhitelist([FromQuery] string address)
     {
-        bool success = await service.RemoveRDPRule(address);
-
-        return success
-            ? MessageResult($"{address} is no longer allowed.")
-            : ErrorResult(StatusCodes.Status500InternalServerError, "Failed to update firewall rule.");
+        await service.RemoveRDPRule(address);
+        return MessageResult($"{address} is no longer allowed.");
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
@@ -68,21 +62,15 @@ public class SecurityController(
     public async Task<IActionResult> AddToBlocklist([FromQuery] string address, [FromQuery] int? rejectedAccountId)
     {
         address = address.Trim();
-        bool success = await service.BlockAddress(LoggedInAccount!.AccountId, address, GetCallerAddress(), rejectedAccountId);
-
-        return success
-            ? MessageResult($"{address} is blocked.")
-            : ErrorResult(StatusCodes.Status500InternalServerError, "Failed to update firewall rule.");
+        await service.BlockAddress(LoggedInAccount!.AccountId, address, GetCallerAddress(), rejectedAccountId);
+        return MessageResult($"{address} is blocked.");
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpDelete]
     public async Task<IActionResult> RemoveFromBlocklist([FromQuery] string address)
     {
-        bool success = await service.UnblockAddress(address);
-
-        return success
-            ? MessageResult($"{address} is no longer blocked.")
-            : ErrorResult(StatusCodes.Status500InternalServerError, "Failed to update firewall rule.");
+        await service.UnblockAddress(address);
+        return MessageResult($"{address} is no longer blocked.");
     }
 }

@@ -1,5 +1,4 @@
-﻿using Backend.Interface.SystemServices;
-using DatabaseORM.Model;
+﻿using DatabaseORM.Model;
 using NSubstitute;
 using System.Net;
 using System.Text.Json;
@@ -78,19 +77,6 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task AddToWhitelist_FirewallChangeFails_Answers500()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        _ = backend.FirewallRules.ChangeWhitelistRules(Arg.Any<WhitelistRuleChange>()).Returns(false);
-        using HttpClient client = await LoggedInAdminAsync(backend);
-
-        using HttpResponseMessage response = await client.PostAsync($"{AddAddress}?address=1.2.3.4", null, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Equal("Failed to update firewall rule.", await JsonResponses.ErrorOf(response));
-    }
-
-    [Fact]
     public async Task GetWhitelist_Admin_GivesTheCallersAddressAndTheAllowedOnes()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:5.6.7.8"));
@@ -139,13 +125,13 @@ public class SecurityTests
         Assert.Equal("1.2.3.4 is blocked.", await JsonResponses.MessageOf(blocked));
         BlockedIpAddress row = Assert.Single(backend.BlockedIpAddresses);
         Assert.Equal((1, "1.2.3.4", 7), (row.BlockedByAccountId, row.IpAddress, row.RejectedAccountId));
-        _ = backend.FirewallRules.Received(1).SetBlockedAddresses(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));
+        backend.FirewallRules.Received(1).SetBlockedAddresses(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));
 
         using HttpResponseMessage unblocked = await client.DeleteAsync($"{Unblock}?address=1.2.3.4", TestContext.Current.CancellationToken);
 
         Assert.Equal("1.2.3.4 is no longer blocked.", await JsonResponses.MessageOf(unblocked));
         Assert.Empty(backend.BlockedIpAddresses);
-        _ = backend.FirewallRules.Received(1).SetBlockedAddresses(Arg.Is<List<string>>(addresses => addresses.Count == 0));
+        backend.FirewallRules.Received(1).SetBlockedAddresses(Arg.Is<List<string>>(addresses => addresses.Count == 0));
     }
 
     // Behind a dual-stack listener the caller shows up as ::ffff:5.6.7.8, which must count as the same address
@@ -195,12 +181,12 @@ public class SecurityTests
     private static void AssertNothingBlocked(TestBackend backend)
     {
         Assert.Empty(backend.BlockedIpAddresses);
-        _ = backend.FirewallRules.DidNotReceiveWithAnyArgs().SetBlockedAddresses(default!);
+        backend.FirewallRules.DidNotReceiveWithAnyArgs().SetBlockedAddresses(default!);
     }
 
     private static void AssertNothingWhitelisted(TestBackend backend)
     {
         Assert.Empty(backend.PermittedIpAddresses);
-        _ = backend.FirewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
+        backend.FirewallRules.DidNotReceiveWithAnyArgs().ChangeWhitelistRules(default!);
     }
 }

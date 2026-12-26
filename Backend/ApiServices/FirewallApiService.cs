@@ -23,7 +23,7 @@ public class FirewallApiService(
         return permittedIpAddressService.GetIPAddressesAsync();
     }
 
-    public async Task<bool> AddRDPRule(int accountId, string ipAddress)
+    public async Task AddRDPRule(int accountId, string ipAddress)
     {
         if (!StringTools.ValidateIPv4(ipAddress))
         {
@@ -32,38 +32,23 @@ public class FirewallApiService(
 
         int expirationMinutes = configuration.GetValue<int>(ConfigurationKeys.RDPAccessExpirationMinutesKey);
 
-        await firewallChangeLock.WaitAsync();
-        try
+        await ChangeFirewallAsync(async () =>
         {
             // Database first: an entry without a rule expires, a rule without an entry would never be removed
             DateTime expiresOnUtc = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(expirationMinutes);
             await permittedIpAddressService.AddAsync(accountId, ipAddress, expiresOnUtc);
-
-            return firewallRuleService.ChangeWhitelistRules(firewallRule => FirewallTools.AddIpAddress(logger, firewallRule, ipAddress));
-        }
-        finally
-        {
-            _ = firewallChangeLock.Release();
-        }
+            firewallRuleService.ChangeWhitelistRules(firewallRule => FirewallTools.AddIpAddress(logger, firewallRule, ipAddress));
+        });
     }
 
-    public async Task<bool> RemoveRDPRule(string ipAddress)
+    public Task RemoveRDPRule(string ipAddress)
     {
-        await firewallChangeLock.WaitAsync();
-        try
-        {
-            return await RemoveAddressesAsync([ipAddress]);
-        }
-        finally
-        {
-            _ = firewallChangeLock.Release();
-        }
+        return ChangeFirewallAsync(() => RemoveAddressesAsync([ipAddress]));
     }
 
-    public async Task<bool> RemoveExpiredRDPRules()
+    public Task RemoveExpiredRDPRules()
     {
-        await firewallChangeLock.WaitAsync();
-        try
+        return ChangeFirewallAsync(async () =>
         {
             DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
             List<string> expiredIPs = await permittedIpAddressService.GetExpiredIPAddressesAsync(nowUtc);
@@ -72,17 +57,13 @@ public class FirewallApiService(
             HashSet<string> currentlyConnected = firewallRuleService.GetConnectedRdpAddresses();
             _ = expiredIPs.RemoveAll(currentlyConnected.Contains);
 
-            if (CollectionTools.IsNullOrEmpty(expiredIPs))
+            if (expiredIPs.Count == 0)
             {
-                return true;
+                return;
             }
 
-            return await RemoveAddressesAsync(expiredIPs);
-        }
-        finally
-        {
-            _ = firewallChangeLock.Release();
-        }
+            await RemoveAddressesAsync(expiredIPs);
+        });
     }
 
     public Task<List<BlockedIpAddressResource>> GetBlocklist()
@@ -90,7 +71,7 @@ public class FirewallApiService(
         return blockedIpAddressService.GetIPAddressesAsync();
     }
 
-    public async Task<bool> BlockAddress(int accountId, string ipAddress, string? callerAddress, int? rejectedAccountId = null)
+    public async Task BlockAddress(int accountId, string ipAddress, string? callerAddress, int? rejectedAccountId = null)
     {
         if (!StringTools.ValidateIPv4(ipAddress))
         {
@@ -102,35 +83,33 @@ public class FirewallApiService(
             throw new ApiException(StatusCodes.Status400BadRequest, "This is your own address. Blocking it would lock you out.");
         }
 
-        await firewallChangeLock.WaitAsync();
-        try
+        await ChangeFirewallAsync(async () =>
         {
             // Database first, as the rule is made from the table
             await blockedIpAddressService.AddAsync(accountId, ipAddress, rejectedAccountId);
-            return firewallRuleService.SetBlockedAddresses(await GetBlockedAddressesAsync());
-        }
-        finally
-        {
-            _ = firewallChangeLock.Release();
-        }
+            firewallRuleService.SetBlockedAddresses(await GetBlockedAddressesAsync());
+        });
     }
 
-    public async Task<bool> UnblockAddress(string ipAddress)
+    public Task UnblockAddress(string ipAddress)
     {
-        await firewallChangeLock.WaitAsync();
-        try
+        return ChangeFirewallAsync(async () =>
         {
             List<string> ipAddresses = await GetBlockedAddressesAsync();
             _ = ipAddresses.Remove(ipAddress);
 
             // The rule changes first, so a failed change leaves the entry to try again
-            if (!firewallRuleService.SetBlockedAddresses(ipAddresses))
-            {
-                return false;
-            }
-
+            firewallRuleService.SetBlockedAddresses(ipAddresses);
             await blockedIpAddressService.RemoveAsync(ipAddress);
-            return true;
+        });
+    }
+
+    private static async Task ChangeFirewallAsync(Func<Task> change)
+    {
+        await firewallChangeLock.WaitAsync();
+        try
+        {
+            await change();
         }
         finally
         {
@@ -144,19 +123,10 @@ public class FirewallApiService(
         return entries.Select(entry => entry.IpAddress).ToList();
     }
 
-    private async Task<bool> RemoveAddressesAsync(List<string> ipAddresses)
+    private async Task RemoveAddressesAsync(List<string> ipAddresses)
     {
         // The rules change first, so a failed change leaves the database entries for the next run
-        bool modificationResult =
-            firewallRuleService.ChangeWhitelistRules(firewallRule => FirewallTools.RemoveIpAddresses(logger, firewallRule, ipAddresses));
-
-        if (!modificationResult)
-        {
-            logger.LogError("Failed to remove IP addresses from the firewall rules.");
-            return false;
-        }
-
+        firewallRuleService.ChangeWhitelistRules(firewallRule => FirewallTools.RemoveIpAddresses(logger, firewallRule, ipAddresses));
         await permittedIpAddressService.RemoveIPAddressesAsync(ipAddresses);
-        return true;
     }
 }
