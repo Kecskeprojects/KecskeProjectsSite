@@ -23,7 +23,7 @@ public sealed class ThumbnailService(
     public bool CanMakeThumbnail(FileInfo file)
     {
         return mediaToolService.IsAvailable
-            && MediaTools.HasThumbnail(file.Extension)
+            && MediaTools.HasThumbnail(file.Name)
             && file.Name.Length <= MediaConstants.MaxThumbnailFileNameLength;
     }
 

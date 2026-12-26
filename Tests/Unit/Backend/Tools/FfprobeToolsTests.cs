@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Constants;
 using Backend.Tools;
 using System.Text.Json;
 using Tests.Common.Tools;
@@ -76,15 +77,16 @@ public class FfprobeToolsTests
         List<string> arguments = FfprobeTools.GetProbeArguments(FilePath);
 
         Assert.Equal("json", CommandLine.ValueAfter(arguments, "-output_format"));
+        Assert.Equal(MediaConstants.AllowedFormats, CommandLine.ValueAfter(arguments, "-format_whitelist"));
         Assert.Equal(FilePath, arguments[^1]);
     }
 
     [Fact]
-    public void GetProbeArguments_AnyFile_AsksForItsFirstFrameOnly()
+    public void GetProbeArguments_AnyFile_AsksForTheFactsOfItsFirstFrameOnly()
     {
         List<string> arguments = FfprobeTools.GetProbeArguments(FilePath);
 
-        Assert.Contains("-show_frames", arguments);
+        Assert.Equal("format=duration:stream=width,height:frame_side_data=rotation", CommandLine.ValueAfter(arguments, "-show_entries"));
         Assert.Equal("%+#1", CommandLine.ValueAfter(arguments, "-read_intervals"));
     }
 

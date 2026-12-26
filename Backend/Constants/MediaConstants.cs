@@ -6,7 +6,7 @@ public static class MediaConstants
     public const string FfprobeFileName = "ffprobe.exe";
 
     // A file that keeps ffmpeg or ffprobe busy longer is taken for broken
-    public static readonly TimeSpan ToolTimeout = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan ToolTimeout = TimeSpan.FromSeconds(20);
 
     // Twice the widest card, for sharp screens
     public const int ThumbnailWidth = 640;
@@ -40,4 +40,8 @@ public static class MediaConstants
     [
         ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".heic", ".bmp", ".tif", ".tiff"
     ];
+
+    // ffmpeg's names for the formats of these extensions. It goes by a file's content, and a playlist would open other files
+    public const string AllowedFormats =
+        "mov,matroska,avi,asf,mpeg,mpegvideo,mpegts,flv,image2,jpeg_pipe,png_pipe,gif,webp_pipe,bmp_pipe,tiff_pipe";
 }

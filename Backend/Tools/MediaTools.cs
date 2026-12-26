@@ -5,9 +5,12 @@ namespace Backend.Tools;
 
 public static class MediaTools
 {
-    public static bool HasThumbnail(string extension)
+    // ffmpeg takes a picture with a % in its name for a numbered series of them
+    public static bool HasThumbnail(string fileName)
     {
-        return IsVideo(extension) || MediaConstants.PictureExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+        string extension = Path.GetExtension(fileName);
+        return IsVideo(extension)
+            || (MediaConstants.PictureExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase) && !fileName.Contains('%'));
     }
 
     public static bool IsVideo(string extension)
@@ -26,6 +29,7 @@ public static class MediaTools
             "-nostdin",             // Never waits for a key press
             "-y",                   // Overwrites what a stopped job left
             .. GetSeekArguments(videoLengthInSeconds),
+            "-format_whitelist", MediaConstants.AllowedFormats,
             "-i", filePath,
             "-frames:v", "1",       // Takes one frame
             "-filter:v", scale,     // At most ThumbnailWidth wide, the height in proportion, and even

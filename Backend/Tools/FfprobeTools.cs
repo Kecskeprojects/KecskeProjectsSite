@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Constants;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
@@ -11,10 +12,9 @@ public static class FfprobeTools
         return
         [
             "-loglevel", "error",       // Writes only errors
+            "-format_whitelist", MediaConstants.AllowedFormats,
             "-output_format", "json",
-            "-show_format",             // Has a video's length
-            "-show_streams",            // Have a picture's size
-            "-show_frames",             // Have a picture's rotation
+            "-show_entries", "format=duration:stream=width,height:frame_side_data=rotation",
             "-read_intervals", "%+#1",  // Only the first frame, instead of every one
             filePath
         ];

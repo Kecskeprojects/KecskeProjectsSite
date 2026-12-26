@@ -1,4 +1,5 @@
-﻿using Backend.Tools;
+﻿using Backend.Constants;
+using Backend.Tools;
 using System.Globalization;
 using Tests.Common.Tools;
 
@@ -10,17 +11,19 @@ public class MediaToolsTests
     private const string ThumbnailPath = @"C:\Files\.thumbnails\Videos\A movie.mp4.tmp";
 
     [Theory]
-    [InlineData(".mp4", true)]
-    [InlineData(".MKV", true)]
-    [InlineData(".jpg", true)]
-    [InlineData(".HEIC", true)]
-    [InlineData(".svg", false)]
-    [InlineData(".mp3", false)]
-    [InlineData(".txt", false)]
-    [InlineData("", false)]
-    public void HasThumbnail_Extension_IsTrueForVideosAndPictures(string extension, bool hasThumbnail)
+    [InlineData("a.mp4", true)]
+    [InlineData("a.MKV", true)]
+    [InlineData("a.jpg", true)]
+    [InlineData("a.HEIC", true)]
+    [InlineData("a.svg", false)]
+    [InlineData("a.mp3", false)]
+    [InlineData("a.txt", false)]
+    [InlineData("a", false)]
+    [InlineData("100% a.mp4", true)]
+    [InlineData("a%d.jpg", false)]
+    public void HasThumbnail_FileName_IsTrueForVideosAndPictures(string fileName, bool hasThumbnail)
     {
-        Assert.Equal(hasThumbnail, MediaTools.HasThumbnail(extension));
+        Assert.Equal(hasThumbnail, MediaTools.HasThumbnail(fileName));
     }
 
     #region GetThumbnailArguments
@@ -49,6 +52,8 @@ public class MediaToolsTests
         List<string> arguments = MediaTools.GetThumbnailArguments(FilePath, 60, ThumbnailPath);
 
         Assert.Equal(FilePath, CommandLine.ValueAfter(arguments, "-i"));
+        Assert.Equal(MediaConstants.AllowedFormats, CommandLine.ValueAfter(arguments, "-format_whitelist"));
+        Assert.True(arguments.IndexOf("-format_whitelist") < arguments.IndexOf("-i"), "An option after the input is for the thumbnail.");
         Assert.Equal("1", CommandLine.ValueAfter(arguments, "-frames:v"));
         Assert.Equal("scale='min(640,iw)':-2", CommandLine.ValueAfter(arguments, "-filter:v"));
         Assert.Equal("4", CommandLine.ValueAfter(arguments, "-qscale:v"));
