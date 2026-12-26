@@ -2,12 +2,7 @@
 
 .admin-page {
   display: grid;
-  gap: var(--space-5);
-}
-
-.admin-page header p {
-  margin: var(--space-2) 0 0;
-  color: var(--muted);
+  gap: inherit;
 }
 
 .admin-page > .button {

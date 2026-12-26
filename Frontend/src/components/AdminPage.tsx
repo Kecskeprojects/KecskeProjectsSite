@@ -8,7 +8,7 @@ export default function AdminPage(props: IAdminPageProps): JSX.Element {
     <div className="admin-page">
       <header>
         <h1>{props.title}</h1>
-        <p>{props.lead}</p>
+        <p className="lead">{props.lead}</p>
       </header>
       {props.children}
       {props.listTitle ? <h2>{props.listTitle}</h2> : <></>}

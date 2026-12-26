@@ -1,17 +1,12 @@
 /* An account's own page (Profile.tsx): its name and roles, over its forms */
 
 .profile {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.profile > header {
   display: flex;
   align-items: center;
   gap: var(--space-4);
 }
 
-.profile > header div {
+.profile > div {
   min-width: 0;
 }
 

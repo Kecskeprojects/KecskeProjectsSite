@@ -110,7 +110,6 @@
 }
 
 .file-drop p {
-  margin: 0;
   padding: 56px min(84px, 8vw);
   border: 3px dashed var(--accent-2);
   border-radius: var(--radius-xl);

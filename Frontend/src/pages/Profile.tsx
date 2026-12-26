@@ -12,8 +12,8 @@ export default function Profile(): JSX.Element {
   const [secretKey, setSecretKey] = useState<string>();
 
   return (
-    <div className="profile">
-      <header>
+    <>
+      <header className="profile">
         <LetterTile className="avatar" name={userName} />
         <div>
           <h1>{userName}</h1>
@@ -38,6 +38,6 @@ export default function Profile(): JSX.Element {
       ) : (
         <></>
       )}
-    </div>
+    </>
   );
 }

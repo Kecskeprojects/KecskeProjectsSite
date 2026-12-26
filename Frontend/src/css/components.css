@@ -170,13 +170,12 @@
 
 /* Only where a pointer hovers: on a phone a tap would leave these on */
 @media (hover: hover) {
-  .button:enabled:hover,
+  .button:not(.glow, :disabled):hover,
   .file-button label:hover {
     background: var(--hover-strong);
   }
 
-  .button.glow:enabled:hover {
-    background: linear-gradient(120deg, var(--accent), var(--accent-2));
+  .button.glow:not(:disabled):hover {
     box-shadow: 0 12px 34px -8px var(--glow);
     transform: translateY(-1px);
   }
@@ -238,6 +237,13 @@
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* For all that comes into view, in the other files */
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }
 
@@ -390,9 +396,6 @@
 }
 
 .editwindow-base footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
   margin-top: var(--space-4);
 }
 
@@ -484,11 +487,8 @@ html:has(dialog:modal :fullscreen) {
   overflow-wrap: anywhere;
 }
 
-.dialog-box p {
-  margin: 0;
-}
-
-.dialog-box footer {
+.dialog-box footer,
+.editwindow-base footer {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-3);

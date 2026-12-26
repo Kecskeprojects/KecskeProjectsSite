@@ -89,7 +89,6 @@ Backend:
 
 Frontend:
 
-16. **CSS** (90): the viewer's *Download* reacts to the mouse, the text in *Share a folder* keeps its distance from the title, `Firewall.css` and `UserAccounts.css` join `AdminPage.css`, `shell.css` becomes `Layout.css`, and what is written twice goes.
 17. **`AccountService`'s methods alike** (40): the secret key's type, `async`, the endpoints' names. Two commits of their own: verbs for `FormatTools`' methods, and `null` in place of `<></>` (34 places).
 
 Tests, last, so the full ones check everything before them:
