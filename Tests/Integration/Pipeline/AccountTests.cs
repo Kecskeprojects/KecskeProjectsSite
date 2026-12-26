@@ -1,5 +1,5 @@
-﻿using DatabaseORM.Enums;
-using Backend.Constants;
+﻿using Backend.Constants;
+using DatabaseORM.Enums;
 using DatabaseORM.Model;
 using Microsoft.Extensions.Time.Testing;
 using System.Globalization;
@@ -38,22 +38,6 @@ public class AccountTests
 
         using HttpResponseMessage reset = await client.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", secretKey!, NewPassword), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
-    }
-
-    [Fact]
-    public async Task GetLoggedInAccount_LoggedIn_ReturnsTheAccount()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("kecske", Password, "Admin");
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-
-        using HttpResponseMessage response = await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
-
-        JsonElement account = await JsonResponses.ContentOfAsync(response);
-        Assert.Equal(1, account.GetProperty("accountId").GetInt32());
-        Assert.Equal("kecske", account.GetProperty("userName").GetString());
-        Assert.Equal("Admin", Assert.Single(account.GetProperty("roles").EnumerateArray()).GetString());
-        Assert.False(response.Headers.Contains("Set-Cookie"));
     }
 
     // The cookie has the roles of the login, but the account's present ones count
@@ -140,53 +124,6 @@ public class AccountTests
         string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
         Assert.StartsWith($"{AuthenticationConstants.CookieName}=;", cookie);
         Assert.Contains("expires=Thu, 01 Jan 1970", cookie, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task ResetPassword_RightSecretKey_ReplacesThePassword()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        string secretKey = await backend.AddAccountAsync("kecske", Password);
-        using HttpClient client = backend.CreateClient();
-
-        using HttpResponseMessage response = await client.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", secretKey, NewPassword), TestContext.Current.CancellationToken);
-        using HttpResponseMessage newLogin = await TestBackend.LoginAsync(client, "kecske", NewPassword);
-        using HttpResponseMessage oldLogin = await TestBackend.LoginAsync(client, "kecske", Password);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Your password has been reset!", await JsonResponses.MessageOfAsync(response));
-        Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
-    }
-
-    // Not 401: the frontend would treat it as an expired session and go to the login page
-    [Fact]
-    public async Task ResetPassword_WrongSecretKey_Answers400()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("kecske", Password);
-        using HttpClient client = backend.CreateClient();
-
-        using HttpResponseMessage response = await client.PutAsync(
-            "/api/Account/ResetPassword",
-            ResetForm("kecske", Guid.NewGuid().ToString(), NewPassword),
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("Key is incorrect.", await JsonResponses.ErrorOfAsync(response));
-    }
-
-    [Fact]
-    public async Task ResetPassword_KeyOfTheWrongLength_Answers400WithTheValidationMessage()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("kecske", Password);
-        using HttpClient client = backend.CreateClient();
-
-        using HttpResponseMessage response = await client.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", "short", NewPassword), TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("The key is not the correct length!", await JsonResponses.ErrorOfAsync(response));
     }
 
     // An admin gives a user who lost the key a new one

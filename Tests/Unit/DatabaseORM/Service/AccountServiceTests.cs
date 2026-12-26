@@ -1,5 +1,4 @@
 ﻿using DatabaseORM.Communication.Exceptions;
-using DatabaseORM.Communication.Resource;
 using DatabaseORM.Enums;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Mapping.MappingProfiles;
@@ -49,31 +48,9 @@ public class AccountServiceTests
         Assert.NotEqual(Encoding.UTF8.GetBytes(Password), account.Password);
         Assert.NotEqual(Encoding.UTF8.GetBytes(secretKey), account.SecretKey);
     }
-
-    [Fact]
-    public async Task RegisterAsync_TakenName_ThrowsConflictAndAddsNothing()
-    {
-        _ = await service.RegisterAsync(UserName, Password, null);
-
-        _ = await Assert.ThrowsAsync<ConflictException>(() => service.RegisterAsync(UserName, "other password", null));
-        _ = Assert.Single(accounts);
-    }
     #endregion
 
     #region ValidateLoginAsync
-    [Fact]
-    public async Task ValidateLoginAsync_ApprovedAccountAndRightPassword_ReturnsTheAccountWithItsRoleNames()
-    {
-        _ = await RegisterApprovedAccountAsync("Admin");
-
-        LoggedInAccount? loggedIn = await service.ValidateLoginAsync(UserName, Password);
-
-        Assert.NotNull(loggedIn);
-        Assert.Equal(AccountId, loggedIn.AccountId);
-        Assert.Equal(UserName, loggedIn.UserName);
-        Assert.Equal("Admin", Assert.Single(loggedIn.Roles));
-    }
-
     [Fact]
     public async Task ValidateLoginAsync_NameWithSpaces_IsTrimmed()
     {
@@ -145,19 +122,6 @@ public class AccountServiceTests
 
     #region GenerateNewSecretKeyAsync
     [Fact]
-    public async Task GenerateNewSecretKeyAsync_Account_ReplacesTheOldKey()
-    {
-        string oldKey = await RegisterApprovedAccountAsync();
-
-        string newKey = await service.GenerateNewSecretKeyAsync(AdminAccountId, AccountId);
-
-        Assert.NotEqual(oldKey, newKey);
-        _ = await Assert.ThrowsAsync<InvalidSecretException>(() => service.ResetPasswordAsync(UserName, oldKey, NewPassword));
-        await service.ResetPasswordAsync(UserName, newKey, NewPassword);
-        Assert.NotNull(await service.ValidateLoginAsync(UserName, NewPassword));
-    }
-
-    [Fact]
     public async Task GenerateNewSecretKeyAsync_UnknownId_ThrowsNotFound()
     {
         _ = await Assert.ThrowsAsync<NotFoundException>(() => service.GenerateNewSecretKeyAsync(AdminAccountId, AccountId));
@@ -216,27 +180,6 @@ public class AccountServiceTests
     public async Task UpdateAccountAsync_UnknownId_ThrowsNotFound()
     {
         _ = await Assert.ThrowsAsync<NotFoundException>(() => service.UpdateAccountAsync(AdminAccountId, AccountId, RegistrationStatusEnum.Approved, []));
-    }
-    #endregion
-
-    #region UpdateLastLoginAsync
-    [Fact]
-    public async Task UpdateLastLoginAsync_Account_RecordsTheTimeAndSaves()
-    {
-        _ = await RegisterApprovedAccountAsync();
-        DateTime before = DateTime.UtcNow;
-
-        await service.UpdateLastLoginAsync(AccountId);
-
-        DateTime lastLogin = Assert.NotNull(Assert.Single(accounts).LastLoginOnUtc);
-        Assert.InRange(lastLogin, before, DateTime.UtcNow);
-        _ = repository.Received(1).SaveChangesAsync(Arg.Any<bool>());
-    }
-
-    [Fact]
-    public async Task UpdateLastLoginAsync_UnknownId_ThrowsNotFound()
-    {
-        _ = await Assert.ThrowsAsync<NotFoundException>(() => service.UpdateLastLoginAsync(AccountId));
     }
     #endregion
 

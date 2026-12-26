@@ -11,9 +11,9 @@ namespace Tests.Integration.Pipeline;
 public class RateLimitingTests
 {
     [Fact]
-    public async Task AccountRequest_OverTheLimit_Answers429WithRetryAfter()
+    public async Task AccountRequest_OverTheLimit_Answers429WithRetryAfterAndLogsTheAddress()
     {
-        await using TestBackend backend = await TestBackend.StartAsync();
+        await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("203.0.113.7"));
         using HttpClient client = backend.CreateClient();
 
         for (int attempt = 0; attempt < RateLimitPolicies.AuthenticationPermitLimit; attempt++)
@@ -22,27 +22,13 @@ public class RateLimitingTests
             Assert.NotEqual(HttpStatusCode.TooManyRequests, allowed.StatusCode);
         }
 
+        Assert.DoesNotContain(backend.TakeLogEntries(), IsRateLimitEntry);
+
         using HttpResponseMessage rejected = await TestBackend.LoginAsync(client, "nobody", "wrong password");
 
         Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
         Assert.True(rejected.Headers.RetryAfter?.Delta > TimeSpan.Zero);
         Assert.StartsWith("Too many attempts.", await JsonResponses.ErrorOfAsync(rejected));
-    }
-
-    [Fact]
-    public async Task AccountRequest_OverTheLimit_LogsAWarningWithTheAddress()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("203.0.113.7"));
-        using HttpClient client = backend.CreateClient();
-        for (int attempt = 0; attempt < RateLimitPolicies.AuthenticationPermitLimit; attempt++)
-        {
-            using HttpResponseMessage allowed = await TestBackend.LoginAsync(client, "nobody", "wrong password");
-        }
-
-        Assert.DoesNotContain(backend.TakeLogEntries(), IsRateLimitEntry);
-
-        using HttpResponseMessage rejected = await TestBackend.LoginAsync(client, "nobody", "wrong password");
-
         Log entry = Assert.Single(backend.TakeLogEntries(), IsRateLimitEntry);
         Assert.Equal(LogLevel.Warning, entry.Level);
         Assert.Contains("POST /Account/Login from 203.0.113.7", entry.Content);

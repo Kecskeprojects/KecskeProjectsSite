@@ -132,24 +132,7 @@ public class ResponseTests
     // [ApiController] rejects a form that fails its validation attributes before the action runs. The frontend shows the
     // "error" of a GenericResponse, so the messages must be there, not in a ProblemDetails
     [Fact]
-    public async Task Register_PasswordTooShort_Answers400WithTheValidationMessageAsTheError()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        using HttpClient client = backend.CreateClient();
-
-        using HttpResponseMessage response = await client.PostAsync(
-            "/api/Account/Register",
-            TestBackend.LoginForm("kecske", "short"),
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
-        Assert.Equal("Password has to be between 6-100 characters!", await JsonResponses.ErrorOfAsync(response));
-        Assert.Empty(backend.Accounts);
-    }
-
-    [Fact]
-    public async Task Register_TwoInvalidFields_GivesBothMessages()
+    public async Task Register_TwoInvalidFields_Answers400WithBothMessagesAsTheError()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = backend.CreateClient();

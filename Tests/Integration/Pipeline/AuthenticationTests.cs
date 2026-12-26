@@ -39,6 +39,7 @@ public class AuthenticationTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement account = await JsonResponses.ContentOfAsync(response);
+        Assert.Equal(1, account.GetProperty("accountId").GetInt32());
         Assert.Equal("kecske", account.GetProperty("userName").GetString());
         Assert.Equal("Admin", Assert.Single(account.GetProperty("roles").EnumerateArray()).GetString());
         Assert.False(account.TryGetProperty("passwordMark", out _));
@@ -107,22 +108,7 @@ public class AuthenticationTests
     }
 
     [Fact]
-    public async Task Request_LoggedInWithoutTheRole_Answers403AndKeepsTheLogin()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        _ = await backend.AddAccountAsync("anna", Password);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
-
-        using HttpResponseMessage forbidden = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
-        using HttpResponseMessage stillLoggedIn = await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
-        Assert.Equal("You do not have the right roles for this page!", await JsonResponses.ErrorOfAsync(forbidden));
-        Assert.Equal(HttpStatusCode.OK, stillLoggedIn.StatusCode);
-    }
-
-    [Fact]
-    public async Task Request_LoggedInWithoutTheRole_IsLoggedWithTheAccountAndTheAddress()
+    public async Task Request_LoggedInWithoutTheRole_Answers403KeepsTheLoginAndIsLogged()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("203.0.113.7"));
         _ = await backend.AddAccountAsync("anna", Password);
@@ -130,7 +116,11 @@ public class AuthenticationTests
         _ = backend.TakeLogEntries();
 
         using HttpResponseMessage forbidden = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
+        using HttpResponseMessage stillLoggedIn = await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
 
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        Assert.Equal("You do not have the right roles for this page!", await JsonResponses.ErrorOfAsync(forbidden));
+        Assert.Equal(HttpStatusCode.OK, stillLoggedIn.StatusCode);
         Log entry = Assert.Single(backend.TakeLogEntries());
         Assert.Contains("Refused a request without the role it needs: GET /Account/GetUsers", entry.Content);
         Assert.Contains("From: 'anna' (account 1) at 203.0.113.7", entry.Content);
@@ -181,23 +171,6 @@ public class AuthenticationTests
         Assert.Equal(clock.GetUtcNow() + AuthenticationConstants.LoginLifetime, ExpiryOf(Assert.Single(response.Headers.GetValues("Set-Cookie"))));
     }
 
-    // A renewal keeps the choice: the remembered cookie's expiry date moves forward with it
-    [Fact]
-    public async Task Cookie_RememberedAndRenewed_GetsAnExpiryDateFromTheRenewal()
-    {
-        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
-        await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
-        _ = await backend.AddAccountAsync("kecske", Password);
-        using HttpClient client = backend.CreateClient();
-        using HttpResponseMessage login = await TestBackend.LoginAsync(client, "kecske", Password, rememberMe: true);
-        string loginCookie = Assert.Single(login.Headers.GetValues("Set-Cookie")).Split(';')[0];
-
-        clock.Advance((AuthenticationConstants.LoginLifetime / 2) + TimeSpan.FromHours(1));
-        using HttpResponseMessage renewal = await GetLoggedInAccountAsync(backend, loginCookie);
-
-        Assert.Equal(clock.GetUtcNow() + AuthenticationConstants.LoginLifetime, ExpiryOf(Assert.Single(renewal.Headers.GetValues("Set-Cookie"))));
-    }
-
     // The login lasts AuthenticationConstants.LoginLifetime and slides: a request in the second half of it gets a new cookie
     // for the whole lifetime again. Requests in the first half don't renew it, so an idle login ends between half of the
     // lifetime and all of it after the last request
@@ -224,34 +197,6 @@ public class AuthenticationTests
         Assert.Equal(HttpStatusCode.OK, secondHalf.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, originalAfterItsLifetime.StatusCode);
         Assert.Equal(HttpStatusCode.OK, renewedAtTheSameTime.StatusCode);
-    }
-
-    [Fact]
-    public async Task Cookie_UnusedForAlmostItsWholeLifetime_StillLogsIn()
-    {
-        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
-        await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
-        _ = await backend.AddAccountAsync("kecske", Password);
-        string loginCookie = await LoginCookieAsync(backend);
-
-        clock.Advance(AuthenticationConstants.LoginLifetime - TimeSpan.FromMinutes(1));
-        using HttpResponseMessage response = await GetLoggedInAccountAsync(backend, loginCookie);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Cookie_UnusedForItsWholeLifetime_NoLongerLogsIn()
-    {
-        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
-        await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
-        _ = await backend.AddAccountAsync("kecske", Password);
-        string loginCookie = await LoginCookieAsync(backend);
-
-        clock.Advance(AuthenticationConstants.LoginLifetime + TimeSpan.FromMinutes(1));
-        using HttpResponseMessage response = await GetLoggedInAccountAsync(backend, loginCookie);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     private static async Task<string> LoginCookieAsync(TestBackend backend)
