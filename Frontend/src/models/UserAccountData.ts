@@ -15,7 +15,6 @@ export default class UserAccountData implements IListItem {
   StatusText: string;
   Key: string;
   Details: string;
-  CardDetails: string;
   Address: string;
 
   constructor(data: IUserAccountJson) {
@@ -30,12 +29,7 @@ export default class UserAccountData implements IListItem {
 
     this.Key = String(data.accountId);
     this.Details = this.getDetails();
-    this.CardDetails = this.Details;
     this.Address = RouteTools.getAccountAddress(data.accountId);
-  }
-
-  getSortValue(): string {
-    return this.Name;
   }
 
   private getStatusText(): string {

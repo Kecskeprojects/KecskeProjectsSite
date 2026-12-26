@@ -15,9 +15,6 @@ export default class FileData implements IListItem {
   SizeInBytes: number;
   CreatedAtUtc: Date;
   FileDirectoryPath: string;
-  LengthInSeconds?: number;
-  Width?: number;
-  Height?: number;
   Key: string;
   Details: string;
   CardDetails: string;
@@ -35,14 +32,11 @@ export default class FileData implements IListItem {
     this.SizeInBytes = data.sizeInBytes;
     this.CreatedAtUtc = new Date(data.createdAtUtc);
     this.FileDirectoryPath = data.fileDirectoryPath;
-    this.LengthInSeconds = data.lengthInSeconds ?? undefined;
-    this.Width = data.width ?? undefined;
-    this.Height = data.height ?? undefined;
 
     this.Key = `${data.fileDirectoryPath}/${data.name}`;
     // Without the type, which the picture already shows
     this.CardDetails = [
-      ...this.getMediaDetails(),
+      ...this.getMediaDetails(data),
       FormatTools.size(this.SizeInBytes),
       FormatTools.date(this.CreatedAtUtc),
     ].join(" · ");
@@ -73,13 +67,13 @@ export default class FileData implements IListItem {
     return isNamedByExtension ? this.Extension.substring(1).toUpperCase() : this.Type;
   }
 
-  private getMediaDetails(): Array<string> {
-    if (this.Type === FileTypeEnum.Video && this.LengthInSeconds !== undefined) {
-      return [FormatTools.length(this.LengthInSeconds)];
+  private getMediaDetails(data: IFileJson): Array<string> {
+    if (this.Type === FileTypeEnum.Video && data.lengthInSeconds) {
+      return [FormatTools.length(data.lengthInSeconds)];
     }
 
-    if (this.Type === FileTypeEnum.Image && this.Width !== undefined && this.Height !== undefined) {
-      return [FormatTools.pictureSize(this.Width, this.Height)];
+    if (this.Type === FileTypeEnum.Image && data.width && data.height) {
+      return [FormatTools.pictureSize(data.width, data.height)];
     }
 
     return [];

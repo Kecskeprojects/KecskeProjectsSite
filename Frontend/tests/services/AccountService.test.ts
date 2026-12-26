@@ -34,7 +34,7 @@ describe("GetLoggedInUser", () => {
     expect(user).toBeInstanceOf(UserData);
     expect(user.AccountId).toBe(7);
     expect(user.UserName).toBe("kecske");
-    expect(user.hasRole("Admin")).toBe(true);
+    expect(user.hasRoles(["Admin"])).toBe(true);
   });
 
   // Not being logged in is an answer here, not an error: no message, and no redirect to the login page

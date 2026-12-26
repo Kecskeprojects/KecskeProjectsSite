@@ -15,9 +15,9 @@ describe("constructor", () => {
       createdAtUtc: "2026-11-27T12:00:00Z",
       fileDirectoryPath: "Videos/2024",
       hasThumbnail: true,
-      lengthInSeconds: 3933.9,
-      width: 1920,
-      height: 1080,
+      lengthInSeconds: null,
+      width: null,
+      height: null,
     });
 
     expect(data).toMatchObject({
@@ -27,9 +27,6 @@ describe("constructor", () => {
       SizeInBytes: 2048,
       CreatedAtUtc: new Date(Date.UTC(2026, 10, 27, 12, 0, 0)),
       FileDirectoryPath: "Videos/2024",
-      LengthInSeconds: 3933.9,
-      Width: 1920,
-      Height: 1080,
     });
   });
 });

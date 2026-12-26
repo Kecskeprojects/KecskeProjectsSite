@@ -7,7 +7,6 @@ export default class BlockedIpAddressData implements IListItem {
   Name: string;
   Key: string;
   Details: string;
-  CardDetails: string;
   Icon: IListItem["Icon"] = "address";
   // The rejected account's dialog
   Address?: string;
@@ -21,11 +20,5 @@ export default class BlockedIpAddressData implements IListItem {
       this.Details = `Rejected ${data.rejectedUserName} · ${this.Details}`;
       this.Address = RouteTools.getAccountAddress(data.rejectedAccountId);
     }
-
-    this.CardDetails = this.Details;
-  }
-
-  getSortValue(): string {
-    return this.Name;
   }
 }

@@ -4,8 +4,8 @@ export default interface IListItem {
   Key: string;
   Name: string;
   Details: string;
-  // Shorter, as a card is narrow
-  CardDetails: string;
+  // Shorter, as a card is narrow. Without them, a card shows Details
+  CardDetails?: string;
   // The tooltip of Details and CardDetails
   DetailsTitle?: string;
   // Without one, the name's first letter
@@ -18,6 +18,6 @@ export default interface IListItem {
   // Without one, it has an arrow in place of the download button
   DownloadAddress?: string;
   ClassName?: string;
-  // The sort is the name of an ISortOption
-  getSortValue: (sort: string) => string | number;
+  // The sort is the name of an ISortOption. Without it, the name counts
+  getSortValue?: (sort: string) => string | number;
 }

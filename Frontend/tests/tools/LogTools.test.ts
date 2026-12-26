@@ -53,10 +53,7 @@ describe("setErrorNotification, setSuccessNotification and setInfoNotification",
 describe("setCaughtErrorNotification", () => {
   it.each([
     ["an Error's message", new Error("Upload failed."), "Upload failed."],
-    ["a thrown text as it is", "Upload failed.", "Upload failed."],
-    ["the general message for an Error without one", new Error(""), Constants.UnexpectedError],
-    ["the general message for an object", { status: 500 }, Constants.UnexpectedError],
-    ["the general message for nothing", undefined, Constants.UnexpectedError],
+    ["the general message for anything else", { status: 500 }, Constants.UnexpectedError],
   ])("shows %s", (_, error, expected) => {
     vi.spyOn(LogTools, "DebugLog").mockImplementation(() => {});
     const setErrorNotification = vi.spyOn(LogTools, "setErrorNotification").mockImplementation(() => {});

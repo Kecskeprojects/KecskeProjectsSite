@@ -14,7 +14,6 @@ export default class FileDirectoryData implements IListItem {
   IsCategory: boolean;
   Key: string;
   Details: string;
-  CardDetails: string;
   Icon: IListItem["Icon"];
   Address: string;
   ClassName = "file-directory";
@@ -29,7 +28,6 @@ export default class FileDirectoryData implements IListItem {
 
     this.Key = data.path;
     this.Details = FormatTools.itemCount(data.itemCount);
-    this.CardDetails = this.Details;
     // A category has its letter, as in the sidebar
     this.Icon = this.IsCategory ? undefined : "fileDirectory";
     this.Address = FileRouteTools.getPageAddress(data.path);

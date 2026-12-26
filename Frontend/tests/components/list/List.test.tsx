@@ -105,7 +105,7 @@ describe("the order", () => {
 
 describe("the layout", () => {
   it("is rows or cards, and each item shows what it has for it", async () => {
-    renderList({ items: [item("a", 2)] });
+    renderList({ items: [item("a", 2), item("b", 3, { CardDetails: undefined })] });
     expect(document.querySelector(".list-rows")).not.toBeNull();
     expect(screen.getByText("Row · Size 2")).toBeDefined();
     expect([isPressed("List"), isPressed("Grid")]).toEqual([true, false]);
@@ -114,6 +114,9 @@ describe("the layout", () => {
 
     expect(document.querySelector(".list-cards")).not.toBeNull();
     expect(screen.getByText("Card")).toBeDefined();
+    expect(screen.queryByText("Row · Size 2")).toBeNull();
+    // It has no shorter text for a card
+    expect(screen.getByText("Row · Size 3")).toBeDefined();
     expect([isPressed("List"), isPressed("Grid")]).toEqual([false, true]);
   });
 });

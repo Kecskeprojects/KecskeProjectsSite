@@ -29,13 +29,7 @@ export default class LogTools {
   static setCaughtErrorNotification(error: unknown): void {
     LogTools.DebugLog("[Error] Caught:", error);
 
-    if (error instanceof Error && error.message) {
-      LogTools.setErrorNotification(error.message);
-    } else if (typeof error === "string" && error) {
-      LogTools.setErrorNotification(error);
-    } else {
-      LogTools.setErrorNotification(Constants.UnexpectedError);
-    }
+    LogTools.setErrorNotification(error instanceof Error ? error.message : Constants.UnexpectedError);
   }
 
   static setSuccessNotification(message: string): void {

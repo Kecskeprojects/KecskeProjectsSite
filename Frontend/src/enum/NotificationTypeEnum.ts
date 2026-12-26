@@ -1,5 +1,4 @@
 const NotificationTypeEnum = {
-  None: "",
   Error: "error",
   Success: "success",
   Info: "info",

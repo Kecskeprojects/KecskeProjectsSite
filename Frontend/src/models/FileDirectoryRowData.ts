@@ -10,7 +10,6 @@ export default class FileDirectoryRowData implements IListItem {
   IsCategory: boolean;
   Key: string;
   Details: string;
-  CardDetails: string;
   Icon: IListItem["Icon"];
   Address: string;
 
@@ -26,13 +25,8 @@ export default class FileDirectoryRowData implements IListItem {
       this.Details = `Not found on the drive · ${this.Details}`;
     }
 
-    this.CardDetails = this.Details;
     // A category has its letter, as in the sidebar
     this.Icon = this.IsCategory ? undefined : "fileDirectory";
     this.Address = RouteTools.getFileDirectoryRowAddress(data.path);
-  }
-
-  getSortValue(): string {
-    return this.Name;
   }
 }

@@ -6,7 +6,6 @@ export default class PermittedIpAddressData implements IListItem {
   Name: string;
   Key: string;
   Details: string;
-  CardDetails: string;
   Icon: IListItem["Icon"] = "address";
 
   constructor(data: IPermittedIpAddressJson) {
@@ -17,10 +16,5 @@ export default class PermittedIpAddressData implements IListItem {
     this.Name = data.ipAddress;
     this.Key = data.ipAddress;
     this.Details = `${expiry} · by ${data.userName}`;
-    this.CardDetails = this.Details;
-  }
-
-  getSortValue(): string {
-    return this.Name;
   }
 }

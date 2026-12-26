@@ -13,7 +13,10 @@ export default class SortTools {
   }
 
   private static compareItems(a: IListItem, b: IListItem, sortName: string, isDescending: boolean): number {
-    const difference = SortTools.compareValues(a.getSortValue(sortName), b.getSortValue(sortName));
+    const difference = SortTools.compareValues(
+      a.getSortValue?.(sortName) ?? a.Name,
+      b.getSortValue?.(sortName) ?? b.Name,
+    );
     if (difference !== 0) {
       return isDescending ? -difference : difference;
     }

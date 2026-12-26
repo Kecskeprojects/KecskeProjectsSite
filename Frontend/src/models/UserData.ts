@@ -14,10 +14,6 @@ export default class UserData {
     }
   }
 
-  hasRole(roleName: string): boolean {
-    return this.Roles ? this.Roles.includes(roleName) : false;
-  }
-
   hasRoles(roleNames?: Array<string>): boolean {
     if (!roleNames) {
       return true;

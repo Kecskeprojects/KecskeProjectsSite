@@ -20,14 +20,6 @@ describe("constructor", () => {
   });
 });
 
-describe("hasRole", () => {
-  it("is true only for a role the user has", () => {
-    expect(admin.hasRole("Admin")).toBe(true);
-    expect(admin.hasRole("Family")).toBe(false);
-    expect(withoutRoles.hasRole("Admin")).toBe(false);
-  });
-});
-
 // RoleChecker and ComponentRoleChecker pass the roles a route or component needs
 describe("hasRoles", () => {
   it("is true when nothing is required", () => {

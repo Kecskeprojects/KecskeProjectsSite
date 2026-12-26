@@ -8,13 +8,15 @@ import IconButton from "../IconButton";
 import Thumb from "../Thumb";
 
 export default function ListItem(props: IListItemProps): JSX.Element {
+  const details = props.isGrid ? (props.item.CardDetails ?? props.item.Details) : props.item.Details;
+
   function renderContent(): JSX.Element {
     return (
       <>
         <Thumb item={props.item} />
         <div className="item-text">
           <h3 title={props.item.Name}>{props.item.Name}</h3>
-          <p title={props.item.DetailsTitle}>{props.isGrid ? props.item.CardDetails : props.item.Details}</p>
+          <p title={props.item.DetailsTitle}>{details}</p>
         </div>
       </>
     );
