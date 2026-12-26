@@ -12,7 +12,7 @@ public interface IAccountService
     Task<string> GenerateNewSecretKeyAsync(int accountId);
     Task<string> GenerateOwnSecretKeyAsync(int accountId, string password);
     Task ChangePasswordAsync(int accountId, string currentPassword, string newPassword);
-    Task ResetPasswordAsync(string username, string secretKey, string newPassword);
+    Task<string> ResetPasswordAsync(string username, string secretKey, string newPassword);
     Task<List<AccountResource>> GetUsersAsync();
     Task UpdateAccountAsync(int accountId, RegistrationStatusEnum registrationStatus, List<string> roleNames);
 }

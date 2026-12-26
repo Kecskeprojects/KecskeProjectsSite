@@ -27,8 +27,9 @@ export default class AccountService {
     return BaseService.Post<string>("/Account/Register", null, RegisterData);
   }
 
-  static async ResetPassword(this: void, ResetPasswordData: FormData): Promise<ResponseObject> {
-    return BaseService.Put("/Account/ResetPassword", null, ResetPasswordData);
+  // The answer holds a new secret key, as each works only once
+  static async ResetPassword(this: void, ResetPasswordData: FormData): Promise<ResponseObject<string>> {
+    return BaseService.Put<string>("/Account/ResetPassword", null, ResetPasswordData);
   }
 
   static async ChangePassword(this: void, ChangePasswordData: FormData): Promise<ResponseObject> {

@@ -81,8 +81,8 @@ public class AccountController(
     [HttpPut]
     public async Task<IActionResult> ResetPassword([FromForm] ResetPasswordData form)
     {
-        await service.ResetPasswordAsync(form.UserName, form.SecretKey, form.Password);
-        return MessageResult("Your password has been reset!");
+        string newSecretKey = await service.ResetPasswordAsync(form.UserName, form.SecretKey, form.Password);
+        return ContentResult(newSecretKey);
     }
 
     [Authorize]

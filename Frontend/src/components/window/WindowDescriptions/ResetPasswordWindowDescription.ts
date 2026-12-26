@@ -6,7 +6,7 @@ import AccountService from "../../../services/AccountService";
 
 export default class ResetPasswordWindowDescription implements IWindowDescription {
   title = "Forgot your password?";
-  lead = "Your secret key from the registration sets a new one.";
+  lead = "Your secret key sets a new one. You'll get a new key, as each works only once.";
   buttonText = "Set the new password";
   serviceFunction = AccountService.ResetPassword;
 

@@ -54,7 +54,9 @@ public class AccountTests
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
 
         using HttpResponseMessage reset = await client.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", secretKey!, NewPassword), TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        string? newSecretKey = (await JsonResponses.ContentOfAsync(reset)).GetString();
+        Assert.True(Guid.TryParse(newSecretKey, out _));
+        Assert.NotEqual(secretKey, newSecretKey);
     }
 
     // The cookie has the roles of the login, but the account's present ones count

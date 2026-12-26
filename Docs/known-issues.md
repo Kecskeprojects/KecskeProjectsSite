@@ -12,7 +12,7 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 
 **An account's or a shared folder's dialog closed before the answer (2026-12-24):** closing it while a change is still being saved leads one page too far back once the answer comes, as each successful answer closes the dialog with a step back (`useCloseToList`). The change is saved. A flag in the hook would stop it (~8 lines).
 
-**A new secret key closed by accident (2026-12-26):** Esc or a click beside the dialog closes it like any other, and the key isn't shown again, also not to a new account. An admin can make a new one for it, and so can its owner once logged in.
+**A new secret key closed by accident (2026-12-26):** Esc or a click beside the dialog closes it like any other, and the key isn't shown again, also not to a new account or after a reset. An admin can make a new one for it, and so can its owner once logged in.
 
 **The sidebar on iOS 17 to 18.2 (accepted by the owner 2026-12-19):** a tap beside the drawer or the theme list doesn't close it, because of a Safari bug fixed in 18.3 (https://bugs.webkit.org/show_bug.cgi?id=267688). The drawer's X and a followed link close it, and so does choosing a theme or tapping the theme button for the list.
 

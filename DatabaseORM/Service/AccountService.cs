@@ -91,7 +91,8 @@ internal sealed class AccountService(
         _ = await repository.SaveChangesAsync();
     }
 
-    public async Task ResetPasswordAsync(string username, string secretKey, string newPassword)
+    // Returns a new secret key, so one that got into other hands works only until its owner resets the password
+    public async Task<string> ResetPasswordAsync(string username, string secretKey, string newPassword)
     {
         username = username.Trim();
         Account account = await repository.FirstOrDefaultAsync(a => a.UserName == username)
@@ -103,7 +104,7 @@ internal sealed class AccountService(
         }
 
         account.Password = PasswordHasherTools.GetHashBytes(account, newPassword);
-        _ = await repository.SaveChangesAsync();
+        return await ReplaceSecretKeyAsync(account);
     }
 
     // The ones waiting for approval come first, each status by name
