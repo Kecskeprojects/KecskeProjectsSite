@@ -40,7 +40,7 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 **Reject and block on one's own account (2026-12-25):** the address is blocked before the backend refuses to reject the account, unless it is the address in use. The blocklist's page removes it again. The owner's account has no registration address, so the button isn't there.
 
 **Firewall whitelist:**
-- **IPv4 only.** The column is `varchar(15)` and `StringTools.ValidateIPv4` accepts only IPv4. `IPAddress.TryParse` plus a wider column would allow IPv6, once the server gets IPv6 clients.
+- **IPv4 only.** `StringTools.ValidateIPv4` refuses an IPv6 address, though the columns have room for one (45 characters). It would have to let them in once the server gets IPv6 clients.
 
 **Logging:**
 - **One warning per refused request (2026-12-01).** Every request the rate limiter refuses is logged, so a flood of them grows the log file about as fast as IIS's own request log. If that ever matters, logging only the first refusal per address and window would keep one line each.

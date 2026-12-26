@@ -237,4 +237,4 @@ git ls-files --eol | grep -v 'i/-text' | cut -f2 | while IFS= read -r f; do case
 
 ## Gotchas
 
-- The backend's IP handling is IPv4-only (`StringTools.ValidateIPv4`, `varchar(15)` column).
+- The backend takes only IPv4 addresses (`StringTools.ValidateIPv4`), though the columns have room for IPv6 (`VARCHAR(45)`).

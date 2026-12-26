@@ -2,7 +2,7 @@
 (
 	[PermittedIpAddressId] INT NOT NULL IDENTITY, 
 	[AccountId] INT NOT NULL,
-    [IpAddress] VARCHAR(15) NOT NULL,
+    [IpAddress] VARCHAR(45) NOT NULL,
 	[ExpiresOnUtc] DATETIME NOT NULL,
 	[CreatedOnUtc] DATETIME NOT NULL CONSTRAINT [DF_PermittedIpAddress_CreatedOnUtc] DEFAULT GETUTCDATE(),
 	[ModifiedOnUtc] DATETIME NOT NULL CONSTRAINT [DF_PermittedIpAddress_ModifiedOnUtc] DEFAULT GETUTCDATE(),

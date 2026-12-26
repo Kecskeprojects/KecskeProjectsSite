@@ -150,7 +150,7 @@ public partial class KecskeDatabaseContext : DbContext
                 .HasColumnType("datetime");
             entity.Property(e => e.ExpiresOnUtc).HasColumnType("datetime");
             entity.Property(e => e.IpAddress)
-                .HasMaxLength(15)
+                .HasMaxLength(45)
                 .IsUnicode(false);
             entity.Property(e => e.ModifiedOnUtc)
                 .HasDefaultValueSql("(getutcdate())", "DF_PermittedIpAddress_ModifiedOnUtc")
