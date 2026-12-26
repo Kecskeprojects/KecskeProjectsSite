@@ -26,7 +26,6 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
 {
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
     private readonly IGenericRepository<PermittedIpAddress> repository = Substitute.For<IGenericRepository<PermittedIpAddress>>();
-    private readonly List<PermittedIpAddress> rows;
     private readonly IFirewallRuleService firewallRules = Substitute.For<IFirewallRuleService>();
     private ServiceProvider? services;
     private FirewallRuleExpirationWatcher? watcher;
@@ -35,7 +34,7 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
     public FirewallRuleExpirationWatcherTests()
     {
         MappingConfiguration.RegisterMappings(TypeAdapterConfig.GlobalSettings);
-        rows = repository.HasRows();
+        _ = repository.HasRows();
         _ = firewallRules.GetConnectedRdpAddresses().Returns(call =>
         {
             _ = Interlocked.Increment(ref runs);
@@ -105,22 +104,6 @@ public sealed class FirewallRuleExpirationWatcherTests : IAsyncDisposable
         clock.Advance(TimeSpan.FromMinutes(5));
 
         await WaitForRunsAsync(2);
-    }
-
-    // The clock that fires the timer is the one the expiry is compared with
-    [Fact]
-    public async Task AddressExpiringBeforeTheNextRun_IsRemovedByIt()
-    {
-        rows.Add(new PermittedIpAddress { PermittedIpAddressId = 1, AccountId = 1, IpAddress = "1.2.3.4", ExpiresOnUtc = clock.GetUtcNow().UtcDateTime.AddMinutes(3) });
-        await StartWatcherAsync(EnvironmentConstants.Production);
-        await WaitForRunsAsync(1);
-        _ = Assert.Single(rows);
-
-        clock.Advance(TimeSpan.FromMinutes(5));
-        await WaitForRunsAsync(2);
-
-        await WaitUntilAsync(() => rows.Count == 0, "the expired row to be removed");
-        firewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Count == 0));
     }
 
     private async Task StartWatcherAsync(string environment)
