@@ -11,7 +11,7 @@ export default function AdminPage(props: IAdminPageProps): JSX.Element {
         <p className="lead">{props.lead}</p>
       </header>
       {props.children}
-      {props.listTitle ? <h2>{props.listTitle}</h2> : <></>}
+      {props.listTitle ? <h2>{props.listTitle}</h2> : null}
       <List items={props.items} emptyText={props.emptyText} onRemove={props.onRemove} />
     </div>
   );

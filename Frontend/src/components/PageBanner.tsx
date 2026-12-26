@@ -34,7 +34,7 @@ export default function PageBanner(props: IPageBannerProps): JSX.Element {
   return (
     <header className="page-banner">
       <div className="page-banner-text">
-        {names.length > 0 ? renderCrumbs() : <></>}
+        {names.length > 0 ? renderCrumbs() : null}
         <h1>{names.at(-1) ?? "Categories"}</h1>
         <p>{props.details ?? "\u00a0"}</p>
       </div>

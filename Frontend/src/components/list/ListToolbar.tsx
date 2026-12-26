@@ -32,9 +32,7 @@ export default function ListToolbar(props: IListToolbarProps): JSX.Element {
             onClick={props.settings.reverse}
           />
         </div>
-      ) : (
-        <></>
-      )}
+      ) : null}
       <div className="layout-switch" role="group" aria-label="Layout">
         <IconButton
           icon="list"

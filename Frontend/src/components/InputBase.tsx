@@ -3,10 +3,10 @@ import InputTypes from "../enum/InputTypes";
 import type IInputBaseProps from "../interface/input/IInputBaseProps";
 import type IInputTypeDefinition from "../interface/input/IInputTypeDefinition";
 
-export default function InputBase(props: IInputBaseProps): JSX.Element {
+export default function InputBase(props: IInputBaseProps): JSX.Element | null {
   const isHidden = props.isHidden ? props.isHidden(props.name, props.editedItem) : false;
   if (isHidden) {
-    return <></>;
+    return null;
   }
 
   const isDisabled = props.isDisabled ? props.isDisabled(props.name, props.editedItem) : false;
@@ -54,7 +54,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
         {renderInput()}
         <label htmlFor={props.name}>{props.label}</label>
       </div>
-      {validationMessage ? <span className="field-error">{validationMessage}</span> : <></>}
+      {validationMessage ? <span className="field-error">{validationMessage}</span> : null}
     </div>
   );
 }

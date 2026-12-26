@@ -41,7 +41,7 @@ export default function List(props: IListProps): JSX.Element {
 
   return (
     <>
-      {props.settings ? <ListToolbar settings={props.settings} /> : <></>}
+      {props.settings ? <ListToolbar settings={props.settings} /> : null}
       {renderItems()}
     </>
   );

@@ -21,7 +21,7 @@ export default function UserAccounts(): JSX.Element {
       items={accounts}
       emptyText="There are no accounts."
     >
-      {openAccount && roles ? <AccountDialog account={openAccount} roles={roles} onSave={countChange} /> : <></>}
+      {openAccount && roles ? <AccountDialog account={openAccount} roles={roles} onSave={countChange} /> : null}
     </AdminPage>
   );
 }

@@ -79,9 +79,9 @@ export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.E
       <div className={StyleTools.joinClasses("editwindow-base", windowDescription.className)}>
         <header>
           <h1>{windowDescription.title}</h1>
-          {props.isDialog ? <IconButton icon="close" label="Close" onClick={props.onClose} /> : <></>}
+          {props.isDialog ? <IconButton icon="close" label="Close" onClick={props.onClose} /> : null}
         </header>
-        {windowDescription.lead ? <p className="lead">{windowDescription.lead}</p> : <></>}
+        {windowDescription.lead ? <p className="lead">{windowDescription.lead}</p> : null}
         {props.children}
         <form onSubmit={submitHandler}>
           {windowDescription.inputArray.map((input, ind) => {
@@ -93,9 +93,7 @@ export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.E
         </form>
         {windowDescription.extraButtons ? (
           <footer>{windowDescription.extraButtons.map(renderExtraButton)}</footer>
-        ) : (
-          <></>
-        )}
+        ) : null}
       </div>
     );
   }

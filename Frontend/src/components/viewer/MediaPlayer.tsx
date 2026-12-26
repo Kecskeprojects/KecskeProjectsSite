@@ -50,7 +50,7 @@ export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
 
   return (
     <>
-      {isBar ? <Thumb item={props.file} /> : <></>}
+      {isBar ? <Thumb item={props.file} /> : null}
       <div ref={frame} className={StyleTools.joinClasses("media-player", isBar && "bar")}>
         <MoviPlayer
           ref={player}

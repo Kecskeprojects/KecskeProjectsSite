@@ -84,13 +84,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 **The steps of the code round (checked and decided with the owner, 2026-12-25).** One subject each, about 100 changed lines of code without tests and Markdown (the estimates are in brackets), committed before the next one starts. Each adapts the tests and the documents it touches. What was looked at and stays as it is is in `decisions.md`.
 
-Backend:
-
-
-Frontend:
-
-17. **`AccountService`'s methods alike** (40): the secret key's type, `async`, the endpoints' names. Two commits of their own: verbs for `FormatTools`' methods, and `null` in place of `<></>` (34 places).
-
 Tests, last, so the full ones check everything before them:
 
 18. **What is tested on two or three levels, or only tests .NET** (about 550 lines fewer), in several commits. Every security rule keeps a test.

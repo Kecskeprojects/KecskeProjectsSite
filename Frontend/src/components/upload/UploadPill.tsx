@@ -18,10 +18,8 @@ export default function UploadPill(props: IUploadPillProps): JSX.Element {
           Uploading {FormatTools.formatFileCount(uploads.length)}
           <progress className="meter" aria-hidden="true" value={uploads[0].sentBytes} max={uploads[0].file.size} />
         </button>
-      ) : (
-        <></>
-      )}
-      {isOpen ? <UploadDialog onClose={() => setIsOpen(false)} /> : <></>}
+      ) : null}
+      {isOpen ? <UploadDialog onClose={() => setIsOpen(false)} /> : null}
     </>
   );
 }

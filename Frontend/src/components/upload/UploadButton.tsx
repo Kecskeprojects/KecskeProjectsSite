@@ -13,7 +13,7 @@ export default function UploadButton(props: IUploadButtonProps): JSX.Element {
         <Icon name="upload" />
         Upload
       </Button>
-      {isOpen ? <UploadDialog path={props.path} onClose={() => setIsOpen(false)} /> : <></>}
+      {isOpen ? <UploadDialog path={props.path} onClose={() => setIsOpen(false)} /> : null}
     </>
   );
 }

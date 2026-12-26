@@ -28,7 +28,7 @@ export default function SidebarFileDirectory(props: ISidebarFileDirectoryProps):
         isCurrent={path === currentPath}
         isOnCurrentPath={isOnCurrentPath}
       />
-      {isOnCurrentPath ? <SidebarFileDirectoryList path={path} /> : <></>}
+      {isOnCurrentPath ? <SidebarFileDirectoryList path={path} /> : null}
     </>
   );
 }

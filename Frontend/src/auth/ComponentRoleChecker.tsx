@@ -9,5 +9,5 @@ export default function ComponentRoleChecker(props: IComponentRoleCheckerProps):
     return props.children;
   }
 
-  return <></>;
+  return null;
 }

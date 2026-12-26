@@ -50,12 +50,12 @@ export default function UploadDialog(props: IUploadDialogProps): JSX.Element {
             ? `${FormatTools.formatSize(sentBytes)} of ${size} · ${FormatTools.formatShare(sentBytes, file.size)}`
             : `Waiting · ${size}`}
         </small>
-        {index === 0 ? <progress className="meter" aria-label={file.name} value={sentBytes} max={file.size} /> : <></>}
+        {index === 0 ? <progress className="meter" aria-label={file.name} value={sentBytes} max={file.size} /> : null}
       </li>
     );
   }
 
-  function renderUploads(): JSX.Element {
+  function renderUploads(): JSX.Element | null {
     if (uploads.length > 0) {
       return (
         <ul className="upload-list" aria-label="Uploads">
@@ -64,17 +64,17 @@ export default function UploadDialog(props: IUploadDialogProps): JSX.Element {
       );
     }
 
-    return props.path ? <></> : <p>Nothing is being uploaded.</p>;
+    return props.path ? null : <p>Nothing is being uploaded.</p>;
   }
 
   return (
     <Dialog label={title} onClose={props.onClose}>
       <div className="dialog-box">
         <h2>{title}</h2>
-        {props.path ? renderDropTarget(props.path) : <></>}
+        {props.path ? renderDropTarget(props.path) : null}
         {renderUploads()}
         <footer>
-          {uploads.length > 0 ? <Button onClick={UploadStore.cancelAll}>Cancel all</Button> : <></>}
+          {uploads.length > 0 ? <Button onClick={UploadStore.cancelAll}>Cancel all</Button> : null}
           <Button onClick={props.onClose}>Close</Button>
         </footer>
       </div>

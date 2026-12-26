@@ -35,9 +35,7 @@ export default function Profile(): JSX.Element {
         <SecretKeyDialog secretKey={secretKey} onClose={() => setSecretKey(undefined)}>
           It&apos;s shown only now, and it&apos;s the only way to reset your password. Keep it somewhere safe.
         </SecretKeyDialog>
-      ) : (
-        <></>
-      )}
+      ) : null}
     </>
   );
 }

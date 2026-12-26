@@ -29,14 +29,10 @@ export default function FileDirectoryRows(): JSX.Element {
       </Button>
       {roles && isSharing ? (
         <FileDirectoryRowDialog roles={roles} onSave={countChange} onClose={() => setIsSharing(false)} />
-      ) : (
-        <></>
-      )}
+      ) : null}
       {roles && openRow ? (
         <FileDirectoryRowDialog row={openRow} roles={roles} onSave={countChange} onClose={closeToList} />
-      ) : (
-        <></>
-      )}
+      ) : null}
     </AdminPage>
   );
 }

@@ -25,8 +25,8 @@ export default function Thumb(props: IThumbProps): JSX.Element {
   return (
     <span className="thumb tile">
       <Icon name={props.item.Icon} />
-      {props.item.IconCaption ? <span className="caption">{props.item.IconCaption}</span> : <></>}
-      {props.item.PictureAddress ? renderPicture(props.item.PictureAddress) : <></>}
+      {props.item.IconCaption ? <span className="caption">{props.item.IconCaption}</span> : null}
+      {props.item.PictureAddress ? renderPicture(props.item.PictureAddress) : null}
     </span>
   );
 }

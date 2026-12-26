@@ -74,7 +74,7 @@ export default function FileDirectory(): JSX.Element {
         <UploadButton path={path} />
       </PageBanner>
       <List settings={settings} items={items} emptyText="This folder is empty." />
-      {openFile ? <Viewer files={sortedFiles} file={openFile} /> : <></>}
+      {openFile ? <Viewer files={sortedFiles} file={openFile} /> : null}
       <FileDrop path={path} />
     </>
   );

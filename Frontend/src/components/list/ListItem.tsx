@@ -27,7 +27,7 @@ export default function ListItem(props: IListItemProps): JSX.Element {
     return (
       <Link className="item-content" to={address} state={{ isFromList: true }}>
         {renderContent()}
-        {props.item.DownloadAddress ? <></> : <Icon name="more" />}
+        {props.item.DownloadAddress ? null : <Icon name="more" />}
       </Link>
     );
   }
@@ -53,8 +53,8 @@ export default function ListItem(props: IListItemProps): JSX.Element {
   return (
     <div className={StyleTools.joinClasses("list-item", props.item.ClassName)}>
       {props.item.Address ? renderLink(props.item.Address) : <div className="item-content">{renderContent()}</div>}
-      {props.item.DownloadAddress ? renderDownloadButton(props.item.DownloadAddress) : <></>}
-      {props.onRemove ? renderRemoveButton(props.onRemove) : <></>}
+      {props.item.DownloadAddress ? renderDownloadButton(props.item.DownloadAddress) : null}
+      {props.onRemove ? renderRemoveButton(props.onRemove) : null}
     </div>
   );
 }

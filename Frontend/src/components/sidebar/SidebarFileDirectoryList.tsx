@@ -11,7 +11,7 @@ import StyleTools from "../../tools/StyleTools";
 import UploadStore from "../../utilities/UploadStore";
 import SidebarFileDirectory from "./SidebarFileDirectory";
 
-export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryListProps): JSX.Element {
+export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryListProps): JSX.Element | null {
   const currentPath = useParams()["*"];
   const [fileDirectories, setFileDirectories] = useState<Array<FileDirectoryData>>([]);
   const [showsAll, setShowsAll] = useState<boolean>(false);
@@ -39,9 +39,9 @@ export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryLis
     return [...firstOnes.slice(0, -1), openOne];
   }
 
-  function renderShowAllButton(): JSX.Element {
+  function renderShowAllButton(): JSX.Element | null {
     if (fileDirectories.length <= Constants.SidebarFileDirectoryLimit) {
-      return <></>;
+      return null;
     }
 
     return (
@@ -52,7 +52,7 @@ export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryLis
   }
 
   if (fileDirectories.length === 0) {
-    return <></>;
+    return null;
   }
 
   return (

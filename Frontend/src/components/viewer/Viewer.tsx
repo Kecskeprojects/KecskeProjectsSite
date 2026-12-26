@@ -16,7 +16,7 @@ export default function Viewer(props: IViewerProps): JSX.Element {
         <FilePreview key={props.file.Key} file={props.file} />
         <aside className="viewer-side">
           <FileDetails file={props.file} navigation={navigation} />
-          {navigation.upNext.length > 0 ? <UpNext key={props.file.Key} files={navigation.upNext} /> : <></>}
+          {navigation.upNext.length > 0 ? <UpNext key={props.file.Key} files={navigation.upNext} /> : null}
         </aside>
       </div>
     </Dialog>
