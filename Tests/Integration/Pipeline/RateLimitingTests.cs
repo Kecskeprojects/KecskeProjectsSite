@@ -26,7 +26,7 @@ public class RateLimitingTests
 
         Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
         Assert.True(rejected.Headers.RetryAfter?.Delta > TimeSpan.Zero);
-        Assert.StartsWith("Too many attempts.", await JsonResponses.ErrorOf(rejected));
+        Assert.StartsWith("Too many attempts.", await JsonResponses.ErrorOfAsync(rejected));
     }
 
     [Fact]

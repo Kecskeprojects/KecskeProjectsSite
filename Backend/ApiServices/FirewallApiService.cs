@@ -19,7 +19,7 @@ public class FirewallApiService(
     // Changes and expiry runs go one at a time, so none undoes another halfway
     private static readonly SemaphoreSlim firewallChangeLock = new(1, 1);
 
-    public async Task<RDPWhitelistData> GetRDPWhitelist(string callerAddress)
+    public async Task<RDPWhitelistData> GetRDPWhitelistAsync(string callerAddress)
     {
         return new RDPWhitelistData
         {
@@ -29,7 +29,7 @@ public class FirewallApiService(
     }
 
     // Without an address it is the caller's own
-    public async Task AddToRDPWhitelist(int accountId, string? ipAddress, string callerAddress)
+    public async Task AddToRDPWhitelistAsync(int accountId, string? ipAddress, string callerAddress)
     {
         ipAddress = ipAddress?.Trim() ?? callerAddress;
         if (!StringTools.ValidateIPv4(ipAddress))
@@ -49,12 +49,12 @@ public class FirewallApiService(
         });
     }
 
-    public Task RemoveFromRDPWhitelist(string ipAddress)
+    public Task RemoveFromRDPWhitelistAsync(string ipAddress)
     {
         return ChangeFirewallAsync(() => RemoveAddressesAsync([ipAddress]));
     }
 
-    public Task RemoveExpiredFromRDPWhitelist()
+    public Task RemoveExpiredFromRDPWhitelistAsync()
     {
         return ChangeFirewallAsync(async () =>
         {
@@ -74,12 +74,12 @@ public class FirewallApiService(
         });
     }
 
-    public Task<List<BlockedIpAddressResource>> GetServerBlocklist()
+    public Task<List<BlockedIpAddressResource>> GetServerBlocklistAsync()
     {
         return blockedIpAddressService.GetIPAddressesAsync();
     }
 
-    public async Task AddToServerBlocklist(int accountId, string ipAddress, string callerAddress, int? rejectedAccountId = null)
+    public async Task AddToServerBlocklistAsync(int accountId, string ipAddress, string callerAddress, int? rejectedAccountId = null)
     {
         ipAddress = ipAddress.Trim();
         if (!StringTools.ValidateIPv4(ipAddress))
@@ -101,7 +101,7 @@ public class FirewallApiService(
         });
     }
 
-    public Task RemoveFromServerBlocklist(string ipAddress)
+    public Task RemoveFromServerBlocklistAsync(string ipAddress)
     {
         return ChangeFirewallAsync(async () =>
         {

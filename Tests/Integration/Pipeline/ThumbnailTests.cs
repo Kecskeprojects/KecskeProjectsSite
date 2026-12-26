@@ -67,7 +67,7 @@ public class ThumbnailTests
 
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Videos", TestContext.Current.CancellationToken);
 
-        JsonElement file = (await JsonResponses.ContentOf(response))[0];
+        JsonElement file = (await JsonResponses.ContentOfAsync(response))[0];
         Assert.Equal(60, file.GetProperty("lengthInSeconds").GetDouble());
         Assert.True(file.GetProperty("hasThumbnail").GetBoolean());
     }
@@ -82,7 +82,7 @@ public class ThumbnailTests
         using HttpResponseMessage response = await client.GetAsync(ThumbnailUrl("notes.txt"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("This file has no thumbnail.", await JsonResponses.ErrorOf(response));
+        Assert.Equal("This file has no thumbnail.", await JsonResponses.ErrorOfAsync(response));
         // It may get one later, so the browser must not remember this answer
         Assert.Null(response.Headers.CacheControl);
     }

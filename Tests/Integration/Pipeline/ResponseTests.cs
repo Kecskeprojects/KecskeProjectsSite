@@ -58,7 +58,7 @@ public class ResponseTests
         using HttpResponseMessage response = await client.GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("anna", (await JsonResponses.ContentOf(response)).GetProperty("userName").GetString());
+        Assert.Equal("anna", (await JsonResponses.ContentOfAsync(response)).GetProperty("userName").GetString());
     }
 
     // IIS leaves this to the backend, and gives it the port of the site's HTTPS binding
@@ -126,7 +126,7 @@ public class ResponseTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal("Username already exists.", await JsonResponses.ErrorOf(response));
+        Assert.Equal("Username already exists.", await JsonResponses.ErrorOfAsync(response));
     }
 
     // [ApiController] rejects a form that fails its validation attributes before the action runs. The frontend shows the
@@ -144,7 +144,7 @@ public class ResponseTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
-        Assert.Equal("Password has to be between 6-100 characters!", await JsonResponses.ErrorOf(response));
+        Assert.Equal("Password has to be between 6-100 characters!", await JsonResponses.ErrorOfAsync(response));
         Assert.Empty(backend.Accounts);
     }
 
@@ -159,7 +159,7 @@ public class ResponseTests
             TestBackend.LoginForm("", "short"),
             TestContext.Current.CancellationToken);
 
-        string? error = await JsonResponses.ErrorOf(response);
+        string? error = await JsonResponses.ErrorOfAsync(response);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("UserName", error);
         Assert.Contains("Password has to be between 6-100 characters!", error);

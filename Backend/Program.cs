@@ -130,7 +130,7 @@ public static class Program
     private static void ConfigureRateLimiter(RateLimiterOptions options)
     {
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-        options.OnRejected = OnRateLimitRejected;
+        options.OnRejected = OnRateLimitRejectedAsync;
 
         _ = options.AddPolicy(RateLimitPolicies.Authentication, httpContext =>
             RateLimitPartition.GetFixedWindowLimiter(
@@ -143,7 +143,7 @@ public static class Program
                 }));
     }
 
-    private static async ValueTask OnRateLimitRejected(OnRejectedContext context, CancellationToken cancellationToken)
+    private static async ValueTask OnRateLimitRejectedAsync(OnRejectedContext context, CancellationToken cancellationToken)
     {
         HttpContext httpContext = context.HttpContext;
 

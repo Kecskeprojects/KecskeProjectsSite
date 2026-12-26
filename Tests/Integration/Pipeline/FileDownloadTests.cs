@@ -125,7 +125,7 @@ public class FileDownloadTests
         using HttpResponseMessage response = await client.GetAsync(SingleFileUrl("secret.mp4"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(NoAccess.Message, await JsonResponses.ErrorOf(response));
+        Assert.Equal(NoAccess.Message, await JsonResponses.ErrorOfAsync(response));
     }
 
     // Asking for a file the account can't access tells it nothing

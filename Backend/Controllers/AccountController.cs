@@ -59,7 +59,7 @@ public class AccountController(
     [HttpPost]
     public async Task<IActionResult> Login([FromForm] LoginData form)
     {
-        LoggedInAccount account = await AccountManager.SignIn(HttpContext, form.UserName, form.Password, form.RememberMe)
+        LoggedInAccount account = await AccountManager.SignInAsync(HttpContext, form.UserName, form.Password, form.RememberMe)
             ?? throw new ApiException(StatusCodes.Status401Unauthorized, "Username or Password incorrect!");
         await service.UpdateLastLoginAsync(account.AccountId);
 
@@ -72,7 +72,7 @@ public class AccountController(
     public async Task<IActionResult> Logout()
     {
         Logger.LogInformation($"Account {LoggedInAccount?.UserName} is logging out.");
-        await AccountManager.SignOut(HttpContext);
+        await AccountManager.SignOutAsync(HttpContext);
 
         return MessageResult("You have been logged out!");
     }
@@ -90,7 +90,7 @@ public class AccountController(
     {
         int accountId = LoggedInAccount!.AccountId;
         await service.ChangePasswordAsync(accountId, form.CurrentPasswordForChange, form.NewPassword);
-        await AccountManager.RenewLogin(HttpContext, accountId);
+        await AccountManager.RenewLoginAsync(HttpContext, accountId);
         return MessageResult("Your password has been changed!");
     }
 

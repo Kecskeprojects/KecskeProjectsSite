@@ -21,7 +21,7 @@ public class SecurityController(
     [HttpGet]
     public async Task<IActionResult> GetRDPWhitelist()
     {
-        RDPWhitelistData whitelist = await service.GetRDPWhitelist(GetCallerAddress());
+        RDPWhitelistData whitelist = await service.GetRDPWhitelistAsync(GetCallerAddress());
         return ContentResult(whitelist);
     }
 
@@ -29,7 +29,7 @@ public class SecurityController(
     [HttpPost]
     public async Task<IActionResult> AddToRDPWhitelist([FromQuery] string? address)
     {
-        await service.AddToRDPWhitelist(LoggedInAccount!.AccountId, address, GetCallerAddress());
+        await service.AddToRDPWhitelistAsync(LoggedInAccount!.AccountId, address, GetCallerAddress());
         return MessageResult("Firewall rule updated successfully.");
     }
 
@@ -37,7 +37,7 @@ public class SecurityController(
     [HttpDelete]
     public async Task<IActionResult> RemoveFromRDPWhitelist([FromQuery] string address)
     {
-        await service.RemoveFromRDPWhitelist(address);
+        await service.RemoveFromRDPWhitelistAsync(address);
         return MessageResult($"{address} is no longer allowed.");
     }
 
@@ -45,7 +45,7 @@ public class SecurityController(
     [HttpGet]
     public async Task<IActionResult> GetServerBlocklist()
     {
-        List<BlockedIpAddressResource> addresses = await service.GetServerBlocklist();
+        List<BlockedIpAddressResource> addresses = await service.GetServerBlocklistAsync();
         return ContentResult(addresses);
     }
 
@@ -53,7 +53,7 @@ public class SecurityController(
     [HttpPost]
     public async Task<IActionResult> AddToServerBlocklist([FromQuery] string address, [FromQuery] int? rejectedAccountId)
     {
-        await service.AddToServerBlocklist(LoggedInAccount!.AccountId, address, GetCallerAddress(), rejectedAccountId);
+        await service.AddToServerBlocklistAsync(LoggedInAccount!.AccountId, address, GetCallerAddress(), rejectedAccountId);
         return MessageResult("The address is blocked.");
     }
 
@@ -61,7 +61,7 @@ public class SecurityController(
     [HttpDelete]
     public async Task<IActionResult> RemoveFromServerBlocklist([FromQuery] string address)
     {
-        await service.RemoveFromServerBlocklist(address);
+        await service.RemoveFromServerBlocklistAsync(address);
         return MessageResult($"{address} is no longer blocked.");
     }
 }

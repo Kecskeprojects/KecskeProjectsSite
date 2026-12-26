@@ -60,9 +60,9 @@ public sealed class FileStorageServiceTests : IDisposable
         directory.Dispose();
     }
 
-    #region GetFileDirectories, without a path: the categories
+    #region GetFileDirectoriesAsync, without a path: the categories
     [Fact]
-    public async Task GetFileDirectories_WithoutAPath_ListsTheCategoriesAndCountsWhatTheAccountCanSee()
+    public async Task GetFileDirectoriesAsync_WithoutAPath_ListsTheCategoriesAndCountsWhatTheAccountCanSee()
     {
         _ = WriteFile(1, "Videos", "a.mp4");
         _ = WriteFile(1, "Videos", "b.mp4");
@@ -77,13 +77,13 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFileDirectories_FileDirectoryWithRoles_NamesThem()
+    public async Task GetFileDirectoriesAsync_FileDirectoryWithRoles_NamesThem()
     {
         _ = directory.CreateFileDirectory("Videos", "2024");
         _ = directory.CreateFileDirectory("Videos", "Private");
 
-        List<FileDirectoryData> categories = await service.GetFileDirectories(admin);
-        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, "Videos");
+        List<FileDirectoryData> categories = await service.GetFileDirectoriesAsync(admin);
+        List<FileDirectoryData> fileDirectories = await service.GetFileDirectoriesAsync(admin, "Videos");
 
         Assert.Equal([("Open", ""), ("Videos", "Friends")], categories.Select(category => (category.Path, string.Join(", ", category.Roles))));
         Assert.Equal([("Videos/2024", ""), ("Videos/Private", "Family")], fileDirectories.Select(fileDirectory => (fileDirectory.Path, string.Join(", ", fileDirectory.Roles))));
@@ -91,33 +91,33 @@ public sealed class FileStorageServiceTests : IDisposable
 
     // The base file directory can be a whole drive, which holds much that has nothing to do with the site
     [Fact]
-    public async Task GetFileDirectories_WithoutAPath_LeavesOutTheFileDirectoriesThatArentShared()
+    public async Task GetFileDirectoriesAsync_WithoutAPath_LeavesOutTheFileDirectoriesThatArentShared()
     {
         _ = directory.CreateFileDirectory("Not shared");
 
-        Assert.Equal(["Open", "Videos"], (await service.GetFileDirectories(admin)).Select(category => category.Name));
+        Assert.Equal(["Open", "Videos"], (await service.GetFileDirectoriesAsync(admin)).Select(category => category.Name));
     }
 
     // Deleted or renamed by hand, or hidden: its row is still there
     [Fact]
-    public async Task GetFileDirectories_CategoryMissingOrHidden_IsLeftOut()
+    public async Task GetFileDirectoriesAsync_CategoryMissingOrHidden_IsLeftOut()
     {
         rows.Add(new FileDirectoryResource { Path = "Deleted" });
         DirectoryInfo open = new(directory.PathOf("Open"));
         open.Attributes |= FileAttributes.Hidden;
 
-        Assert.Equal(["Videos"], (await service.GetFileDirectories(friend)).Select(category => category.Name));
+        Assert.Equal(["Videos"], (await service.GetFileDirectoriesAsync(friend)).Select(category => category.Name));
     }
 
     private async Task<IEnumerable<(string Name, int ItemCount)>> CountsAsync(LoggedInAccount account)
     {
-        return (await service.GetFileDirectories(account)).Select(category => (category.Name, category.ItemCount));
+        return (await service.GetFileDirectoriesAsync(account)).Select(category => (category.Name, category.ItemCount));
     }
     #endregion
 
-    #region GetFileDirectories, with a path
+    #region GetFileDirectoriesAsync, with a path
     [Fact]
-    public async Task GetFileDirectories_CategoryFileDirectory_ListsItsVisibleFileDirectoriesOnly()
+    public async Task GetFileDirectoriesAsync_CategoryFileDirectory_ListsItsVisibleFileDirectoriesOnly()
     {
         _ = WriteFile(1, "Videos", "a.mp4");
         _ = directory.CreateFileDirectory("Videos", "2024", "Summer");
@@ -125,7 +125,7 @@ public sealed class FileStorageServiceTests : IDisposable
         HideFile(WriteFile(1, "Videos", "2024", "c.mp4"), FileAttributes.Hidden);
         HideFile(directory.CreateFileDirectory("Videos", ".thumbnails"), FileAttributes.Hidden);
 
-        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, "Videos");
+        List<FileDirectoryData> fileDirectories = await service.GetFileDirectoriesAsync(admin, "Videos");
 
         FileDirectoryData fileDirectory = Assert.Single(fileDirectories);
         Assert.Equal("2024", fileDirectory.Name);
@@ -135,14 +135,14 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFileDirectories_RestrictedFileDirectory_IsListedAndCountedOnlyForThoseWhoCanAccessIt()
+    public async Task GetFileDirectoriesAsync_RestrictedFileDirectory_IsListedAndCountedOnlyForThoseWhoCanAccessIt()
     {
         _ = directory.CreateFileDirectory("Videos", "2024", "Private");
         _ = directory.CreateFileDirectory("Videos", "Private");
         rows.Add(new FileDirectoryResource { Path = "Videos/2024/Private", Roles = ["Family"] });
 
-        List<FileDirectoryData> forFriend = await service.GetFileDirectories(friend, "Videos");
-        List<FileDirectoryData> forAdmin = await service.GetFileDirectories(admin, "Videos");
+        List<FileDirectoryData> forFriend = await service.GetFileDirectoriesAsync(friend, "Videos");
+        List<FileDirectoryData> forAdmin = await service.GetFileDirectoriesAsync(admin, "Videos");
 
         Assert.Equal([("2024", 0)], forFriend.Select(fileDirectory => (fileDirectory.Name, fileDirectory.ItemCount)));
         Assert.Equal([("2024", 1), ("Private", 0)], forAdmin.Select(fileDirectory => (fileDirectory.Name, fileDirectory.ItemCount)));
@@ -150,7 +150,7 @@ public sealed class FileStorageServiceTests : IDisposable
 
     // The site's account may not read everything on a drive, and one such file directory must not fail the whole list
     [Fact]
-    public async Task GetFileDirectories_FileDirectoryTheServerMayNotRead_CountsItAsEmpty()
+    public async Task GetFileDirectoriesAsync_FileDirectoryTheServerMayNotRead_CountsItAsEmpty()
     {
         _ = directory.CreateFileDirectory("Videos", "2024", "Summer");
         DirectoryInfo closed = new(directory.PathOf("Videos", "2024"));
@@ -162,7 +162,7 @@ public sealed class FileStorageServiceTests : IDisposable
         try
         {
             _ = Assert.Throws<UnauthorizedAccessException>(closed.GetDirectories);
-            List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(admin, "Videos");
+            List<FileDirectoryData> fileDirectories = await service.GetFileDirectoriesAsync(admin, "Videos");
             Assert.Equal([("2024", 0)], fileDirectories.Select(fileDirectory => (fileDirectory.Name, fileDirectory.ItemCount)));
         }
         finally
@@ -173,27 +173,27 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFileDirectories_RestrictedFileDirectoryOnThePath_Throws404()
+    public async Task GetFileDirectoriesAsync_RestrictedFileDirectoryOnThePath_Throws404()
     {
         _ = directory.CreateFileDirectory("Videos", "Private", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFileDirectories(friend, "Videos/Private"));
+            () => service.GetFileDirectoriesAsync(friend, "Videos/Private"));
 
         NoAccess.AssertRefusal(exception);
     }
     #endregion
 
-    #region GetFiles
+    #region GetFilesAsync
     [Fact]
-    public async Task GetFiles_CategoryFileDirectory_ListsItsVisibleFilesOnly()
+    public async Task GetFilesAsync_CategoryFileDirectory_ListsItsVisibleFilesOnly()
     {
         _ = WriteFile(1500, "Videos", "a.mp4");
         HideFile(WriteFile(1, "Videos", "hidden.mp4"), FileAttributes.Hidden);
         HideFile(WriteFile(1, "Videos", "desktop.ini"), FileAttributes.System);
         _ = directory.CreateFileDirectory("Videos", "2024");
 
-        List<FileData> files = await service.GetFiles(admin, "Videos");
+        List<FileData> files = await service.GetFilesAsync(admin, "Videos");
 
         FileData file = Assert.Single(files);
         Assert.Equal("a.mp4", file.Name);
@@ -204,11 +204,11 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFiles_VideoWhoseThumbnailWasntAskedFor_MayHaveOne()
+    public async Task GetFilesAsync_VideoWhoseThumbnailWasntAskedFor_MayHaveOne()
     {
         _ = WriteFile(1, "Videos", "a.mp4");
 
-        FileData file = Assert.Single(await service.GetFiles(admin, "Videos"));
+        FileData file = Assert.Single(await service.GetFilesAsync(admin, "Videos"));
 
         Assert.True(file.HasThumbnail);
         Assert.Null(file.LengthInSeconds);
@@ -217,26 +217,26 @@ public sealed class FileStorageServiceTests : IDisposable
 
     // ffprobe gives a picture a length of 0.04 seconds
     [Fact]
-    public async Task GetFiles_PictureWhoseThumbnailWasMade_HasNoLength()
+    public async Task GetFilesAsync_PictureWhoseThumbnailWasMade_HasNoLength()
     {
         _ = WriteFile(1, "Videos", "a.jpg");
-        _ = await service.GetThumbnailPath(admin, "Videos", "a.jpg", TestContext.Current.CancellationToken);
+        _ = await service.GetThumbnailPathAsync(admin, "Videos", "a.jpg", TestContext.Current.CancellationToken);
 
-        FileData file = Assert.Single(await service.GetFiles(admin, "Videos"));
+        FileData file = Assert.Single(await service.GetFilesAsync(admin, "Videos"));
 
         Assert.Null(file.LengthInSeconds);
         Assert.Equal(1920, file.Width);
     }
 
     [Fact]
-    public async Task GetFiles_VideoFfmpegFailedOn_HasNoThumbnail()
+    public async Task GetFilesAsync_VideoFfmpegFailedOn_HasNoThumbnail()
     {
         _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>()).Returns(Task.CompletedTask);
         _ = WriteFile(1, "Videos", "a.mp4");
         _ = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetThumbnailPath(admin, "Videos", "a.mp4", TestContext.Current.CancellationToken));
+            () => service.GetThumbnailPathAsync(admin, "Videos", "a.mp4", TestContext.Current.CancellationToken));
 
-        FileData file = Assert.Single(await service.GetFiles(admin, "Videos"));
+        FileData file = Assert.Single(await service.GetFilesAsync(admin, "Videos"));
 
         Assert.False(file.HasThumbnail);
         Assert.Equal(60, file.LengthInSeconds);
@@ -245,32 +245,32 @@ public sealed class FileStorageServiceTests : IDisposable
     [Theory]
     [InlineData("a.mp4", false)]
     [InlineData("notes.txt", true)]
-    public async Task GetFiles_FfmpegUnavailableOrNotAVideo_HasNoThumbnail(string fileName, bool isAvailable)
+    public async Task GetFilesAsync_FfmpegUnavailableOrNotAVideo_HasNoThumbnail(string fileName, bool isAvailable)
     {
         _ = tools.IsAvailable.Returns(isAvailable);
         _ = WriteFile(1, "Videos", fileName);
 
-        FileData file = Assert.Single(await service.GetFiles(admin, "Videos"));
+        FileData file = Assert.Single(await service.GetFilesAsync(admin, "Videos"));
 
         Assert.False(file.HasThumbnail);
     }
 
     [Fact]
-    public async Task GetFiles_FileDirectoryInsideTheCategory_GivesItsPathWithSlashes()
+    public async Task GetFilesAsync_FileDirectoryInsideTheCategory_GivesItsPathWithSlashes()
     {
         _ = directory.CreateFileDirectory("Videos", "2024", "Summer");
         _ = WriteFile(1, "Videos", "2024", "Summer", "a.mp4");
 
-        List<FileData> files = await service.GetFiles(admin, "Videos/2024/Summer");
+        List<FileData> files = await service.GetFilesAsync(admin, "Videos/2024/Summer");
 
         Assert.Equal("Videos/2024/Summer", Assert.Single(files).FileDirectoryPath);
     }
 
     [Fact]
-    public async Task GetFiles_NoRoleForTheCategory_Throws404()
+    public async Task GetFilesAsync_NoRoleForTheCategory_Throws404()
     {
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFiles(guest, "Videos"));
+            () => service.GetFilesAsync(guest, "Videos"));
 
         NoAccess.AssertRefusal(exception);
     }
@@ -280,59 +280,59 @@ public sealed class FileStorageServiceTests : IDisposable
     [InlineData("Videos/Private")]
     [InlineData("videos/private")]
     [InlineData("Videos/Private/2024")]
-    public async Task GetFiles_RestrictedFileDirectoryOnThePath_Throws404(string fileDirectory)
+    public async Task GetFilesAsync_RestrictedFileDirectoryOnThePath_Throws404(string fileDirectory)
     {
         _ = directory.CreateFileDirectory("Videos", "Private", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFiles(friend, fileDirectory));
+            () => service.GetFilesAsync(friend, fileDirectory));
 
         NoAccess.AssertRefusal(exception);
-        Assert.Empty(await service.GetFiles(admin, fileDirectory));
+        Assert.Empty(await service.GetFilesAsync(admin, fileDirectory));
     }
 
     [Fact]
-    public async Task GetFiles_CategoryWithoutRoles_IsAccessibleToEveryAccount()
+    public async Task GetFilesAsync_CategoryWithoutRoles_IsAccessibleToEveryAccount()
     {
         _ = WriteFile(1, "Open", "readme.txt");
 
-        _ = Assert.Single(await service.GetFiles(guest, "Open"));
+        _ = Assert.Single(await service.GetFilesAsync(guest, "Open"));
     }
     #endregion
 
-    #region GetFile
+    #region GetFileAsync
     [Theory]
     [InlineData("a.mp4")]
     [InlineData("A.MP4")]
-    public async Task GetFile_NameOfAFile_FindsItInAnyCase(string name)
+    public async Task GetFileAsync_NameOfAFile_FindsItInAnyCase(string name)
     {
         string video = WriteFile(5, "Videos", "a.mp4");
 
-        FileInfo file = await service.GetFile(admin, "Videos", name);
+        FileInfo file = await service.GetFileAsync(admin, "Videos", name);
 
         Assert.Equal(video, file.FullName, ignoreCase: true);
     }
 
     // The listing skips hidden files, so knowing a hidden file's name must not be enough to download it
     [Fact]
-    public async Task GetFile_HiddenFile_Throws404()
+    public async Task GetFileAsync_HiddenFile_Throws404()
     {
         HideFile(WriteFile(5, "Videos", "secret.mp4"), FileAttributes.Hidden);
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFile(admin, "Videos", "secret.mp4"));
+            () => service.GetFileAsync(admin, "Videos", "secret.mp4"));
 
         NoAccess.AssertRefusal(exception, "the file is hidden or a system one");
     }
 
     [Fact]
-    public async Task GetFile_FileInARestrictedFileDirectory_Throws404()
+    public async Task GetFileAsync_FileInARestrictedFileDirectory_Throws404()
     {
         _ = directory.CreateFileDirectory("Videos", "Private");
         _ = WriteFile(5, "Videos", "Private", "a.mp4");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFile(friend, "Videos/Private", "a.mp4"));
+            () => service.GetFileAsync(friend, "Videos/Private", "a.mp4"));
 
         NoAccess.AssertRefusal(exception);
     }
@@ -341,32 +341,32 @@ public sealed class FileStorageServiceTests : IDisposable
     [Theory]
     [InlineData("missing.mp4")]
     [InlineData("2024")]
-    public async Task GetFile_NoFileOfThatName_Throws404(string name)
+    public async Task GetFileAsync_NoFileOfThatName_Throws404(string name)
     {
         _ = directory.CreateFileDirectory("Videos", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFile(admin, "Videos", name));
+            () => service.GetFileAsync(admin, "Videos", name));
 
         NoAccess.AssertRefusal(exception, "no file in the file directory has this name");
     }
 
     // The name comes from the client, so it must not lead out of the file directory the access was checked on
     [Fact]
-    public async Task GetFile_NotAPlainFileName_Throws400()
+    public async Task GetFileAsync_NotAPlainFileName_Throws400()
     {
         _ = WriteFile(5, "secret.txt");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFile(friend, "Videos", "../secret.txt"));
+            () => service.GetFileAsync(friend, "Videos", "../secret.txt"));
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
     }
     #endregion
 
-    #region SaveUploadChunk
+    #region SaveUploadChunkAsync
     [Fact]
-    public async Task SaveUploadChunk_WholeFileInOneRequest_SavesIt()
+    public async Task SaveUploadChunkAsync_WholeFileInOneRequest_SavesIt()
     {
         byte[] bytes = [1, 2, 3, 4, 5];
 
@@ -378,7 +378,7 @@ public sealed class FileStorageServiceTests : IDisposable
 
     // Each account has its own partial file, so another account's upload of the same name neither continues nor replaces it
     [Fact]
-    public async Task SaveUploadChunk_TwoAccountsUploadingTheSameName_KeepTheirOwnPartialFiles()
+    public async Task SaveUploadChunkAsync_TwoAccountsUploadingTheSameName_KeepTheirOwnPartialFiles()
     {
         byte[] adminBytes = [1, 2, 3, 4, 5, 6];
         byte[] friendBytes = [9, 8, 7, 6, 5, 4];
@@ -394,7 +394,7 @@ public sealed class FileStorageServiceTests : IDisposable
 
     // An upload still running has written to its partial file within a day. The chunks after the first look for nothing
     [Fact]
-    public async Task SaveUploadChunk_FirstChunk_DeletesThePartialFilesNobodyWroteToForADay()
+    public async Task SaveUploadChunkAsync_FirstChunk_DeletesThePartialFilesNobodyWroteToForADay()
     {
         DateTime dayAgoUtc = clock.GetUtcNow().UtcDateTime.AddDays(-1);
         string abandoned = directory.CreateFile(FileAttributes.Normal, dayAgoUtc.AddMinutes(-1), ".uploads", "a.1");
@@ -412,7 +412,7 @@ public sealed class FileStorageServiceTests : IDisposable
 
     // The file name comes from the client, so it must not point outside the file directory
     [Fact]
-    public async Task SaveUploadChunk_FileNameWithAPath_Throws400AndWritesNothingOutside()
+    public async Task SaveUploadChunkAsync_FileNameWithAPath_Throws400AndWritesNothingOutside()
     {
         Assert.Equal(
             StatusCodes.Status400BadRequest,
@@ -421,7 +421,7 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveUploadChunk_NoRoleForTheCategory_Throws404AndWritesNothing()
+    public async Task SaveUploadChunkAsync_NoRoleForTheCategory_Throws404AndWritesNothing()
     {
         Assert.Equal(
             StatusCodes.Status404NotFound,
@@ -430,7 +430,7 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveUploadChunk_RestrictedFileDirectory_Throws404AndWritesNothing()
+    public async Task SaveUploadChunkAsync_RestrictedFileDirectory_Throws404AndWritesNothing()
     {
         string restricted = directory.CreateFileDirectory("Videos", "Private");
 
@@ -441,7 +441,7 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveUploadChunk_HiddenFileDirectory_Throws404AndWritesNothing()
+    public async Task SaveUploadChunkAsync_HiddenFileDirectory_Throws404AndWritesNothing()
     {
         string hidden = directory.CreateFileDirectory("Videos", ".thumbnails");
         HideFile(hidden, FileAttributes.Hidden);
@@ -468,7 +468,7 @@ public sealed class FileStorageServiceTests : IDisposable
     private async Task<bool> UploadAsync(LoggedInAccount account, string fileDirectory, string fileName, long offset, long totalSize, byte[] chunk)
     {
         await using MemoryStream content = new(chunk);
-        return await service.SaveUploadChunk(account, fileDirectory, fileName, offset, totalSize, content, TestContext.Current.CancellationToken);
+        return await service.SaveUploadChunkAsync(account, fileDirectory, fileName, offset, totalSize, content, TestContext.Current.CancellationToken);
     }
 
     private async Task<int> StatusOfFailedUploadAsync(LoggedInAccount account, string fileDirectory, string fileName)

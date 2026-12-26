@@ -28,7 +28,7 @@ public class SecurityTests
         using HttpResponseMessage response = await client.PostAsync($"{AddAddress}?address=%201.2.3.4%20", null, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Firewall rule updated successfully.", await JsonResponses.MessageOf(response));
+        Assert.Equal("Firewall rule updated successfully.", await JsonResponses.MessageOfAsync(response));
         PermittedIpAddress row = Assert.Single(backend.PermittedIpAddresses);
         Assert.Equal((1, "1.2.3.4"), (row.AccountId, row.IpAddress));
         backend.FirewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));
@@ -58,7 +58,7 @@ public class SecurityTests
         using HttpResponseMessage response = await client.PostAsync($"{AddAddress}?address=1.2.3.04", null, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("'1.2.3.04' is not an IPv4 address. Only IPv4 addresses can be whitelisted.", await JsonResponses.ErrorOf(response));
+        Assert.Equal("'1.2.3.04' is not an IPv4 address. Only IPv4 addresses can be whitelisted.", await JsonResponses.ErrorOfAsync(response));
         AssertNothingWhitelisted(backend);
     }
 
@@ -77,7 +77,7 @@ public class SecurityTests
         using HttpResponseMessage response = await client.GetAsync(GetAddresses, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        JsonElement content = await JsonResponses.ContentOf(response);
+        JsonElement content = await JsonResponses.ContentOfAsync(response);
         Assert.Equal("5.6.7.8", content.GetProperty("ownAddress").GetString());
         JsonElement entry = Assert.Single(content.GetProperty("addresses").EnumerateArray());
         Assert.Equal("1.2.3.4", entry.GetProperty("ipAddress").GetString());
@@ -95,7 +95,7 @@ public class SecurityTests
         using HttpResponseMessage response = await client.DeleteAsync($"{RemoveAddress}?address=1.2.3.4", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("1.2.3.4 is no longer allowed.", await JsonResponses.MessageOf(response));
+        Assert.Equal("1.2.3.4 is no longer allowed.", await JsonResponses.MessageOfAsync(response));
         Assert.Empty(backend.PermittedIpAddresses);
         backend.FirewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Count == 0));
     }
@@ -108,14 +108,14 @@ public class SecurityTests
 
         using HttpResponseMessage blocked = await client.PostAsync($"{Block}?address=%201.2.3.4%20&rejectedAccountId=7", null, TestContext.Current.CancellationToken);
 
-        Assert.Equal("The address is blocked.", await JsonResponses.MessageOf(blocked));
+        Assert.Equal("The address is blocked.", await JsonResponses.MessageOfAsync(blocked));
         BlockedIpAddress row = Assert.Single(backend.BlockedIpAddresses);
         Assert.Equal((1, "1.2.3.4", 7), (row.BlockedByAccountId, row.IpAddress, row.RejectedAccountId));
         backend.FirewallRules.Received(1).SetServerBlocklist(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));
 
         using HttpResponseMessage unblocked = await client.DeleteAsync($"{Unblock}?address=1.2.3.4", TestContext.Current.CancellationToken);
 
-        Assert.Equal("1.2.3.4 is no longer blocked.", await JsonResponses.MessageOf(unblocked));
+        Assert.Equal("1.2.3.4 is no longer blocked.", await JsonResponses.MessageOfAsync(unblocked));
         Assert.Empty(backend.BlockedIpAddresses);
         backend.FirewallRules.Received(1).SetServerBlocklist(Arg.Is<List<string>>(addresses => addresses.Count == 0));
     }
@@ -130,7 +130,7 @@ public class SecurityTests
         using HttpResponseMessage response = await client.PostAsync($"{Block}?address=5.6.7.8", null, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("This is your own address. Blocking it would lock you out.", await JsonResponses.ErrorOf(response));
+        Assert.Equal("This is your own address. Blocking it would lock you out.", await JsonResponses.ErrorOfAsync(response));
         AssertNothingBlocked(backend);
     }
 
@@ -150,7 +150,7 @@ public class SecurityTests
 
         using HttpResponseMessage response = await client.GetAsync(GetBlocked, TestContext.Current.CancellationToken);
 
-        JsonElement entry = Assert.Single((await JsonResponses.ContentOf(response)).EnumerateArray());
+        JsonElement entry = Assert.Single((await JsonResponses.ContentOfAsync(response)).EnumerateArray());
         Assert.Equal("1.2.3.4", entry.GetProperty("ipAddress").GetString());
         Assert.Equal("kecske", entry.GetProperty("userName").GetString());
         Assert.Equal(7, entry.GetProperty("rejectedAccountId").GetInt32());

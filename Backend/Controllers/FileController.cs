@@ -22,7 +22,7 @@ public class FileController(
     [HttpGet("{*fileDirectoryPath}")]
     public async Task<IActionResult> GetFileDirectoryList(string fileDirectoryPath)
     {
-        List<FileDirectoryData> fileDirectories = await service.GetFileDirectories(LoggedInAccount!, fileDirectoryPath);
+        List<FileDirectoryData> fileDirectories = await service.GetFileDirectoriesAsync(LoggedInAccount!, fileDirectoryPath);
 
         return ContentResult(fileDirectories);
     }
@@ -31,7 +31,7 @@ public class FileController(
     [HttpGet("{*fileDirectoryPath}")]
     public async Task<IActionResult> GetFileList(string fileDirectoryPath)
     {
-        List<FileData> files = await service.GetFiles(LoggedInAccount!, fileDirectoryPath);
+        List<FileData> files = await service.GetFilesAsync(LoggedInAccount!, fileDirectoryPath);
 
         return ContentResult(files);
     }
@@ -42,7 +42,7 @@ public class FileController(
     [HttpHead("{*fileDirectoryPath}")]
     public async Task<IActionResult> GetSingle(string fileDirectoryPath, [FromQuery] string? fileName)
     {
-        FileInfo file = await service.GetFile(LoggedInAccount!, fileDirectoryPath, fileName);
+        FileInfo file = await service.GetFileAsync(LoggedInAccount!, fileDirectoryPath, fileName);
 
         // The browser asks each time whether the file has changed: left to itself, it shows an old one for days
         Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue { Private = true, NoCache = true };
@@ -53,7 +53,7 @@ public class FileController(
     [HttpGet("{*fileDirectoryPath}")]
     public async Task<IActionResult> GetThumbnail(string fileDirectoryPath, [FromQuery] string? fileName)
     {
-        string thumbnailPath = await service.GetThumbnailPath(LoggedInAccount!, fileDirectoryPath, fileName, HttpContext.RequestAborted);
+        string thumbnailPath = await service.GetThumbnailPathAsync(LoggedInAccount!, fileDirectoryPath, fileName, HttpContext.RequestAborted);
 
         Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue { Private = true, MaxAge = MediaConstants.ThumbnailBrowserCacheAge };
         return PhysicalFile(thumbnailPath, "image/jpeg");
@@ -65,7 +65,7 @@ public class FileController(
     [DisableRequestSizeLimit]
     public async Task<IActionResult> Upload(string fileDirectoryPath, [FromQuery] string? fileName, [FromQuery] long offset, [FromQuery, BindRequired] long totalSize)
     {
-        bool isComplete = await service.SaveUploadChunk(LoggedInAccount!, fileDirectoryPath, fileName, offset, totalSize, Request.Body, HttpContext.RequestAborted);
+        bool isComplete = await service.SaveUploadChunkAsync(LoggedInAccount!, fileDirectoryPath, fileName, offset, totalSize, Request.Body, HttpContext.RequestAborted);
         return MessageResult(isComplete ? "File uploaded." : "Part of the file received.");
     }
 }

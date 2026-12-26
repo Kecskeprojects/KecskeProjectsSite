@@ -28,7 +28,7 @@ public class AccountTests
         using HttpResponseMessage login = await TestBackend.LoginAsync(client, "kecske", Password);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        string? secretKey = (await JsonResponses.ContentOf(response)).GetString();
+        string? secretKey = (await JsonResponses.ContentOfAsync(response)).GetString();
         Assert.True(Guid.TryParse(secretKey, out _));
         Account account = Assert.Single(backend.Accounts);
         Assert.Equal("kecske", account.UserName);
@@ -49,7 +49,7 @@ public class AccountTests
 
         using HttpResponseMessage response = await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
 
-        JsonElement account = await JsonResponses.ContentOf(response);
+        JsonElement account = await JsonResponses.ContentOfAsync(response);
         Assert.Equal(1, account.GetProperty("accountId").GetInt32());
         Assert.Equal("kecske", account.GetProperty("userName").GetString());
         Assert.Equal("Admin", Assert.Single(account.GetProperty("roles").EnumerateArray()).GetString());
@@ -136,7 +136,7 @@ public class AccountTests
         using HttpResponseMessage response = await client.PostAsync("/api/Account/Logout", null, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("You have been logged out!", await JsonResponses.MessageOf(response));
+        Assert.Equal("You have been logged out!", await JsonResponses.MessageOfAsync(response));
         string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
         Assert.StartsWith($"{AuthenticationConstants.CookieName}=;", cookie);
         Assert.Contains("expires=Thu, 01 Jan 1970", cookie, StringComparison.OrdinalIgnoreCase);
@@ -154,7 +154,7 @@ public class AccountTests
         using HttpResponseMessage oldLogin = await TestBackend.LoginAsync(client, "kecske", Password);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Your password has been reset!", await JsonResponses.MessageOf(response));
+        Assert.Equal("Your password has been reset!", await JsonResponses.MessageOfAsync(response));
         Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
     }
@@ -173,7 +173,7 @@ public class AccountTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("Key is incorrect.", await JsonResponses.ErrorOf(response));
+        Assert.Equal("Key is incorrect.", await JsonResponses.ErrorOfAsync(response));
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public class AccountTests
         using HttpResponseMessage response = await client.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", "short", NewPassword), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("The key is not the correct length!", await JsonResponses.ErrorOf(response));
+        Assert.Equal("The key is not the correct length!", await JsonResponses.ErrorOfAsync(response));
     }
 
     // An admin gives a user who lost the key a new one
@@ -199,7 +199,7 @@ public class AccountTests
         using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
 
         using HttpResponseMessage response = await admin.PutAsync("/api/Account/GenerateNewSecretKey/2", null, TestContext.Current.CancellationToken);
-        string? newKey = (await JsonResponses.ContentOf(response)).GetString();
+        string? newKey = (await JsonResponses.ContentOfAsync(response)).GetString();
         using HttpResponseMessage oldKeyReset = await admin.PutAsync("/api/Account/ResetPassword", ResetForm("anna", oldKey, NewPassword), TestContext.Current.CancellationToken);
         using HttpResponseMessage newKeyReset = await admin.PutAsync("/api/Account/ResetPassword", ResetForm("anna", newKey!, NewPassword), TestContext.Current.CancellationToken);
 
@@ -239,8 +239,8 @@ public class AccountTests
         using HttpResponseMessage login = await TestBackend.LoginAsync(client, "anna", NewPassword);
         using HttpResponseMessage otherLogin = await TestBackend.LoginAsync(client, "kecske", Password);
 
-        Assert.Equal("Your password has been changed!", await JsonResponses.MessageOf(change));
-        Assert.True(Guid.TryParse((await JsonResponses.ContentOf(newKey)).GetString(), out _));
+        Assert.Equal("Your password has been changed!", await JsonResponses.MessageOfAsync(change));
+        Assert.True(Guid.TryParse((await JsonResponses.ContentOfAsync(newKey)).GetString(), out _));
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         Assert.Equal(HttpStatusCode.OK, otherLogin.StatusCode);
     }
@@ -259,7 +259,7 @@ public class AccountTests
         {
             using HttpResponseMessage wrong = await client.PutAsync(address, OwnForm("wrong password"), TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
-            Assert.Equal("Your current password is incorrect.", await JsonResponses.ErrorOf(wrong));
+            Assert.Equal("Your current password is incorrect.", await JsonResponses.ErrorOfAsync(wrong));
         }
 
         using HttpResponseMessage right = await client.PutAsync(address, OwnForm(Password), TestContext.Current.CancellationToken);
@@ -284,10 +284,10 @@ public class AccountTests
         using HttpResponseMessage login = await TestBackend.LoginAsync(admin, "anna", Password);
 
         string?[] allRoles = ["Admin", "Family", "Friends"];
-        Assert.Equal(allRoles, (await JsonResponses.ContentOf(roles)).EnumerateArray().Select(role => role.GetString()));
-        Assert.Equal("The account has been saved.", await JsonResponses.MessageOf(response));
+        Assert.Equal(allRoles, (await JsonResponses.ContentOfAsync(roles)).EnumerateArray().Select(role => role.GetString()));
+        Assert.Equal("The account has been saved.", await JsonResponses.MessageOfAsync(response));
         string?[] chosenRoles = ["Family", "Friends"];
-        JsonElement account = await JsonResponses.ContentOf(login);
+        JsonElement account = await JsonResponses.ContentOfAsync(login);
         Assert.Equal(chosenRoles, account.GetProperty("roles").EnumerateArray().Select(role => role.GetString()).Order(StringComparer.Ordinal));
     }
 
@@ -303,7 +303,7 @@ public class AccountTests
             "/api/Account/UpdateAccount/1", UpdateForm(RegistrationStatusEnum.Rejected), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("You can't change your own account here.", await JsonResponses.ErrorOf(response));
+        Assert.Equal("You can't change your own account here.", await JsonResponses.ErrorOfAsync(response));
         Account account = Assert.Single(backend.Accounts);
         Assert.Equal((byte) RegistrationStatusEnum.Approved, account.RegistrationStatus);
         Assert.Equal("Admin", Assert.Single(account.Roles).Name);

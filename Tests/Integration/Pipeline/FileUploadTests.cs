@@ -26,9 +26,9 @@ public class FileUploadTests
         using HttpResponseMessage second = await client.PostAsync(UploadUrl("a.bin", 5), Chunk(bytes[5..]), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        Assert.Equal("Part of the file received.", await JsonResponses.MessageOf(first));
+        Assert.Equal("Part of the file received.", await JsonResponses.MessageOfAsync(first));
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
-        Assert.Equal("File uploaded.", await JsonResponses.MessageOf(second));
+        Assert.Equal("File uploaded.", await JsonResponses.MessageOfAsync(second));
         Assert.Equal(bytes, await File.ReadAllBytesAsync(backend.Files.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
     }
 
@@ -41,7 +41,7 @@ public class FileUploadTests
         using HttpResponseMessage response = await client.PostAsync(UploadUrl("a.bin", 5), Chunk(bytes[5..]), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal(ConflictMessage("a.bin"), await JsonResponses.ErrorOf(response));
+        Assert.Equal(ConflictMessage("a.bin"), await JsonResponses.ErrorOfAsync(response));
     }
 
     [Theory]
@@ -55,7 +55,7 @@ public class FileUploadTests
         using HttpResponseMessage response = await client.PostAsync($"/api/File/Upload/Videos?{query}", Chunk(bytes), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(error, await JsonResponses.ErrorOf(response));
+        Assert.Equal(error, await JsonResponses.ErrorOfAsync(response));
     }
 
     // Under IIS, ASP.NET Core refuses a body over 30,000,000 bytes unless the action lifts its limit, whatever the

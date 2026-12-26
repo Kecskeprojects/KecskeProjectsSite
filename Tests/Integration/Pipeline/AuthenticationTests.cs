@@ -25,7 +25,7 @@ public class AuthenticationTests
         using HttpResponseMessage response = await client.GetAsync("/api/FileDirectory/GetCategories", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.Equal("You are not logged in!", await JsonResponses.ErrorOf(response));
+        Assert.Equal("You are not logged in!", await JsonResponses.ErrorOfAsync(response));
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class AuthenticationTests
         using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", Password);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        JsonElement account = await JsonResponses.ContentOf(response);
+        JsonElement account = await JsonResponses.ContentOfAsync(response);
         Assert.Equal("kecske", account.GetProperty("userName").GetString());
         Assert.Equal("Admin", Assert.Single(account.GetProperty("roles").EnumerateArray()).GetString());
         Assert.False(account.TryGetProperty("passwordMark", out _));
@@ -100,7 +100,7 @@ public class AuthenticationTests
         using HttpResponseMessage response = await TestBackend.LoginAsync(client, "kecske", "wrong password");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.Equal("Username or Password incorrect!", await JsonResponses.ErrorOf(response));
+        Assert.Equal("Username or Password incorrect!", await JsonResponses.ErrorOfAsync(response));
         Assert.False(response.Headers.Contains("Set-Cookie"));
         Log entry = Assert.Single(backend.TakeLogEntries());
         Assert.Contains("From: someone not logged in at 203.0.113.7", entry.Content);
@@ -117,7 +117,7 @@ public class AuthenticationTests
         using HttpResponseMessage stillLoggedIn = await client.GetAsync("/api/Account/GetLoggedInAccount", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
-        Assert.Equal("You do not have the right roles for this page!", await JsonResponses.ErrorOf(forbidden));
+        Assert.Equal("You do not have the right roles for this page!", await JsonResponses.ErrorOfAsync(forbidden));
         Assert.Equal(HttpStatusCode.OK, stillLoggedIn.StatusCode);
     }
 
@@ -146,7 +146,7 @@ public class AuthenticationTests
         using HttpResponseMessage response = await client.GetAsync("/api/Account/GetUsers", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        JsonElement user = Assert.Single((await JsonResponses.ContentOf(response)).EnumerateArray());
+        JsonElement user = Assert.Single((await JsonResponses.ContentOfAsync(response)).EnumerateArray());
         Assert.Equal("kecske", user.GetProperty("userName").GetString());
     }
 

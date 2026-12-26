@@ -22,7 +22,7 @@ public class FileDirectoryRowTests
 
         using HttpResponseMessage response = await admin.GetAsync("/api/FileDirectory/GetFileDirectoryRows", TestContext.Current.CancellationToken);
 
-        List<JsonElement> rows = (await JsonResponses.ContentOf(response)).EnumerateArray().ToList();
+        List<JsonElement> rows = (await JsonResponses.ContentOfAsync(response)).EnumerateArray().ToList();
         Assert.Equal(["Videos", "Videos/Renamed"], rows.Select(row => row.GetProperty("path").GetString()));
         Assert.Equal(["""["Family"]""", "[]"], rows.Select(row => row.GetProperty("roles").GetRawText()));
         Assert.Equal([false, true], rows.Select(row => row.GetProperty("isMissing").GetBoolean()));
@@ -41,9 +41,9 @@ public class FileDirectoryRowTests
         string?[] shared = await CategoriesAsync(friend);
         using HttpResponseMessage removed = await admin.DeleteAsync("/api/FileDirectory/RemoveFileDirectoryRow/New%20pictures", TestContext.Current.CancellationToken);
 
-        Assert.Equal("The folder has been saved.", await JsonResponses.MessageOf(saved));
+        Assert.Equal("The folder has been saved.", await JsonResponses.MessageOfAsync(saved));
         Assert.Equal("New pictures", Assert.Single(shared));
-        Assert.Equal("The folder has been removed from the list.", await JsonResponses.MessageOf(removed));
+        Assert.Equal("The folder has been removed from the list.", await JsonResponses.MessageOfAsync(removed));
         Assert.Empty(await CategoriesAsync(friend));
     }
 
@@ -107,7 +107,7 @@ public class FileDirectoryRowTests
     private static async Task<string?[]> CategoriesAsync(HttpClient client)
     {
         using HttpResponseMessage response = await client.GetAsync("/api/FileDirectory/GetCategories", TestContext.Current.CancellationToken);
-        JsonElement categories = await JsonResponses.ContentOf(response);
+        JsonElement categories = await JsonResponses.ContentOfAsync(response);
         return categories.EnumerateArray().Select(category => category.GetProperty("path").GetString()).ToArray();
     }
 }

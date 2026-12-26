@@ -21,7 +21,7 @@ public class FileDirectoryController(
     [HttpGet]
     public async Task<IActionResult> GetCategories()
     {
-        List<FileDirectoryData> categories = await service.GetFileDirectories(LoggedInAccount!);
+        List<FileDirectoryData> categories = await service.GetFileDirectoriesAsync(LoggedInAccount!);
 
         return ContentResult(categories);
     }
@@ -30,7 +30,7 @@ public class FileDirectoryController(
     [HttpGet]
     public async Task<IActionResult> GetFileDirectoryRows()
     {
-        List<FileDirectoryRowData> rows = await service.GetFileDirectoryRows();
+        List<FileDirectoryRowData> rows = await service.GetFileDirectoryRowsAsync();
 
         return ContentResult(rows);
     }
@@ -40,7 +40,7 @@ public class FileDirectoryController(
     [HttpPut("{*fileDirectoryPath}")]
     public async Task<IActionResult> SaveFileDirectoryRow(string fileDirectoryPath, [FromForm] SaveFileDirectoryRowData form)
     {
-        await service.SaveFileDirectoryRow(LoggedInAccount!, fileDirectoryPath, form.Roles);
+        await service.SaveFileDirectoryRowAsync(LoggedInAccount!, fileDirectoryPath, form.Roles);
 
         return MessageResult("The folder has been saved.");
     }
@@ -49,7 +49,7 @@ public class FileDirectoryController(
     [HttpDelete("{*fileDirectoryPath}")]
     public async Task<IActionResult> RemoveFileDirectoryRow(string fileDirectoryPath)
     {
-        await service.RemoveFileDirectoryRow(fileDirectoryPath);
+        await service.RemoveFileDirectoryRowAsync(fileDirectoryPath);
 
         return MessageResult("The folder has been removed from the list.");
     }

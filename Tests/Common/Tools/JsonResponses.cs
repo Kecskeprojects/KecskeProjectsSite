@@ -5,19 +5,19 @@ namespace Tests.Common.Tools;
 // Reads the GenericResponse body ({ error, message, content }, camelCase) the backend answers with
 internal static class JsonResponses
 {
-    public static async Task<string?> ErrorOf(HttpResponseMessage response)
+    public static async Task<string?> ErrorOfAsync(HttpResponseMessage response)
     {
         using JsonDocument body = await ReadAsync(response);
         return body.RootElement.GetProperty("error").GetString();
     }
 
-    public static async Task<string?> MessageOf(HttpResponseMessage response)
+    public static async Task<string?> MessageOfAsync(HttpResponseMessage response)
     {
         using JsonDocument body = await ReadAsync(response);
         return body.RootElement.GetProperty("message").GetString();
     }
 
-    public static async Task<JsonElement> ContentOf(HttpResponseMessage response)
+    public static async Task<JsonElement> ContentOfAsync(HttpResponseMessage response)
     {
         using JsonDocument body = await ReadAsync(response);
         return body.RootElement.GetProperty("content").Clone();

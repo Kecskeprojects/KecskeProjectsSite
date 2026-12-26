@@ -21,7 +21,7 @@ public class FileListingTests
 
         using HttpResponseMessage response = await client.GetAsync("/api/FileDirectory/GetCategories", TestContext.Current.CancellationToken);
 
-        List<JsonElement> categories = (await JsonResponses.ContentOf(response)).EnumerateArray().ToList();
+        List<JsonElement> categories = (await JsonResponses.ContentOfAsync(response)).EnumerateArray().ToList();
         Assert.Equal(["Family", "Public"], categories.Select(category => category.GetProperty("path").GetString()));
         Assert.Equal([1, 0], categories.Select(category => category.GetProperty("itemCount").GetInt32()));
         Assert.Equal(["""["Family"]""", "[]"], categories.Select(category => category.GetProperty("roles").GetRawText()));
@@ -38,7 +38,7 @@ public class FileListingTests
         using HttpResponseMessage list = await client.GetAsync("/api/File/GetFileDirectoryList/Public", TestContext.Current.CancellationToken);
         using HttpResponseMessage fileDirectory = await client.GetAsync("/api/File/GetFileList/Public/Private", TestContext.Current.CancellationToken);
 
-        Assert.Empty((await JsonResponses.ContentOf(list)).EnumerateArray());
+        Assert.Empty((await JsonResponses.ContentOfAsync(list)).EnumerateArray());
         Assert.Equal(HttpStatusCode.NotFound, fileDirectory.StatusCode);
     }
 
@@ -91,7 +91,7 @@ public class FileListingTests
 
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Videos", TestContext.Current.CancellationToken);
 
-        JsonElement file = Assert.Single((await JsonResponses.ContentOf(response)).EnumerateArray());
+        JsonElement file = Assert.Single((await JsonResponses.ContentOfAsync(response)).EnumerateArray());
         Assert.Equal("a.mp4", file.GetProperty("name").GetString());
         Assert.Equal(".mp4", file.GetProperty("extension").GetString());
         Assert.Equal("Videos", file.GetProperty("fileDirectoryPath").GetString());
@@ -109,7 +109,7 @@ public class FileListingTests
 
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileDirectoryList/Videos", TestContext.Current.CancellationToken);
 
-        JsonElement fileDirectory = Assert.Single((await JsonResponses.ContentOf(response)).EnumerateArray());
+        JsonElement fileDirectory = Assert.Single((await JsonResponses.ContentOfAsync(response)).EnumerateArray());
         Assert.Equal("2024", fileDirectory.GetProperty("name").GetString());
         Assert.Equal("Videos/2024", fileDirectory.GetProperty("path").GetString());
         Assert.Equal(1, fileDirectory.GetProperty("itemCount").GetInt32());
@@ -125,7 +125,7 @@ public class FileListingTests
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("The fileDirectoryPath field is required.", await JsonResponses.ErrorOf(response));
+        Assert.Equal("The fileDirectoryPath field is required.", await JsonResponses.ErrorOfAsync(response));
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class FileListingTests
         using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Videos/2099", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(NoAccess.Message, await JsonResponses.ErrorOf(response));
+        Assert.Equal(NoAccess.Message, await JsonResponses.ErrorOfAsync(response));
     }
 
     // "Videos" for Admin, "Family" for Family and "Public" for everyone; "kecske" is an admin and "anna" is in the family

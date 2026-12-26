@@ -16,7 +16,7 @@ public class FileStorageService(
     TimeProvider timeProvider)
 {
     // Without a path, the categories
-    public async Task<List<FileDirectoryData>> GetFileDirectories(LoggedInAccount loggedInAccount, string? fileDirectoryPath = null)
+    public async Task<List<FileDirectoryData>> GetFileDirectoriesAsync(LoggedInAccount loggedInAccount, string? fileDirectoryPath = null)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
         string fullBaseFileDirectoryPath = GetFullBaseFileDirectoryPath();
@@ -43,9 +43,9 @@ public class FileStorageService(
         return fileDirectories;
     }
 
-    public async Task<List<FileData>> GetFiles(LoggedInAccount loggedInAccount, string fileDirectoryPath)
+    public async Task<List<FileData>> GetFilesAsync(LoggedInAccount loggedInAccount, string fileDirectoryPath)
     {
-        DirectoryInfo fileDirectory = new(await GetFullPath(loggedInAccount, fileDirectoryPath));
+        DirectoryInfo fileDirectory = new(await GetFullPathAsync(loggedInAccount, fileDirectoryPath));
 
         return FileTools.EnumerateFiles(fileDirectory)
             .Where(FileAccessTools.IsVisible)
@@ -53,9 +53,9 @@ public class FileStorageService(
             .ToList();
     }
 
-    public async Task<FileInfo> GetFile(LoggedInAccount loggedInAccount, string fileDirectoryPath, string? fileName)
+    public async Task<FileInfo> GetFileAsync(LoggedInAccount loggedInAccount, string fileDirectoryPath, string? fileName)
     {
-        FileInfo file = new(FileTools.GetFilePathInFileDirectory(await GetFullPath(loggedInAccount, fileDirectoryPath), fileName));
+        FileInfo file = new(FileTools.GetFilePathInFileDirectory(await GetFullPathAsync(loggedInAccount, fileDirectoryPath), fileName));
 
         // Files hidden from the listing must not be downloadable either
         return FileAccessTools.IsVisible(file)
@@ -63,14 +63,14 @@ public class FileStorageService(
             : throw FileAccessTools.CreateNoAccessException(file.Exists ? "the file is hidden or a system one" : "no file in the file directory has this name");
     }
 
-    public async Task<string> GetThumbnailPath(LoggedInAccount loggedInAccount, string fileDirectoryPath, string? fileName, CancellationToken cancellationToken)
+    public async Task<string> GetThumbnailPathAsync(LoggedInAccount loggedInAccount, string fileDirectoryPath, string? fileName, CancellationToken cancellationToken)
     {
-        FileInfo file = await GetFile(loggedInAccount, fileDirectoryPath, fileName);
+        FileInfo file = await GetFileAsync(loggedInAccount, fileDirectoryPath, fileName);
         return await thumbnailService.GetThumbnailAsync(file, cancellationToken)
             ?? throw new ApiException(StatusCodes.Status404NotFound, "This file has no thumbnail.");
     }
 
-    public async Task<bool> SaveUploadChunk(
+    public async Task<bool> SaveUploadChunkAsync(
         LoggedInAccount loggedInAccount,
         string fileDirectoryPath,
         string? fileName,
@@ -79,7 +79,7 @@ public class FileStorageService(
         Stream chunk,
         CancellationToken cancellationToken)
     {
-        string filePath = FileTools.GetFilePathInFileDirectory(await GetFullPath(loggedInAccount, fileDirectoryPath), fileName);
+        string filePath = FileTools.GetFilePathInFileDirectory(await GetFullPathAsync(loggedInAccount, fileDirectoryPath), fileName);
         string partialFilePath = FileUploadTools.GetPartialFilePath(GetFullBaseFileDirectoryPath(), filePath, loggedInAccount.AccountId);
 
         // An upload that starts clears away those nobody has continued
@@ -99,7 +99,7 @@ public class FileStorageService(
         return isComplete;
     }
 
-    public async Task<List<FileDirectoryRowData>> GetFileDirectoryRows()
+    public async Task<List<FileDirectoryRowData>> GetFileDirectoryRowsAsync()
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
         string fullBaseFileDirectoryPath = GetFullBaseFileDirectoryPath();
@@ -114,7 +114,7 @@ public class FileStorageService(
             .ToList();
     }
 
-    public async Task SaveFileDirectoryRow(LoggedInAccount loggedInAccount, string fileDirectoryPath, List<string> roleNames)
+    public async Task SaveFileDirectoryRowAsync(LoggedInAccount loggedInAccount, string fileDirectoryPath, List<string> roleNames)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
         string[] forbiddenCategories = configuration.GetSection(ConfigurationKeys.ForbiddenCategoriesKey).Get<string[]>() ?? [];
@@ -123,12 +123,12 @@ public class FileStorageService(
         await fileDirectoryService.SaveFileDirectoryRowAsync(fileDirectoryPath, roleNames);
     }
 
-    public Task RemoveFileDirectoryRow(string fileDirectoryPath)
+    public Task RemoveFileDirectoryRowAsync(string fileDirectoryPath)
     {
         return fileDirectoryService.RemoveFileDirectoryRowAsync(fileDirectoryPath);
     }
 
-    private async Task<string> GetFullPath(LoggedInAccount loggedInAccount, string fileDirectoryPath)
+    private async Task<string> GetFullPathAsync(LoggedInAccount loggedInAccount, string fileDirectoryPath)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
         return FileAccessTools.GetFullPathIfAccessible(loggedInAccount, rows, GetFullBaseFileDirectoryPath(), fileDirectoryPath);
