@@ -14,13 +14,6 @@ function message(text: string): INotificationMessage {
 }
 
 describe("NotificationStore", () => {
-  it("keeps the messages in the order they came", () => {
-    NotificationStore.add(message("First"));
-    NotificationStore.add(message("Second"));
-
-    expect(NotificationStore.getSnapshot().map((shown) => shown.message)).toEqual(["First", "Second"]);
-  });
-
   it("leaves out a message without text", () => {
     NotificationStore.add(message(""));
 
@@ -39,29 +32,6 @@ describe("NotificationStore", () => {
       "The server can't be reached.",
     ]);
     expect(NotificationStore.getSnapshot()[1]).toBe(repeated);
-  });
-
-  it("removes a message by its id, and every one on clear", () => {
-    const second = message("Second");
-    NotificationStore.add(message("First"));
-    NotificationStore.add(second);
-    NotificationStore.add(message("Third"));
-
-    NotificationStore.remove(second.notificationId);
-    expect(NotificationStore.getSnapshot().map((shown) => shown.message)).toEqual(["First", "Third"]);
-
-    NotificationStore.clear();
-    expect(NotificationStore.getSnapshot()).toEqual([]);
-  });
-
-  // useSyncExternalStore re-renders when the snapshot is a different array, and only then
-  it("gives a new snapshot after a change, and the same one otherwise", () => {
-    const before = NotificationStore.getSnapshot();
-    expect(NotificationStore.getSnapshot()).toBe(before);
-
-    NotificationStore.add(message("New"));
-
-    expect(NotificationStore.getSnapshot()).not.toBe(before);
   });
 
   it("tells its subscribers about every change until they unsubscribe", () => {

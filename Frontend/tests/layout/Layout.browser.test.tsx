@@ -152,6 +152,7 @@ describe("the drawer", () => {
 
     await click("Close the full sidebar");
     await waitFor(() => expect(isDrawerOpen()).toBe(false));
+    expect(content().inert).toBe(false);
   });
 
   it("closes on Esc", async () => {

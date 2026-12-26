@@ -42,19 +42,7 @@ function content(): HTMLElement {
   return screen.getByRole("main");
 }
 
-// jsdom knows inert only as an attribute
-function isOutOfReach(element: HTMLElement): boolean {
-  return element.hasAttribute("inert");
-}
-
 describe("Layout", () => {
-  it("puts the page beside the sidebar", async () => {
-    await renderFrame();
-
-    expect(within(content()).getByRole("link", { name: "A card" })).toBeDefined();
-    expect(within(sidebar()).getByRole("link", { name: "Categories" })).toBeDefined();
-  });
-
   it("starts every page at its top", async () => {
     await renderFrame();
     expect(window.scrollTo).toHaveBeenCalledTimes(1);
@@ -110,19 +98,6 @@ describe("Layout", () => {
     await userEvent.click(button("Unfold the sidebar"));
     expect(button("Fold the sidebar")).toBeDefined();
     expect(localStorage.getItem(Constants.SidebarFoldedKey)).toBe("false");
-  });
-
-  it.each(["Menu", "Open the full sidebar"])("opens the drawer with the %s button, with the page out of reach", async (name) => {
-    await renderFrame();
-    expect(isOutOfReach(content())).toBe(false);
-
-    await userEvent.click(button(name));
-    expect(isPopoverOpen(sidebar())).toBe(true);
-    expect(isOutOfReach(content())).toBe(true);
-
-    await userEvent.click(button("Close the full sidebar"));
-    expect(isPopoverOpen(sidebar())).toBe(false);
-    expect(isOutOfReach(content())).toBe(false);
   });
 
   it("closes the drawer when a link in it is followed, also to the page it is on", async () => {

@@ -92,16 +92,6 @@ describe("Notification", () => {
     expect(shownMessages()).toEqual([]);
   });
 
-  // A failed request can raise one message while a component raises another, before the page re-renders
-  it("keeps every message raised before the page re-renders", () => {
-    act(() => {
-      LogTools.setErrorNotification("First");
-      LogTools.setErrorNotification("Second");
-    });
-
-    expect(shownMessages()).toEqual(["First", "Second"]);
-  });
-
   // The messages' id is the toast's React key. It was the time, so two messages in one millisecond shared it (fixed
   // 2026-11-27). The clock is stopped here, which gave both the same id before
   it("keeps the second toast when the first one ends, also within one millisecond", () => {

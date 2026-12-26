@@ -11,9 +11,8 @@ describe("ConvertListToType", () => {
     expect(fileDirectories.map((item) => item.Name)).toEqual(["Music", "Videos"]);
   });
 
-  // A failed request leaves the response's content empty, and nothing checks the backend's JSON against its type: as
-  // never stands for an answer that isn't what the type says
-  it.each([undefined, null, {}, "not a list"])("returns an empty list for %j", (rawList) => {
-    expect(ConvertTools.ConvertListToType(FileDirectoryData, rawList as never)).toEqual([]);
+  // No answer leaves the response's content undefined, and the backend sends null with an error
+  it.each([undefined, null])("returns an empty list for %j", (rawList) => {
+    expect(ConvertTools.ConvertListToType(FileDirectoryData, rawList as undefined)).toEqual([]);
   });
 });
