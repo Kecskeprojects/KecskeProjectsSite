@@ -132,7 +132,7 @@ The points for these steps so far:
   - no hidden `.partial` files are left in the categories from before 2026-12-22, when unfinished uploads moved to `.uploads`: the cleanup no longer looks there, so delete them by hand
 - **Real devices:** an iPhone, an Android phone and Windows, in Chrome and Firefox, and `fonts.html` on each. In a long list, scroll fast and check that the rows keep up.
 - **A question before an extra button acts** (*New secret key*, *Reject and block*, *Stop sharing*, *Remove the restriction*): one property of the button, about 15 lines (an idea of 2026-12-26, not decided yet).
-- **Replace the images** (a former code TODO in `Frontend/index.html`): the Open Graph image and the icons (`public/img/logo192.png`, `logo512.png`) are still Create React App's default React logo. `theme-color` could follow the theme.
+- **`theme-color` could follow the theme** (a former code TODO in `Frontend/index.html`).
 - **A coverage run**, updating the numbers in `decisions.md` if they changed.
 - **Later:** Movi can go on where a film was left (its `resume` attribute, kept on the device), a name filter inside `List` (the owner, 2026-12-20: useful, and for now in the frontend only), compressing the backend's answers (the server has no types for that, `dynamicTypes` is empty, so the list of 5,000 files goes out as 936 KB instead of 180), and the Console look as an easter egg (v4, `Frontend/UI-Test/v3/README.md`).
 
