@@ -60,6 +60,9 @@ public static class Program
         // Security headers - runs before other middleware so every response gets them
         _ = app.UseMiddleware<SecurityHeadersMiddleware>();
 
+        // Before the rate limiter, so another site can't use up a visitor's attempts
+        _ = app.UseMiddleware<CrossSiteRequestMiddleware>();
+
         _ = app.UseRateLimiter();
 
         _ = app.UseHttpsRedirection();
