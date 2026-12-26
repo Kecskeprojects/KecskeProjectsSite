@@ -63,6 +63,12 @@ it("lists the accounts in the backend's order, each with its roles or why it can
     ["laci", "No roles"],
     ["anna", "Rejected · registered 2 Jan 2026"],
   ]);
+  // An admin's account is changed only in the database
+  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    expect.stringContaining("zoli"),
+    expect.stringContaining("laci"),
+    expect.stringContaining("anna"),
+  ]);
 });
 
 describe("the dialog of an account", () => {
@@ -83,16 +89,19 @@ describe("the dialog of an account", () => {
     expect(screen.getByTestId("location").textContent).toBe("/user-accounts");
   });
 
-  it("starts with an approved account's roles, and saves the changed ones", async () => {
+  it("starts with an approved account's roles, without Admin to choose, and saves the changed ones", async () => {
     await openAccount("anna");
-    expect(screen.getAllByRole<HTMLInputElement>("checkbox").map((role) => role.checked)).toEqual([false, true, false]);
+    expect(screen.getAllByRole<HTMLInputElement>("checkbox").map((role) => [role.name, role.checked])).toEqual([
+      ["Family", true],
+      ["Friends", false],
+    ]);
     expect(dialogButtonNames()).toEqual(["Close", "Save the roles", "New secret key", "Reject"]);
 
     await switchRole("Family");
-    await switchRole("Admin");
+    await switchRole("Friends");
     await userEvent.click(screen.getByRole("button", { name: "Save the roles" }));
 
-    await waitFor(() => expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/2`, "1", ["Admin"]]]));
+    await waitFor(() => expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/2`, "1", ["Friends"]]]));
   });
 
   it("rejects an account, which keeps its roles", async () => {
@@ -163,14 +172,14 @@ describe("the dialog of an account", () => {
 
     await userEvent.keyboard("{Tab} {Enter}");
 
-    await waitFor(() => expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/3`, "1", ["Admin"]]]));
+    await waitFor(() => expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/3`, "1", ["Family"]]]));
   });
 
-  // Such as an admin's own account
+  // Such as an account that was made an admin in the meantime
   it("stays open with the chosen roles when the change is refused", async () => {
     await openAccount("laci");
     expect(dialogButtonNames()).toEqual(["Close", "Approve", "New secret key"]);
-    answerEveryRequestWith(400, { error: "You can't change your own account here." });
+    answerEveryRequestWith(400, { error: "An admin's account can't be made or changed here." });
 
     await switchRole("Friends");
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));

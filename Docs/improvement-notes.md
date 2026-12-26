@@ -61,7 +61,7 @@ Work page by page: each step brings a page together with the backend endpoints i
 
 **Accounts.**
 - An account opens in a dialog, not beside the list as in the mockup, so it is the same on a phone (the owner, 2026-12-24). Approving, rejecting and changing the roles are one request, which saves the status and the roles.
-- An admin can't change their own account there, so nobody locks themselves out: the backend refuses it with a 400.
+- An admin's account, their own included, has no dialog: it is changed only in the database, as is the Admin role (the owner, 2026-12-26).
 
 **Smaller points.**
 - Removing an entry (a file directory's row, a blocked address) is a `DELETE` request, as for a whitelisted address.

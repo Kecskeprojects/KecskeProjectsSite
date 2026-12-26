@@ -1,5 +1,6 @@
 ﻿using DatabaseORM.Communication.Exceptions;
 using DatabaseORM.Communication.Resource;
+using DatabaseORM.Constants;
 using DatabaseORM.Enums;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Interface.Service;
@@ -73,12 +74,9 @@ internal sealed class AccountService(
         _ = await repository.SaveChangesAsync();
     }
 
-    public async Task<string> GenerateNewSecretKeyAsync(int loggedInAccountId, int accountId)
+    public async Task<string> GenerateNewSecretKeyAsync(int accountId)
     {
-        // Their own one takes the password, or a browser left logged in would be enough to take the account over
-        ThrowIfOwnAccount(loggedInAccountId, accountId);
-
-        return await ReplaceSecretKeyAsync(await GetByIdAsync(accountId));
+        return await ReplaceSecretKeyAsync(await GetChangeableAccountAsync(accountId));
     }
 
     public async Task<string> GenerateOwnSecretKeyAsync(int accountId, string password)
@@ -115,26 +113,34 @@ internal sealed class AccountService(
         return MapList<Account, AccountResource>(accounts.OrderBy(a => a.RegistrationStatus).ToList());
     }
 
-    public async Task UpdateAccountAsync(int loggedInAccountId, int accountId, RegistrationStatusEnum registrationStatus, List<string> roleNames)
+    public async Task UpdateAccountAsync(int accountId, RegistrationStatusEnum registrationStatus, List<string> roleNames)
     {
-        // Whoever takes their own Admin role or approval couldn't give it back
-        ThrowIfOwnAccount(loggedInAccountId, accountId);
-
-        Account account = await repository.FirstOrDefaultAsync(a => a.AccountId == accountId, a => a.Roles)
-            ?? throw new NotFoundException("Account with that ID doesn't exist.");
+        Account account = await GetChangeableAccountAsync(accountId);
+        List<Role> roles = await roleRepository.GetListAsync(role => roleNames.Contains(role.Name));
+        ThrowIfAdmin(roles);
 
         account.RegistrationStatus = (byte) registrationStatus;
-        account.Roles = await roleRepository.GetListAsync(role => roleNames.Contains(role.Name));
+        account.Roles = roles;
 
         _ = await repository.SaveChangesAsync();
     }
 
-    private static void ThrowIfOwnAccount(int loggedInAccountId, int accountId)
+    // Admins are made and changed only in the database, so whoever gets into an admin's login can't make or lock out another
+    private static void ThrowIfAdmin(IEnumerable<Role> roles)
     {
-        if (accountId == loggedInAccountId)
+        if (roles.Any(role => role.Name == RoleConstants.Admin))
         {
-            throw new OwnAccountException("You can't change your own account here.");
+            throw new AdminAccountException("An admin's account can't be made or changed here.");
         }
+    }
+
+    private async Task<Account> GetChangeableAccountAsync(int accountId)
+    {
+        Account account = await repository.FirstOrDefaultAsync(a => a.AccountId == accountId, a => a.Roles)
+            ?? throw new NotFoundException("Account with that ID doesn't exist.");
+        ThrowIfAdmin(account.Roles);
+
+        return account;
     }
 
     private async Task<string> ReplaceSecretKeyAsync(Account account)

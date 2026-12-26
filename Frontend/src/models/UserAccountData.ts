@@ -1,4 +1,5 @@
 import RegistrationStatusEnum from "../enum/RegistrationStatusEnum";
+import RoleEnum from "../enum/RoleEnum";
 import type IUserAccountJson from "../interface/json/IUserAccountJson";
 import type IListItem from "../interface/list/IListItem";
 import FormatTools from "../tools/FormatTools";
@@ -15,7 +16,7 @@ export default class UserAccountData implements IListItem {
   StatusText: string;
   Key: string;
   Details: string;
-  Address: string;
+  Address?: string;
 
   constructor(data: IUserAccountJson) {
     this.AccountId = data.accountId;
@@ -29,7 +30,8 @@ export default class UserAccountData implements IListItem {
 
     this.Key = String(data.accountId);
     this.Details = this.getDetails();
-    this.Address = RouteTools.getAccountAddress(data.accountId);
+    // An admin's account is changed only in the database
+    this.Address = data.roles.includes(RoleEnum.Admin) ? undefined : RouteTools.getAccountAddress(data.accountId);
   }
 
   private getStatusText(): string {

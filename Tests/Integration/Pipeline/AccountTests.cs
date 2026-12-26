@@ -159,16 +159,18 @@ public class AccountTests
         Assert.Equal(HttpStatusCode.OK, newKeyReset.StatusCode);
     }
 
-    // Their own key takes the password, on the profile page
-    [Fact]
-    public async Task GenerateNewSecretKey_OwnAccount_Answers400AndKeepsTheKey()
+    // Their own, whose key takes the password on the profile page, or another admin's
+    [Theory]
+    [InlineData(1, "kecske")]
+    [InlineData(2, "anna")]
+    public async Task GenerateNewSecretKey_AdminsAccount_Answers400AndKeepsTheKey(int accountId, string userName)
     {
         await using TestBackend backend = await TestBackend.StartAsync();
-        string key = await backend.AddAccountAsync("kecske", "Admin");
+        string[] keys = [await backend.AddAccountAsync("kecske", "Admin"), await backend.AddAccountAsync("anna", "Admin")];
         using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske");
 
-        using HttpResponseMessage response = await admin.PutAsync("/api/Account/GenerateNewSecretKey/1", null, TestContext.Current.CancellationToken);
-        using HttpResponseMessage reset = await admin.PutAsync("/api/Account/ResetPassword", ResetForm("kecske", key, NewPassword), TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await admin.PutAsync($"/api/Account/GenerateNewSecretKey/{accountId}", null, TestContext.Current.CancellationToken);
+        using HttpResponseMessage reset = await admin.PutAsync("/api/Account/ResetPassword", ResetForm(userName, keys[accountId - 1], NewPassword), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
@@ -238,21 +240,26 @@ public class AccountTests
         Assert.Equal(chosenRoles, account.GetProperty("roles").EnumerateArray().Select(role => role.GetString()).Order(StringComparer.Ordinal));
     }
 
-    // Whoever takes their own Admin role or approval couldn't give it back
-    [Fact]
-    public async Task UpdateAccount_OwnAccount_Answers400AndChangesNothing()
+    // Admins are made and changed only in the database: their own account, another admin's, and one that would become an admin's
+    [Theory]
+    [InlineData(1, "Family")]
+    [InlineData(2, "Family")]
+    [InlineData(3, "Admin")]
+    public async Task UpdateAccount_AdminsAccountOrRole_Answers400AndChangesNothing(int accountId, string roleName)
     {
         await using TestBackend backend = await TestBackend.StartAsync();
+        backend.Roles.AddRange([new Role { Name = "Admin" }, new Role { Name = "Family" }]);
         using HttpClient admin = await backend.AddLoggedInAccountAsync("kecske", "Admin");
+        _ = await backend.AddAccountAsync("anna", "Admin");
+        _ = await backend.AddAccountAsync("zoli", "Family");
 
         using HttpResponseMessage response = await admin.PutAsync(
-            "/api/Account/UpdateAccount/1", UpdateForm(RegistrationStatusEnum.Rejected), TestContext.Current.CancellationToken);
+            $"/api/Account/UpdateAccount/{accountId}", UpdateForm(RegistrationStatusEnum.Rejected, roleName), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("You can't change your own account here.", await JsonResponses.ErrorOfAsync(response));
-        Account account = Assert.Single(backend.Accounts);
-        Assert.Equal((byte) RegistrationStatusEnum.Approved, account.RegistrationStatus);
-        Assert.Equal("Admin", Assert.Single(account.Roles).Name);
+        Assert.Equal("An admin's account can't be made or changed here.", await JsonResponses.ErrorOfAsync(response));
+        Assert.Equal(["Admin", "Admin", "Family"], backend.Accounts.Select(account => Assert.Single(account.Roles).Name));
+        Assert.All(backend.Accounts, account => Assert.Equal((byte) RegistrationStatusEnum.Approved, account.RegistrationStatus));
     }
 
     // As the account's dialog sends it: each switched on role is a field of its own

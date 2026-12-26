@@ -18,7 +18,6 @@ namespace Tests.Unit.DatabaseORM.Service;
 public class AccountServiceTests
 {
     private const int AccountId = 7;
-    private const int AdminAccountId = 1;
     private const string UserName = "kecske";
     private const string Password = "correct horse battery staple";
     private const string NewPassword = "new password";
@@ -124,7 +123,7 @@ public class AccountServiceTests
     [Fact]
     public async Task GenerateNewSecretKeyAsync_UnknownId_ThrowsNotFound()
     {
-        _ = await Assert.ThrowsAsync<NotFoundException>(() => service.GenerateNewSecretKeyAsync(AdminAccountId, AccountId));
+        _ = await Assert.ThrowsAsync<NotFoundException>(() => service.GenerateNewSecretKeyAsync(AccountId));
     }
     #endregion
 
@@ -179,7 +178,7 @@ public class AccountServiceTests
     [Fact]
     public async Task UpdateAccountAsync_UnknownId_ThrowsNotFound()
     {
-        _ = await Assert.ThrowsAsync<NotFoundException>(() => service.UpdateAccountAsync(AdminAccountId, AccountId, RegistrationStatusEnum.Approved, []));
+        _ = await Assert.ThrowsAsync<NotFoundException>(() => service.UpdateAccountAsync(AccountId, RegistrationStatusEnum.Approved, []));
     }
     #endregion
 

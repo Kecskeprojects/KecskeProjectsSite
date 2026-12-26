@@ -46,7 +46,7 @@ public class AccountController(
     [DisableRateLimiting]
     public async Task<IActionResult> UpdateAccount([FromRoute] int accountId, [FromForm] UpdateAccountData form)
     {
-        await service.UpdateAccountAsync(LoggedInAccount!.AccountId, accountId, form.RegistrationStatus, form.Roles);
+        await service.UpdateAccountAsync(accountId, form.RegistrationStatus, form.Roles);
         return MessageResult("The account has been saved.");
     }
 
@@ -108,7 +108,7 @@ public class AccountController(
     [DisableRateLimiting]
     public async Task<IActionResult> GenerateNewSecretKey([FromRoute] int accountId)
     {
-        string secretKey = await service.GenerateNewSecretKeyAsync(LoggedInAccount!.AccountId, accountId);
+        string secretKey = await service.GenerateNewSecretKeyAsync(accountId);
         return ContentResult(secretKey);
     }
 }

@@ -59,7 +59,7 @@ public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
             NotFoundException => StatusCodes.Status404NotFound,
             ConflictException => StatusCodes.Status409Conflict,
             InvalidSecretException => StatusCodes.Status400BadRequest,
-            OwnAccountException => StatusCodes.Status400BadRequest,
+            AdminAccountException => StatusCodes.Status400BadRequest,
             // A new ServiceException subclass without its own mapping above
             ServiceException => StatusCodes.Status400BadRequest,
             _ => null

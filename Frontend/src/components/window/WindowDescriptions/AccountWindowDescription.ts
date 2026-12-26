@@ -1,5 +1,6 @@
 import InputTypes from "../../../enum/InputTypes";
 import RegistrationStatusEnum from "../../../enum/RegistrationStatusEnum";
+import RoleEnum from "../../../enum/RoleEnum";
 import type IInputForEdit from "../../../interface/input/IInputForEdit";
 import type IWindowButton from "../../../interface/window/IWindowButton";
 import type IWindowDescription from "../../../interface/window/IWindowDescription";
@@ -21,6 +22,8 @@ export default class AccountWindowDescription implements IWindowDescription {
 
   constructor(account: UserAccountData, roles: Array<string>) {
     const lastLogin = account.LastLoginOnUtc;
+    // The backend would refuse the Admin role, which is given only in the database
+    const roleChoices = roles.filter((role) => role !== RoleEnum.Admin);
 
     this.title = account.Name;
     this.buttonText = account.RegistrationStatus === RegistrationStatusEnum.Approved ? "Save the roles" : "Approve";
@@ -29,7 +32,7 @@ export default class AccountWindowDescription implements IWindowDescription {
       AccountService.UpdateAccount(
         account.AccountId,
         RegistrationStatusEnum.Approved,
-        RoleTools.getSwitchedOnRoles(roles, form),
+        RoleTools.getSwitchedOnRoles(roleChoices, form),
       );
 
     this.inputArray = [
@@ -52,7 +55,7 @@ export default class AccountWindowDescription implements IWindowDescription {
         inputType: InputTypes.Information,
         startValue: lastLogin ? FormatTools.formatDateTime(lastLogin) : "Never",
       },
-      ...RoleTools.getInputs(roles, account.Roles),
+      ...RoleTools.getInputs(roleChoices, account.Roles),
     ];
 
     this.extraButtons = [

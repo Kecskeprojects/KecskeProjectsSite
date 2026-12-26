@@ -77,22 +77,21 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : Databa
         _ = await RegisterAsync("kecske");
         await ApproveAsync("kecske", "Family", "Friends");
         _ = await RegisterAsync("anna");
-        await ApproveAsync("anna", "Admin");
+        await ApproveAsync("anna", "Uploader");
         int accountId = await AccountIdOfAsync("kecske");
-        int adminAccountId = await AccountIdOfAsync("anna");
 
         await using (AsyncServiceScope scope = Database.NewScope())
         {
-            await GetService<IAccountService>(scope).UpdateAccountAsync(adminAccountId, accountId, RegistrationStatusEnum.Rejected, ["Admin", "Friends"]);
+            await GetService<IAccountService>(scope).UpdateAccountAsync(accountId, RegistrationStatusEnum.Rejected, ["Friends", "Uploader"]);
         }
 
         await using AsyncServiceScope readScope = Database.NewScope();
         List<AccountResource> users = await GetService<IAccountService>(readScope).GetUsersAsync();
         AccountResource changed = users.Single(user => user.AccountId == accountId);
-        string[] expectedRoles = ["Admin", "Friends"];
+        string[] expectedRoles = ["Friends", "Uploader"];
         Assert.Equal(expectedRoles, changed.Roles.Order(StringComparer.Ordinal));
         Assert.Equal(RegistrationStatusEnum.Rejected, changed.RegistrationStatus);
-        Assert.Equal("Admin", Assert.Single(users.Single(user => user.UserName == "anna").Roles));
+        Assert.Equal("Uploader", Assert.Single(users.Single(user => user.UserName == "anna").Roles));
     }
 
     // SQL Server's datetime comes back without a kind; the context marks it as UTC
