@@ -167,32 +167,22 @@ public class AuthenticationTests
         Assert.Equal(clock.GetUtcNow() + AuthenticationConstants.LoginLifetime, ExpiryOf(TestBackend.GetCookie(response)));
     }
 
-    // The login lasts AuthenticationConstants.LoginLifetime and slides: a request in the second half of it gets a new cookie
-    // for the whole lifetime again. Requests in the first half don't renew it, so an idle login ends between half of the
-    // lifetime and all of it after the last request
+    // It doesn't slide: a request late in its lifetime gets no new cookie
     [Fact]
-    public async Task Cookie_UsedInTheSecondHalfOfItsLifetime_IsRenewedForTheWholeLifetime()
+    public async Task Cookie_UsedUntilTheEndOfItsLifetime_EndsAllTheSame()
     {
-        TimeSpan halfLifetime = AuthenticationConstants.LoginLifetime / 2;
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero));
         await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
-        using HttpClient original = await backend.AddLoggedInAccountAsync("kecske");
-        using HttpClient renewed = backend.CreateClient();
+        using HttpClient client = await backend.AddLoggedInAccountAsync("kecske");
 
-        clock.Advance(halfLifetime - TimeSpan.FromHours(1));
-        using HttpResponseMessage firstHalf = await GetLoggedInAccountAsync(original);
+        clock.Advance(AuthenticationConstants.LoginLifetime - TimeSpan.FromHours(1));
+        using HttpResponseMessage late = await GetLoggedInAccountAsync(client);
         clock.Advance(TimeSpan.FromHours(2));
-        using HttpResponseMessage secondHalf = await GetLoggedInAccountAsync(original);
-        TestBackend.KeepCookie(renewed, secondHalf);
-        clock.Advance(halfLifetime);
-        using HttpResponseMessage originalAfterItsLifetime = await GetLoggedInAccountAsync(original);
-        using HttpResponseMessage renewedAtTheSameTime = await GetLoggedInAccountAsync(renewed);
+        using HttpResponseMessage afterItsLifetime = await GetLoggedInAccountAsync(client);
 
-        Assert.Equal(HttpStatusCode.OK, firstHalf.StatusCode);
-        Assert.False(firstHalf.Headers.Contains("Set-Cookie"));
-        Assert.Equal(HttpStatusCode.OK, secondHalf.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, originalAfterItsLifetime.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, renewedAtTheSameTime.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, late.StatusCode);
+        Assert.False(late.Headers.Contains("Set-Cookie"));
+        Assert.Equal(HttpStatusCode.Unauthorized, afterItsLifetime.StatusCode);
     }
 
     private static Task<HttpResponseMessage> GetLoggedInAccountAsync(HttpClient client)

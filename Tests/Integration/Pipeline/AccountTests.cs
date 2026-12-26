@@ -96,7 +96,7 @@ public class AccountTests
         HttpStatusCode ownAfterTheReset = await StatusOfARequestAsync(client);
         using HttpResponseMessage newLogin = await TestBackend.LoginAsync(client, "anna");
 
-        Assert.Contains("expires=Tue, 29 Dec 2026 08:00:00 GMT", TestBackend.GetCookie(change), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("expires=Thu, 07 Jan 2027 08:00:00 GMT", TestBackend.GetCookie(change), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(HttpStatusCode.OK, own);
         Assert.Equal(HttpStatusCode.Unauthorized, elsewhere);
         Assert.Equal(HttpStatusCode.OK, reset.StatusCode);

@@ -164,7 +164,6 @@ public static class Program
 
     private static void ConfigureCookieAuthentication(CookieAuthenticationOptions options, string? cookieDomain)
     {
-        // Not the default name: a browser would send an old cookie without a domain beside the new one, also after a logout
         options.Cookie.Name = AuthenticationConstants.CookieName;
         // So one login counts with www and without
         options.Cookie.Domain = cookieDomain;
@@ -175,7 +174,8 @@ public static class Program
         options.Cookie.SameSite = SameSiteMode.Strict;
         options.EventsType = typeof(CustomCookieAuthenticationEvents);
         options.ExpireTimeSpan = AuthenticationConstants.LoginLifetime;
-        options.SlidingExpiration = true;
+        // So a copied cookie ends too, however much it is used
+        options.SlidingExpiration = false;
     }
     #endregion
 }

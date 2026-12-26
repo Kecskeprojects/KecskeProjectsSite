@@ -82,7 +82,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
    - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. They exist only while an address is allowed. The removal is the site's first `DELETE` request.
 10. **User accounts and the blocklist** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
     - On the server, after the deploy: block a phone's mobile address, check that the site no longer opens there, and look at the *Server Blocklist* rule in Windows Firewall. Remove the address again: the site opens, and the rule is gone, as it exists only while it holds addresses.
-    - Accounts registered before that deploy have no registration address, so *Reject and block* isn't offered for them. Try it with a new one.
 11. **The page for the file directories' rows, *Shared folders*** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
     - On the server, after the deploy: share a folder, change its roles and stop sharing it, and look each time at what an account without the Admin role sees. Rename a shared folder in the Explorer: the page lists it first, as not found.
     - On the server, before the page is used: `AllowedCategories` in the backend's `appsettings.json` names every first-level folder of the drive that may be shared, spelled as in the Explorer. Check: share each of them on the page, and then try one that isn't in it, which has to be refused.
@@ -94,7 +93,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 **What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, and performance is measured (both 2026-12-26).
 1. The points of the independent round for security flaws (settled with the owner 2026-12-26) are built in these steps. What the server needs for them is in section 1.
-   3. Passwords, keys and the login: at least 12 characters, a new key with every reset, more hash rounds, and a login of 14 days that doesn't slide.
    4. The registration: one code for everybody (`RegistrationCode` in the settings; without one, nobody can register), the same answers for every name, and no changes started by another site.
    5. The log: our own entries from Information up in production, the packages' from Warning, and who changed what.
    6. The Firewall page: the password for allowing an address, no exemption for an open connection, and no home addresses in the blocklist.
@@ -116,7 +114,7 @@ The points for these steps so far:
   - the schema, in a new database (the server has none for the site yet), published from the *Release* build, as *Debug* adds test accounts. Check: log in as an admin, share the folders on the *Shared folders* page, and they are in the sidebar.
   - deep links reach `index.html`, also for a folder with `img` or `api` in its name (the rule was changed and tried on IIS Express 2026-12-19, not on the server yet)
   - the backend answers at the site's own address, with `www` and without: the frontend calls `/api` there since 2026-12-23. Check: `https://kecske-projects.hu/api/Account/GetLoggedInAccount` and the same with `www.` both answer with JSON in a browser, not with the site's page.
-  - one login counts at both addresses (`CookieDomain` in the backend's settings since 2026-12-23). The cookie has a new name, so everybody logs in once more after the deploy. Check: log in at `https://www.kecske-projects.hu`, then open `https://kecske-projects.hu`: you are logged in there too, and after a logout at one, a reload of the other asks for the login.
+  - one login counts at both addresses (`CookieDomain` in the backend's settings since 2026-12-23). Check: log in at `https://www.kecske-projects.hu`, then open `https://kecske-projects.hu`: you are logged in there too, and after a logout at one, a reload of the other asks for the login.
   - `.wasm` is served as `application/wasm`; `frontend-web.config` sets it since 2026-12-23. Check: open a video with the DevTools' Network tab open, and look at the `Content-Type` of `movi-….wasm`.
   - IIS compresses the site's script and `.wasm` the first time they are asked for (both set on the server 2026-12-26; without it, nearly every first visit would get 4 MB instead of 1.2). Check after two minutes without a visitor, in PowerShell on any PC. The script has about 1,170,000 bytes and Movi's file about 2,240,000 if they are compressed, and 4,035,000 and 5,650,000 if they aren't. Chrome on the dev PC can't show it: ESET unpacks the files before they reach the browser.
     ```powershell

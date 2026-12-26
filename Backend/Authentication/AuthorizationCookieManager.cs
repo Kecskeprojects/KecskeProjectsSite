@@ -10,7 +10,7 @@ public class AuthorizationCookieManager(IAccountService accountService)
 {
     private readonly IAccountService accountService = accountService;
 
-    // rememberMe makes the cookie outlive the browser session; the login slides either way
+    // rememberMe makes the cookie outlive the browser session; the login lasts equally long either way
     public async Task<LoggedInAccount?> SignInAsync(HttpContext httpContext, string username, string password, bool rememberMe)
     {
         LoggedInAccount? account = await accountService.ValidateLoginAsync(username, password);
