@@ -7,8 +7,8 @@ import AllowAddressWindowDescription from "../components/window/WindowDescriptio
 import useAdminPageData from "../hooks/useAdminPageData";
 import SecurityService from "../services/SecurityService";
 
-export default function Whitelist(): JSX.Element {
-  const { data: whitelist, countChange, sendChange } = useAdminPageData(SecurityService.GetWhitelist);
+export default function RDPWhitelist(): JSX.Element {
+  const { data: whitelist, countChange, sendChange } = useAdminPageData(SecurityService.GetRDPWhitelist);
 
   return (
     <AdminPage
@@ -17,14 +17,14 @@ export default function Whitelist(): JSX.Element {
       listTitle="Allowed now"
       items={whitelist?.Addresses}
       emptyText="No address is allowed."
-      onRemove={(item) => sendChange(SecurityService.RemoveFromWhitelist(item.Name))}
+      onRemove={(item) => sendChange(SecurityService.RemoveFromRDPWhitelist(item.Name))}
     >
       <FirewallTabs />
       <div className="page-forms">
         <section className="glass">
           <h2>Your address</h2>
           <p className="own-address">{whitelist?.OwnAddress ?? "\u00a0"}</p>
-          <Button variant="glow" isWide onClick={() => sendChange(SecurityService.AddToWhitelist())}>
+          <Button variant="glow" isWide onClick={() => sendChange(SecurityService.AddToRDPWhitelist())}>
             Allow my address
           </Button>
         </section>

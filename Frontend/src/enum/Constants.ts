@@ -8,8 +8,8 @@ export default class Constants {
   static FileBaseRoute = "/files";
   static UserAccountsRoute = "/user-accounts";
   static FileDirectoryRowsRoute = "/file-directories";
-  static WhitelistRoute = "/firewall/whitelist";
-  static BlocklistRoute = "/firewall/blocklist";
+  static RDPWhitelistRoute = "/firewall/whitelist";
+  static ServerBlocklistRoute = "/firewall/blocklist";
   static FileQueryName = "file";
   static AccountQueryName = "account";
   static FileDirectoryQueryName = "folder";

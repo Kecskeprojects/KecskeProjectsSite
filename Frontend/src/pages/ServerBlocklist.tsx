@@ -6,8 +6,8 @@ import BlockAddressWindowDescription from "../components/window/WindowDescriptio
 import useAdminPageData from "../hooks/useAdminPageData";
 import SecurityService from "../services/SecurityService";
 
-export default function Blocklist(): JSX.Element {
-  const { data: addresses, countChange, sendChange } = useAdminPageData(SecurityService.GetBlocklist);
+export default function ServerBlocklist(): JSX.Element {
+  const { data: addresses, countChange, sendChange } = useAdminPageData(SecurityService.GetServerBlocklist);
 
   return (
     <AdminPage
@@ -16,7 +16,7 @@ export default function Blocklist(): JSX.Element {
       listTitle="Blocked now"
       items={addresses}
       emptyText="No address is blocked."
-      onRemove={(item) => sendChange(SecurityService.RemoveFromBlocklist(item.Name))}
+      onRemove={(item) => sendChange(SecurityService.RemoveFromServerBlocklist(item.Name))}
     >
       <FirewallTabs />
       <div className="page-forms">

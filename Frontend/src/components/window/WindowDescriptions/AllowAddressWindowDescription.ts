@@ -6,7 +6,7 @@ import SecurityService from "../../../services/SecurityService";
 export default class AllowAddressWindowDescription implements IWindowDescription {
   title = "Another address";
   buttonText = "Allow the address";
-  serviceFunction = SecurityService.AddToWhitelist;
+  serviceFunction = SecurityService.AddToRDPWhitelist;
 
   inputArray: Array<IInputForEdit> = [
     {

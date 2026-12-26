@@ -90,10 +90,10 @@ export default function Sidebar(props: ISidebarProps): JSX.Element {
             isCurrent={pathname === Constants.FileDirectoryRowsRoute}
           />
           <SidebarItem
-            address={Constants.WhitelistRoute}
+            address={Constants.RDPWhitelistRoute}
             label="Firewall"
             picture={<Icon name="firewall" />}
-            isCurrent={pathname === Constants.WhitelistRoute || pathname === Constants.BlocklistRoute}
+            isCurrent={pathname === Constants.RDPWhitelistRoute || pathname === Constants.ServerBlocklistRoute}
           />
         </div>
       </ComponentRoleChecker>

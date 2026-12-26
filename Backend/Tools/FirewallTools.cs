@@ -13,7 +13,7 @@ public static class FirewallTools
     }
 
     // The protocol must be set before the port
-    public static void ConfigureWhitelistRule(INetFwRule firewallRule, string ruleName, NET_FW_IP_PROTOCOL_ protocol)
+    public static void ConfigureRDPWhitelistRule(INetFwRule firewallRule, string ruleName, NET_FW_IP_PROTOCOL_ protocol)
     {
         firewallRule.Name = ruleName;
         firewallRule.Action = NET_FW_ACTION_.NET_FW_ACTION_ALLOW;
@@ -25,12 +25,12 @@ public static class FirewallTools
     }
 
     // A new rule is for every protocol, port and program
-    public static void ConfigureBlockRule(INetFwRule firewallRule, string ruleName)
+    public static void ConfigureServerBlocklistRule(INetFwRule firewallRule, string ruleName)
     {
         firewallRule.Name = ruleName;
         firewallRule.Action = NET_FW_ACTION_.NET_FW_ACTION_BLOCK;
         firewallRule.Direction = NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN;
-        firewallRule.Description = FirewallConstants.BlockRuleDescription;
+        firewallRule.Description = FirewallConstants.ServerBlocklistRuleDescription;
     }
 
     // Without addresses there is no rule, because Windows reads an empty list as every address

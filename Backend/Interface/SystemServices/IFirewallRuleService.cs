@@ -8,5 +8,5 @@ public interface IFirewallRuleService
     // Both take all the addresses there are: one that isn't given loses its place in the rule
     void SetRDPWhitelist(List<string> ipAddresses);
 
-    void SetBlockedAddresses(List<string> ipAddresses);
+    void SetServerBlocklist(List<string> ipAddresses);
 }

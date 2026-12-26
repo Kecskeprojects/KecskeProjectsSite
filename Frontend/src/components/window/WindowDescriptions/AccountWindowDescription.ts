@@ -53,7 +53,7 @@ export default class AccountWindowDescription implements IWindowDescription {
 
   // Blocked first, so an address that can't be blocked leaves the account as it was
   private async rejectAndBlock(account: UserAccountData, address: string): Promise<ResponseObject> {
-    const response = await SecurityService.AddToBlocklist(address, account.AccountId);
+    const response = await SecurityService.AddToServerBlocklist(address, account.AccountId);
     return response.error ? response : this.reject(account);
   }
 }

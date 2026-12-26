@@ -25,11 +25,11 @@ public class FirewallToolsTests
 
     // A rule that let traffic out instead of in, blocked it, or opened another port would break the whitelist silently
     [Fact]
-    public void ConfigureWhitelistRule_NewRule_AllowsInboundRdp()
+    public void ConfigureRDPWhitelistRule_NewRule_AllowsInboundRdp()
     {
         INetFwRule rule = Substitute.For<INetFwRule>();
 
-        FirewallTools.ConfigureWhitelistRule(rule, "RDP Whitelist UDP", NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP);
+        FirewallTools.ConfigureRDPWhitelistRule(rule, "RDP Whitelist UDP", NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP);
 
         Assert.Equal("RDP Whitelist UDP", rule.Name);
         Assert.Equal(NET_FW_ACTION_.NET_FW_ACTION_ALLOW, rule.Action);
@@ -45,11 +45,11 @@ public class FirewallToolsTests
 
     // Windows rejects a port on a rule for any protocol, which is what a new rule starts with
     [Fact]
-    public void ConfigureWhitelistRule_NewRule_SetsTheProtocolBeforeThePort()
+    public void ConfigureRDPWhitelistRule_NewRule_SetsTheProtocolBeforeThePort()
     {
         INetFwRule rule = Substitute.For<INetFwRule>();
 
-        FirewallTools.ConfigureWhitelistRule(rule, "RDP Whitelist TCP", NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP);
+        FirewallTools.ConfigureRDPWhitelistRule(rule, "RDP Whitelist TCP", NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP);
 
         Received.InOrder(() =>
         {
@@ -59,26 +59,26 @@ public class FirewallToolsTests
     }
 
     [Fact]
-    public void ConfigureBlockRule_NewRule_BlocksInboundTraffic()
+    public void ConfigureServerBlocklistRule_NewRule_BlocksInboundTraffic()
     {
         INetFwRule rule = Substitute.For<INetFwRule>();
 
-        FirewallTools.ConfigureBlockRule(rule, "IP Blocklist");
+        FirewallTools.ConfigureServerBlocklistRule(rule, "Server Blocklist");
 
-        Assert.Equal("IP Blocklist", rule.Name);
+        Assert.Equal("Server Blocklist", rule.Name);
         Assert.Equal(NET_FW_ACTION_.NET_FW_ACTION_BLOCK, rule.Action);
         Assert.Equal(NET_FW_RULE_DIRECTION_.NET_FW_RULE_DIR_IN, rule.Direction);
-        Assert.Equal(FirewallConstants.BlockRuleDescription, rule.Description);
+        Assert.Equal(FirewallConstants.ServerBlocklistRuleDescription, rule.Description);
     }
     #endregion
 
     #region SetRuleAddresses
-    // The reads also embed the members in this assembly's copy of the interop types (see ConfigureWhitelistRule's test)
+    // The reads also embed the members in this assembly's copy of the interop types (see ConfigureRDPWhitelistRule's test)
     [Fact]
     public void SetRuleAddresses_NoRuleYet_AddsTheNewOneThatAlreadyHasTheAddresses()
     {
         INetFwRules rules = RulesWith(RuleNamed("Another rule"));
-        INetFwRule newRule = RuleNamed("IP Blocklist");
+        INetFwRule newRule = RuleNamed("Server Blocklist");
         string? addressesWhenAdded = null;
         rules.When(r => r.Add(newRule)).Do(_ => addressesWhenAdded = newRule.RemoteAddresses);
 
@@ -91,11 +91,11 @@ public class FirewallToolsTests
     [Fact]
     public void SetRuleAddresses_ExistingRule_ReplacesItsAddresses()
     {
-        INetFwRule existingRule = RuleNamed("IP Blocklist");
+        INetFwRule existingRule = RuleNamed("Server Blocklist");
         existingRule.RemoteAddresses = $"1.2.3.4{Mask},9.9.9.9{Mask}";
         INetFwRules rules = RulesWith(RuleNamed("Another rule"), existingRule);
 
-        FirewallTools.SetRuleAddresses(rules, RuleNamed("IP Blocklist"), ["1.2.3.4", "5.6.7.8"]);
+        FirewallTools.SetRuleAddresses(rules, RuleNamed("Server Blocklist"), ["1.2.3.4", "5.6.7.8"]);
 
         Assert.Equal("1.2.3.4,5.6.7.8", existingRule.RemoteAddresses);
         rules.DidNotReceiveWithAnyArgs().Add(default!);
@@ -105,13 +105,13 @@ public class FirewallToolsTests
     [Fact]
     public void SetRuleAddresses_NoAddressLeft_RemovesTheRuleAndNeverEmptiesIt()
     {
-        INetFwRule existingRule = RuleNamed("IP Blocklist");
+        INetFwRule existingRule = RuleNamed("Server Blocklist");
         existingRule.RemoteAddresses = $"1.2.3.4{Mask}";
         INetFwRules rules = RulesWith(RuleNamed("Another rule"), existingRule);
 
-        FirewallTools.SetRuleAddresses(rules, RuleNamed("IP Blocklist"), []);
+        FirewallTools.SetRuleAddresses(rules, RuleNamed("Server Blocklist"), []);
 
-        rules.Received(1).Remove("IP Blocklist");
+        rules.Received(1).Remove("Server Blocklist");
         Assert.Equal($"1.2.3.4{Mask}", existingRule.RemoteAddresses);
         rules.DidNotReceiveWithAnyArgs().Add(default!);
     }
@@ -121,7 +121,7 @@ public class FirewallToolsTests
     {
         INetFwRules rules = RulesWith(RuleNamed("Another rule"));
 
-        FirewallTools.SetRuleAddresses(rules, RuleNamed("IP Blocklist"), []);
+        FirewallTools.SetRuleAddresses(rules, RuleNamed("Server Blocklist"), []);
 
         rules.DidNotReceiveWithAnyArgs().Add(default!);
         rules.DidNotReceiveWithAnyArgs().Remove(default!);

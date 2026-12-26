@@ -18,52 +18,52 @@ public class SecurityController(
 {
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpGet]
-    public async Task<IActionResult> GetWhitelist()
+    public async Task<IActionResult> GetRDPWhitelist()
     {
-        return ContentResult(new WhitelistData
+        return ContentResult(new RDPWhitelistData
         {
             OwnAddress = GetCallerAddress(),
-            Addresses = await service.GetWhitelist(),
+            Addresses = await service.GetRDPWhitelist(),
         });
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpPost]
-    public async Task<IActionResult> AddToWhitelist([FromQuery] string? address)
+    public async Task<IActionResult> AddToRDPWhitelist([FromQuery] string? address)
     {
-        await service.AddRDPRule(LoggedInAccount!.AccountId, address?.Trim() ?? GetCallerAddress());
+        await service.AddToRDPWhitelist(LoggedInAccount!.AccountId, address?.Trim() ?? GetCallerAddress());
         return MessageResult("Firewall rule updated successfully.");
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpDelete]
-    public async Task<IActionResult> RemoveFromWhitelist([FromQuery] string address)
+    public async Task<IActionResult> RemoveFromRDPWhitelist([FromQuery] string address)
     {
-        await service.RemoveRDPRule(address);
+        await service.RemoveFromRDPWhitelist(address);
         return MessageResult($"{address} is no longer allowed.");
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpGet]
-    public async Task<IActionResult> GetBlocklist()
+    public async Task<IActionResult> GetServerBlocklist()
     {
-        return ContentResult(await service.GetBlocklist());
+        return ContentResult(await service.GetServerBlocklist());
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpPost]
-    public async Task<IActionResult> AddToBlocklist([FromQuery] string address, [FromQuery] int? rejectedAccountId)
+    public async Task<IActionResult> AddToServerBlocklist([FromQuery] string address, [FromQuery] int? rejectedAccountId)
     {
         address = address.Trim();
-        await service.BlockAddress(LoggedInAccount!.AccountId, address, GetCallerAddress(), rejectedAccountId);
+        await service.AddToServerBlocklist(LoggedInAccount!.AccountId, address, GetCallerAddress(), rejectedAccountId);
         return MessageResult($"{address} is blocked.");
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpDelete]
-    public async Task<IActionResult> RemoveFromBlocklist([FromQuery] string address)
+    public async Task<IActionResult> RemoveFromServerBlocklist([FromQuery] string address)
     {
-        await service.UnblockAddress(address);
+        await service.RemoveFromServerBlocklist(address);
         return MessageResult($"{address} is no longer blocked.");
     }
 }

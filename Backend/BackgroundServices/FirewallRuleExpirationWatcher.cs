@@ -43,7 +43,7 @@ public class FirewallRuleExpirationWatcher(
         {
             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
             FirewallApiService firewallService = scope.ServiceProvider.GetRequiredService<FirewallApiService>();
-            await firewallService.RemoveExpiredRDPRules();
+            await firewallService.RemoveExpiredFromRDPWhitelist();
         }
         catch (Exception ex)
         {

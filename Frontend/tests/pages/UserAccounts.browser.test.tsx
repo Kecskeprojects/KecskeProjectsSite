@@ -101,7 +101,7 @@ describe("the dialog of an account", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(requests.filter(({ method }) => method !== "get").map(({ method, url }) => [method, url])).toEqual([
-      ["post", `${backendUrl}/Security/AddToBlocklist?address=203.0.113.7&rejectedAccountId=3`],
+      ["post", `${backendUrl}/Security/AddToServerBlocklist?address=203.0.113.7&rejectedAccountId=3`],
       ["put", `${backendUrl}/Account/UpdateAccount/3`],
     ]);
     expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/3`, "2", []]]);

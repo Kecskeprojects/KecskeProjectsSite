@@ -64,7 +64,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 9. **Firewall page** (the whitelist, built 2026-12-24, tried in Chrome on the dev PC against made-up answers). What is left:
    - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. They exist only while an address is allowed. The removal is the site's first `DELETE` request.
 10. **User accounts and the blocklist** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
-    - On the server, after the deploy: block a phone's mobile address, check that the site no longer opens there, and look at the *IP Blocklist* rule in Windows Firewall. Remove the address again: the site opens, and the rule is gone, as it exists only while it holds addresses.
+    - On the server, after the deploy: block a phone's mobile address, check that the site no longer opens there, and look at the *Server Blocklist* rule in Windows Firewall. Remove the address again: the site opens, and the rule is gone, as it exists only while it holds addresses.
     - Accounts registered before that deploy have no registration address, so *Reject and block* isn't offered for them. Try it with a new one.
 11. **The page for the file directories' rows, *Shared folders*** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
     - On the server, after the deploy: share a folder, change its roles and stop sharing it, and look each time at what an account without the Admin role sees. Rename a shared folder in the Explorer: the page lists it first, as not found.
@@ -86,7 +86,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 Backend:
 
-7. **`RDPWhitelist` and `ServerBlocklist` in every name** (90 places), from the controller to the pages, and *Server Blocklist* for the rule in Windows. The tables, the pages' addresses and their texts stay.
 8. **What .NET does already** (100): `IPAddress.TryParse` for the IPv4 check and `WriteAsJsonAsync` for the 401 and 403. An ended login's cookie is no longer deleted, as that could hit the new one just after a password change. The small leftovers: `MediaToolService`'s second check of its folder, `SignIn` reading the account back from the claims, `AccountResource.ModifiedOnUtc`, the filter of blank and repeated messages, the comment on `SimpleMapper`'s separators. A commit of its own: `PermittedIpAddress.IpAddress` becomes `VARCHAR(45)`, like the other two, to fit IPv6 one day; then the owner publishes and re-scaffolds.
 9. **`FileDirectoryController`** (120) for the rows' three actions and `GetCategories`, with a class for the form with the roles. `FileStorageService`'s methods that only need the path get it in one call, and a row is saved the way `PermittedIpAddressService` does it.
 10. **`SecurityController` like the other controllers** (50): the service builds the data and trims the address, and the check for one's own account and address is made on the same level. The profile's two password fields are called `currentPasswordForChange` and `currentPasswordForSecretKey`, as a field's name is its id on the page. A commit of its own: every async method ends in `Async`, but a controller's actions.

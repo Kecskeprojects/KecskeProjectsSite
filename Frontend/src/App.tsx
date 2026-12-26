@@ -10,16 +10,16 @@ import Layout from "./layout/Layout";
 import LoginScene from "./layout/LoginScene";
 import UserContextModel from "./models/UserContextModel";
 import UserData from "./models/UserData";
-import Blocklist from "./pages/Blocklist";
 import Categories from "./pages/Categories";
 import FileDirectory from "./pages/FileDirectory";
 import FileDirectoryRows from "./pages/FileDirectoryRows";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
+import RDPWhitelist from "./pages/RDPWhitelist";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
+import ServerBlocklist from "./pages/ServerBlocklist";
 import UserAccounts from "./pages/UserAccounts";
-import Whitelist from "./pages/Whitelist";
 import AccountService from "./services/AccountService";
 import LogTools from "./tools/LogTools";
 import { UserContext } from "./utilities/Contexts";
@@ -44,8 +44,8 @@ export default function App(): JSX.Element {
       <Route element={<RoleChecker roles={[RoleEnum.Admin]} />}>
         <Route path={Constants.UserAccountsRoute} element={<UserAccounts />} />
         <Route path={Constants.FileDirectoryRowsRoute} element={<FileDirectoryRows />} />
-        <Route path={Constants.WhitelistRoute} element={<Whitelist />} />
-        <Route path={Constants.BlocklistRoute} element={<Blocklist />} />
+        <Route path={Constants.RDPWhitelistRoute} element={<RDPWhitelist />} />
+        <Route path={Constants.ServerBlocklistRoute} element={<ServerBlocklist />} />
       </Route>
     );
   }

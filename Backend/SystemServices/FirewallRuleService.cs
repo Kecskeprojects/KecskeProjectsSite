@@ -17,21 +17,21 @@ public class FirewallRuleService(IConfiguration configuration) : IFirewallRuleSe
 
     public void SetRDPWhitelist(List<string> ipAddresses)
     {
-        SetWhitelistRule(FirewallConstants.ruleNameTCP, NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP, ipAddresses);
-        SetWhitelistRule(FirewallConstants.ruleNameUDP, NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP, ipAddresses);
+        SetRDPWhitelistRule(FirewallConstants.ruleNameTCP, NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_TCP, ipAddresses);
+        SetRDPWhitelistRule(FirewallConstants.ruleNameUDP, NET_FW_IP_PROTOCOL_.NET_FW_IP_PROTOCOL_UDP, ipAddresses);
     }
 
-    public void SetBlockedAddresses(List<string> ipAddresses)
+    public void SetServerBlocklist(List<string> ipAddresses)
     {
         INetFwRule newRule = CreateFirewallRule();
-        FirewallTools.ConfigureBlockRule(newRule, FirewallTools.GetRuleName(FirewallConstants.BlockRuleName, configuration.IsProduction()));
+        FirewallTools.ConfigureServerBlocklistRule(newRule, FirewallTools.GetRuleName(FirewallConstants.ServerBlocklistRuleName, configuration.IsProduction()));
         FirewallTools.SetRuleAddresses(CreateFirewallPolicy().Rules, newRule, ipAddresses);
     }
 
-    private void SetWhitelistRule(string ruleName, NET_FW_IP_PROTOCOL_ protocol, List<string> ipAddresses)
+    private void SetRDPWhitelistRule(string ruleName, NET_FW_IP_PROTOCOL_ protocol, List<string> ipAddresses)
     {
         INetFwRule newRule = CreateFirewallRule();
-        FirewallTools.ConfigureWhitelistRule(newRule, FirewallTools.GetRuleName(ruleName, configuration.IsProduction()), protocol);
+        FirewallTools.ConfigureRDPWhitelistRule(newRule, FirewallTools.GetRuleName(ruleName, configuration.IsProduction()), protocol);
         FirewallTools.SetRuleAddresses(CreateFirewallPolicy().Rules, newRule, ipAddresses);
     }
 

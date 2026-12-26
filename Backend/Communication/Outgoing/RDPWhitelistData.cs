@@ -2,7 +2,7 @@
 
 namespace Backend.Communication.Outgoing;
 
-public class WhitelistData
+public class RDPWhitelistData
 {
     // The caller's, whether it is whitelisted or not
     public string OwnAddress { get; set; } = null!;

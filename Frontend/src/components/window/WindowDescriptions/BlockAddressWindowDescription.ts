@@ -8,7 +8,7 @@ export default class BlockAddressWindowDescription implements IWindowDescription
   title = "Block an address";
   buttonText = "Block the address";
   serviceFunction = (form: FormData): Promise<ResponseObject> =>
-    SecurityService.AddToBlocklist(form.get("address") as string);
+    SecurityService.AddToServerBlocklist(form.get("address") as string);
 
   inputArray: Array<IInputForEdit> = [
     {

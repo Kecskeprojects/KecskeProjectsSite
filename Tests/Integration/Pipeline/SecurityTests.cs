@@ -12,15 +12,15 @@ namespace Tests.Integration.Pipeline;
 public class SecurityTests
 {
     private const string Password = "correct horse";
-    private const string AddAddress = "/api/Security/AddToWhitelist";
-    private const string RemoveAddress = "/api/Security/RemoveFromWhitelist";
-    private const string GetAddresses = "/api/Security/GetWhitelist";
-    private const string Block = "/api/Security/AddToBlocklist";
-    private const string Unblock = "/api/Security/RemoveFromBlocklist";
-    private const string GetBlocked = "/api/Security/GetBlocklist";
+    private const string AddAddress = "/api/Security/AddToRDPWhitelist";
+    private const string RemoveAddress = "/api/Security/RemoveFromRDPWhitelist";
+    private const string GetAddresses = "/api/Security/GetRDPWhitelist";
+    private const string Block = "/api/Security/AddToServerBlocklist";
+    private const string Unblock = "/api/Security/RemoveFromServerBlocklist";
+    private const string GetBlocked = "/api/Security/GetServerBlocklist";
 
     [Fact]
-    public async Task AddToWhitelist_AdminWithAnAddress_WhitelistsItForTheAccount()
+    public async Task AddToRDPWhitelist_AdminWithAnAddress_WhitelistsItForTheAccount()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -37,7 +37,7 @@ public class SecurityTests
     // The page sends no address when the field is empty, so the caller's own is whitelisted. Behind a dual-stack
     // listener an IPv4 caller shows up as ::ffff:1.2.3.4, which the firewall wouldn't match
     [Fact]
-    public async Task AddToWhitelist_NoAddress_WhitelistsTheCallersAsIPv4()
+    public async Task AddToRDPWhitelist_NoAddress_WhitelistsTheCallersAsIPv4()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:5.6.7.8"));
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -50,7 +50,7 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task AddToWhitelist_AddressWindowsWouldReject_Answers400WithTheReason()
+    public async Task AddToRDPWhitelist_AddressWindowsWouldReject_Answers400WithTheReason()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -63,7 +63,7 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task GetWhitelist_Admin_GivesTheCallersAddressAndTheAllowedOnes()
+    public async Task GetRDPWhitelist_Admin_GivesTheCallersAddressAndTheAllowedOnes()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:5.6.7.8"));
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -86,7 +86,7 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task RemoveFromWhitelist_AllowedAddress_RemovesIt()
+    public async Task RemoveFromRDPWhitelist_AllowedAddress_RemovesIt()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -101,7 +101,7 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task AddToBlocklist_ThenRemoveFromIt_BlocksTheAddressForAsLong()
+    public async Task AddToServerBlocklist_ThenRemoveFromIt_BlocksTheAddressForAsLong()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -111,18 +111,18 @@ public class SecurityTests
         Assert.Equal("1.2.3.4 is blocked.", await JsonResponses.MessageOf(blocked));
         BlockedIpAddress row = Assert.Single(backend.BlockedIpAddresses);
         Assert.Equal((1, "1.2.3.4", 7), (row.BlockedByAccountId, row.IpAddress, row.RejectedAccountId));
-        backend.FirewallRules.Received(1).SetBlockedAddresses(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));
+        backend.FirewallRules.Received(1).SetServerBlocklist(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));
 
         using HttpResponseMessage unblocked = await client.DeleteAsync($"{Unblock}?address=1.2.3.4", TestContext.Current.CancellationToken);
 
         Assert.Equal("1.2.3.4 is no longer blocked.", await JsonResponses.MessageOf(unblocked));
         Assert.Empty(backend.BlockedIpAddresses);
-        backend.FirewallRules.Received(1).SetBlockedAddresses(Arg.Is<List<string>>(addresses => addresses.Count == 0));
+        backend.FirewallRules.Received(1).SetServerBlocklist(Arg.Is<List<string>>(addresses => addresses.Count == 0));
     }
 
     // Behind a dual-stack listener the caller shows up as ::ffff:5.6.7.8, which must count as the same address
     [Fact]
-    public async Task AddToBlocklist_TheCallersOwnAddress_Answers400AndBlocksNothing()
+    public async Task AddToServerBlocklist_TheCallersOwnAddress_Answers400AndBlocksNothing()
     {
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:5.6.7.8"));
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -135,7 +135,7 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task GetBlocklist_Admin_GivesTheBlockedAddressesWithTheirAccounts()
+    public async Task GetServerBlocklist_Admin_GivesTheBlockedAddressesWithTheirAccounts()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await LoggedInAdminAsync(backend);
@@ -167,7 +167,7 @@ public class SecurityTests
     private static void AssertNothingBlocked(TestBackend backend)
     {
         Assert.Empty(backend.BlockedIpAddresses);
-        backend.FirewallRules.DidNotReceiveWithAnyArgs().SetBlockedAddresses(default!);
+        backend.FirewallRules.DidNotReceiveWithAnyArgs().SetServerBlocklist(default!);
     }
 
     private static void AssertNothingWhitelisted(TestBackend backend)

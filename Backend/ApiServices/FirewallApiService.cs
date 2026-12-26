@@ -18,12 +18,12 @@ public class FirewallApiService(
     // Changes and expiry runs go one at a time, so none undoes another halfway
     private static readonly SemaphoreSlim firewallChangeLock = new(1, 1);
 
-    public Task<List<PermittedIpAddressResource>> GetWhitelist()
+    public Task<List<PermittedIpAddressResource>> GetRDPWhitelist()
     {
         return permittedIpAddressService.GetIPAddressesAsync();
     }
 
-    public async Task AddRDPRule(int accountId, string ipAddress)
+    public async Task AddToRDPWhitelist(int accountId, string ipAddress)
     {
         if (!StringTools.ValidateIPv4(ipAddress))
         {
@@ -42,12 +42,12 @@ public class FirewallApiService(
         });
     }
 
-    public Task RemoveRDPRule(string ipAddress)
+    public Task RemoveFromRDPWhitelist(string ipAddress)
     {
         return ChangeFirewallAsync(() => RemoveAddressesAsync([ipAddress]));
     }
 
-    public Task RemoveExpiredRDPRules()
+    public Task RemoveExpiredFromRDPWhitelist()
     {
         return ChangeFirewallAsync(async () =>
         {
@@ -67,12 +67,12 @@ public class FirewallApiService(
         });
     }
 
-    public Task<List<BlockedIpAddressResource>> GetBlocklist()
+    public Task<List<BlockedIpAddressResource>> GetServerBlocklist()
     {
         return blockedIpAddressService.GetIPAddressesAsync();
     }
 
-    public async Task BlockAddress(int accountId, string ipAddress, string callerAddress, int? rejectedAccountId = null)
+    public async Task AddToServerBlocklist(int accountId, string ipAddress, string callerAddress, int? rejectedAccountId = null)
     {
         if (!StringTools.ValidateIPv4(ipAddress))
         {
@@ -88,12 +88,12 @@ public class FirewallApiService(
         {
             // Database first, as the rule is made from the table
             await blockedIpAddressService.AddAsync(accountId, ipAddress, rejectedAccountId);
-            firewallRuleService.SetBlockedAddresses(await GetBlockedAddressesAsync());
+            firewallRuleService.SetServerBlocklist(await GetBlockedAddressesAsync());
             logger.LogInformation($"Added the following IP address to the blocklist: {ipAddress}");
         });
     }
 
-    public Task UnblockAddress(string ipAddress)
+    public Task RemoveFromServerBlocklist(string ipAddress)
     {
         return ChangeFirewallAsync(async () =>
         {
@@ -101,7 +101,7 @@ public class FirewallApiService(
             _ = ipAddresses.Remove(ipAddress);
 
             // The rule changes first, so a failed change leaves the entry to try again
-            firewallRuleService.SetBlockedAddresses(ipAddresses);
+            firewallRuleService.SetServerBlocklist(ipAddresses);
             await blockedIpAddressService.RemoveAsync(ipAddress);
             logger.LogInformation($"Removed the following IP address from the blocklist: {ipAddress}");
         });

@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Route } from "react-router-dom";
-import Whitelist from "../../src/pages/Whitelist";
+import RDPWhitelist from "../../src/pages/RDPWhitelist";
 import LogTools from "../../src/tools/LogTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { catchNotifications } from "../common/Notifications";
@@ -11,8 +11,8 @@ import { loggedInUser, renderAt } from "../common/Rendering";
 import { answer, answerEveryRequestWith, requests } from "../mocks/AxiosMock";
 import { setUpFakeIntersections } from "../mocks/IntersectionMock";
 
-const addAddress = `${backendUrl}/Security/AddToWhitelist`;
-const getWhitelist = `${backendUrl}/Security/GetWhitelist`;
+const addAddress = `${backendUrl}/Security/AddToRDPWhitelist`;
+const getRDPWhitelist = `${backendUrl}/Security/GetRDPWhitelist`;
 
 // The first one's time is up
 const addresses = [
@@ -27,16 +27,16 @@ beforeEach(() => {
   catchNotifications();
   answer((config) => ({
     status: 200,
-    data: config.url === getWhitelist
+    data: config.url === getRDPWhitelist
       ? { content: { ownAddress: "5.6.7.8", addresses } }
       : { message: "Firewall rule updated successfully." },
   }));
-  renderAt("/firewall", <Route path="/firewall" element={<Whitelist />} />, loggedInUser("Admin"));
+  renderAt("/firewall", <Route path="/firewall" element={<RDPWhitelist />} />, loggedInUser("Admin"));
 });
 
 afterEach(cleanup);
 
-describe("Whitelist", () => {
+describe("RDPWhitelist", () => {
   it("shows the caller's own address, and the allowed ones with their time", async () => {
     expect(await screen.findByText("5.6.7.8")).toBeDefined();
 
@@ -50,9 +50,9 @@ describe("Whitelist", () => {
     await userEvent.click(screen.getByRole("button", { name: "Allow the address" }));
 
     await waitFor(() => expect(sentRequests()).toEqual([
-      ["get", getWhitelist],
+      ["get", getRDPWhitelist],
       ["post", `${addAddress}?address=1.2.3.4`],
-      ["get", getWhitelist],
+      ["get", getRDPWhitelist],
     ]));
     expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("Firewall rule updated successfully.");
     expect(screen.getByLabelText<HTMLInputElement>("IPv4 address").value).toBe("");
@@ -76,9 +76,9 @@ describe("Whitelist", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Remove 1.1.1.1" }));
 
     await waitFor(() => expect(sentRequests()).toEqual([
-      ["get", getWhitelist],
-      ["delete", `${backendUrl}/Security/RemoveFromWhitelist?address=1.1.1.1`],
-      ["get", getWhitelist],
+      ["get", getRDPWhitelist],
+      ["delete", `${backendUrl}/Security/RemoveFromRDPWhitelist?address=1.1.1.1`],
+      ["get", getRDPWhitelist],
     ]));
     expect(LogTools.setSuccessNotification).toHaveBeenCalledOnce();
     expect(screen.getByLabelText<HTMLInputElement>("IPv4 address").value).toBe("1.2.3");
