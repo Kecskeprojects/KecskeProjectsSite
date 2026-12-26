@@ -1,7 +1,10 @@
+import type IInputTypeDefinition from "./IInputTypeDefinition";
+
 export default interface IInputForEdit {
   label: string;
   name: string;
-  inputType: string;
+  // One of InputTypes
+  inputType: IInputTypeDefinition;
   className?: string;
   // What the field has when the window opens; "true" for a ticked checkbox
   startValue?: string;

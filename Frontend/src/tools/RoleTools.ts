@@ -1,4 +1,4 @@
-import InputTypesEnum from "../enum/InputTypesEnum";
+import InputTypes from "../enum/InputTypes";
 import type IInputForEdit from "../interface/input/IInputForEdit";
 
 export default class RoleTools {
@@ -7,7 +7,7 @@ export default class RoleTools {
     return roles.map((role) => ({
       label: role,
       name: role,
-      inputType: InputTypesEnum.Checkbox,
+      inputType: InputTypes.Checkbox,
       startValue: switchedOnRoles.includes(role) ? "true" : undefined,
     }));
   }

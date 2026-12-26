@@ -1,4 +1,4 @@
-import InputTypesEnum from "../../../enum/InputTypesEnum";
+import InputTypes from "../../../enum/InputTypes";
 import type IInputForEdit from "../../../interface/input/IInputForEdit";
 import type IWindowDescription from "../../../interface/window/IWindowDescription";
 import AccountService from "../../../services/AccountService";
@@ -13,7 +13,7 @@ export default class OwnSecretKeyWindowDescription implements IWindowDescription
     {
       label: "Current password",
       name: "currentPasswordForSecretKey",
-      inputType: InputTypesEnum.Password,
+      inputType: InputTypes.Password,
       isRequired: true,
       autoComplete: "current-password",
     },

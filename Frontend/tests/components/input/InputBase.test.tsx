@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import InputBase from "../../../src/components/input/InputBase";
-import InputTypesEnum from "../../../src/enum/InputTypesEnum";
+import InputTypes from "../../../src/enum/InputTypes";
 import type IInputBaseProps from "../../../src/interface/input/IInputBaseProps";
 
 afterEach(cleanup);
@@ -12,7 +12,7 @@ const onUpdate = vi.fn();
 
 function renderField(props: Partial<IInputBaseProps> = {}): HTMLElement {
   const { container } = render(
-    <InputBase label="Name" name="name" inputType={InputTypesEnum.Text} editedItem={{}} onUpdate={onUpdate} {...props} />,
+    <InputBase label="Name" name="name" inputType={InputTypes.Text} editedItem={{}} onUpdate={onUpdate} {...props} />,
   );
   return container;
 }
@@ -26,25 +26,25 @@ describe("InputBase", () => {
     expect(input.name).toBe("name");
   });
 
-  it.each([
-    [InputTypesEnum.Text, "text", false],
-    [InputTypesEnum.Password, "password", false],
-    [InputTypesEnum.File, "file", false],
-    [InputTypesEnum.MultiFile, "file", true],
-    [InputTypesEnum.Checkbox, "checkbox", false],
-    [InputTypesEnum.Disabled, "text", false],
-  ])("renders the %s type as an input of type %s", (inputType, expectedType, expectedMultiple) => {
-    renderField({ inputType });
+  it.each<[keyof typeof InputTypes, string, boolean]>([
+    ["Text", "text", false],
+    ["Password", "password", false],
+    ["File", "file", false],
+    ["MultiFile", "file", true],
+    ["Checkbox", "checkbox", false],
+    ["Disabled", "text", false],
+  ])("renders the %s type as an input of type %s", (typeName, expectedType, expectedMultiple) => {
+    renderField({ inputType: InputTypes[typeName] });
 
     const input = screen.getByLabelText<HTMLInputElement>("Name");
     expect(input.type).toBe(expectedType);
     expect(input.multiple).toBe(expectedMultiple);
-    expect(input.disabled).toBe(inputType === InputTypesEnum.Disabled);
+    expect(input.disabled).toBe(typeName === "Disabled");
   });
 
   // Checked, the form sends "true", which the backend reads as a bool; the browser's default would be "on"
   it("gives a checkbox the value true", () => {
-    renderField({ inputType: InputTypesEnum.Checkbox });
+    renderField({ inputType: InputTypes.Checkbox });
 
     expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("true");
   });
@@ -59,7 +59,7 @@ describe("InputBase", () => {
 
   // A checkbox's value is always "true"; whether it is ticked is what the form's other fields may depend on
   it("passes a checkbox as true when ticked and empty when unticked", async () => {
-    renderField({ inputType: InputTypesEnum.Checkbox });
+    renderField({ inputType: InputTypes.Checkbox });
 
     await userEvent.click(screen.getByLabelText("Name"));
     expect(onUpdate).toHaveBeenLastCalledWith("name", "true", screen.getByLabelText("Name"));
@@ -71,7 +71,7 @@ describe("InputBase", () => {
   it("passes the input on, for the files picked in it", async () => {
     const files = [new File(["a"], "a.txt"), new File(["b"], "b.txt")];
     onUpdate.mockReset();
-    renderField({ inputType: InputTypesEnum.MultiFile });
+    renderField({ inputType: InputTypes.MultiFile });
 
     await userEvent.upload(screen.getByLabelText("Name"), files);
 
@@ -110,14 +110,14 @@ describe("InputBase", () => {
   });
 
   // The CSS styles the label by the state of the input before it, and the class says how
-  it.each([
-    [InputTypesEnum.Text, "field"],
-    [InputTypesEnum.Password, "field"],
-    [InputTypesEnum.Checkbox, "toggle"],
-    [InputTypesEnum.File, "file-field"],
-    [InputTypesEnum.MultiFile, "file-field"],
-  ])("puts the label of the %s type after the input, in a %s", (inputType, fieldClass) => {
-    renderField({ inputType });
+  it.each<[keyof typeof InputTypes, string]>([
+    ["Text", "field"],
+    ["Password", "field"],
+    ["Checkbox", "toggle"],
+    ["File", "file-field"],
+    ["MultiFile", "file-field"],
+  ])("puts the label of the %s type after the input, in a %s", (typeName, fieldClass) => {
+    renderField({ inputType: InputTypes[typeName] });
 
     const input = screen.getByLabelText("Name");
     expect(input.nextElementSibling).toBe(screen.getByText("Name"));
@@ -133,7 +133,7 @@ describe("InputBase", () => {
 
   // Hidden from the keyboard, the checkbox couldn't be ticked without a mouse
   it("ticks a checkbox from the keyboard", async () => {
-    renderField({ inputType: InputTypesEnum.Checkbox });
+    renderField({ inputType: InputTypes.Checkbox });
 
     await userEvent.tab();
     await userEvent.keyboard(" ");
@@ -145,12 +145,5 @@ describe("InputBase", () => {
     renderField({ validation: () => "A name is required." });
 
     expect(screen.getByText("A name is required.")).toBeDefined();
-  });
-
-  it("shows the label but no input for a type it doesn't know", () => {
-    renderField({ inputType: "date" });
-
-    expect(screen.getByText("Name")).toBeDefined();
-    expect(screen.queryByRole("textbox")).toBeNull();
   });
 });

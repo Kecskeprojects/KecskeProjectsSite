@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import EditWindowBase from "../../../src/components/window/EditWindowBase";
-import InputTypesEnum from "../../../src/enum/InputTypesEnum";
+import InputTypes from "../../../src/enum/InputTypes";
 import type IInputForEdit from "../../../src/interface/input/IInputForEdit";
 import type IWindowDescription from "../../../src/interface/window/IWindowDescription";
 import ResponseObject from "../../../src/models/ResponseObject";
@@ -24,8 +24,8 @@ class TestWindow implements IWindowDescription {
   buttonText?: string = "Save";
   serviceFunction = serviceFunction;
   inputArray: Array<IInputForEdit> = [
-    { label: "Name", name: "name", inputType: InputTypesEnum.Text },
-    { label: "Remember me", name: "rememberMe", inputType: InputTypesEnum.Checkbox },
+    { label: "Name", name: "name", inputType: InputTypes.Text },
+    { label: "Remember me", name: "rememberMe", inputType: InputTypes.Checkbox },
   ];
 }
 
@@ -39,7 +39,7 @@ class WindowWithLead extends TestWindow {
 
 class WindowWithRequiredName extends TestWindow {
   inputArray: Array<IInputForEdit> = [
-    { label: "Name", name: "name", inputType: InputTypesEnum.Text, isRequired: true },
+    { label: "Name", name: "name", inputType: InputTypes.Text, isRequired: true },
   ];
 }
 
@@ -49,12 +49,12 @@ class WindowWithExtraButton extends TestWindow {
 
 class WindowWithStartValues extends TestWindow {
   inputArray: Array<IInputForEdit> = [
-    { label: "Name", name: "name", inputType: InputTypesEnum.Text, startValue: "Kecske" },
-    { label: "Remember me", name: "rememberMe", inputType: InputTypesEnum.Checkbox, startValue: "true" },
+    { label: "Name", name: "name", inputType: InputTypes.Text, startValue: "Kecske" },
+    { label: "Remember me", name: "rememberMe", inputType: InputTypes.Checkbox, startValue: "true" },
     {
       label: "Device name",
       name: "deviceName",
-      inputType: InputTypesEnum.Text,
+      inputType: InputTypes.Text,
       validation: (_, editedItem) => `${editedItem.name}, ${editedItem.rememberMe}`,
     },
   ];
@@ -66,14 +66,14 @@ class WindowWithDependentFields extends TestWindow {
     {
       label: "Name",
       name: "name",
-      inputType: InputTypesEnum.Text,
+      inputType: InputTypes.Text,
       validation: (_, editedItem) => (editedItem.name ? "" : "A name is required."),
     },
-    { label: "Remember me", name: "rememberMe", inputType: InputTypesEnum.Checkbox },
+    { label: "Remember me", name: "rememberMe", inputType: InputTypes.Checkbox },
     {
       label: "Device name",
       name: "deviceName",
-      inputType: InputTypesEnum.Text,
+      inputType: InputTypes.Text,
       isDisabled: (_, editedItem) => editedItem.rememberMe !== "true",
     },
   ];

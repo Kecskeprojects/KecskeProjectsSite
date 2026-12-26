@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type JSX } from "react";
-import InputTypesEnum from "../../enum/InputTypesEnum";
+import InputTypes from "../../enum/InputTypes";
 import type IUpload from "../../interface/upload/IUpload";
 import type IUploadDialogProps from "../../interface/upload/IUploadDialogProps";
 import FileRouteTools from "../../tools/files/FileRouteTools";
@@ -28,7 +28,7 @@ export default function UploadDialog(props: IUploadDialogProps): JSX.Element {
         <p className="drop-hint">Drop files here or anywhere on the folder's page, or</p>
         <InputBase
           className="file-button"
-          inputType={InputTypesEnum.MultiFile}
+          inputType={InputTypes.MultiFile}
           label="Choose files"
           name="files"
           editedItem={{}}

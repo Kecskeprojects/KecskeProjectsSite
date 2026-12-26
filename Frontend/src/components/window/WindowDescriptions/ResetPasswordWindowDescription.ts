@@ -1,5 +1,5 @@
 import Constants from "../../../enum/Constants";
-import InputTypesEnum from "../../../enum/InputTypesEnum";
+import InputTypes from "../../../enum/InputTypes";
 import type IInputForEdit from "../../../interface/input/IInputForEdit";
 import type IWindowDescription from "../../../interface/window/IWindowDescription";
 import AccountService from "../../../services/AccountService";
@@ -14,7 +14,7 @@ export default class ResetPasswordWindowDescription implements IWindowDescriptio
     {
       label: "User name",
       name: "username",
-      inputType: InputTypesEnum.Text,
+      inputType: InputTypes.Text,
       isRequired: true,
       maxLength: Constants.MaxUserNameLength,
       autoComplete: "username",
@@ -22,7 +22,7 @@ export default class ResetPasswordWindowDescription implements IWindowDescriptio
     {
       label: "Secret key",
       name: "secretKey",
-      inputType: InputTypesEnum.Text,
+      inputType: InputTypes.Text,
       isRequired: true,
       minLength: Constants.SecretKeyLength,
       maxLength: Constants.SecretKeyLength,
@@ -31,7 +31,7 @@ export default class ResetPasswordWindowDescription implements IWindowDescriptio
     {
       label: "New password",
       name: "password",
-      inputType: InputTypesEnum.Password,
+      inputType: InputTypes.Password,
       isRequired: true,
       minLength: Constants.MinPasswordLength,
       maxLength: Constants.MaxPasswordLength,

@@ -1,7 +1,7 @@
 import type { JSX } from "react";
-import InputTypesEnum from "../../enum/InputTypesEnum";
+import InputTypes from "../../enum/InputTypes";
 import type IInputBaseProps from "../../interface/input/IInputBaseProps";
-import InputTypeDefinitions from "./InputTypeDefinitions";
+import type IInputTypeDefinition from "../../interface/input/IInputTypeDefinition";
 
 export default function InputBase(props: IInputBaseProps): JSX.Element {
   const isHidden = props.isHidden ? props.isHidden(props.name, props.editedItem) : false;
@@ -13,7 +13,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
 
   const validationMessage = props.validation ? props.validation(props.name, props.editedItem) : undefined;
 
-  const type = InputTypeDefinitions.getType(isDisabled ? InputTypesEnum.Disabled : props.inputType);
+  const type: IInputTypeDefinition = isDisabled ? InputTypes.Disabled : props.inputType;
 
   function innerUpdatedHandler(e: React.InputEvent<HTMLInputElement>) {
     e.preventDefault();
@@ -26,10 +26,6 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
   }
 
   function renderInput(): JSX.Element {
-    if (!type) {
-      return <></>;
-    }
-
     // The placeholder is never seen: the CSS tells an empty text field by it
     return (
       <input
@@ -54,7 +50,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element {
   return (
     <div className={props.className}>
       {/* The label comes after the input, so the CSS can style it by the input's state */}
-      <div className={type?.fieldClass ?? "field"}>
+      <div className={type.fieldClass ?? "field"}>
         {renderInput()}
         <label htmlFor={props.name}>{props.label}</label>
       </div>

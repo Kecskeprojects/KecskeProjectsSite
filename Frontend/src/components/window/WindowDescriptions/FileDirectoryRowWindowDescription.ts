@@ -1,4 +1,4 @@
-import InputTypesEnum from "../../../enum/InputTypesEnum";
+import InputTypes from "../../../enum/InputTypes";
 import type IInputForEdit from "../../../interface/input/IInputForEdit";
 import type IWindowButton from "../../../interface/window/IWindowButton";
 import type IWindowDescription from "../../../interface/window/IWindowDescription";
@@ -50,7 +50,7 @@ export default class FileDirectoryRowWindowDescription implements IWindowDescrip
       this.inputArray.unshift({
         label: "Path, such as Videos/Private",
         name: "path",
-        inputType: InputTypesEnum.Text,
+        inputType: InputTypes.Text,
         className: "wide",
         isRequired: true,
         autoComplete: "off",

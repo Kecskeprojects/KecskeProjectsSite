@@ -1,4 +1,4 @@
-import InputTypesEnum from "../../../enum/InputTypesEnum";
+import InputTypes from "../../../enum/InputTypes";
 import type IInputForEdit from "../../../interface/input/IInputForEdit";
 import type IWindowDescription from "../../../interface/window/IWindowDescription";
 import type ResponseObject from "../../../models/ResponseObject";
@@ -14,7 +14,7 @@ export default class AllowAddressWindowDescription implements IWindowDescription
     {
       label: "IPv4 address",
       name: "address",
-      inputType: InputTypesEnum.Text,
+      inputType: InputTypes.Text,
       isRequired: true,
       autoComplete: "off",
     },

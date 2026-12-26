@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import EditWindowBase from "../../../src/components/window/EditWindowBase";
-import InputTypesEnum from "../../../src/enum/InputTypesEnum";
+import InputTypes from "../../../src/enum/InputTypes";
 import ResponseObject from "../../../src/models/ResponseObject";
 import { catchNotifications } from "../../common/Notifications";
 
@@ -15,7 +15,7 @@ it("keeps a dialog's values after a success", async () => {
   const windowDescription = {
     title: "Test window",
     buttonText: "Save",
-    inputArray: [{ label: "Name", name: "name", inputType: InputTypesEnum.Text, startValue: "Kecske" }],
+    inputArray: [{ label: "Name", name: "name", inputType: InputTypes.Text, startValue: "Kecske" }],
     serviceFunction: () => Promise.resolve(new ResponseObject({ message: "Saved." })),
   };
   render(<EditWindowBase isDialog windowDescription={windowDescription} onSuccess={onSuccess} />);
