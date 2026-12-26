@@ -13,7 +13,7 @@ export default class ChangePasswordWindowDescription implements IWindowDescripti
   inputArray: Array<IInputForEdit> = [
     {
       label: "Current password",
-      name: "currentPassword",
+      name: "currentPasswordForChange",
       inputType: InputTypesEnum.Password,
       isRequired: true,
       autoComplete: "current-password",

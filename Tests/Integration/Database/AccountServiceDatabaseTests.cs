@@ -89,10 +89,11 @@ public sealed class AccountServiceDatabaseTests(LocalDatabase database) : IClass
         _ = await RegisterAsync("anna");
         await ApproveAsync("anna", "Admin");
         int accountId = await AccountIdOfAsync("kecske");
+        int adminAccountId = await AccountIdOfAsync("anna");
 
         await using (AsyncServiceScope scope = database.NewScope())
         {
-            await Service(scope).UpdateAccountAsync(accountId, RegistrationStatusEnum.Rejected, ["Admin", "Friends"]);
+            await Service(scope).UpdateAccountAsync(adminAccountId, accountId, RegistrationStatusEnum.Rejected, ["Admin", "Friends"]);
         }
 
         await using AsyncServiceScope readScope = database.NewScope();

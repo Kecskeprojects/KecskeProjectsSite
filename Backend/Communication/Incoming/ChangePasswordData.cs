@@ -6,7 +6,7 @@ namespace Backend.Communication.Incoming;
 public class ChangePasswordData
 {
     [Required]
-    public string CurrentPassword { get; set; } = null!;
+    public string CurrentPasswordForChange { get; set; } = null!;
 
     [Required]
     [Length(6, 100, ErrorMessage = ErrorMessageConstants.PasswordLength)]

@@ -108,7 +108,7 @@ public class SecurityTests
 
         using HttpResponseMessage blocked = await client.PostAsync($"{Block}?address=%201.2.3.4%20&rejectedAccountId=7", null, TestContext.Current.CancellationToken);
 
-        Assert.Equal("1.2.3.4 is blocked.", await JsonResponses.MessageOf(blocked));
+        Assert.Equal("The address is blocked.", await JsonResponses.MessageOf(blocked));
         BlockedIpAddress row = Assert.Single(backend.BlockedIpAddresses);
         Assert.Equal((1, "1.2.3.4", 7), (row.BlockedByAccountId, row.IpAddress, row.RejectedAccountId));
         backend.FirewallRules.Received(1).SetServerBlocklist(Arg.Is<List<string>>(addresses => addresses.Single() == "1.2.3.4"));

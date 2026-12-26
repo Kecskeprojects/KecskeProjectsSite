@@ -20,13 +20,18 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function changePassword(): Promise<void> {
-  await userEvent.type(screen.getByLabelText("Current password"), "correct horse");
+  await userEvent.type(currentPassword(), "correct horse");
   await userEvent.type(screen.getByLabelText("New password"), "new password");
   await userEvent.click(screen.getByRole("button", { name: "Change the password" }));
 }
 
 function typedPasswords(): Array<string> {
-  return ["Current password", "New password"].map((label) => screen.getByLabelText<HTMLInputElement>(label).value);
+  return [currentPassword().value, screen.getByLabelText<HTMLInputElement>("New password").value];
+}
+
+// The form for a new secret key, below it, has a field of this name too
+function currentPassword(): HTMLInputElement {
+  return screen.getAllByLabelText<HTMLInputElement>("Current password")[0];
 }
 
 describe("Profile", () => {
@@ -42,7 +47,7 @@ describe("Profile", () => {
 
     await waitFor(() => expect(typedPasswords()).toEqual(["", ""]));
     expect(requests.map(({ method, url }) => [method, url])).toEqual([["put", `${backendUrl}/Account/ChangePassword`]]);
-    expect(Object.fromEntries(requests[0].data as FormData)).toEqual({ currentPassword: "correct horse", newPassword: "new password" });
+    expect(Object.fromEntries(requests[0].data as FormData)).toEqual({ currentPasswordForChange: "correct horse", newPassword: "new password" });
     expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("Your password has been changed!");
   });
 

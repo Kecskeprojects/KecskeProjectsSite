@@ -73,21 +73,17 @@ internal sealed class AccountService(
         _ = await repository.SaveChangesAsync();
     }
 
-    public async Task<string> GenerateNewSecretKeyAsync(int accountId)
+    public async Task<string> GenerateNewSecretKeyAsync(int loggedInAccountId, int accountId)
     {
-        Account account = await GetByIdAsync(accountId);
+        // Their own one takes the password, or a browser left logged in would be enough to take the account over
+        ThrowIfOwnAccount(loggedInAccountId, accountId);
 
-        string uuid = Guid.NewGuid().ToString();
-        account.SecretKey = PasswordHasherTools.GetHashBytes(account, uuid);
-        _ = await repository.SaveChangesAsync();
-
-        return uuid;
+        return await ReplaceSecretKeyAsync(await GetByIdAsync(accountId));
     }
 
     public async Task<string> GenerateOwnSecretKeyAsync(int accountId, string password)
     {
-        _ = await GetByPasswordAsync(accountId, password);
-        return await GenerateNewSecretKeyAsync(accountId);
+        return await ReplaceSecretKeyAsync(await GetByPasswordAsync(accountId, password));
     }
 
     public async Task ChangePasswordAsync(int accountId, string currentPassword, string newPassword)
@@ -119,8 +115,11 @@ internal sealed class AccountService(
         return MapList<Account, AccountResource>(accounts.OrderBy(a => a.RegistrationStatus).ToList());
     }
 
-    public async Task UpdateAccountAsync(int accountId, RegistrationStatusEnum registrationStatus, List<string> roleNames)
+    public async Task UpdateAccountAsync(int loggedInAccountId, int accountId, RegistrationStatusEnum registrationStatus, List<string> roleNames)
     {
+        // Whoever takes their own Admin role or approval couldn't give it back
+        ThrowIfOwnAccount(loggedInAccountId, accountId);
+
         Account account = await repository.FirstOrDefaultAsync(a => a.AccountId == accountId, a => a.Roles)
             ?? throw new NotFoundException("Account with that ID doesn't exist.");
 
@@ -128,6 +127,23 @@ internal sealed class AccountService(
         account.Roles = await roleRepository.GetListAsync(role => roleNames.Contains(role.Name));
 
         _ = await repository.SaveChangesAsync();
+    }
+
+    private static void ThrowIfOwnAccount(int loggedInAccountId, int accountId)
+    {
+        if (accountId == loggedInAccountId)
+        {
+            throw new OwnAccountException("You can't change your own account here.");
+        }
+    }
+
+    private async Task<string> ReplaceSecretKeyAsync(Account account)
+    {
+        string uuid = Guid.NewGuid().ToString();
+        account.SecretKey = PasswordHasherTools.GetHashBytes(account, uuid);
+        _ = await repository.SaveChangesAsync();
+
+        return uuid;
     }
 
     private async Task<Account> GetByPasswordAsync(int accountId, string password)

@@ -2,6 +2,7 @@
 using Backend.Communication.Outgoing;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
+using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,18 +21,15 @@ public class SecurityController(
     [HttpGet]
     public async Task<IActionResult> GetRDPWhitelist()
     {
-        return ContentResult(new RDPWhitelistData
-        {
-            OwnAddress = GetCallerAddress(),
-            Addresses = await service.GetRDPWhitelist(),
-        });
+        RDPWhitelistData whitelist = await service.GetRDPWhitelist(GetCallerAddress());
+        return ContentResult(whitelist);
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpPost]
     public async Task<IActionResult> AddToRDPWhitelist([FromQuery] string? address)
     {
-        await service.AddToRDPWhitelist(LoggedInAccount!.AccountId, address?.Trim() ?? GetCallerAddress());
+        await service.AddToRDPWhitelist(LoggedInAccount!.AccountId, address, GetCallerAddress());
         return MessageResult("Firewall rule updated successfully.");
     }
 
@@ -47,16 +45,16 @@ public class SecurityController(
     [HttpGet]
     public async Task<IActionResult> GetServerBlocklist()
     {
-        return ContentResult(await service.GetServerBlocklist());
+        List<BlockedIpAddressResource> addresses = await service.GetServerBlocklist();
+        return ContentResult(addresses);
     }
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpPost]
     public async Task<IActionResult> AddToServerBlocklist([FromQuery] string address, [FromQuery] int? rejectedAccountId)
     {
-        address = address.Trim();
         await service.AddToServerBlocklist(LoggedInAccount!.AccountId, address, GetCallerAddress(), rejectedAccountId);
-        return MessageResult($"{address} is blocked.");
+        return MessageResult("The address is blocked.");
     }
 
     [Authorize(Roles = RoleConstants.Admin)]

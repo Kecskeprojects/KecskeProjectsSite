@@ -86,7 +86,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 Backend:
 
-10. **`SecurityController` like the other controllers** (50): the service builds the data and trims the address, and the check for one's own account and address is made on the same level. The profile's two password fields are called `currentPasswordForChange` and `currentPasswordForSecretKey`, as a field's name is its id on the page. A commit of its own: every async method ends in `Async`, but a controller's actions.
 
 Frontend:
 

@@ -30,6 +30,7 @@ public class ErrorLoggingFilterAttributeTests
         AssertAnswer(StatusCodes.Status409Conflict, "Username already exists.", new ConflictException("Username already exists."));
         // Not 401: the frontend treats a 401 as an expired session and redirects to the login page
         AssertAnswer(StatusCodes.Status400BadRequest, "Key is incorrect.", new InvalidSecretException("Key is incorrect."));
+        AssertAnswer(StatusCodes.Status400BadRequest, "Not your own.", new OwnAccountException("Not your own."));
         AssertAnswer(StatusCodes.Status400BadRequest, "Something to read.", new UnmappedServiceException("Something to read."));
     }
 

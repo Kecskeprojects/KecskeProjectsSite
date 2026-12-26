@@ -19,6 +19,7 @@ namespace Tests.Unit.DatabaseORM.Service;
 public class AccountServiceTests
 {
     private const int AccountId = 7;
+    private const int AdminAccountId = 1;
     private const string UserName = "kecske";
     private const string Password = "correct horse battery staple";
     private const string NewPassword = "new password";
@@ -148,7 +149,7 @@ public class AccountServiceTests
     {
         string oldKey = await RegisterApprovedAccountAsync();
 
-        string newKey = await service.GenerateNewSecretKeyAsync(AccountId);
+        string newKey = await service.GenerateNewSecretKeyAsync(AdminAccountId, AccountId);
 
         Assert.NotEqual(oldKey, newKey);
         _ = await Assert.ThrowsAsync<InvalidSecretException>(() => service.ResetPasswordAsync(UserName, oldKey, NewPassword));
@@ -159,7 +160,7 @@ public class AccountServiceTests
     [Fact]
     public async Task GenerateNewSecretKeyAsync_UnknownId_ThrowsNotFound()
     {
-        _ = await Assert.ThrowsAsync<NotFoundException>(() => service.GenerateNewSecretKeyAsync(AccountId));
+        _ = await Assert.ThrowsAsync<NotFoundException>(() => service.GenerateNewSecretKeyAsync(AdminAccountId, AccountId));
     }
     #endregion
 
@@ -214,7 +215,7 @@ public class AccountServiceTests
     [Fact]
     public async Task UpdateAccountAsync_UnknownId_ThrowsNotFound()
     {
-        _ = await Assert.ThrowsAsync<NotFoundException>(() => service.UpdateAccountAsync(AccountId, RegistrationStatusEnum.Approved, []));
+        _ = await Assert.ThrowsAsync<NotFoundException>(() => service.UpdateAccountAsync(AdminAccountId, AccountId, RegistrationStatusEnum.Approved, []));
     }
     #endregion
 

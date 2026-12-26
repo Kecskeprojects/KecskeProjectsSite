@@ -59,7 +59,7 @@ public class FirewallApiServiceTests
     [Fact]
     public async Task AddToRDPWhitelist_InvalidAddress_Throws400AndChangesNothing()
     {
-        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => service.AddToRDPWhitelist(1, "1.2.3.04"));
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => service.AddToRDPWhitelist(1, "1.2.3.04", "5.6.7.8"));
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
         Assert.Empty(rows);
@@ -72,7 +72,7 @@ public class FirewallApiServiceTests
     {
         AddRows(("5.6.7.8", now.AddMinutes(30)));
 
-        await service.AddToRDPWhitelist(1, "1.2.3.4");
+        await service.AddToRDPWhitelist(1, "1.2.3.4", "5.6.7.8");
 
         PermittedIpAddress row = Assert.Single(rows, row => row.IpAddress == "1.2.3.4");
         Assert.Equal((1, now.UtcDateTime.AddMinutes(60)), (row.AccountId, row.ExpiresOnUtc));
@@ -145,7 +145,7 @@ public class FirewallApiServiceTests
     #region ServerBlocklist
     [Theory]
     [InlineData("1.2.3.04")]
-    [InlineData("5.6.7.8")]
+    [InlineData(" 5.6.7.8 ")]
     public async Task AddToServerBlocklist_InvalidOrTheCallersOwn_Throws400AndChangesNothing(string ipAddress)
     {
         ApiException exception = await Assert.ThrowsAsync<ApiException>(() => service.AddToServerBlocklist(1, ipAddress, "5.6.7.8"));
@@ -208,7 +208,7 @@ public class FirewallApiServiceTests
             rulesBeingChanged.Set();
             _ = releaseTheRules.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         });
-        Task whitelisting = Task.Run(() => service.AddToRDPWhitelist(1, "1.2.3.4"), TestContext.Current.CancellationToken);
+        Task whitelisting = Task.Run(() => service.AddToRDPWhitelist(1, "1.2.3.4", "5.6.7.8"), TestContext.Current.CancellationToken);
         Assert.True(rulesBeingChanged.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         int callsBefore = repository.ReceivedCalls().Count();
 

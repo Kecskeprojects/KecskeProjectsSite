@@ -325,7 +325,7 @@ public class AccountTests
     // Both forms of the profile page in one: each takes its own fields
     private static FormUrlEncodedContent OwnForm(string password)
     {
-        return new FormUrlEncodedContent([new("currentPassword", password), new("newPassword", NewPassword), new("password", password)]);
+        return new FormUrlEncodedContent([new("currentPasswordForChange", password), new("newPassword", NewPassword), new("currentPasswordForSecretKey", password)]);
     }
 
     private static FormUrlEncodedContent ResetForm(string userName, string secretKey, string password)

@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Communication.Outgoing;
 using Backend.Interface.SystemServices;
 using Backend.Tools;
 using DatabaseORM.Communication.Resource;
@@ -18,13 +19,19 @@ public class FirewallApiService(
     // Changes and expiry runs go one at a time, so none undoes another halfway
     private static readonly SemaphoreSlim firewallChangeLock = new(1, 1);
 
-    public Task<List<PermittedIpAddressResource>> GetRDPWhitelist()
+    public async Task<RDPWhitelistData> GetRDPWhitelist(string callerAddress)
     {
-        return permittedIpAddressService.GetIPAddressesAsync();
+        return new RDPWhitelistData
+        {
+            OwnAddress = callerAddress,
+            Addresses = await permittedIpAddressService.GetIPAddressesAsync()
+        };
     }
 
-    public async Task AddToRDPWhitelist(int accountId, string ipAddress)
+    // Without an address it is the caller's own
+    public async Task AddToRDPWhitelist(int accountId, string? ipAddress, string callerAddress)
     {
+        ipAddress = ipAddress?.Trim() ?? callerAddress;
         if (!StringTools.ValidateIPv4(ipAddress))
         {
             throw new ApiException(StatusCodes.Status400BadRequest, $"'{ipAddress}' is not an IPv4 address. Only IPv4 addresses can be whitelisted.");
@@ -74,6 +81,7 @@ public class FirewallApiService(
 
     public async Task AddToServerBlocklist(int accountId, string ipAddress, string callerAddress, int? rejectedAccountId = null)
     {
+        ipAddress = ipAddress.Trim();
         if (!StringTools.ValidateIPv4(ipAddress))
         {
             throw new ApiException(StatusCodes.Status400BadRequest, $"'{ipAddress}' is not an IPv4 address. Only IPv4 addresses can be blocked.");

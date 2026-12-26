@@ -14,21 +14,26 @@ setUpFakeBackend();
 
 afterEach(cleanup);
 
+// The form that changes the password, above it, has a field of this name too
+function currentPassword(): HTMLInputElement {
+  return screen.getAllByLabelText<HTMLInputElement>("Current password")[1];
+}
+
 it("shows a new secret key once, and empties the field", async () => {
   answerEveryRequestWith(200, { content: secretKey });
   renderAt("/profile", <Route path="/profile" element={<Profile />} />, loggedInUser());
 
-  await userEvent.type(screen.getByLabelText("Password"), "correct horse");
+  await userEvent.type(currentPassword(), "correct horse");
   await userEvent.click(screen.getByRole("button", { name: "Make a new key" }));
 
   await screen.findByRole("dialog", { name: "New secret key" });
   expect(screen.getByText(secretKey)).toBeDefined();
   expect(requests.map(({ method, url }) => [method, url])).toEqual([["put", `${backendUrl}/Account/GenerateOwnSecretKey`]]);
-  expect(Object.fromEntries(requests[0].data as FormData)).toEqual({ password: "correct horse" });
+  expect(Object.fromEntries(requests[0].data as FormData)).toEqual({ currentPasswordForSecretKey: "correct horse" });
 
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.queryByText(secretKey)).toBeNull();
-  expect(screen.getByLabelText<HTMLInputElement>("Password").value).toBe("");
+  expect(currentPassword().value).toBe("");
 });

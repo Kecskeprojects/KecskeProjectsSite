@@ -45,13 +45,7 @@ public class AccountController(
     [DisableRateLimiting]
     public async Task<IActionResult> UpdateAccount([FromRoute] int accountId, [FromForm] UpdateAccountData form)
     {
-        // Whoever takes their own Admin role or approval couldn't give it back
-        if (accountId == LoggedInAccount!.AccountId)
-        {
-            throw new ApiException(StatusCodes.Status400BadRequest, ErrorMessageConstants.OwnAccount);
-        }
-
-        await service.UpdateAccountAsync(accountId, form.RegistrationStatus, form.Roles);
+        await service.UpdateAccountAsync(LoggedInAccount!.AccountId, accountId, form.RegistrationStatus, form.Roles);
         return MessageResult("The account has been saved.");
     }
 
@@ -95,7 +89,7 @@ public class AccountController(
     public async Task<IActionResult> ChangePassword([FromForm] ChangePasswordData form)
     {
         int accountId = LoggedInAccount!.AccountId;
-        await service.ChangePasswordAsync(accountId, form.CurrentPassword, form.NewPassword);
+        await service.ChangePasswordAsync(accountId, form.CurrentPasswordForChange, form.NewPassword);
         await AccountManager.RenewLogin(HttpContext, accountId);
         return MessageResult("Your password has been changed!");
     }
@@ -104,7 +98,7 @@ public class AccountController(
     [HttpPut]
     public async Task<IActionResult> GenerateOwnSecretKey([FromForm] GenerateOwnSecretKeyData form)
     {
-        string secretKey = await service.GenerateOwnSecretKeyAsync(LoggedInAccount!.AccountId, form.Password);
+        string secretKey = await service.GenerateOwnSecretKeyAsync(LoggedInAccount!.AccountId, form.CurrentPasswordForSecretKey);
         return ContentResult(secretKey);
     }
 
@@ -113,13 +107,7 @@ public class AccountController(
     [DisableRateLimiting]
     public async Task<IActionResult> GenerateNewSecretKey([FromRoute] int accountId)
     {
-        // Their own one takes the password, or a browser left logged in would be enough to take the account over
-        if (accountId == LoggedInAccount!.AccountId)
-        {
-            throw new ApiException(StatusCodes.Status400BadRequest, ErrorMessageConstants.OwnAccount);
-        }
-
-        string secretKey = await service.GenerateNewSecretKeyAsync(accountId);
+        string secretKey = await service.GenerateNewSecretKeyAsync(LoggedInAccount!.AccountId, accountId);
         return ContentResult(secretKey);
     }
 }

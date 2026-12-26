@@ -11,8 +11,8 @@ export default class OwnSecretKeyWindowDescription implements IWindowDescription
 
   inputArray: Array<IInputForEdit> = [
     {
-      label: "Password",
-      name: "password",
+      label: "Current password",
+      name: "currentPasswordForSecretKey",
       inputType: InputTypesEnum.Password,
       isRequired: true,
       autoComplete: "current-password",
