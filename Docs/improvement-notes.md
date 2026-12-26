@@ -13,26 +13,18 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ### On the server, around the go-live (the owner, 2026-12-26)
 
-**Now, without waiting for the go-live:**
-- **The server doesn't sign in to file shares on the internet.** Shares at home still work. In PowerShell as administrator, once:
-  ```powershell
-  New-NetFirewallRule -DisplayName 'No file sharing with the internet' -Direction Outbound -Protocol TCP -RemotePort 139,445 -RemoteAddress '1.0.0.0-9.255.255.255','11.0.0.0-172.15.255.255','172.32.0.0-192.167.255.255','192.169.0.0-223.255.255.255','2000::/3' -Action Block
-  ```
-  Check: `Test-NetConnection live.sysinternals.com -Port 445` says `TcpTestSucceeded : False` (it may do so without the rule too, as some internet providers block it), and a share at home still opens.
-- **No TLS 1.0 and 1.1:** the site > *Bindings* > `https` > *Edit* > *Disable Legacy TLS*, for each `https` binding. An older Windows Server doesn't have the checkbox; then leave it, as browsers refuse both anyway.
-- **Windows' own two rules for Remote Desktop leave the router out:** *Windows Defender Firewall with Advanced Security* > *Inbound Rules* > *Remote Desktop - User Mode (TCP-In)* and *(UDP-In)* > *Scope*, from `192.168.1.1-192.168.1.255` to `192.168.1.2-192.168.1.255`. Connect by the server's address at home for this, and try a second connection before closing the first.
-- **The site's app pool:**
-  - *Load User Profile* is *True* (IIS Manager > *Application Pools* > the pool > *Advanced Settings*), so the keys that protect the login cookie are kept in its profile. Check after the deploy: log in, recycle the pool, and reload the page: you are still logged in.
-  - It isn't in the *Administrators* group (`lusrmgr.msc` > *Groups*). Only the firewall rules needed that, and the companion app will write them.
-  - It can't open the folder of the database's backups, and can't write in `D:\Utilities`: the folder > *Properties* > *Security* > *Edit* > *Add*, the name `IIS AppPool\<the pool>` (with the server itself as the location), then *Deny* for *Full control* on the first and for *Write* on the second. The default rights of a drive don't keep it out.
-- **SQL Server has its latest security update**, and Windows Update brings the next ones (*Settings* > *Windows Update* > *Advanced options* > *Receive updates for other Microsoft products*).
-- **The role service *IP and Domain Restrictions*** is installed (used below), and `frequentHitThreshold` is 1 (*What the live server must have* in section 2).
+What is set on the server by hand, and how, is in `Deployment/Server-Setup.txt` of the `Build` repository, for a reinstall too. Only what is still to do is here.
+
+**At the go-live:**
+- The server has no database for the site yet (the owner, 2026-12-26), so it starts with a new one. The setup file has the app pool's login, and the first admin account.
+- An upload into each shared category works, and so do the thumbnails: the app pool has only the rights every account has on the drive (since 2026-12-26; tried on a folder with the same rights).
+- The login outlasts a restart: log in, recycle the app pool, and reload the page.
 
 **After the go-live:**
 - **HSTS for a year.** The first deploy with the header sets a day (`max-age=86400`). After a week without trouble, set `max-age=31536000` in `frontend-web.config` and deploy again. The certificate has to renew by itself before that, as nobody can click past the warning about an expired one. Check: `curl.exe -sI https://kecske-projects.hu/ | findstr /i strict`.
-- **Dynamic IP Restrictions**, so one address can't send too many requests at once. The role service is in *Server Manager* > *Add Roles and Features* > *Web Server* > *Security* > *IP and Domain Restrictions*. Then the site > *IP Address and Domain Restrictions* > *Edit Dynamic Restriction Settings*: 200 requests at once, 1000 in 10,000 ms, and *Enable Logging Only Mode*. Use the site for a week: open large folders, play films, upload. If IIS's log has no line of ours with the status 403 and the substatus 501 or 502, turn the logging mode off; otherwise raise the numbers.
+- **Dynamic IP Restrictions**, so one address can't send too many requests at once. The role service for it is installed. The site > *IP Address and Domain Restrictions* > *Edit Dynamic Restriction Settings*: 200 requests at once, 1000 in 10,000 ms, and *Enable Logging Only Mode*. Use the site for a week: open large folders, play films, upload. If IIS's log has no line of ours with the status 403 and the substatus 501 or 502, turn the logging mode off; otherwise raise the numbers.
 
-**After the go-live, RDP from outside**, once Windows' own two rules are changed. The router passes on the visitors' own addresses (IIS's logs, 2026-12-26), so the whitelist sees who connects.
+**After the go-live, RDP from outside**, once the Firewall page works. The router passes on the visitors' own addresses (IIS's logs, 2026-12-26), so the whitelist sees who connects.
 1. On the router, forward a high port (49152 to 65535) to port 3389 of the server, TCP only. The server's own port stays 3389, so the firewall rules fit. Don't write the port down here, as this repository is public. Connect with `address:port`.
 2. Check from a PC outside, such as on a phone's hotspot: `Test-NetConnection <address> -Port <port>` says `TcpTestSucceeded : False` before the hotspot's address is allowed on the Firewall page, and `True` after.
 
@@ -123,16 +115,12 @@ The points for these steps so far:
   - The backend compiled ahead (`PublishReadyToRun`): the first requests after a start take 0.85 instead of 1.3 seconds together, for 14 MB more to publish. IIS is set to start the backend before a visitor comes (see below).
   - Not measured: the server's own drive, Safari on an iPhone, and the memory over a long session.
 - **What the live server must have.** Each step that brings one of these gives the check to run on the server:
-  - the schema of 2026-12-20 (file directories, account status, blocklist), published together with the backend that uses it:
-    - Make a backup first. The refactor log renames the old columns, so the rows with their roles and the approvals are kept (tried 2026-12-20 on a LocalDB database with the old schema).
-    - `DisplayName` is dropped, so with *Block incremental deployment if data loss might occur* on, the publish stops before changing anything while there are `FileDirectory` rows. Turn it off, or take that check out of the generated script.
-    - Check: log in as an admin, and every category is in the sidebar, now under its folder's own name. One that is missing has no folder with the name in its row's `Path`.
+  - the schema, in a new database (the server has none for the site yet), published from the *Release* build, as *Debug* adds test accounts. Check: log in as an admin, share the folders on the *Shared folders* page, and they are in the sidebar.
   - deep links reach `index.html`, also for a folder with `img` or `api` in its name (the rule was changed and tried on IIS Express 2026-12-19, not on the server yet)
   - the backend answers at the site's own address, with `www` and without: the frontend calls `/api` there since 2026-12-23. Check: `https://kecske-projects.hu/api/Account/GetLoggedInAccount` and the same with `www.` both answer with JSON in a browser, not with the site's page.
   - one login counts at both addresses (`CookieDomain` in the backend's settings since 2026-12-23). The cookie has a new name, so everybody logs in once more after the deploy. Check: log in at `https://www.kecske-projects.hu`, then open `https://kecske-projects.hu`: you are logged in there too, and after a logout at one, a reload of the other asks for the login.
   - `.wasm` is served as `application/wasm`; `frontend-web.config` sets it since 2026-12-23. Check: open a video with the DevTools' Network tab open, and look at the `Content-Type` of `movi-….wasm`.
-  - IIS compresses a file the first time it is asked for. By default it waits until a file is asked for twice within ten seconds, and forgets the copy after about a minute without a visitor. With so few visitors nearly every first visit would get the site's script whole: 4 MB instead of 1.2, and the page after 1.1 instead of 0.6 seconds at 50 Mbit/s (tried on IIS Express with the server's list, 2026-12-26). In IIS Manager, select the server itself (not the site), then *Configuration Editor*, the section `system.webServer/serverRuntime`, set `frequentHitThreshold` to 1, and *Apply*.
-  - Check that, and that `.wasm` is compressed too (it is in the server's list since 2026-12-26), after two minutes without a visitor, in PowerShell on any PC. The script has about 1,170,000 bytes and Movi's file about 2,240,000 if they are compressed, and 4,035,000 and 5,650,000 if they aren't. Chrome on the dev PC can't show it: ESET unpacks the files before they reach the browser.
+  - IIS compresses the site's script and `.wasm` the first time they are asked for (both set on the server 2026-12-26; without it, nearly every first visit would get 4 MB instead of 1.2). Check after two minutes without a visitor, in PowerShell on any PC. The script has about 1,170,000 bytes and Movi's file about 2,240,000 if they are compressed, and 4,035,000 and 5,650,000 if they aren't. Chrome on the dev PC can't show it: ESET unpacks the files before they reach the browser.
     ```powershell
     $site = 'https://kecske-projects.hu'
     $script = [regex]::Match((curl.exe -s "$site/login"), '/assets/index-[^"]+\.js').Value
