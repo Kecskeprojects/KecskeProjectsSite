@@ -6,6 +6,7 @@ using Backend.CustomAttributes;
 using DatabaseORM.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Net.Http.Headers;
 
 namespace Backend.Controllers;
@@ -72,14 +73,9 @@ public class FileController(
     [Authorize]
     [HttpPost("{*fileDirectoryPath}")]
     [DisableRequestSizeLimit]
-    public async Task<IActionResult> Upload(string fileDirectoryPath, [FromQuery] string? fileName, [FromQuery] long offset, [FromQuery] long? totalSize)
+    public async Task<IActionResult> Upload(string fileDirectoryPath, [FromQuery] string? fileName, [FromQuery] long offset, [FromQuery, BindRequired] long totalSize)
     {
-        if (totalSize is null)
-        {
-            return ErrorResult(StatusCodes.Status400BadRequest, "The size of the uploaded file is missing.");
-        }
-
-        bool isComplete = await service.SaveUploadChunk(LoggedInAccount!, fileDirectoryPath, fileName, offset, totalSize.Value, Request.Body, HttpContext.RequestAborted);
+        bool isComplete = await service.SaveUploadChunk(LoggedInAccount!, fileDirectoryPath, fileName, offset, totalSize, Request.Body, HttpContext.RequestAborted);
         return MessageResult(isComplete ? "File uploaded." : "Part of the file received.");
     }
 

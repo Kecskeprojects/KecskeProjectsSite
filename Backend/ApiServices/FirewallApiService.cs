@@ -72,7 +72,7 @@ public class FirewallApiService(
         return blockedIpAddressService.GetIPAddressesAsync();
     }
 
-    public async Task BlockAddress(int accountId, string ipAddress, string? callerAddress, int? rejectedAccountId = null)
+    public async Task BlockAddress(int accountId, string ipAddress, string callerAddress, int? rejectedAccountId = null)
     {
         if (!StringTools.ValidateIPv4(ipAddress))
         {

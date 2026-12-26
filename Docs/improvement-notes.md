@@ -86,7 +86,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 Backend:
 
-6. **Every refusal is an `ApiException`** (80), so each is logged with the account and the address; `ErrorResult` goes. One helper gives the caller's address. `ErrorMessageConstants` holds the texts used more than once. No property patterns (`is { ... }`). `[BindRequired]` for an upload's `totalSize`, and no check for a caller without an address.
 7. **`RDPWhitelist` and `ServerBlocklist` in every name** (90 places), from the controller to the pages, and *Server Blocklist* for the rule in Windows. The tables, the pages' addresses and their texts stay.
 8. **What .NET does already** (100): `IPAddress.TryParse` for the IPv4 check and `WriteAsJsonAsync` for the 401 and 403. An ended login's cookie is no longer deleted, as that could hit the new one just after a password change. The small leftovers: `MediaToolService`'s second check of its folder, `SignIn` reading the account back from the claims, `AccountResource.ModifiedOnUtc`, the filter of blank and repeated messages, the comment on `SimpleMapper`'s separators. A commit of its own: `PermittedIpAddress.IpAddress` becomes `VARCHAR(45)`, like the other two, to fit IPv6 one day; then the owner publishes and re-scaffolds.
 9. **`FileDirectoryController`** (120) for the rows' three actions and `GetCategories`, with a class for the form with the roles. `FileStorageService`'s methods that only need the path get it in one call, and a row is saved the way `PermittedIpAddressService` does it.

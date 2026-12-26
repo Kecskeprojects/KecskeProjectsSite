@@ -3,11 +3,11 @@ import ConvertTools from "../tools/services/ConvertTools";
 import PermittedIpAddressData from "./PermittedIpAddressData";
 
 export default class WhitelistData {
-  OwnAddress?: string;
+  OwnAddress: string;
   Addresses: Array<PermittedIpAddressData>;
 
   constructor(data: IWhitelistJson) {
-    this.OwnAddress = data.ownAddress ?? undefined;
+    this.OwnAddress = data.ownAddress;
     this.Addresses = ConvertTools.ConvertListToType(PermittedIpAddressData, data.addresses);
   }
 }

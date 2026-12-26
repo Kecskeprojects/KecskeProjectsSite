@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Backend.Constants;
+using System.ComponentModel.DataAnnotations;
 
 namespace Backend.Communication.Incoming;
 
@@ -9,6 +10,6 @@ public class CredentialsData
     public string UserName { get; set; } = null!;
 
     [Required]
-    [Length(6, 100, ErrorMessage = "Password has to be between 6-100 characters!")]
+    [Length(6, 100, ErrorMessage = ErrorMessageConstants.PasswordLength)]
     public string Password { get; set; } = null!;
 }

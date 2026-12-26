@@ -45,7 +45,7 @@ public class FileUploadTests
     }
 
     [Theory]
-    [InlineData("fileName=a.bin&offset=0", "The size of the uploaded file is missing.")]
+    [InlineData("fileName=a.bin&offset=0", "A value for the 'totalSize' parameter or property was not provided.")]
     [InlineData("offset=0&totalSize=10", "The file name is not valid.")]
     public async Task Upload_WithoutTheSizeOrTheName_Answers400(string query, string error)
     {

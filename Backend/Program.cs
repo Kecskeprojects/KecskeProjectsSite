@@ -6,6 +6,7 @@ using Backend.Constants;
 using Backend.Interface.SystemServices;
 using Backend.Middleware;
 using Backend.SystemServices;
+using Backend.Tools;
 using Backend.Tools.Extensions;
 using DatabaseORM;
 using DatabaseORM.Constants;
@@ -138,7 +139,7 @@ public static class Program
 
         _ = options.AddPolicy(RateLimitPolicies.Authentication, httpContext =>
             RateLimitPartition.GetFixedWindowLimiter(
-                httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClaimsPrincipalTools.GetCallerAddress(httpContext),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = RateLimitPolicies.AuthenticationPermitLimit,
@@ -153,8 +154,7 @@ public static class Program
 
         // A static class can't be an ILogger<T> category, hence the factory
         ILogger logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(RateLimitPolicies.LogCategory);
-        string ipAddress = httpContext.Connection.RemoteIpAddress?.ToString() ?? "an unknown address";
-        logger.LogWarning($"Refused a request over the rate limit: {httpContext.Request.Method} {httpContext.Request.Path} from {ipAddress}");
+        logger.LogWarning($"Refused a request over the rate limit: {httpContext.Request.Method} {httpContext.Request.Path} from {ClaimsPrincipalTools.GetCallerAddress(httpContext)}");
 
         string message = "Too many attempts. Please try again later.";
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))

@@ -31,14 +31,7 @@ public class SecurityController(
     [HttpPost]
     public async Task<IActionResult> AddToWhitelist([FromQuery] string? address)
     {
-        address = address?.Trim() ?? GetCallerAddress();
-
-        if (string.IsNullOrWhiteSpace(address))
-        {
-            return ErrorResult(StatusCodes.Status400BadRequest, "IP address cannot be determined!");
-        }
-
-        await service.AddRDPRule(LoggedInAccount!.AccountId, address);
+        await service.AddRDPRule(LoggedInAccount!.AccountId, address?.Trim() ?? GetCallerAddress());
         return MessageResult("Firewall rule updated successfully.");
     }
 

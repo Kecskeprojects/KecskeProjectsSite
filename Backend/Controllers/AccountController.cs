@@ -1,5 +1,6 @@
 ﻿using Backend.Authentication;
 using Backend.Communication.Incoming;
+using Backend.Communication.Internal;
 using Backend.Constants;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
@@ -47,7 +48,7 @@ public class AccountController(
         // Whoever takes their own Admin role or approval couldn't give it back
         if (accountId == LoggedInAccount!.AccountId)
         {
-            return ErrorResult(StatusCodes.Status400BadRequest, "You can't change your own account here.");
+            throw new ApiException(StatusCodes.Status400BadRequest, ErrorMessageConstants.OwnAccount);
         }
 
         await service.UpdateAccountAsync(accountId, form.RegistrationStatus, form.Roles);
@@ -64,16 +65,12 @@ public class AccountController(
     [HttpPost]
     public async Task<IActionResult> Login([FromForm] LoginData form)
     {
-        LoggedInAccount? account = await AccountManager.SignIn(HttpContext, form.UserName, form.Password, form.RememberMe);
-        if (account != null)
-        {
-            await service.UpdateLastLoginAsync(account.AccountId);
+        LoggedInAccount account = await AccountManager.SignIn(HttpContext, form.UserName, form.Password, form.RememberMe)
+            ?? throw new ApiException(StatusCodes.Status401Unauthorized, "Username or Password incorrect!");
+        await service.UpdateLastLoginAsync(account.AccountId);
 
-            Logger.LogInformation($"Account {account.UserName} logged in successfully.");
-            return ContentResult(account);
-        }
-
-        return ErrorResult(StatusCodes.Status401Unauthorized, "Username or Password incorrect!");
+        Logger.LogInformation($"Account {account.UserName} logged in successfully.");
+        return ContentResult(account);
     }
 
     [HttpPost]
@@ -119,7 +116,7 @@ public class AccountController(
         // Their own one takes the password, or a browser left logged in would be enough to take the account over
         if (accountId == LoggedInAccount!.AccountId)
         {
-            return ErrorResult(StatusCodes.Status400BadRequest, "You can't change your own account here.");
+            throw new ApiException(StatusCodes.Status400BadRequest, ErrorMessageConstants.OwnAccount);
         }
 
         string secretKey = await service.GenerateNewSecretKeyAsync(accountId);

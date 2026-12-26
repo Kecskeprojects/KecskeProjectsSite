@@ -1,6 +1,5 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Communication.Outgoing;
-using Backend.Constants;
 using Backend.Tools;
 using DatabaseORM.Communication.Exceptions;
 using Microsoft.AspNetCore.Mvc;
@@ -31,14 +30,15 @@ public class ErrorLoggingFilterAttribute : ExceptionFilterAttribute
         {
             statusCode = clientStatusCode;
             message = context.Exception.Message;
-            string reason = context.Exception is ApiException { LogReason: string logReason } ? $"\nReason: {logReason}" : "";
+            string? logReason = (context.Exception as ApiException)?.LogReason;
+            string reason = logReason is null ? "" : $"\nReason: {logReason}";
 
             logger?.LogWarning($"A request was rejected: {message}{reason}\nWith status code: {statusCode}\nWith request: {request.Method} {request.Path}\nFrom: {caller}");
         }
         else
         {
             statusCode = StatusCodes.Status500InternalServerError;
-            message = ErrorMessageConstants.UnexpectedError;
+            message = "An unexpected error occurred.";
 
             logger?.LogError(context.Exception, $"An error occurred in the request.\nWith status code: {statusCode}\nWith request: {request.Method} {request.Path}\nFrom: {caller}");
         }

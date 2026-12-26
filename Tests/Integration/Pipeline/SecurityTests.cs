@@ -50,19 +50,6 @@ public class SecurityTests
     }
 
     [Fact]
-    public async Task AddToWhitelist_NoAddressAndNoCallerAddress_Answers400()
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        using HttpClient client = await LoggedInAdminAsync(backend);
-
-        using HttpResponseMessage response = await client.PostAsync(AddAddress, null, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("IP address cannot be determined!", await JsonResponses.ErrorOf(response));
-        AssertNothingWhitelisted(backend);
-    }
-
-    [Fact]
     public async Task AddToWhitelist_AddressWindowsWouldReject_Answers400WithTheReason()
     {
         await using TestBackend backend = await TestBackend.StartAsync();

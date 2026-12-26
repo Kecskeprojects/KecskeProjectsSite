@@ -57,7 +57,7 @@ public sealed class ThumbnailService(
             }
         }
 
-        return ReadKnownFacts(file) is { HasThumbnail: true } ? GetThumbnailPath(file) : null;
+        return ReadKnownFacts(file)?.HasThumbnail == true ? GetThumbnailPath(file) : null;
     }
 
     public void Dispose()
@@ -90,7 +90,8 @@ public sealed class ThumbnailService(
     // Not if the thumbnail was deleted by hand since: then it is made again
     private bool IsJobDone(FileInfo file)
     {
-        return ReadKnownFacts(file) is MediaFacts facts && (!facts.HasThumbnail || File.Exists(GetThumbnailPath(file)));
+        MediaFacts? facts = ReadKnownFacts(file);
+        return facts is not null && (!facts.HasThumbnail || File.Exists(GetThumbnailPath(file)));
     }
 
     private MediaFacts? ReadKnownFacts(FileInfo file)
@@ -177,7 +178,8 @@ public sealed class ThumbnailService(
         }
 
         // ffmpeg exits without an error when it finds no frame to write
-        if (new FileInfo(unfinishedPath) is { Exists: true, Length: > 0 })
+        FileInfo unfinishedThumbnail = new(unfinishedPath);
+        if (unfinishedThumbnail.Exists && unfinishedThumbnail.Length > 0)
         {
             File.Move(unfinishedPath, GetThumbnailPath(file), true);
             return true;

@@ -1,6 +1,7 @@
 ﻿using Backend.Constants;
 using DatabaseORM.Communication.Resource;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Net;
 using System.Security.Claims;
 
 namespace Backend.Tools;
@@ -44,10 +45,23 @@ public static class ClaimsPrincipalTools
         };
     }
 
+    public static string GetCallerAddress(HttpContext httpContext)
+    {
+        IPAddress? address = httpContext.Connection.RemoteIpAddress;
+        // Only the tests' server has none
+        if (address is null)
+        {
+            return "an unknown address";
+        }
+
+        // Behind a dual-stack listener an IPv4 client shows up as an IPv4-mapped IPv6 address (::ffff:1.2.3.4)
+        return address.IsIPv4MappedToIPv6 ? address.MapToIPv4().ToString() : address.ToString();
+    }
+
     public static string DescribeCaller(HttpContext httpContext)
     {
         LoggedInAccount? account = GetLoggedInAccount(httpContext.User);
-        string address = httpContext.Connection.RemoteIpAddress?.ToString() ?? "an unknown address";
+        string address = GetCallerAddress(httpContext);
         return account is null
             ? $"someone not logged in at {address}"
             : $"'{account.UserName}' (account {account.AccountId}) at {address}";

@@ -1,5 +1,4 @@
 ﻿using Backend.Communication.Internal;
-using Backend.Constants;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 
@@ -49,9 +48,10 @@ public static class FileAccessTools
         _ = GetFullPathIfAccessible(loggedInAccount, rowsWithItsOwn, fullBaseFileDirectoryPath, fileDirectoryPath);
     }
 
+    // One answer for whatever keeps the account out, so a typed path tells nothing about what is there
     public static ApiException CreateNoAccessException(string logReason)
     {
-        return new ApiException(StatusCodes.Status404NotFound, ErrorMessageConstants.NoAccess, logReason);
+        return new ApiException(StatusCodes.Status404NotFound, "This file or directory does not exist, or you have no access to it.", logReason);
     }
 
     public static IEnumerable<DirectoryInfo> GetAccessibleFileDirectories(

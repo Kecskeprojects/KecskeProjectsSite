@@ -89,10 +89,11 @@ public class AuthenticationTests
         Assert.DoesNotContain("domain=", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.OrdinalIgnoreCase);
     }
 
+    // The log needs the address as IPv4, the form in which it can be blocked
     [Fact]
-    public async Task Login_WrongPassword_Answers401WithoutACookie()
+    public async Task Login_WrongPassword_Answers401WithoutACookieAndLogsTheAddress()
     {
-        await using TestBackend backend = await TestBackend.StartAsync();
+        await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:203.0.113.7"));
         _ = await backend.AddAccountAsync("kecske", Password);
         using HttpClient client = backend.CreateClient();
 
@@ -101,6 +102,8 @@ public class AuthenticationTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("Username or Password incorrect!", await JsonResponses.ErrorOf(response));
         Assert.False(response.Headers.Contains("Set-Cookie"));
+        Log entry = Assert.Single(backend.TakeLogEntries());
+        Assert.Contains("From: someone not logged in at 203.0.113.7", entry.Content);
     }
 
     [Fact]
