@@ -20,7 +20,7 @@ public class FileDirectoryRowTests
         backend.FileDirectories.Add(new FileDirectory { Path = "Videos/Renamed" });
         using HttpClient admin = await backend.CreateLoggedInClientAsync("kecske", Password);
 
-        using HttpResponseMessage response = await admin.GetAsync("/api/File/GetFileDirectoryRows", TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await admin.GetAsync("/api/FileDirectory/GetFileDirectoryRows", TestContext.Current.CancellationToken);
 
         List<JsonElement> rows = (await JsonResponses.ContentOf(response)).EnumerateArray().ToList();
         Assert.Equal(["Videos", "Videos/Renamed"], rows.Select(row => row.GetProperty("path").GetString()));
@@ -39,7 +39,7 @@ public class FileDirectoryRowTests
 
         using HttpResponseMessage saved = await SaveAsync(admin, "New%20pictures", "Friends");
         string?[] shared = await CategoriesAsync(friend);
-        using HttpResponseMessage removed = await admin.DeleteAsync("/api/File/RemoveFileDirectoryRow/New%20pictures", TestContext.Current.CancellationToken);
+        using HttpResponseMessage removed = await admin.DeleteAsync("/api/FileDirectory/RemoveFileDirectoryRow/New%20pictures", TestContext.Current.CancellationToken);
 
         Assert.Equal("The folder has been saved.", await JsonResponses.MessageOf(saved));
         Assert.Equal("New pictures", Assert.Single(shared));
@@ -57,7 +57,7 @@ public class FileDirectoryRowTests
         using StringContent emptyForm = new("--form--\r\n", Encoding.ASCII);
         emptyForm.Headers.ContentType = new("multipart/form-data") { Parameters = { new("boundary", "form") } };
 
-        using HttpResponseMessage response = await admin.PutAsync("/api/File/SaveFileDirectoryRow/Videos", emptyForm, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await admin.PutAsync("/api/FileDirectory/SaveFileDirectoryRow/Videos", emptyForm, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Videos", Assert.Single(await CategoriesAsync(friend)));
@@ -82,7 +82,7 @@ public class FileDirectoryRowTests
             await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
             await forbidden.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Contains("Reason: the category is a forbidden one", logged);
-        Assert.Contains("PUT /File/SaveFileDirectoryRow/Secret", logged);
+        Assert.Contains("PUT /FileDirectory/SaveFileDirectoryRow/Secret", logged);
         _ = Assert.Single(backend.FileDirectories);
     }
 
@@ -101,12 +101,12 @@ public class FileDirectoryRowTests
     private static async Task<HttpResponseMessage> SaveAsync(HttpClient client, string fileDirectoryPath, string roleName)
     {
         using FormUrlEncodedContent form = new([new("roles", roleName)]);
-        return await client.PutAsync($"/api/File/SaveFileDirectoryRow/{fileDirectoryPath}", form, TestContext.Current.CancellationToken);
+        return await client.PutAsync($"/api/FileDirectory/SaveFileDirectoryRow/{fileDirectoryPath}", form, TestContext.Current.CancellationToken);
     }
 
     private static async Task<string?[]> CategoriesAsync(HttpClient client)
     {
-        using HttpResponseMessage response = await client.GetAsync("/api/File/GetCategories", TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync("/api/FileDirectory/GetCategories", TestContext.Current.CancellationToken);
         JsonElement categories = await JsonResponses.ContentOf(response);
         return categories.EnumerateArray().Select(category => category.GetProperty("path").GetString()).ToArray();
     }

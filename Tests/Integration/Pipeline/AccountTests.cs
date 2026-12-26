@@ -106,7 +106,7 @@ public class AccountTests
 
         static async Task<HttpStatusCode> StatusOfARequestAsync(HttpClient client)
         {
-            using HttpResponseMessage response = await client.GetAsync("/api/File/GetCategories", TestContext.Current.CancellationToken);
+            using HttpResponseMessage response = await client.GetAsync("/api/FileDirectory/GetCategories", TestContext.Current.CancellationToken);
             return response.StatusCode;
         }
     }

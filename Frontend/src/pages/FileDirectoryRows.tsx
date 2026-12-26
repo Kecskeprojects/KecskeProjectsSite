@@ -7,7 +7,7 @@ import FileDirectoryRowWindowDescription from "../components/window/WindowDescri
 import Constants from "../enum/Constants";
 import useAdminPageData from "../hooks/useAdminPageData";
 import useCloseToList from "../hooks/useCloseToList";
-import FileService from "../services/FileService";
+import FileDirectoryService from "../services/FileDirectoryService";
 import RoleService from "../services/RoleService";
 import { CategoryContext } from "../utilities/Contexts";
 
@@ -16,7 +16,7 @@ export default function FileDirectoryRows(): JSX.Element {
   const navigate = useNavigate();
   const close = useCloseToList();
   const { reloadCategories } = useContext(CategoryContext);
-  const { data: rows, countChange } = useAdminPageData(FileService.GetFileDirectoryRows);
+  const { data: rows, countChange } = useAdminPageData(FileDirectoryService.GetFileDirectoryRows);
   const { data: roles } = useAdminPageData(RoleService.GetRoles);
 
   // Empty for a folder still to share

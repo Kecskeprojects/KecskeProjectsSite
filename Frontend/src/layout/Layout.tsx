@@ -5,7 +5,7 @@ import UploadPill from "../components/upload/UploadPill";
 import Constants from "../enum/Constants";
 import CategoryContextModel from "../models/CategoryContextModel";
 import type FileDirectoryData from "../models/FileDirectoryData";
-import FileService from "../services/FileService";
+import FileDirectoryService from "../services/FileDirectoryService";
 import LogTools from "../tools/LogTools";
 import StyleTools from "../tools/StyleTools";
 import { CategoryContext } from "../utilities/Contexts";
@@ -23,7 +23,7 @@ export default function Layout(): JSX.Element {
 
   // Again after the uploads, for the item counts
   useEffect(() => {
-    FileService.GetCategories()
+    FileDirectoryService.GetCategories()
       .then((data) => setCategories((current) => data ?? current))
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error));
   }, [finishedCount, reloadCount]);

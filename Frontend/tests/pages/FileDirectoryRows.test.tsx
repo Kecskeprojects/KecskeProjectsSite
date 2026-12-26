@@ -21,7 +21,7 @@ it("lists the shared folders by their paths with who may open them, the missing 
     { path: "Music", roles: [], isMissing: false },
     { path: "Gone", roles: [], isMissing: true },
   ];
-  answer(({ url }) => ({ status: 200, data: { content: url === `${backendUrl}/File/GetFileDirectoryRows` ? rows : ["Family"] } }));
+  answer(({ url }) => ({ status: 200, data: { content: url === `${backendUrl}/FileDirectory/GetFileDirectoryRows` ? rows : ["Family"] } }));
   renderAt("/file-directories", <Route path="/file-directories" element={<FileDirectoryRows />} />, loggedInUser("Admin"));
 
   const names = await screen.findAllByRole("heading", { level: 3 });

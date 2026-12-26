@@ -28,7 +28,7 @@ beforeEach(() => {
   categories = [category("Videos", 12)];
   answerLibrary(categories, {}, ({ url }) => {
     switch (url) {
-      case `${backendUrl}/File/GetFileDirectoryRows`:
+      case `${backendUrl}/FileDirectory/GetFileDirectoryRows`:
         return { status: 200, data: { content: rows } };
       case `${backendUrl}/Role/GetRoles`:
         return { status: 200, data: { content: ["Admin", "Family", "Friends"] } };
@@ -90,11 +90,11 @@ describe("the dialog of a shared folder", () => {
     await userEvent.click(screen.getByRole("button", { name: "Share the folder" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(sentChanges()).toEqual([["put", `${backendUrl}/File/SaveFileDirectoryRow/New%20pictures/2026`, ["Friends"]]]);
+    expect(sentChanges()).toEqual([["put", `${backendUrl}/FileDirectory/SaveFileDirectoryRow/New%20pictures/2026`, ["Friends"]]]);
     expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("The folder has been saved.");
     // Hidden, as the window is as narrow as a phone's
     expect(await screen.findByRole("link", { name: /^New pictures/, hidden: true })).toBeDefined();
-    expect(requestCount("/File/GetFileDirectoryRows")).toBe(2);
+    expect(requestCount("/FileDirectory/GetFileDirectoryRows")).toBe(2);
     expect(screen.getByTestId("location").textContent).toBe("/file-directories");
   });
 
@@ -108,7 +108,7 @@ describe("the dialog of a shared folder", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save the roles" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(sentChanges()).toEqual([["put", `${backendUrl}/File/SaveFileDirectoryRow/Videos/Home%20%26%20garden`, ["Admin"]]]);
+    expect(sentChanges()).toEqual([["put", `${backendUrl}/FileDirectory/SaveFileDirectoryRow/Videos/Home%20%26%20garden`, ["Admin"]]]);
   });
 
   // The button says what removing the row means for the folder. A missing one can only be removed
@@ -123,8 +123,8 @@ describe("the dialog of a shared folder", () => {
     await userEvent.click(screen.getByRole("button", { name: buttonNames.at(-1) }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(sentChanges()).toEqual([["delete", `${backendUrl}/File/RemoveFileDirectoryRow/${encodedPath}`, undefined]]);
-    expect(requestCount("/File/GetCategories")).toBe(2);
+    expect(sentChanges()).toEqual([["delete", `${backendUrl}/FileDirectory/RemoveFileDirectoryRow/${encodedPath}`, undefined]]);
+    expect(requestCount("/FileDirectory/GetCategories")).toBe(2);
   });
 
   // Such as a misspelled one, or one in a forbidden category

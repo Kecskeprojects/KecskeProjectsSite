@@ -29,15 +29,12 @@ internal sealed class FileDirectoryService(
             throw new NotFoundException("One of the roles doesn't exist.");
         }
 
-        FileDirectory? fileDirectory = await GetByPathAsync(path);
-        if (fileDirectory is null)
-        {
-            _ = await repository.AddAsync(new FileDirectory { Path = path, Roles = roles });
-            return;
-        }
-
+        FileDirectory fileDirectory = await GetByPathAsync(path) ?? new() { Path = path };
         fileDirectory.Roles = roles;
-        _ = await repository.SaveChangesAsync();
+
+        _ = fileDirectory.FileDirectoryId > 0
+            ? await repository.UpdateAsync(fileDirectory)
+            : await repository.AddAsync(fileDirectory);
     }
 
     public async Task RemoveFileDirectoryRowAsync(string path)

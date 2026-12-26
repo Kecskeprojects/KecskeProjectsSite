@@ -47,7 +47,7 @@ export function answerLibrary(
 ): void {
   answer((config) => {
     const url = config.url ?? "";
-    if (url === `${backendUrl}/File/GetCategories`) {
+    if (url === `${backendUrl}/FileDirectory/GetCategories`) {
       return { status: 200, data: { content: categories } };
     }
 

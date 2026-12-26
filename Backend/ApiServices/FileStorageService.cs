@@ -19,7 +19,10 @@ public class FileStorageService(
     public async Task<List<FileDirectoryData>> GetFileDirectories(LoggedInAccount loggedInAccount, string? fileDirectoryPath = null)
     {
         List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
-        DirectoryInfo fileDirectory = new(GetFullPath(loggedInAccount, rows, fileDirectoryPath));
+        string fullBaseFileDirectoryPath = GetFullBaseFileDirectoryPath();
+        DirectoryInfo fileDirectory = new(fileDirectoryPath is null
+            ? fullBaseFileDirectoryPath
+            : FileAccessTools.GetFullPathIfAccessible(loggedInAccount, rows, fullBaseFileDirectoryPath, fileDirectoryPath));
         IEnumerable<DirectoryInfo> accessibleFileDirectories =
             FileAccessTools.GetAccessibleFileDirectories(loggedInAccount, rows, fileDirectoryPath, FileTools.EnumerateFileDirectories(fileDirectory));
 
@@ -42,8 +45,7 @@ public class FileStorageService(
 
     public async Task<List<FileData>> GetFiles(LoggedInAccount loggedInAccount, string fileDirectoryPath)
     {
-        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
-        DirectoryInfo fileDirectory = new(GetFullPath(loggedInAccount, rows, fileDirectoryPath));
+        DirectoryInfo fileDirectory = new(await GetFullPath(loggedInAccount, fileDirectoryPath));
 
         return FileTools.EnumerateFiles(fileDirectory)
             .Where(FileAccessTools.IsVisible)
@@ -53,8 +55,7 @@ public class FileStorageService(
 
     public async Task<FileInfo> GetFile(LoggedInAccount loggedInAccount, string fileDirectoryPath, string? fileName)
     {
-        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
-        FileInfo file = new(FileTools.GetFilePathInFileDirectory(GetFullPath(loggedInAccount, rows, fileDirectoryPath), fileName));
+        FileInfo file = new(FileTools.GetFilePathInFileDirectory(await GetFullPath(loggedInAccount, fileDirectoryPath), fileName));
 
         // Files hidden from the listing must not be downloadable either
         return FileAccessTools.IsVisible(file)
@@ -78,8 +79,7 @@ public class FileStorageService(
         Stream chunk,
         CancellationToken cancellationToken)
     {
-        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
-        string filePath = FileTools.GetFilePathInFileDirectory(GetFullPath(loggedInAccount, rows, fileDirectoryPath), fileName);
+        string filePath = FileTools.GetFilePathInFileDirectory(await GetFullPath(loggedInAccount, fileDirectoryPath), fileName);
         string partialFilePath = FileUploadTools.GetPartialFilePath(GetFullBaseFileDirectoryPath(), filePath, loggedInAccount.AccountId);
 
         // An upload that starts clears away those nobody has continued
@@ -128,12 +128,10 @@ public class FileStorageService(
         return fileDirectoryService.RemoveFileDirectoryRowAsync(fileDirectoryPath);
     }
 
-    private string GetFullPath(LoggedInAccount loggedInAccount, List<FileDirectoryResource> rows, string? fileDirectoryPath)
+    private async Task<string> GetFullPath(LoggedInAccount loggedInAccount, string fileDirectoryPath)
     {
-        string fullBaseFileDirectoryPath = GetFullBaseFileDirectoryPath();
-        return fileDirectoryPath is null
-            ? fullBaseFileDirectoryPath
-            : FileAccessTools.GetFullPathIfAccessible(loggedInAccount, rows, fullBaseFileDirectoryPath, fileDirectoryPath);
+        List<FileDirectoryResource> rows = await fileDirectoryService.GetFileDirectoryRowsAsync();
+        return FileAccessTools.GetFullPathIfAccessible(loggedInAccount, rows, GetFullBaseFileDirectoryPath(), fileDirectoryPath);
     }
 
     private string GetFullBaseFileDirectoryPath()

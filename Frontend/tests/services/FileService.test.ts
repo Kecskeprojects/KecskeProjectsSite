@@ -8,7 +8,7 @@ import EnvironmentTools from "../../src/tools/EnvironmentTools";
 import FileTools from "../../src/tools/files/FileTools";
 import LogTools from "../../src/tools/LogTools";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
-import { answerLibrary, category, file, fileDirectory, requestedFileLists, requestedFileDirectoryLists } from "../common/Library";
+import { answerLibrary, file, fileDirectory, requestedFileLists, requestedFileDirectoryLists } from "../common/Library";
 import { catchNotifications } from "../common/Notifications";
 import { fileOfSize } from "../common/Uploads";
 import { answer, answerEveryRequestWith, requests, type Answer } from "../mocks/AxiosMock";
@@ -33,25 +33,6 @@ function sent(config: InternalAxiosRequestConfig) {
     chunkSize: (config.data as Blob).size,
   };
 }
-
-describe("GetCategories", () => {
-  it("lists the categories by name", async () => {
-    answerLibrary([category("Zene", 3), category("Videók"), category("Áprilisi képek")]);
-
-    const categories = await FileService.GetCategories();
-
-    expect(requests.map((request) => request.url)).toEqual([`${backendUrl}/File/GetCategories`]);
-    expect(categories?.map((x) => x.Name)).toEqual(["Áprilisi képek", "Videók", "Zene"]);
-    expect(categories?.[2]).toEqual(new FileDirectoryData(category("Zene", 3)));
-  });
-
-  // An empty list would say that nothing is shared
-  it("gives nothing when the request fails", async () => {
-    answerEveryRequestWith(500, { error: "An unexpected error occurred." });
-
-    expect(await FileService.GetCategories()).toBeUndefined();
-  });
-});
 
 describe("GetTextStart", () => {
   it("asks for the first part of the file only", async () => {

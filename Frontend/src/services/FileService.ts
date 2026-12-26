@@ -1,27 +1,18 @@
 import { AxiosHeaders } from "axios";
 import type IFileDirectoryJson from "../interface/json/IFileDirectoryJson";
-import type IFileDirectoryRowJson from "../interface/json/IFileDirectoryRowJson";
 import type IFileJson from "../interface/json/IFileJson";
 import Constants from "../enum/Constants";
 import FileData from "../models/FileData";
 import FileDirectoryData from "../models/FileDirectoryData";
-import FileDirectoryRowData from "../models/FileDirectoryRowData";
-import type ResponseObject from "../models/ResponseObject";
 import FileRouteTools from "../tools/files/FileRouteTools";
 import FileTools from "../tools/files/FileTools";
 import BackendServiceTools from "../tools/services/BackendServiceTools";
 import ConvertTools from "../tools/services/ConvertTools";
-import SortTools from "../tools/SortTools";
 import BaseService from "./BaseService";
 
 export default class FileService {
   // Those still on their way, by the path
   private static readonly fileDirectoryRequests = new Map<string, Promise<Array<FileDirectoryData> | undefined>>();
-
-  static async GetCategories(): Promise<Array<FileDirectoryData> | undefined> {
-    const { content } = await BaseService.Get<Array<IFileDirectoryJson>>("/File/GetCategories");
-    return content && SortTools.sortByName(ConvertTools.ConvertListToType(FileDirectoryData, content));
-  }
 
   // The page and the sidebar ask at the same time, and share one request
   static async GetFileDirectories(path: string): Promise<Array<FileDirectoryData> | undefined> {
@@ -100,23 +91,5 @@ export default class FileService {
     }
 
     return true;
-  }
-
-  // The missing ones first, as they need something done
-  static async GetFileDirectoryRows(this: void): Promise<Array<FileDirectoryRowData> | undefined> {
-    const { content } = await BaseService.Get<Array<IFileDirectoryRowJson>>("/File/GetFileDirectoryRows");
-    const rows = content && SortTools.sortByName(ConvertTools.ConvertListToType(FileDirectoryRowData, content));
-    return rows?.toSorted((a, b) => Number(b.IsMissing) - Number(a.IsMissing));
-  }
-
-  static SaveFileDirectoryRow(path: string, roles: Array<string>): Promise<ResponseObject> {
-    const form = new FormData();
-    roles.forEach((role) => form.append("roles", role));
-
-    return BaseService.Put(BackendServiceTools.BuildWithTargetPath("/File/SaveFileDirectoryRow", path), null, form);
-  }
-
-  static RemoveFileDirectoryRow(path: string): Promise<ResponseObject> {
-    return BaseService.Delete(BackendServiceTools.BuildWithTargetPath("/File/RemoveFileDirectoryRow", path));
   }
 }

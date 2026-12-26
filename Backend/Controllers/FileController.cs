@@ -3,7 +3,6 @@ using Backend.Communication.Outgoing;
 using Backend.Constants;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
-using DatabaseORM.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -19,15 +18,6 @@ public class FileController(
     FileStorageService fileStorageService
     ) : ApiControllerBase<FileStorageService>(logger, fileStorageService)
 {
-    [Authorize]
-    [HttpGet]
-    public async Task<IActionResult> GetCategories()
-    {
-        List<FileDirectoryData> categories = await service.GetFileDirectories(LoggedInAccount!);
-
-        return ContentResult(categories);
-    }
-
     [Authorize]
     [HttpGet("{*fileDirectoryPath}")]
     public async Task<IActionResult> GetFileDirectoryList(string fileDirectoryPath)
@@ -77,33 +67,5 @@ public class FileController(
     {
         bool isComplete = await service.SaveUploadChunk(LoggedInAccount!, fileDirectoryPath, fileName, offset, totalSize, Request.Body, HttpContext.RequestAborted);
         return MessageResult(isComplete ? "File uploaded." : "Part of the file received.");
-    }
-
-    [Authorize(Roles = RoleConstants.Admin)]
-    [HttpGet]
-    public async Task<IActionResult> GetFileDirectoryRows()
-    {
-        List<FileDirectoryRowData> rows = await service.GetFileDirectoryRows();
-
-        return ContentResult(rows);
-    }
-
-    // Adds the row if the path has none yet
-    [Authorize(Roles = RoleConstants.Admin)]
-    [HttpPut("{*fileDirectoryPath}")]
-    public async Task<IActionResult> SaveFileDirectoryRow(string fileDirectoryPath, [FromForm] List<string> roles)
-    {
-        await service.SaveFileDirectoryRow(LoggedInAccount!, fileDirectoryPath, roles);
-
-        return MessageResult("The folder has been saved.");
-    }
-
-    [Authorize(Roles = RoleConstants.Admin)]
-    [HttpDelete("{*fileDirectoryPath}")]
-    public async Task<IActionResult> RemoveFileDirectoryRow(string fileDirectoryPath)
-    {
-        await service.RemoveFileDirectoryRow(fileDirectoryPath);
-
-        return MessageResult("The folder has been removed from the list.");
     }
 }

@@ -4,7 +4,7 @@ import type IWindowButton from "../../../interface/window/IWindowButton";
 import type IWindowDescription from "../../../interface/window/IWindowDescription";
 import type FileDirectoryRowData from "../../../models/FileDirectoryRowData";
 import type ResponseObject from "../../../models/ResponseObject";
-import FileService from "../../../services/FileService";
+import FileDirectoryService from "../../../services/FileDirectoryService";
 import RoleTools from "../../../tools/RoleTools";
 
 // Shares a folder with the switched on roles, or changes those of a shared one, or removes it
@@ -20,7 +20,7 @@ export default class FileDirectoryRowWindowDescription implements IWindowDescrip
   // Without a row, the path is typed
   constructor(roles: Array<string>, row?: FileDirectoryRowData) {
     this.serviceFunction = (form) =>
-      FileService.SaveFileDirectoryRow(
+      FileDirectoryService.SaveFileDirectoryRow(
         row?.Name ?? (form.get("path") as string).trim(),
         roles.filter((role) => form.has(role)),
       );
@@ -41,7 +41,7 @@ export default class FileDirectoryRowWindowDescription implements IWindowDescrip
   }
 
   private describeRow(row: FileDirectoryRowData): void {
-    const remove = (): Promise<ResponseObject> => FileService.RemoveFileDirectoryRow(row.Name);
+    const remove = (): Promise<ResponseObject> => FileDirectoryService.RemoveFileDirectoryRow(row.Name);
     this.title = row.Name;
 
     // The backend would refuse to save it

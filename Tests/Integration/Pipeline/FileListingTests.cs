@@ -19,7 +19,7 @@ public class FileListingTests
         _ = backend.Files.CreateFileDirectory("Family", "2024");
         using HttpClient client = await backend.CreateLoggedInClientAsync("anna", Password);
 
-        using HttpResponseMessage response = await client.GetAsync("/api/File/GetCategories", TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync("/api/FileDirectory/GetCategories", TestContext.Current.CancellationToken);
 
         List<JsonElement> categories = (await JsonResponses.ContentOf(response)).EnumerateArray().ToList();
         Assert.Equal(["Family", "Public"], categories.Select(category => category.GetProperty("path").GetString()));

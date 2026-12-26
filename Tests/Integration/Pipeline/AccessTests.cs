@@ -27,13 +27,13 @@ public partial class AccessTests
         "GET /Account/GetLoggedInAccount",
         "PUT /Account/ChangePassword",
         "PUT /Account/GenerateOwnSecretKey",
-        "GET /File/GetCategories",
         "GET /File/GetFileDirectoryList/1",
         "GET /File/GetFileList/1",
         "GET /File/GetSingle/1",
         "HEAD /File/GetSingle/1",
         "GET /File/GetThumbnail/1",
         "POST /File/Upload/1",
+        "GET /FileDirectory/GetCategories",
     ];
 
     [Fact]
