@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using Backend.Constants;
+using System.Net;
 using System.Net.Sockets;
 
 namespace Backend.Tools;
@@ -11,5 +12,11 @@ public static class StringTools
         return IPAddress.TryParse(ipString, out IPAddress? address)
             && address.AddressFamily == AddressFamily.InterNetwork
             && address.ToString() == ipString;
+    }
+
+    public static bool IsPublicIPv4(string ipAddress)
+    {
+        IPAddress address = IPAddress.Parse(ipAddress);
+        return !FirewallConstants.NonPublicNetworks.Any(network => network.Contains(address));
     }
 }

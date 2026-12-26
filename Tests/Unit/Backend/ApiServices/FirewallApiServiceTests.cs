@@ -79,9 +79,8 @@ public class FirewallApiServiceTests
     }
     #endregion
 
-    // Neither the time it has left nor an open connection keeps it, unlike at the expiry
     [Fact]
-    public async Task RemoveFromRDPWhitelistAsync_ConnectedAddressWithTimeLeft_LeavesTheRulesAndTheTable()
+    public async Task RemoveFromRDPWhitelistAsync_AddressWithTimeLeft_LeavesTheRulesAndTheTable()
     {
         AddRows(("1.1.1.1", now.AddMinutes(30)), ("2.2.2.2", now.AddMinutes(30)));
 
@@ -128,10 +127,12 @@ public class FirewallApiServiceTests
     #endregion
 
     #region ServerBlocklist
-    [Fact]
-    public async Task AddToServerBlocklistAsync_InvalidAddress_Throws400AndChangesNothing()
+    [Theory]
+    [InlineData("1.2.3.04")]
+    [InlineData("192.168.1.1")]
+    public async Task AddToServerBlocklistAsync_InvalidOrHomeAddress_Throws400AndChangesNothing(string ipAddress)
     {
-        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => service.AddToServerBlocklistAsync(1, "1.2.3.04", "5.6.7.8"));
+        ApiException exception = await Assert.ThrowsAsync<ApiException>(() => service.AddToServerBlocklistAsync(1, ipAddress, "5.6.7.8"));
 
         Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
         Assert.Empty(blockedRows);

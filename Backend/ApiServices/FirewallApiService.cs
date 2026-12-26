@@ -87,6 +87,11 @@ public class FirewallApiService(
             throw new ApiException(StatusCodes.Status400BadRequest, "This is your own address. Blocking it would lock you out.");
         }
 
+        if (!StringTools.IsPublicIPv4(ipAddress))
+        {
+            throw new ApiException(StatusCodes.Status400BadRequest, $"'{ipAddress}' is not an address on the internet. Only those can be blocked.");
+        }
+
         await ChangeFirewallAsync(async () =>
         {
             // Database first, as the rule is made from the table

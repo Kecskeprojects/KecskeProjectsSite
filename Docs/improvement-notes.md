@@ -81,7 +81,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 8. **Uploads** (built 2026-12-23, tried in Chrome on the dev PC against a stand-in for the backend). What is left:
    - The device test: upload several files at once, one of them over 100 MB, in Chrome and Firefox on Windows, on an iPhone and on an Android phone. Drag files from the Explorer over a folder's page and out of the window again: the sign has to go. Drag a picture of the page itself: the sign must not come. On a phone, lock the screen during an upload and see whether it goes on afterwards.
 9. **Firewall page** (the whitelist, built 2026-12-24, tried in Chrome on the dev PC against made-up answers). What is left:
-   - On the server, after the deploy: allow an address, extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. They exist only while an address is allowed. The removal is the site's first `DELETE` request.
+   - On the server, after the deploy: allow an address (it takes the password), extend it, and remove it, and look each time at the two *RDP Whitelist* rules in Windows Firewall. They exist only while an address is allowed. The removal is the site's first `DELETE` request.
 10. **User accounts and the blocklist** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
     - On the server, after the deploy: block a phone's mobile address, check that the site no longer opens there, and look at the *Server Blocklist* rule in Windows Firewall. Remove the address again: the site opens, and the rule is gone, as it exists only while it holds addresses.
 11. **The page for the file directories' rows, *Shared folders*** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
@@ -95,7 +95,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 **What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, and performance is measured (both 2026-12-26).
 1. The points of the independent round for security flaws (settled with the owner 2026-12-26) are built in these steps. What the server needs for them is in section 1.
-   6. The Firewall page: the password for allowing an address, no exemption for an open connection, and no home addresses in the blocklist.
    7. The companion app: a console program that a scheduled task starts and keeps running, under the account and with the connection string the backend has today. It writes the firewall rules from the two tables every few seconds, so no nightly cleanup is needed.
    8. The backend without its firewall code, so its app pool needs no administrator rights.
    9. The `Build` repository: the headers, and the companion app's deployment.

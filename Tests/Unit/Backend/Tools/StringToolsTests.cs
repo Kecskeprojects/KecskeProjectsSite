@@ -49,4 +49,25 @@ public class StringToolsTests
     {
         Assert.False(StringTools.ValidateIPv4(address));
     }
+
+    // The addresses at the edges of the networks
+    [Theory]
+    [InlineData("0.0.0.0", false)]
+    [InlineData("1.0.0.0", true)]
+    [InlineData("9.255.255.255", true)]
+    [InlineData("10.0.0.0", false)]
+    [InlineData("127.0.0.1", false)]
+    [InlineData("172.15.255.255", true)]
+    [InlineData("172.16.0.0", false)]
+    [InlineData("172.31.255.255", false)]
+    [InlineData("172.32.0.0", true)]
+    [InlineData("192.167.255.255", true)]
+    [InlineData("192.168.1.1", false)]
+    [InlineData("223.255.255.255", true)]
+    [InlineData("224.0.0.0", false)]
+    [InlineData("255.255.255.255", false)]
+    public void IsPublicIPv4_Address_IsTrueOnlyForOneOnTheInternet(string address, bool expected)
+    {
+        Assert.Equal(expected, StringTools.IsPublicIPv4(address));
+    }
 }
