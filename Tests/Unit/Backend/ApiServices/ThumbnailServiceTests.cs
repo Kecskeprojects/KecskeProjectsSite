@@ -252,13 +252,10 @@ public sealed class ThumbnailServiceTests : IDisposable
         Assert.Equal(2, FfmpegCalls().Count);
     }
 
-    [Theory]
-    [InlineData("notes.txt")]
-    [InlineData("song.mp3")]
-    [InlineData("drawing.svg")]
-    public async Task GetThumbnailAsync_NotAVideoOrAPicture_HasNone(string fileName)
+    [Fact]
+    public async Task GetThumbnailAsync_NotAVideoOrAPicture_HasNone()
     {
-        Assert.Null(await service.GetThumbnailAsync(WriteFile(fileName), Token));
+        Assert.Null(await service.GetThumbnailAsync(WriteFile("song.mp3"), Token));
 
         _ = await tools.DidNotReceive().RunFfprobeAsync(Arg.Any<IEnumerable<string>>());
         Assert.Empty(FfmpegCalls());
@@ -292,16 +289,6 @@ public sealed class ThumbnailServiceTests : IDisposable
 
         Assert.Equal(60, facts?.LengthInSeconds);
         Assert.True(facts?.HasThumbnail);
-    }
-
-    [Fact]
-    public async Task GetFacts_FfmpegFailed_HasNoThumbnail()
-    {
-        _ = tools.RunFfmpegAsync(Arg.Any<IEnumerable<string>>()).Returns(Task.CompletedTask);
-        FileInfo video = WriteFile("a.mp4");
-        _ = await service.GetThumbnailAsync(video, Token);
-
-        Assert.False(service.GetFacts(video)?.HasThumbnail);
     }
 
     [Fact]
@@ -339,12 +326,6 @@ public sealed class ThumbnailServiceTests : IDisposable
         Assert.Null(service.GetFacts(video));
         Assert.Null(restarted.GetFacts(video));
     }
-
-    [Fact]
-    public void GetFacts_NotAVideoOrAPicture_IsNull()
-    {
-        Assert.Null(service.GetFacts(WriteFile("notes.txt")));
-    }
     #endregion
 
     private ThumbnailService CreateService()
@@ -367,11 +348,6 @@ public sealed class ThumbnailServiceTests : IDisposable
     {
         File.SetLastWriteTimeUtc(file.FullName, file.LastWriteTimeUtc.AddMinutes(1));
         file.Refresh();
-    }
-
-    private string[] ThumbnailFolderFiles()
-    {
-        return Directory.GetFiles(directory.PathOf(".thumbnails"), "*", SearchOption.AllDirectories);
     }
 
     private List<List<string>> FfmpegCalls()

@@ -18,6 +18,7 @@ using Tests.Mocks.Media;
 
 namespace Tests.Unit.Backend.ApiServices;
 
+// Each method has one refusal, which shows that it asks FileAccessTools at all; the cases are in FileAccessToolsTests.
 // The base file directory is a temp one with the categories "Videos" for Friends, with "Videos/Private" in it for Family,
 // and "Open" with no roles (accessible to every logged-in account)
 public sealed class FileStorageServiceTests : IDisposable
@@ -267,36 +268,14 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFilesAsync_NoRoleForTheCategory_Throws404()
-    {
-        ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFilesAsync(guest, "Videos"));
-
-        NoAccess.AssertRefusal(exception);
-    }
-
-    // The restriction lies deeper than the category, so the whole path has to be checked
-    [Theory]
-    [InlineData("Videos/Private")]
-    [InlineData("videos/private")]
-    [InlineData("Videos/Private/2024")]
-    public async Task GetFilesAsync_RestrictedFileDirectoryOnThePath_Throws404(string fileDirectory)
+    public async Task GetFilesAsync_RestrictedFileDirectoryOnThePath_Throws404()
     {
         _ = directory.CreateFileDirectory("Videos", "Private", "2024");
 
         ApiException exception = await Assert.ThrowsAsync<ApiException>(
-            () => service.GetFilesAsync(friend, fileDirectory));
+            () => service.GetFilesAsync(friend, "Videos/Private/2024"));
 
         NoAccess.AssertRefusal(exception);
-        Assert.Empty(await service.GetFilesAsync(admin, fileDirectory));
-    }
-
-    [Fact]
-    public async Task GetFilesAsync_CategoryWithoutRoles_IsAccessibleToEveryAccount()
-    {
-        _ = WriteFile(1, "Open", "readme.txt");
-
-        _ = Assert.Single(await service.GetFilesAsync(guest, "Open"));
     }
     #endregion
 
@@ -421,15 +400,6 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveUploadChunkAsync_NoRoleForTheCategory_Throws404AndWritesNothing()
-    {
-        Assert.Equal(
-            StatusCodes.Status404NotFound,
-            await StatusOfFailedUploadAsync(guest, "Videos", "a.bin"));
-        Assert.Empty(Directory.EnumerateFileSystemEntries(directory.PathOf("Videos")));
-    }
-
-    [Fact]
     public async Task SaveUploadChunkAsync_RestrictedFileDirectory_Throws404AndWritesNothing()
     {
         string restricted = directory.CreateFileDirectory("Videos", "Private");
@@ -438,18 +408,6 @@ public sealed class FileStorageServiceTests : IDisposable
             StatusCodes.Status404NotFound,
             await StatusOfFailedUploadAsync(friend, "Videos/Private", "a.bin"));
         Assert.Empty(Directory.EnumerateFileSystemEntries(restricted));
-    }
-
-    [Fact]
-    public async Task SaveUploadChunkAsync_HiddenFileDirectory_Throws404AndWritesNothing()
-    {
-        string hidden = directory.CreateFileDirectory("Videos", ".thumbnails");
-        HideFile(hidden, FileAttributes.Hidden);
-
-        Assert.Equal(
-            StatusCodes.Status404NotFound,
-            await StatusOfFailedUploadAsync(admin, "Videos/.thumbnails", "a.bin"));
-        Assert.Empty(Directory.EnumerateFileSystemEntries(hidden));
     }
     #endregion
 

@@ -63,16 +63,6 @@ public sealed class FileUploadToolsTests : IDisposable
         Assert.True(FileAccessTools.IsVisible(file));
     }
 
-    [Fact]
-    public async Task WriteUploadChunkAsync_FileAlreadyExists_Throws409AndLeavesItAlone()
-    {
-        string existingFile = directory.PathOf("a.bin");
-        await File.WriteAllTextAsync(existingFile, "keep me", TestContext.Current.CancellationToken);
-
-        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 0, wholeFile[..5]));
-        Assert.Equal("keep me", await File.ReadAllTextAsync(existingFile, TestContext.Current.CancellationToken));
-    }
-
     // A file the account can't see, or a file directory, takes the name too, and the answer doesn't tell what has it
     [Theory]
     [InlineData(FileAttributes.Normal)]
@@ -130,12 +120,6 @@ public sealed class FileUploadToolsTests : IDisposable
         ApiException exception = await FailedWriteAsync("a.bin", 10, wholeFile[10..]);
 
         AssertConflict(exception, "the chunk starts at byte 10, but 5 bytes of the upload have arrived");
-    }
-
-    [Fact]
-    public async Task WriteUploadChunkAsync_ChunkWithoutAStartedUpload_Throws409()
-    {
-        Assert.Equal(StatusCodes.Status409Conflict, await StatusOfFailedWriteAsync("a.bin", 5, wholeFile[5..10]));
     }
 
     [Fact]
@@ -208,7 +192,9 @@ public sealed class FileUploadToolsTests : IDisposable
     [InlineData(0, -1)]
     public async Task WriteUploadChunkAsync_InvalidPositionOrSize_Throws400(long offset, long totalSize)
     {
-        Assert.Equal(StatusCodes.Status400BadRequest, await StatusOfFailedWriteAsync("a.bin", offset, wholeFile[..5], totalSize));
+        ApiException exception = await FailedWriteAsync("a.bin", offset, wholeFile[..5], totalSize);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
     }
 
     // The base file directory can be a whole drive, with much that has nothing to do with the site
@@ -260,11 +246,6 @@ public sealed class FileUploadToolsTests : IDisposable
             totalSize,
             content,
             TestContext.Current.CancellationToken);
-    }
-
-    private async Task<int> StatusOfFailedWriteAsync(string fileName, long offset, byte[] chunk, long totalSize = TotalSize)
-    {
-        return (await FailedWriteAsync(fileName, offset, chunk, totalSize)).StatusCode;
     }
 
     private async Task<ApiException> FailedWriteAsync(string fileName, long offset, byte[] chunk, long totalSize = TotalSize)

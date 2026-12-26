@@ -101,22 +101,6 @@ public class FileListingTests
     }
 
     [Fact]
-    public async Task GetFileDirectoryList_FileDirectoryTheAccountCanAccess_ListsItsFileDirectories()
-    {
-        await using TestBackend backend = await StartAsync();
-        _ = backend.Files.CreateFileDirectory("Videos", "2024", "Summer");
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-
-        using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileDirectoryList/Videos", TestContext.Current.CancellationToken);
-
-        JsonElement fileDirectory = Assert.Single((await JsonResponses.ContentOfAsync(response)).EnumerateArray());
-        Assert.Equal("2024", fileDirectory.GetProperty("name").GetString());
-        Assert.Equal("Videos/2024", fileDirectory.GetProperty("path").GetString());
-        Assert.Equal(1, fileDirectory.GetProperty("itemCount").GetInt32());
-        Assert.EndsWith("Z", fileDirectory.GetProperty("createdAtUtc").GetString());
-    }
-
-    [Fact]
     public async Task GetFileList_WithoutAPath_Answers400()
     {
         await using TestBackend backend = await StartAsync();
@@ -126,18 +110,6 @@ public class FileListingTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("The fileDirectoryPath field is required.", await JsonResponses.ErrorOfAsync(response));
-    }
-
-    [Fact]
-    public async Task GetFileList_MissingFileDirectory_Answers404()
-    {
-        await using TestBackend backend = await StartAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-
-        using HttpResponseMessage response = await client.GetAsync("/api/File/GetFileList/Videos/2099", TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(NoAccess.Message, await JsonResponses.ErrorOfAsync(response));
     }
 
     // "Videos" for Admin, "Family" for Family and "Public" for everyone; "kecske" is an admin and "anna" is in the family

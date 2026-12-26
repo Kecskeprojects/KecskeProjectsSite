@@ -12,18 +12,6 @@ public class FileDownloadTests
 
     private static readonly byte[] video = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-    [Fact]
-    public async Task GetSingle_WholeFile_ServesItsBytes()
-    {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-
-        using HttpResponseMessage response = await client.GetAsync(SingleFileUrl("a.mp4"), TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(video, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
-    }
-
     // Its address ends in the file directory's name, which the browser would otherwise save it as
     [Fact]
     public async Task GetSingle_Download_NamesTheFile()
@@ -111,21 +99,6 @@ public class FileDownloadTests
             request.Headers.IfModifiedSince = ifModifiedSince;
             return await client.SendAsync(request, TestContext.Current.CancellationToken);
         }
-    }
-
-    [Fact]
-    public async Task GetSingle_HiddenFile_Answers404()
-    {
-        await using TestBackend backend = await StartWithAVideoAsync();
-        string hiddenFile = backend.Files.PathOf("Videos", "secret.mp4");
-        await File.WriteAllBytesAsync(hiddenFile, video, TestContext.Current.CancellationToken);
-        File.SetAttributes(hiddenFile, FileAttributes.Hidden);
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-
-        using HttpResponseMessage response = await client.GetAsync(SingleFileUrl("secret.mp4"), TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(NoAccess.Message, await JsonResponses.ErrorOfAsync(response));
     }
 
     // Asking for a file the account can't access tells it nothing

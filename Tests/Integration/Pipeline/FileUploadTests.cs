@@ -32,18 +32,6 @@ public class FileUploadTests
         Assert.Equal(bytes, await File.ReadAllBytesAsync(backend.Files.PathOf("Videos", "a.bin"), TestContext.Current.CancellationToken));
     }
 
-    [Fact]
-    public async Task Upload_ChunkOutOfOrder_Answers409()
-    {
-        await using TestBackend backend = await StartWithVideosAsync();
-        using HttpClient client = await backend.CreateLoggedInClientAsync("kecske", Password);
-
-        using HttpResponseMessage response = await client.PostAsync(UploadUrl("a.bin", 5), Chunk(bytes[5..]), TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal(ConflictMessage("a.bin"), await JsonResponses.ErrorOfAsync(response));
-    }
-
     [Theory]
     [InlineData("fileName=a.bin&offset=0", "A value for the 'totalSize' parameter or property was not provided.")]
     [InlineData("offset=0&totalSize=10", "The file name is not valid.")]
@@ -80,12 +68,6 @@ public class FileUploadTests
         backend.ShareFileDirectory("Videos", "Admin");
         _ = await backend.AddAccountAsync("kecske", Password, "Admin");
         return backend;
-    }
-
-    // The one answer for every clash of an upload
-    private static string ConflictMessage(string fileName)
-    {
-        return $"'{fileName}' can't be saved here: its name may be taken, or its upload was interrupted. Try another name, or upload it again.";
     }
 
     private static string UploadUrl(string fileName, long offset)

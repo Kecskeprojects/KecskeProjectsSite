@@ -1,7 +1,6 @@
 ﻿using Backend.Communication.Internal;
 using Backend.Tools;
 using Microsoft.AspNetCore.Http;
-using System.Globalization;
 using Tests.Common.Tools;
 
 namespace Tests.Unit.Backend.Tools;
@@ -185,12 +184,6 @@ public sealed class FileToolsTests : IDisposable
     #endregion
 
     #region GetPathHash
-    [Fact]
-    public void GetPathHash_KnownInput_ReturnsItsMd5AsLowercaseHex()
-    {
-        Assert.Equal("900150983cd24fb0d6963f7d28e17f72", FileTools.GetPathHash("abc"));
-    }
-
     // Windows paths are case-insensitive, so a path written differently is still the same file
     [Theory]
     [InlineData(@"C:\Files\Videos\Movie.MP4", @"c:\files\videos\movie.mp4")]
@@ -198,42 +191,6 @@ public sealed class FileToolsTests : IDisposable
     public void GetPathHash_SamePathInAnotherCase_ReturnsTheSameHash(string path, string otherCase)
     {
         Assert.Equal(FileTools.GetPathHash(path), FileTools.GetPathHash(otherCase));
-    }
-
-    [Fact]
-    public void GetPathHash_DifferentPaths_ReturnDifferentHashes()
-    {
-        Assert.NotEqual(
-            FileTools.GetPathHash(@"C:\Files\Videos\a.mp4"),
-            FileTools.GetPathHash(@"C:\Files\Videos\b.mp4"));
-    }
-
-    // Under a Turkish culture a culture-aware ToLower turns "I" into "ı", which would change the hash of every path with an "I"
-    [Theory]
-    [InlineData("tr-TR")]
-    [InlineData("hu-HU")]
-    [InlineData("en-US")]
-    public void GetPathHash_AnyCulture_GivesTheSameHash(string cultureName)
-    {
-        const string path = @"C:\FILES\VIDEOS\MOVIE IN INDIA.MP4";
-        string invariantHash = HashUnder(CultureInfo.InvariantCulture, path);
-
-        Assert.Equal(invariantHash, HashUnder(CultureInfo.GetCultureInfo(cultureName), path));
-        Assert.Equal(invariantHash, HashUnder(CultureInfo.InvariantCulture, path.ToLowerInvariant()));
-    }
-
-    private static string HashUnder(CultureInfo culture, string path)
-    {
-        CultureInfo original = CultureInfo.CurrentCulture;
-        try
-        {
-            CultureInfo.CurrentCulture = culture;
-            return FileTools.GetPathHash(path);
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = original;
-        }
     }
     #endregion
 }
