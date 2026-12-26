@@ -1,5 +1,4 @@
 ﻿using DatabaseORM.Context;
-using DatabaseORM.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -40,16 +39,5 @@ public sealed class KecskeDatabaseContextTests : IDisposable
             Assert.Equal(DateTimeKind.Utc, read.Kind);
             Assert.Equal(new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc), read);
         });
-    }
-
-    [Fact]
-    public void Model_DateTimeWritten_IsStoredUnchanged()
-    {
-        ValueConverter converter = context.Model.FindEntityType(typeof(Account))!
-            .FindProperty(nameof(Account.CreatedOnUtc))!
-            .GetValueConverter()!;
-        DateTime value = new(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
-
-        Assert.Equal(value, converter.ConvertToProvider(value));
     }
 }

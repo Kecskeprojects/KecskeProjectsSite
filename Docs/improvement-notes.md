@@ -86,7 +86,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 Tests, last, so the full ones check everything before them:
 
-18. **What is tested on two or three levels, or only tests .NET** (about 550 lines fewer), in several commits. Every security rule keeps a test.
+18. **What the frontend tests on two or three levels** (about 200 lines fewer): the role checkers' three test files, which repeat `App`'s and the sidebar's tests, the blocklist page's tests, which repeat the whitelist's, and a few small repeats. The backend's part is done.
 19. **The copied setup** (about 100 lines fewer): the password in eight files, `TestBackend`'s constructor with 11 parameters, the LocalDB classes' shared lines.
 
 Not a step yet, as it needs a decision first:
