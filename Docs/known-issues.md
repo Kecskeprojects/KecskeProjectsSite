@@ -34,6 +34,9 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 - If the login ends during an upload, such as by signing out in another tab, the browser asks before it goes to the login page. If the user stays, it asks again for each file still waiting.
 - If something gets an upload's name while its last chunk is on its way, such as another account's upload, the user sees only the general error message. The file that got the name first stays as it is.
 - If the connection breaks after the last chunk has arrived but before the answer to it, the chunk is sent again and refused, because the file is already there. A message then says that "its name may be taken", although the file is saved and in the list.
+- An upload is refused if anything has its name, a hidden file or a folder the account can't open included, so an account can find out by trying that a name is taken, but not by what (accepted by the owner 2026-12-26). It can't be avoided while files keep their names. What nobody may know of belongs in a category of its own.
+
+**Pictures on a shared computer (accepted by the owner 2026-12-26):** the browser keeps thumbnails for up to three days, also after signing out. Clearing them then would clear the site's script too, which is 4 MB to load again.
 
 **Concurrency (accepted 2026-12-01):** both remaining races are very unlikely and cheap to recover from.
 - An IIS overlapped recycle runs the old and the new worker process side by side for a few seconds, so a whitelisting in one could meet an expiry run in the other, past the static `SemaphoreSlim` in `FirewallApiService`. Only an admin whitelists, the overlap comes about once a day and on deploys, and the expiry run has to fire in the same seconds with an address to remove: roughly one in a few hundred thousand whitelistings. The worst case is a rule that lacks an address or still has a removed one, until the next change writes it from the table again. Whitelisting the address again does that at once. "Disable Overlapped Recycle" on the app pool would close it, at the cost of a short pause in requests during a recycle.
@@ -42,7 +45,7 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 **Reject and block on one's own account (2026-12-25):** the address is blocked before the backend refuses to reject the account, unless it is the address in use. The blocklist's page removes it again. The owner's account has no registration address, so the button isn't there.
 
 **Firewall whitelist:**
-- **IPv4 only.** `StringTools.ValidateIPv4` refuses an IPv6 address, though the columns have room for one (45 characters). It would have to let them in once the server gets IPv6 clients.
+- **IPv4 only.** `StringTools.ValidateIPv4` refuses an IPv6 address, though the columns have room for one (45 characters). It would have to let them in once the server gets IPv6 clients. The domain has no IPv6 (AAAA) record (checked 2026-12-26), so there are none.
 
 **Logging:**
 - **One warning per refused request (2026-12-01).** Every request the rate limiter refuses is logged, so a flood of them grows the log file about as fast as IIS's own request log. If that ever matters, logging only the first refusal per address and window would keep one line each.

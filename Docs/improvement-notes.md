@@ -2,14 +2,39 @@
 
 Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-26.
 
-## 1. Security (from the review of 2026-11-30)
+## 1. Security (from the reviews of 2026-11-30 and 2026-12-26)
 
-- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, register, reset a password, a folder with an upload and a download, Firewall) with the DevTools console open; with no CSP messages there but the video player's (its font from Google, which the CSP is to stop, and those of *In a hidden tab* in section 2), rename the header to `Content-Security-Policy` and deploy again. Since 2026-12-23 it allows only the page's own address, and what the video player needs. Checked locally that day with the policy enforced: a folder and the viewer, with pictures, videos and sounds. The live headers, from any machine:
+- **Turn the CSP on, after the next deploy (2026-12-01).** `frontend-web.config` (the `Build` repository) gives the page the security headers and the CSP, the CSP still as `Content-Security-Policy-Report-Only`, so the browser only reports what it would block. After the deploy, use every page on the live site (log in, register, reset a password, a folder with an upload and a download, Firewall) with the DevTools console open; with no CSP messages there but the video player's (its font from Google, which the CSP is to stop, and those of *In a hidden tab* in section 2), rename the header to `Content-Security-Policy` and deploy again. Before that, add `worker-src 'self' blob:` and `form-action 'self'`, and `blob:` to `img-src` (2026-12-26): the player's worker for a hidden tab and its preview pictures need the two `blob:`. Don't put this off after the go-live. Since 2026-12-23 it allows only the page's own address, and what the video player needs. Checked locally that day with the policy enforced: a folder and the viewer, with pictures, videos and sounds. The live headers, from any machine:
   ```powershell
   (Invoke-WebRequest -Uri "https://www.kecske-projects.hu/" -Method Head -UseBasicParsing).Headers
   ```
-- **Password rules (needs a decision first).** `CredentialsData` allows 6–100 characters; the review suggested at least 12 with upper and lower case, a digit and a symbol. `LoginData` derives from `CredentialsData` too (checked 2026-11-30), so stricter rules there would also refuse logins with existing shorter passwords: put them on `RegisterData` and `ResetPasswordData`, where a password is set, as validation attributes (a custom one for the kinds of characters). `[ApiController]` then refuses a bad password before the action runs, and `Program.CreateInvalidModelStateResponse` sends the message, which the frontend shows. The frontend repeats the rules in the register and reset windows: the shortest length in `Constants.MinPasswordLength`, the rest as the password field's `validation` callback. Optional: a strength meter, a list of common passwords, a Have I Been Pwned check.
+- **Password rules (decided 2026-12-26: at least 12 characters where a password is set, and no rule for the kinds of characters).** `CredentialsData` allows 6–100 characters. `LoginData` derives from `CredentialsData` too (checked 2026-11-30), so stricter rules there would also refuse logins with existing shorter passwords: put them on `RegisterData` and `ResetPasswordData`, where a password is set, as validation attributes (a custom one for the kinds of characters). `[ApiController]` then refuses a bad password before the action runs, and `Program.CreateInvalidModelStateResponse` sends the message, which the frontend shows. The frontend repeats the rules in the register and reset windows: the shortest length in `Constants.MinPasswordLength`, the rest as the password field's `validation` callback. Optional: a strength meter, a list of common passwords, a Have I Been Pwned check.
 - **Input validation in the frontend** (a former code TODO in `Frontend/src/components/InputBase.tsx`). No form has a `validation` callback yet; a field's callback follows typing since 2026-11-27. Match the backend's limits (`CredentialsData`: user name 1–200 characters, password 6–100 or the new rules; the TODO suggested a 50-character name), file names at most 255, and a reasonable `maxlength` on every text field: HTML5 attributes (`required`, `maxlength`, `pattern`) first, then validation that shows errors before submit. The login, register and reset windows have the HTML5 attributes since 2026-12-19 (the lengths are in `Constants.ts`). The backend checks anyway; this is for the user. Two of the review's points don't apply as written (2026-11-30): accounts have no e-mail address, and there is no file size limit to check before an upload: a file goes in chunks of `EnvironmentTools.getFileSizeLimit()`, each under the backend's request limit.
+
+### On the server, around the go-live (the owner, 2026-12-26)
+
+**Now, without waiting for the go-live:**
+- **The server doesn't sign in to file shares on the internet.** Shares at home still work. In PowerShell as administrator, once:
+  ```powershell
+  New-NetFirewallRule -DisplayName 'No file sharing with the internet' -Direction Outbound -Protocol TCP -RemotePort 139,445 -RemoteAddress '1.0.0.0-9.255.255.255','11.0.0.0-172.15.255.255','172.32.0.0-192.167.255.255','192.169.0.0-223.255.255.255','2000::/3' -Action Block
+  ```
+  Check: `Test-NetConnection live.sysinternals.com -Port 445` says `TcpTestSucceeded : False` (it may do so without the rule too, as some internet providers block it), and a share at home still opens.
+- **No TLS 1.0 and 1.1:** the site > *Bindings* > `https` > *Edit* > *Disable Legacy TLS*, for each `https` binding. An older Windows Server doesn't have the checkbox; then leave it, as browsers refuse both anyway.
+- **Windows' own two rules for Remote Desktop leave the router out:** *Windows Defender Firewall with Advanced Security* > *Inbound Rules* > *Remote Desktop - User Mode (TCP-In)* and *(UDP-In)* > *Scope*, from `192.168.1.1-192.168.1.255` to `192.168.1.2-192.168.1.255`. Connect by the server's address at home for this, and try a second connection before closing the first.
+- **The site's app pool:**
+  - *Load User Profile* is *True* (IIS Manager > *Application Pools* > the pool > *Advanced Settings*), so the keys that protect the login cookie are kept in its profile. Check after the deploy: log in, recycle the pool, and reload the page: you are still logged in.
+  - It isn't in the *Administrators* group (`lusrmgr.msc` > *Groups*). Only the firewall rules needed that, and the companion app will write them.
+  - It can't open the folder of the database's backups, and can't write in `D:\Utilities`: the folder > *Properties* > *Security* > *Edit* > *Add*, the name `IIS AppPool\<the pool>` (with the server itself as the location), then *Deny* for *Full control* on the first and for *Write* on the second. The default rights of a drive don't keep it out.
+- **SQL Server has its latest security update**, and Windows Update brings the next ones (*Settings* > *Windows Update* > *Advanced options* > *Receive updates for other Microsoft products*).
+- **The role service *IP and Domain Restrictions*** is installed (used below), and `frequentHitThreshold` is 1 (*What the live server must have* in section 2).
+
+**After the go-live:**
+- **HSTS for a year.** The first deploy with the header sets a day (`max-age=86400`). After a week without trouble, set `max-age=31536000` in `frontend-web.config` and deploy again. The certificate has to renew by itself before that, as nobody can click past the warning about an expired one. Check: `curl.exe -sI https://kecske-projects.hu/ | findstr /i strict`.
+- **Dynamic IP Restrictions**, so one address can't send too many requests at once. The role service is in *Server Manager* > *Add Roles and Features* > *Web Server* > *Security* > *IP and Domain Restrictions*. Then the site > *IP Address and Domain Restrictions* > *Edit Dynamic Restriction Settings*: 200 requests at once, 1000 in 10,000 ms, and *Enable Logging Only Mode*. Use the site for a week: open large folders, play films, upload. If IIS's log has no line of ours with the status 403 and the substatus 501 or 502, turn the logging mode off; otherwise raise the numbers.
+
+**After the go-live, RDP from outside**, once Windows' own two rules are changed. The router passes on the visitors' own addresses (IIS's logs, 2026-12-26), so the whitelist sees who connects.
+1. On the router, forward a high port (49152 to 65535) to port 3389 of the server, TCP only. The server's own port stays 3389, so the firewall rules fit. Don't write the port down here, as this repository is public. Connect with `address:port`.
+2. Check from a PC outside, such as on a phone's hotspot: `Test-NetConnection <address> -Port <port>` says `TcpTestSucceeded : False` before the hotspot's address is allowed on the Firewall page, and `True` after.
 
 ## 2. The Lobby redesign (planned with the owner 2026-12-17)
 
@@ -76,7 +101,16 @@ Components, helpers and test fakes come with the first step that uses them, so n
 ### After the work
 
 **What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, and performance is measured (both 2026-12-26).
-1. An independent round for security flaws. Its details are still to be discussed.
+1. The points of the independent round for security flaws (settled with the owner 2026-12-26) are built in these steps. What the server needs for them is in section 1.
+   1. Files: which formats ffmpeg may read, 5 GB as the largest upload and none on a drive that is 90% full (both in the settings), and Windows' mark for files from the internet.
+   2. Shared folders and roles: a list of the categories that may be shared, in place of `ForbiddenCategories`, and the Admin role given only in the database.
+   3. Passwords, keys and the login: at least 12 characters, a new key with every reset, more hash rounds, and a login of 14 days that doesn't slide.
+   4. The registration: one code for everybody (`RegistrationCode` in the settings; without one, nobody can register), the same answers for every name, and no changes started by another site.
+   5. The log: our own entries from Information up in production, the packages' from Warning, and who changed what.
+   6. The Firewall page: the password for allowing an address, no exemption for an open connection, and no home addresses in the blocklist.
+   7. The companion app: a console program that a scheduled task starts and keeps running, under the account and with the connection string the backend has today. It writes the firewall rules from the two tables every few seconds, so no nightly cleanup is needed.
+   8. The backend without its firewall code, so its app pool needs no administrator rights.
+   9. The `Build` repository: the headers, the settings (`RegistrationCode` and the categories that may be shared), and the companion app's deployment.
 2. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
 3. These notes are cleaned up, to see what is left.
 
@@ -98,8 +132,7 @@ The points for these steps so far:
   - one login counts at both addresses (`CookieDomain` in the backend's settings since 2026-12-23). The cookie has a new name, so everybody logs in once more after the deploy. Check: log in at `https://www.kecske-projects.hu`, then open `https://kecske-projects.hu`: you are logged in there too, and after a logout at one, a reload of the other asks for the login.
   - `.wasm` is served as `application/wasm`; `frontend-web.config` sets it since 2026-12-23. Check: open a video with the DevTools' Network tab open, and look at the `Content-Type` of `movi-….wasm`.
   - IIS compresses a file the first time it is asked for. By default it waits until a file is asked for twice within ten seconds, and forgets the copy after about a minute without a visitor. With so few visitors nearly every first visit would get the site's script whole: 4 MB instead of 1.2, and the page after 1.1 instead of 0.6 seconds at 50 Mbit/s (tried on IIS Express with the server's list, 2026-12-26). In IIS Manager, select the server itself (not the site), then *Configuration Editor*, the section `system.webServer/serverRuntime`, set `frequentHitThreshold` to 1, and *Apply*.
-  - `.wasm` is compressed, which saves 3.4 MB at the first video. The server compresses scripts and texts, but not `.wasm` (its list as the owner sent it, 2026-12-23). This adds it, tried on a copy of a configuration with the same list, not on the server yet; run a second time, it only gives an error: `& "$env:windir\System32\inetsrv\appcmd.exe" set config -section:system.webServer/httpCompression "/+staticTypes.[mimeType='application/wasm',enabled='True']" /commit:apphost`. 
-  - Check both, after two minutes without a visitor, in PowerShell on any PC. The script has about 1,170,000 bytes and Movi's file about 2,240,000 if they are compressed, and 4,035,000 and 5,650,000 if they aren't. Chrome on the dev PC can't show it: ESET unpacks the files before they reach the browser.
+  - Check that, and that `.wasm` is compressed too (it is in the server's list since 2026-12-26), after two minutes without a visitor, in PowerShell on any PC. The script has about 1,170,000 bytes and Movi's file about 2,240,000 if they are compressed, and 4,035,000 and 5,650,000 if they aren't. Chrome on the dev PC can't show it: ESET unpacks the files before they reach the browser.
     ```powershell
     $site = 'https://kecske-projects.hu'
     $script = [regex]::Match((curl.exe -s "$site/login"), '/assets/index-[^"]+\.js').Value
@@ -135,13 +168,7 @@ There is no CI (no `.github/workflows/`). The plan from the Discord bot (not sta
 
 ## 5. What .NET 11 can still bring (investigated 2026-12-08, not started)
 
-The move to `net11.0` needed no code changes beyond the publish profile, and most of .NET 11's gains (the JIT, the GC, EF's query work) come without any. These three need a step of their own. What .NET 11 has that doesn't apply here, and its new CSRF check, are in `decisions.md`.
-
-**Check the live SQL Server first.** EF Core 11's `UseSqlServer` assumes SQL Server 2022 (compatibility level 160; EF Core 10 assumed 150), and with it writes SQL that an older server, or a database at a lower level, rejects, such as `LEAST`/`GREATEST` for `Math.Min`/`Math.Max`. The tests can't catch this, because the dev PC's LocalDB is 17.0 (SQL Server 2025). `DatabaseORM` has no `Math.Min`/`Math.Max`, so probably nothing changes. On the server (adjust the instance name):
-```powershell
-sqlcmd -S . -E -Q "SELECT SERVERPROPERTY('ProductVersion') AS version; SELECT name, compatibility_level FROM sys.databases WHERE database_id > 4"
-```
-A version of 16 or higher with the site's database at level 160 or higher needs nothing. Otherwise add `.UseCompatibilityLevel(150)` (or the database's level) next to `EnableRetryOnFailure` in `DatabaseORM/DatabaseStartup.cs`. ([EF Core 11 breaking changes](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-11.0/breaking-changes))
+The move to `net11.0` needed no code changes beyond the publish profile, and most of .NET 11's gains (the JIT, the GC, EF's query work) come without any. These two need a step of their own. What .NET 11 has that doesn't apply here, and its new CSRF check, are in `decisions.md`.
 
 **OpenAPI 3.2 is the default now.** `AddOpenApi()` writes an OpenAPI 3.2 document since ASP.NET Core 11 (3.1 before), so the document Swagger UI shows in development (`/openapi/v1.json`) changed with the upgrade. Nothing else reads it (the frontend has no generated client). At the next development run, check that Swagger UI (`Swashbuckle.AspNetCore.SwaggerUI` 11.0.1) still shows the endpoints. If it doesn't, stay on 3.1 with `services.AddOpenApi(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1)` in `Program.cs` (`Microsoft.OpenApi`). ([the breaking change](https://learn.microsoft.com/en-us/aspnet/core/breaking-changes/11/openapi-version-default-3-2))
 
