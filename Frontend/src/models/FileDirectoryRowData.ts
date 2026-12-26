@@ -1,6 +1,6 @@
-import Constants from "../enum/Constants";
 import type IFileDirectoryRowJson from "../interface/json/IFileDirectoryRowJson";
 import type IListItem from "../interface/list/IListItem";
+import RouteTools from "../tools/RouteTools";
 
 export default class FileDirectoryRowData implements IListItem {
   // The path, such as "Videos/Private"
@@ -29,7 +29,7 @@ export default class FileDirectoryRowData implements IListItem {
     this.CardDetails = this.Details;
     // A category has its letter, as in the sidebar
     this.Icon = this.IsCategory ? undefined : "fileDirectory";
-    this.Address = `${Constants.FileDirectoryRowsRoute}?${Constants.FileDirectoryQueryName}=${encodeURIComponent(data.path)}`;
+    this.Address = RouteTools.getFileDirectoryRowAddress(data.path);
   }
 
   getSortValue(): string {

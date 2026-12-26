@@ -1,8 +1,8 @@
-import Constants from "../enum/Constants";
 import RegistrationStatusEnum from "../enum/RegistrationStatusEnum";
 import type IUserAccountJson from "../interface/json/IUserAccountJson";
 import type IListItem from "../interface/list/IListItem";
 import FormatTools from "../tools/FormatTools";
+import RouteTools from "../tools/RouteTools";
 
 export default class UserAccountData implements IListItem {
   AccountId: number;
@@ -31,7 +31,7 @@ export default class UserAccountData implements IListItem {
     this.Key = String(data.accountId);
     this.Details = this.getDetails();
     this.CardDetails = this.Details;
-    this.Address = `${Constants.UserAccountsRoute}?${Constants.AccountQueryName}=${data.accountId}`;
+    this.Address = RouteTools.getAccountAddress(data.accountId);
   }
 
   getSortValue(): string {

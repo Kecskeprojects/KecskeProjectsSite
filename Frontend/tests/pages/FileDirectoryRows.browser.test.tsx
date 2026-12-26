@@ -40,9 +40,9 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-function openPage(address = "/file-directories"): void {
+function openPage(): void {
   renderAt(
-    address,
+    "/file-directories",
     <Route path="/" element={<Layout />}>
       <Route path="file-directories" element={<FileDirectoryRows />} />
     </Route>,
@@ -55,6 +55,12 @@ async function openRow(path: string): Promise<void> {
   openPage();
   await userEvent.click(await screen.findByRole("heading", { name: path }));
   await screen.findByRole("dialog", { name: path });
+}
+
+async function openEmptyDialog(): Promise<void> {
+  openPage();
+  await userEvent.click(await screen.findByRole("button", { name: "Share a folder" }));
+  await screen.findByRole("dialog", { name: "Share a folder" });
 }
 
 // The label lies over its checkbox, as it draws the switch
@@ -79,9 +85,7 @@ function requestCount(address: string): number {
 
 describe("the dialog of a shared folder", () => {
   it("shares the typed folder with the chosen roles, and the sidebar shows it", async () => {
-    openPage();
-    await userEvent.click(await screen.findByRole("button", { name: "Share a folder" }));
-    await screen.findByRole("dialog", { name: "Share a folder" });
+    await openEmptyDialog();
     expect(dialogButtonNames()).toEqual(["Close", "Share the folder"]);
 
     await userEvent.type(screen.getByLabelText(/^Path/), "New pictures/2026 ");
@@ -129,8 +133,8 @@ describe("the dialog of a shared folder", () => {
 
   // Such as a misspelled one, or one in a forbidden category
   it("stays open with what was typed when the folder is refused", async () => {
-    openPage("/file-directories?folder=");
-    await userEvent.type(await screen.findByLabelText(/^Path/), "Secret");
+    await openEmptyDialog();
+    await userEvent.type(screen.getByLabelText(/^Path/), "Secret");
     await switchRole("Friends");
     answerEveryRequestWith(404, { error: "This file or directory does not exist, or you have no access to it." });
 

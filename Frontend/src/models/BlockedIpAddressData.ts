@@ -1,7 +1,7 @@
-import Constants from "../enum/Constants";
 import type IBlockedIpAddressJson from "../interface/json/IBlockedIpAddressJson";
 import type IListItem from "../interface/list/IListItem";
 import FormatTools from "../tools/FormatTools";
+import RouteTools from "../tools/RouteTools";
 
 export default class BlockedIpAddressData implements IListItem {
   Name: string;
@@ -19,7 +19,7 @@ export default class BlockedIpAddressData implements IListItem {
 
     if (data.rejectedAccountId && data.rejectedUserName) {
       this.Details = `Rejected ${data.rejectedUserName} · ${this.Details}`;
-      this.Address = `${Constants.UserAccountsRoute}?${Constants.AccountQueryName}=${data.rejectedAccountId}`;
+      this.Address = RouteTools.getAccountAddress(data.rejectedAccountId);
     }
 
     this.CardDetails = this.Details;
