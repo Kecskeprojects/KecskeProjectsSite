@@ -85,9 +85,8 @@ Components, helpers and test fakes come with the first step that uses them, so n
 **Left from the code round.** Its other findings are applied, and what stays as it is is in `decisions.md`.
 
 - **Every form is declared on its page, in one way (the owner, 2026-12-26).** A page has only an `EditWindowBase` with its description, inline or as a dialog, with no component around it and no `children`, even if a form loses some of its own looks. What only shows something, the secret key and the uploads on their way, is a plain `Dialog` instead. A draft of all of it was tried in Chrome and Firefox. The steps left:
-  1. A new input type, `Information`: a label and a value that isn't sent, for an account's facts and the caller's own address. A dialog closes itself after a success, and `onSuccess` gets the answer's content. `AccountDialog`, `FileDirectoryRowDialog` and the `children` go. About 110 new lines and 145 fewer.
-  2. A new input type for dropping files, and the upload as a form with it: files are picked, then sent with *Upload*. The file input itself is the dashed area, so a click opens the picker anywhere in it, and the browser takes dropped files by itself. On a file directory's page `FileDrop` takes them first and sends them at once, as now, and the form then closes. The uploads on their way are a plain `Dialog` with *Cancel all*.
-  3. One layout for every form, without the `className` of windows and fields. About 20 new lines and 30 fewer.
+  1. A new input type for dropping files, and the upload as a form with it: files are picked, then sent with *Upload*. The file input itself is the dashed area, so a click opens the picker anywhere in it, and the browser takes dropped files by itself. On a file directory's page `FileDrop` takes them first and sends them at once, as now, and the form then closes. The uploads on their way are a plain `Dialog` with *Cancel all*.
+  2. One layout for every form, without the `className` of windows and fields. About 20 new lines and 30 fewer.
 
   Not part of it: `FileDirectoryRowWindowDescription` stays one description for its three cases, and an extra button still acts without asking first (a question would be one property of the button, about 15 lines).
 

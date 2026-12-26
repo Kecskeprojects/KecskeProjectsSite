@@ -51,7 +51,7 @@ export default function InputBase(props: IInputBaseProps): JSX.Element | null {
     <div className={props.className}>
       {/* The label comes after the input, so the CSS can style it by the input's state */}
       <div className={type.fieldClass ?? "field"}>
-        {renderInput()}
+        {type.typeText ? renderInput() : <output id={props.name}>{props.startValue}</output>}
         <label htmlFor={props.name}>{props.label}</label>
       </div>
       {validationMessage ? <span className="field-error">{validationMessage}</span> : null}

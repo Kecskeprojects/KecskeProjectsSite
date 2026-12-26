@@ -1,3 +1,4 @@
+import InputTypes from "../../../enum/InputTypes";
 import RegistrationStatusEnum from "../../../enum/RegistrationStatusEnum";
 import type IInputForEdit from "../../../interface/input/IInputForEdit";
 import type IWindowButton from "../../../interface/window/IWindowButton";
@@ -6,11 +7,13 @@ import type ResponseObject from "../../../models/ResponseObject";
 import type UserAccountData from "../../../models/UserAccountData";
 import AccountService from "../../../services/AccountService";
 import SecurityService from "../../../services/SecurityService";
+import FormatTools from "../../../tools/FormatTools";
 import RoleTools from "../../../tools/RoleTools";
 
 // Approves the account with the switched on roles, or rejects it, also with its address blocked
 export default class AccountWindowDescription implements IWindowDescription {
   title: string;
+  lead = "Switch on the roles it should have.";
   className = "role-window";
   buttonText: string;
   serviceFunction: (form: FormData) => Promise<ResponseObject>;
@@ -18,6 +21,8 @@ export default class AccountWindowDescription implements IWindowDescription {
   extraButtons: Array<IWindowButton>;
 
   constructor(account: UserAccountData, roles: Array<string>) {
+    const lastLogin = account.LastLoginOnUtc;
+
     this.title = account.Name;
     this.buttonText = account.RegistrationStatus === RegistrationStatusEnum.Approved ? "Save the roles" : "Approve";
 
@@ -28,7 +33,28 @@ export default class AccountWindowDescription implements IWindowDescription {
         RoleTools.getSwitchedOnRoles(roles, form),
       );
 
-    this.inputArray = RoleTools.getInputs(roles, account.Roles);
+    this.inputArray = [
+      { label: "Status", name: "status", inputType: InputTypes.Information, startValue: account.StatusText },
+      {
+        label: "Registered",
+        name: "registered",
+        inputType: InputTypes.Information,
+        startValue: FormatTools.formatDateTime(account.CreatedOnUtc),
+      },
+      {
+        label: "From",
+        name: "registrationIpAddress",
+        inputType: InputTypes.Information,
+        startValue: account.RegistrationIpAddress ?? "Not known",
+      },
+      {
+        label: "Last login",
+        name: "lastLogin",
+        inputType: InputTypes.Information,
+        startValue: lastLogin ? FormatTools.formatDateTime(lastLogin) : "Never",
+      },
+      ...RoleTools.getInputs(roles, account.Roles),
+    ];
 
     this.extraButtons = [
       { text: "New secret key", serviceFunction: () => AccountService.GenerateNewSecretKey(account.AccountId) },

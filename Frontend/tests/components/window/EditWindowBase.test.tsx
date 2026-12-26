@@ -177,9 +177,8 @@ describe("EditWindowBase", () => {
     expect(extraFunction).toHaveBeenCalledOnce();
     expect(screen.getAllByRole<HTMLButtonElement>("button").map((button) => button.disabled)).toEqual([true, true]);
 
-    const answer = new ResponseObject({ message: "Rejected." });
-    resolve(answer);
-    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(answer));
+    resolve(new ResponseObject({ message: "Rejected.", content: "the content" }));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith("the content"));
     expect(LogTools.setSuccessNotification).toHaveBeenCalledWith("Rejected.");
     expect(serviceFunction).not.toHaveBeenCalled();
   });

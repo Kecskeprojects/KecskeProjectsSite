@@ -22,9 +22,10 @@ export default function RDPWhitelist(): JSX.Element {
       <FirewallTabs />
       <div className="page-forms">
         <section className="glass">
-          <EditWindowBase windowDescription={new AllowOwnAddressWindowDescription()} onSuccess={countChange}>
-            <p className="own-address">{whitelist?.OwnAddress ?? "\u00a0"}</p>
-          </EditWindowBase>
+          <EditWindowBase
+            windowDescription={new AllowOwnAddressWindowDescription(whitelist?.OwnAddress)}
+            onSuccess={countChange}
+          />
         </section>
         <section className="glass">
           <EditWindowBase windowDescription={new AllowAddressWindowDescription()} onSuccess={countChange} />

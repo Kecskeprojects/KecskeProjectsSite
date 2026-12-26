@@ -7,6 +7,7 @@ const InputTypes = {
   MultiFile: { typeText: "file", multiple: true, fieldClass: "file-field" },
   Disabled: { typeText: "text", disabled: true },
   Checkbox: { typeText: "checkbox", value: "true", fieldClass: "toggle" },
+  Information: { fieldClass: "information" },
 } satisfies Record<string, IInputTypeDefinition>;
 
 export default InputTypes;

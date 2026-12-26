@@ -9,20 +9,20 @@ import { catchNotifications } from "../../common/Notifications";
 beforeEach(catchNotifications);
 afterEach(cleanup);
 
-// Its page closes it, which can take a moment, and a form that is emptied would show the old values until then
-it("keeps a dialog's values after a success", async () => {
-  const onSuccess = vi.fn();
+// The page may take a moment to take it off, and a form that is emptied would show the old values until then
+it("closes a dialog after a success, and keeps its values until it is gone", async () => {
+  const onClose = vi.fn();
   const windowDescription = {
     title: "Test window",
     buttonText: "Save",
     inputArray: [{ label: "Name", name: "name", inputType: InputTypes.Text, startValue: "Kecske" }],
     serviceFunction: () => Promise.resolve(new ResponseObject({ message: "Saved." })),
   };
-  render(<EditWindowBase isDialog windowDescription={windowDescription} onSuccess={onSuccess} />);
+  render(<EditWindowBase isDialog windowDescription={windowDescription} onClose={onClose} />);
   await userEvent.fill(screen.getByLabelText("Name"), "Adam");
 
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
-  await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
+  await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Adam");
 });

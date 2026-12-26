@@ -13,10 +13,7 @@ export default function Register(): JSX.Element {
 
   return (
     <>
-      <EditWindowBase
-        windowDescription={new RegisterWindowDescription()}
-        onSuccess={(response) => setSecretKey(response.content)}
-      />
+      <EditWindowBase windowDescription={new RegisterWindowDescription()} onSuccess={setSecretKey} />
       <BackToLogin />
       {secretKey ? (
         <SecretKeyDialog

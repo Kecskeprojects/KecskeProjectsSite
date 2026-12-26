@@ -311,6 +311,31 @@
   outline-offset: 2px;
 }
 
+/* ---- Information: a value to read, after its label ---- */
+
+.information {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.information label {
+  flex: none;
+  order: -1;
+  width: 100px;
+  color: var(--muted);
+}
+
+.information output {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* As high as the field of the form beside it, so their buttons are in line */
+.page-forms .information {
+  align-items: center;
+  min-height: 42px;
+}
+
 /* ---- Toggle ---- */
 
 .toggle {

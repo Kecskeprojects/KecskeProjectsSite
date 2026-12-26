@@ -129,15 +129,23 @@ describe("the dialog of an account", () => {
     expect(sentChanges()).toEqual([]);
   });
 
-  it("shows a new secret key, and changes nothing else", async () => {
+  it("shows a new secret key in place of the account, and changes nothing else", async () => {
     await openAccount("anna");
-    answerEveryRequestWith(200, { content: "0f8fad5b-d9cb-469f-a165-70867728950e" });
+    const answerAccount = answerAccounts([userAccount(2, "anna", RegistrationStatusEnum.Approved)]);
+    answer((request) =>
+      request.method === "put"
+        ? { status: 200, data: { content: "0f8fad5b-d9cb-469f-a165-70867728950e" } }
+        : answerAccount(request),
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "New secret key" }));
 
     await screen.findByRole("dialog", { name: "New secret key" });
     expect(screen.getByText("0f8fad5b-d9cb-469f-a165-70867728950e")).toBeDefined();
-    expect(sentRequests()).toEqual([["put", `${backendUrl}/Account/GenerateNewSecretKey/2`]]);
+    expect(screen.queryByRole("dialog", { name: "anna" })).toBeNull();
+    expect(sentRequests().filter(([method]) => method !== "get")).toEqual([
+      ["put", `${backendUrl}/Account/GenerateNewSecretKey/2`],
+    ]);
 
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

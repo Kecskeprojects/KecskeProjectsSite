@@ -80,6 +80,13 @@ describe("InputBase", () => {
     expect(Array.from(input.files ?? [])).toEqual(files);
   });
 
+  it("only shows an information field's value, with nothing the form could send", () => {
+    const container = renderField({ inputType: InputTypes.Information, startValue: "kecske" });
+
+    expect(screen.getByLabelText("Name").textContent).toBe("kecske");
+    expect(container.querySelector("input")).toBeNull();
+  });
+
   it("renders nothing for a hidden field, and asks with the field's name and the edited item", () => {
     const editedItem = { name: "kecske" };
     const isHidden = vi.fn().mockReturnValue(true);

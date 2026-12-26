@@ -51,7 +51,8 @@ export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.E
           setEditedItem(startValues);
         }
 
-        props.onSuccess?.(response);
+        props.onSuccess?.(response.content);
+        props.onClose?.();
       })
       .catch((error: unknown) => LogTools.setCaughtErrorNotification(error))
       .finally(() => setIsSending(false));
@@ -78,7 +79,6 @@ export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.E
       <div className={StyleTools.joinClasses("editwindow-base", windowDescription.className)}>
         {props.isDialog ? null : <h1>{windowDescription.title}</h1>}
         {windowDescription.lead ? <p className="lead">{windowDescription.lead}</p> : null}
-        {props.children}
         <form onSubmit={submitHandler}>
           {windowDescription.inputArray.map((input, ind) => {
             return renderInput(input, ind);
