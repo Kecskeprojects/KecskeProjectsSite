@@ -5,5 +5,6 @@
     <Deploy />
   </Project>
   <Project Path="DatabaseORM/DatabaseORM.csproj" />
+  <Project Path="FirewallCompanion/FirewallCompanion.csproj" />
   <Project Path="Tests/Tests.csproj" />
 </Solution>

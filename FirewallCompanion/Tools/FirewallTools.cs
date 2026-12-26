@@ -1,7 +1,7 @@
-﻿using Backend.Constants;
+﻿using FirewallCompanion.Constants;
 using NetFwTypeLib;
 
-namespace Backend.Tools;
+namespace FirewallCompanion.Tools;
 
 public static class FirewallTools
 {

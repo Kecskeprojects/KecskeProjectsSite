@@ -1,10 +1,10 @@
-﻿using Backend.Constants;
-using Backend.Tools;
+﻿using FirewallCompanion.Constants;
+using FirewallCompanion.Tools;
 using NetFwTypeLib;
 using NSubstitute;
 using System.Collections;
 
-namespace Tests.Unit.Backend.Tools;
+namespace Tests.Unit.FirewallCompanion.Tools;
 
 // A rule's addresses are one comma-separated string, and Windows reports a single address with its mask
 // ("1.2.3.4/255.255.255.255"). A substitute rule keeps the last string set, like the real one

@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<!-- 64-bit Windows, as the backend, so the output has no runtimes folder either; it stays in bin/<configuration>/net11.0 -->
+		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+		<SelfContained>false</SelfContained>
+	</PropertyGroup>
+
+	<ItemGroup>
+	  <!-- Windows Firewall COM types (NetFwTypeLib 1.0, type library 58fbcf7c-e7a9-467c-80b3-fc65e8fcca08).
+	       A COMReference resolves only on Visual Studio's MSBuild (dotnet build fails with MSB4803),
+	       so the interop assembly that Visual Studio generated from it is checked in. Its types are
+	       embedded into FirewallCompanion.dll, so the DLL itself isn't deployed. Libraries\README.md says
+	       how to regenerate it. -->
+	  <Reference Include="Interop.NetFwTypeLib">
+	    <HintPath>Libraries\Interop.NetFwTypeLib.dll</HintPath>
+	    <EmbedInteropTypes>true</EmbedInteropTypes>
+	  </Reference>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\DatabaseORM\DatabaseORM.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <!-- Windows-only as a whole, like the backend, so no type needs [SupportedOSPlatform] -->
+	  <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+	    <_Parameter1>windows</_Parameter1>
+	  </AssemblyAttribute>
+	</ItemGroup>
+
+</Project>

@@ -1,4 +1,4 @@
-﻿namespace Backend.Interface.SystemServices;
+﻿namespace FirewallCompanion.Interface.SystemServices;
 
 // An interface, so the tests never touch the real firewall
 public interface IFirewallRuleService

@@ -8,6 +8,7 @@ using DatabaseORM.Enums;
 using DatabaseORM.Interface.Repository;
 using DatabaseORM.Interface.Service;
 using DatabaseORM.Model;
+using FirewallCompanion.Interface.SystemServices;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;

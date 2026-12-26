@@ -32,13 +32,14 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Backend\Backend.csproj" />
+		<ProjectReference Include="..\FirewallCompanion\FirewallCompanion.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- The firewall COM types are embedded in Backend.dll, so a test that passes one in (a substitute INetFwRule) needs
+		<!-- The firewall COM types are embedded in FirewallCompanion.dll, so a test that passes one in (a substitute INetFwRule) needs
 		     the interop assembly too; embedded the same way, it is the same type -->
 		<Reference Include="Interop.NetFwTypeLib">
-			<HintPath>..\Backend\Libraries\Interop.NetFwTypeLib.dll</HintPath>
+			<HintPath>..\FirewallCompanion\Libraries\Interop.NetFwTypeLib.dll</HintPath>
 			<EmbedInteropTypes>true</EmbedInteropTypes>
 		</Reference>
 	</ItemGroup>

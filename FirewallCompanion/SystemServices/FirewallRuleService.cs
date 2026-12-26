@@ -1,10 +1,11 @@
-﻿using Backend.Constants;
-using Backend.Interface.SystemServices;
-using Backend.Tools;
+﻿using FirewallCompanion.Constants;
+using FirewallCompanion.Interface.SystemServices;
+using FirewallCompanion.Tools;
 using DatabaseORM.Tools.Extensions;
+using Microsoft.Extensions.Configuration;
 using NetFwTypeLib;
 
-namespace Backend.SystemServices;
+namespace FirewallCompanion.SystemServices;
 
 // Windows Firewall through its COM API; edits the machine's real firewall, so it needs admin rights
 public class FirewallRuleService(IConfiguration configuration) : IFirewallRuleService
