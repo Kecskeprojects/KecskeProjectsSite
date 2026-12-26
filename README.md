@@ -9,7 +9,7 @@ The server:
 - Windows x64 with IIS, the .NET 11 Hosting Bundle (the ASP.NET Core Module) and the URL Rewrite module. The backend is an application, `api`, under the site, not a virtual directory. Its app pool must be 64-bit.
 - The app pool has an idle time-out of 0 and the start mode `AlwaysRunning`, and `api` has *Preload Enabled* (the Application Initialization feature), so nobody waits for the backend to start.
 - SQL Server, and SqlPackage, with which `Update-Database.cmd` of the deployment scripts makes and updates the database from `Database/`, an SSDT project.
-- A scheduled task that starts `FirewallCompanion.exe` every few minutes unless it is running, with the highest privileges. It makes the Windows Firewall rules from the whitelist and the blocklist in the database, and writes to the event log (*Application*, *Firewall Companion*).
+- A scheduled task that starts `FirewallCompanion.exe` every few minutes unless it is running, with the highest privileges. It makes the Windows Firewall rules from the whitelist and the blocklist in the database, and logs to its window and to the `log` folder beside it.
 - `ffmpeg.exe` and `ffprobe.exe` (the essentials build from gyan.dev) in the folder `FfmpegDirectory` names, which the app pool can run.
 
 Development:

@@ -15,7 +15,5 @@ public static class FirewallConstants
     public const string ApplicationName = "%SystemRoot%\\system32\\svchost.exe";
     public const string RuleDescription = "Allows RDP access from specified IP addresses. Created and modified by KecskeProjects Firewall Companion.";
 
-    public const string EventLogSource = "Firewall Companion";
-
     public static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(5);
 }

@@ -2,11 +2,11 @@
 using FirewallCompanion.BackgroundServices;
 using FirewallCompanion.Constants;
 using FirewallCompanion.Interface.SystemServices;
+using FirewallCompanion.Logging;
 using FirewallCompanion.SystemServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.EventLog;
 
 namespace FirewallCompanion;
 
@@ -28,11 +28,18 @@ public static class Program
     {
         DatabaseStartup.ConfigureDatabaseServices(builder.Configuration, builder.Services);
 
-        // Not EF's own entries: it writes one for each failed query, and the updater logs a failure once
+        // Not EF's own entries: it writes one for each query, and the updater logs a failure once
         _ = builder.Logging
-            .AddFilter<EventLogLoggerProvider>(nameof(FirewallCompanion), LogLevel.Information)
-            .AddFilter<EventLogLoggerProvider>("Microsoft.EntityFrameworkCore", LogLevel.None);
-        _ = builder.Services.Configure<EventLogSettings>(settings => settings.SourceName = FirewallConstants.EventLogSource);
+            .ClearProviders()
+            .AddSimpleConsole(options =>
+            {
+                options.SingleLine = true;
+                options.UseUtcTimestamp = true;
+                options.TimestampFormat = LoggingConstants.TimestampFormat;
+            })
+            .AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
+        _ = builder.Services.AddSingleton<ILoggerProvider>(services =>
+            new FileLogger(Path.Combine(AppContext.BaseDirectory, LoggingConstants.LogDirectory), services.GetRequiredService<TimeProvider>()));
 
         _ = builder.Services.AddSingleton(TimeProvider.System);
         _ = builder.Services.AddSingleton<IFirewallRuleService, FirewallRuleService>();

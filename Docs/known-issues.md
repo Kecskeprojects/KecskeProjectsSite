@@ -46,5 +46,5 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 - Two folders whose names SQL Server takes for the same (`Straße` and `Strasse`) can't both have a row: sharing the second one gives the general error message, and changes nothing.
 
 **Firewall:**
-- **The pages don't show whether the companion app runs (2026-12-26).** Without it they still take every change, but no rule follows, and an expired address stays in the list. Its scheduled task starts it again within five minutes; if it doesn't, the event log says why (*Application*, *Firewall Companion* or *.NET Runtime*).
+- **The pages don't show whether the companion app runs (2026-12-26).** Without it they still take every change, but no rule follows, and an expired address stays in the list. Its window shows that it runs, and its scheduled task starts it again within five minutes; if it doesn't, its `log` folder says why, or the event log if it couldn't start at all (*Application*, *.NET Runtime*).
 - **IPv4 only.** `StringTools.ValidateIPv4` refuses an IPv6 address, though the columns have room for one (45 characters). It would have to let them in once the server gets IPv6 clients. The domain has no IPv6 (AAAA) record (checked 2026-12-26), so there are none.
