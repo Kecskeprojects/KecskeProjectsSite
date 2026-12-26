@@ -92,14 +92,8 @@ public class FileStorageService(
             FileUploadTools.ThrowIfDriveIsFull(GetFullBaseFileDirectoryPath(), configuration.GetValue<int>(ConfigurationKeys.MaxDriveUsageInPercentKey));
         }
 
-        logger.LogInformation($"Receiving '{fileName}' from byte {offset} of {totalSize}.");
-        bool isComplete = await FileUploadTools.WriteUploadChunkAsync(filePath, partialFilePath, offset, totalSize, chunk, cancellationToken);
-        if (isComplete)
-        {
-            logger.LogInformation($"Upload of '{fileName}' completed, {totalSize} bytes.");
-        }
-
-        return isComplete;
+        logger.LogDebug($"Receiving '{fileName}' from byte {offset} of {totalSize}.");
+        return await FileUploadTools.WriteUploadChunkAsync(filePath, partialFilePath, offset, totalSize, chunk, cancellationToken);
     }
 
     public async Task<List<FileDirectoryRowData>> GetFileDirectoryRowsAsync()

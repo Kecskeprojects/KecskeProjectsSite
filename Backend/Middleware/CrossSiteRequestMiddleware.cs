@@ -16,7 +16,8 @@ public class CrossSiteRequestMiddleware(RequestDelegate next, ICsrfProtection cs
             return;
         }
 
-        logger.LogWarning($"Refused a request that another site started: {context.Request.Method} {context.Request.Path} from {ClaimsPrincipalTools.GetCallerAddress(context)}");
+        // Debug, as anybody can send these without limit
+        logger.LogDebug($"Refused a request that another site started: {context.Request.Method} {context.Request.Path} from {ClaimsPrincipalTools.GetCallerAddress(context)}");
 
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         await context.Response.WriteAsJsonAsync(new GenericResponse("This request came from another site.", isError: true));

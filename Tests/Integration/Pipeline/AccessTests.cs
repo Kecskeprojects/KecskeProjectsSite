@@ -13,7 +13,6 @@ public partial class AccessTests
     // A 1 stands for each parameter in the path
     private static readonly string[] forEveryone =
     [
-        "GET /",
         "POST /Account/Login",
         "POST /Account/Logout",
         "POST /Account/Register",

@@ -37,7 +37,7 @@ public class FirewallRuleExpirationWatcher(
     // Catches every error, because an exception leaving ExecuteAsync would stop the whole application
     private async Task RemoveExpiredAddressesAsync()
     {
-        logger.LogInformation("Checking for expired firewall rule entries.");
+        logger.LogDebug("Checking for expired firewall rule entries.");
 
         try
         {

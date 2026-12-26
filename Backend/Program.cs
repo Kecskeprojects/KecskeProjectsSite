@@ -43,11 +43,7 @@ public static class Program
         // Otherwise the routes are matched before /api is taken off
         _ = app.UseRouting();
 
-        if (app.Configuration.IsProduction())
-        {
-            _ = app.MapGet("/", () => "The backend is running, now shoo!");
-        }
-        else
+        if (!app.Configuration.IsProduction())
         {
             //Swagger is only available during development
             _ = app.MapOpenApi();
@@ -152,7 +148,8 @@ public static class Program
 
         // A static class can't be an ILogger<T> category, hence the factory
         ILogger logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(RateLimitPolicies.LogCategory);
-        logger.LogWarning($"Refused a request over the rate limit: {httpContext.Request.Method} {httpContext.Request.Path} from {ClaimsPrincipalTools.GetCallerAddress(httpContext)}");
+        // Debug, so a flood of them doesn't fill the log
+        logger.LogDebug($"Refused a request over the rate limit: {httpContext.Request.Method} {httpContext.Request.Path} from {ClaimsPrincipalTools.GetCallerAddress(httpContext)}");
 
         string message = "Too many attempts. Please try again later.";
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))

@@ -3,6 +3,7 @@ using Backend.Communication.Outgoing;
 using Backend.Constants;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
+using Backend.Tools;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -66,6 +67,11 @@ public class FileController(
     public async Task<IActionResult> Upload(string fileDirectoryPath, [FromQuery] string? fileName, [FromQuery] long offset, [FromQuery, BindRequired] long totalSize)
     {
         bool isComplete = await service.SaveUploadChunkAsync(LoggedInAccount!, fileDirectoryPath, fileName, offset, totalSize, Request.Body, HttpContext.RequestAborted);
+        if (isComplete)
+        {
+            Logger.LogInformation($"'{fileName}' ({totalSize} bytes) was uploaded to '{fileDirectoryPath}' by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
+        }
+
         return MessageResult(isComplete ? "File uploaded." : "Part of the file received.");
     }
 }

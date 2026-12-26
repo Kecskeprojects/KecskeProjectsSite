@@ -45,7 +45,6 @@ public class FirewallApiService(
             DateTime expiresOnUtc = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(expirationMinutes);
             await permittedIpAddressService.AddAsync(accountId, ipAddress, expiresOnUtc);
             firewallRuleService.SetRDPWhitelist(await GetPermittedAddressesAsync());
-            logger.LogInformation($"Added the following IP address to the whitelist: {ipAddress}");
         });
     }
 
@@ -71,6 +70,7 @@ public class FirewallApiService(
             }
 
             await RemoveAddressesAsync(expiredIPs);
+            logger.LogInformation($"Removed the following expired IP addresses from the RDP whitelist: {string.Join(", ", expiredIPs)}");
         });
     }
 
@@ -97,7 +97,6 @@ public class FirewallApiService(
             // Database first, as the rule is made from the table
             await blockedIpAddressService.AddAsync(accountId, ipAddress, rejectedAccountId);
             firewallRuleService.SetServerBlocklist(await GetBlockedAddressesAsync());
-            logger.LogInformation($"Added the following IP address to the blocklist: {ipAddress}");
         });
     }
 
@@ -111,7 +110,6 @@ public class FirewallApiService(
             // The rule changes first, so a failed change leaves the entry to try again
             firewallRuleService.SetServerBlocklist(ipAddresses);
             await blockedIpAddressService.RemoveAsync(ipAddress);
-            logger.LogInformation($"Removed the following IP address from the blocklist: {ipAddress}");
         });
     }
 
@@ -148,6 +146,5 @@ public class FirewallApiService(
         // The rules change first, so a failed change leaves the entries to try again
         firewallRuleService.SetRDPWhitelist(remainingAddresses);
         await permittedIpAddressService.RemoveIPAddressesAsync(ipAddresses);
-        logger.LogInformation($"Removed the following IP addresses from the whitelist: {string.Join(", ", ipAddresses)}");
     }
 }

@@ -2,6 +2,7 @@
 using Backend.Communication.Outgoing;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
+using Backend.Tools;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -30,6 +31,7 @@ public class SecurityController(
     public async Task<IActionResult> AddToRDPWhitelist([FromQuery] string? address)
     {
         await service.AddToRDPWhitelistAsync(LoggedInAccount!.AccountId, address, GetCallerAddress());
+        Logger.LogInformation($"{address ?? GetCallerAddress()} was added to the RDP whitelist by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return MessageResult("Firewall rule updated successfully.");
     }
 
@@ -38,6 +40,7 @@ public class SecurityController(
     public async Task<IActionResult> RemoveFromRDPWhitelist([FromQuery] string address)
     {
         await service.RemoveFromRDPWhitelistAsync(address);
+        Logger.LogInformation($"{address} was removed from the RDP whitelist by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return MessageResult($"{address} is no longer allowed.");
     }
 
@@ -54,6 +57,7 @@ public class SecurityController(
     public async Task<IActionResult> AddToServerBlocklist([FromQuery] string address, [FromQuery] int? rejectedAccountId)
     {
         await service.AddToServerBlocklistAsync(LoggedInAccount!.AccountId, address, GetCallerAddress(), rejectedAccountId);
+        Logger.LogInformation($"{address} was added to the server blocklist by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return MessageResult("The address is blocked.");
     }
 
@@ -62,6 +66,7 @@ public class SecurityController(
     public async Task<IActionResult> RemoveFromServerBlocklist([FromQuery] string address)
     {
         await service.RemoveFromServerBlocklistAsync(address);
+        Logger.LogInformation($"{address} was removed from the server blocklist by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return MessageResult($"{address} is no longer blocked.");
     }
 }

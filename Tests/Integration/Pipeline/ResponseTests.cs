@@ -76,18 +76,6 @@ public class ResponseTests
         Assert.Empty(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
-    // IIS's preload asks for the application's root, which starts the backend
-    [Theory]
-    [InlineData("/")]
-    [InlineData("/api/")]
-    public async Task Root_InProduction_SaysTheBackendIsRunning(string path)
-    {
-        await using TestBackend backend = await TestBackend.StartAsync();
-        using HttpClient client = backend.CreateClient();
-
-        Assert.Equal("The backend is running, now shoo!", await client.GetStringAsync(path, TestContext.Current.CancellationToken));
-    }
-
     [Fact]
     public async Task OpenApiDocument_InProduction_IsNotServed()
     {

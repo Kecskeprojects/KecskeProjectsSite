@@ -19,6 +19,7 @@ What is set on the server by hand, and how, is in `Deployment/Server-Setup.txt` 
 - Before the deploy: `RegistrationCode` in the production `appsettings.json` (the `Build` repository) needs a code, chosen by the owner. Without one nobody can register, the first admin included. Check: registering with a wrong code is refused, and with the right one it works.
 - The server has no database for the site yet (the owner, 2026-12-26), so it starts with a new one. The setup file has the app pool's login, and the first admin account.
 - An upload into each shared category works, and so do the thumbnails: the app pool has only the rights every account has on the drive (since 2026-12-26; tried on a folder with the same rights).
+- The log has who did what: log in, open the newest file in the backend's `BackendLogs` folder, and find the line with the account and the address. An address of the router there would mean that the visitors' own ones don't arrive.
 - The login outlasts a restart: log in, recycle the app pool, and reload the page.
 
 **After the go-live:**
@@ -94,11 +95,10 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 **What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, and performance is measured (both 2026-12-26).
 1. The points of the independent round for security flaws (settled with the owner 2026-12-26) are built in these steps. What the server needs for them is in section 1.
-   5. The log: our own entries from Information up in production, the packages' from Warning, and who changed what.
    6. The Firewall page: the password for allowing an address, no exemption for an open connection, and no home addresses in the blocklist.
    7. The companion app: a console program that a scheduled task starts and keeps running, under the account and with the connection string the backend has today. It writes the firewall rules from the two tables every few seconds, so no nightly cleanup is needed.
    8. The backend without its firewall code, so its app pool needs no administrator rights.
-   9. The `Build` repository: the headers, the settings (the log levels), and the companion app's deployment.
+   9. The `Build` repository: the headers, and the companion app's deployment.
 2. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
 3. These notes are cleaned up, to see what is left.
 

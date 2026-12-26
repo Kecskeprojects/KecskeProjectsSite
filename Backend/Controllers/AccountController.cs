@@ -4,6 +4,7 @@ using Backend.Communication.Internal;
 using Backend.Constants;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
+using Backend.Tools;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
 using DatabaseORM.Interface.Service;
@@ -48,6 +49,7 @@ public class AccountController(
     public async Task<IActionResult> UpdateAccount([FromRoute] int accountId, [FromForm] UpdateAccountData form)
     {
         await service.UpdateAccountAsync(accountId, form.RegistrationStatus, form.Roles);
+        Logger.LogInformation($"Account {accountId} was saved as {form.RegistrationStatus} with the roles '{string.Join(", ", form.Roles)}' by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return MessageResult("The account has been saved.");
     }
 
@@ -61,6 +63,7 @@ public class AccountController(
         }
 
         string secretKey = await service.RegisterAsync(form.UserName, form.Password, GetCallerAddress());
+        Logger.LogInformation($"The account '{form.UserName}' was registered by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return ContentResult(secretKey);
     }
 
@@ -71,7 +74,7 @@ public class AccountController(
             ?? throw new ApiException(StatusCodes.Status401Unauthorized, "Username or Password incorrect!");
         await service.UpdateLastLoginAsync(account.AccountId);
 
-        Logger.LogInformation($"Account {account.UserName} logged in successfully.");
+        Logger.LogInformation($"'{account.UserName}' (account {account.AccountId}) logged in at {GetCallerAddress()}");
         return ContentResult(account);
     }
 
@@ -79,7 +82,8 @@ public class AccountController(
     [DisableRateLimiting]
     public async Task<IActionResult> Logout()
     {
-        Logger.LogInformation($"Account {LoggedInAccount?.UserName} is logging out.");
+        // Debug, as anybody can send this without limit
+        Logger.LogDebug($"Account {LoggedInAccount?.UserName} is logging out.");
         await AccountManager.SignOutAsync(HttpContext);
 
         return MessageResult("You have been logged out!");
@@ -89,6 +93,7 @@ public class AccountController(
     public async Task<IActionResult> ResetPassword([FromForm] ResetPasswordData form)
     {
         string newSecretKey = await service.ResetPasswordAsync(form.UserName, form.SecretKey, form.Password);
+        Logger.LogInformation($"The password of '{form.UserName}' was reset by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return ContentResult(newSecretKey);
     }
 
@@ -99,6 +104,7 @@ public class AccountController(
         int accountId = LoggedInAccount!.AccountId;
         await service.ChangePasswordAsync(accountId, form.CurrentPasswordForChange, form.NewPassword);
         await AccountManager.RenewLoginAsync(HttpContext, accountId);
+        Logger.LogInformation($"The own password was changed by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return MessageResult("Your password has been changed!");
     }
 
@@ -107,6 +113,7 @@ public class AccountController(
     public async Task<IActionResult> GenerateOwnSecretKey([FromForm] GenerateOwnSecretKeyData form)
     {
         string secretKey = await service.GenerateOwnSecretKeyAsync(LoggedInAccount!.AccountId, form.CurrentPasswordForSecretKey);
+        Logger.LogInformation($"A new secret key for the own account was made by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return ContentResult(secretKey);
     }
 
@@ -116,6 +123,7 @@ public class AccountController(
     public async Task<IActionResult> GenerateNewSecretKey([FromRoute] int accountId)
     {
         string secretKey = await service.GenerateNewSecretKeyAsync(accountId);
+        Logger.LogInformation($"A new secret key for account {accountId} was made by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return ContentResult(secretKey);
     }
 }

@@ -48,6 +48,3 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 
 **Firewall whitelist:**
 - **IPv4 only.** `StringTools.ValidateIPv4` refuses an IPv6 address, though the columns have room for one (45 characters). It would have to let them in once the server gets IPv6 clients. The domain has no IPv6 (AAAA) record (checked 2026-12-26), so there are none.
-
-**Logging:**
-- **One warning per refused request (2026-12-01).** Every request the rate limiter refuses is logged, so a flood of them grows the log file about as fast as IIS's own request log. If that ever matters, logging only the first refusal per address and window would keep one line each.

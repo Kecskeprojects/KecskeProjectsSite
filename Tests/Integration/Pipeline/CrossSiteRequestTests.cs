@@ -1,5 +1,4 @@
-﻿using Backend.Communication.Internal;
-using Backend.Constants;
+﻿using Backend.Constants;
 using System.Net;
 using Tests.Common.Tools;
 
@@ -28,9 +27,9 @@ public class CrossSiteRequestTests
 
     // Otherwise a page elsewhere could keep its visitors from logging in here
     [Fact]
-    public async Task Login_StartedByAnotherSite_IsLoggedAndDoesntCountForTheRateLimit()
+    public async Task Login_StartedByAnotherSite_DoesntCountForTheRateLimit()
     {
-        await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("203.0.113.7"));
+        await using TestBackend backend = await TestBackend.StartAsync();
         _ = await backend.AddAccountAsync("kecske");
         using HttpClient otherSite = backend.CreateClient();
         otherSite.DefaultRequestHeaders.Add("Sec-Fetch-Site", "cross-site");
@@ -45,8 +44,5 @@ public class CrossSiteRequestTests
         using HttpResponseMessage login = await TestBackend.LoginAsync(client, "kecske");
 
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        List<Log> entries = backend.TakeLogEntries();
-        Assert.Equal(RateLimitPolicies.AuthenticationPermitLimit, entries.Count);
-        Assert.Contains("Refused a request that another site started: POST /Account/Login from 203.0.113.7", entries[0].Content);
     }
 }
