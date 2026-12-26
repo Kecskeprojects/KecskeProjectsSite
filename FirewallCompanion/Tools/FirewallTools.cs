@@ -32,8 +32,8 @@ public static class FirewallTools
         firewallRule.Description = FirewallConstants.ServerBlocklistRuleDescription;
     }
 
-    // Without addresses there is no rule, because Windows reads an empty list as every address
-    public static void SetRuleAddresses(INetFwRules firewallRules, INetFwRule newRule, List<string> ipAddresses)
+    // Without addresses there is no rule, because Windows reads an empty list as every address. Tells if it changed anything
+    public static bool SetRuleAddresses(INetFwRules firewallRules, INetFwRule newRule, List<string> ipAddresses)
     {
         INetFwRule? existingRule = firewallRules.OfType<INetFwRule>().FirstOrDefault(rule => rule.Name == newRule.Name);
 
@@ -44,16 +44,26 @@ public static class FirewallTools
                 firewallRules.Remove(existingRule.Name);
             }
 
-            return;
+            return existingRule is not null;
         }
 
-        INetFwRule firewallRule = existingRule ?? newRule;
-        firewallRule.RemoteAddresses = string.Join(',', ipAddresses);
-        firewallRule.Enabled = true;
+        newRule.RemoteAddresses = string.Join(',', ipAddresses);
+        newRule.Enabled = true;
 
         if (existingRule is null)
         {
             firewallRules.Add(newRule);
+            return true;
         }
+
+        // Windows sorts the addresses and adds their masks, so only two rules can be compared
+        if (existingRule.Enabled && existingRule.RemoteAddresses == newRule.RemoteAddresses)
+        {
+            return false;
+        }
+
+        existingRule.RemoteAddresses = newRule.RemoteAddresses;
+        existingRule.Enabled = true;
+        return true;
     }
 }

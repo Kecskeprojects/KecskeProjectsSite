@@ -2,6 +2,7 @@
 using DatabaseORM.Constants;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Tests.Common.Tools;
 
@@ -18,13 +19,7 @@ public class ServiceRegistrationTests
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
 
-        // Only these values, not the developer's appsettings.json
-        builder.Configuration.Sources.Clear();
-        _ = builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] = "Server=localhost;Database=NotUsed;Integrated Security=true",
-            [ConfigurationKeys.Environment] = "Production",
-        });
+        UseOnlyTestSettings(builder.Configuration);
         _ = builder.Host.UseDefaultServiceProvider(options =>
         {
             options.ValidateOnBuild = true;
@@ -34,5 +29,28 @@ public class ServiceRegistrationTests
         Program.ConfigureServices(builder.Configuration, builder.Services);
 
         await using WebApplication app = builder.Build();
+    }
+
+    [Fact]
+    public void ConfigureServices_EveryRegistrationOfTheFirewallCompanion_CanBeCreated()
+    {
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Production });
+        UseOnlyTestSettings(builder.Configuration);
+        builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }));
+
+        FirewallCompanion.Program.ConfigureServices(builder);
+
+        using IHost host = builder.Build();
+    }
+
+    // Not the developer's appsettings.json
+    private static void UseOnlyTestSettings(ConfigurationManager configuration)
+    {
+        configuration.Sources.Clear();
+        _ = configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [$"ConnectionStrings:{ConfigurationKeys.DatabaseConnection}"] = "Server=localhost;Database=NotUsed;Integrated Security=true",
+            [ConfigurationKeys.Environment] = "Production",
+        });
     }
 }

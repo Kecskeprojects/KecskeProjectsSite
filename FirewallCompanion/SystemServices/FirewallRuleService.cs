@@ -3,12 +3,13 @@ using FirewallCompanion.Interface.SystemServices;
 using FirewallCompanion.Tools;
 using DatabaseORM.Tools.Extensions;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using NetFwTypeLib;
 
 namespace FirewallCompanion.SystemServices;
 
 // Windows Firewall through its COM API; edits the machine's real firewall, so it needs admin rights
-public class FirewallRuleService(IConfiguration configuration) : IFirewallRuleService
+public class FirewallRuleService(IConfiguration configuration, ILogger<FirewallRuleService> logger) : IFirewallRuleService
 {
     public void SetRDPWhitelist(List<string> ipAddresses)
     {
@@ -20,14 +21,24 @@ public class FirewallRuleService(IConfiguration configuration) : IFirewallRuleSe
     {
         INetFwRule newRule = CreateFirewallRule();
         FirewallTools.ConfigureServerBlocklistRule(newRule, FirewallTools.GetRuleName(FirewallConstants.ServerBlocklistRuleName, configuration.IsProduction()));
-        FirewallTools.SetRuleAddresses(CreateFirewallPolicy().Rules, newRule, ipAddresses);
+        SetRuleAddresses(newRule, ipAddresses);
     }
 
     private void SetRDPWhitelistRule(string ruleName, NET_FW_IP_PROTOCOL_ protocol, List<string> ipAddresses)
     {
         INetFwRule newRule = CreateFirewallRule();
         FirewallTools.ConfigureRDPWhitelistRule(newRule, FirewallTools.GetRuleName(ruleName, configuration.IsProduction()), protocol);
-        FirewallTools.SetRuleAddresses(CreateFirewallPolicy().Rules, newRule, ipAddresses);
+        SetRuleAddresses(newRule, ipAddresses);
+    }
+
+    private void SetRuleAddresses(INetFwRule newRule, List<string> ipAddresses)
+    {
+        if (FirewallTools.SetRuleAddresses(CreateFirewallPolicy().Rules, newRule, ipAddresses))
+        {
+            logger.LogInformation(ipAddresses.Count == 0
+                ? $"The rule \"{newRule.Name}\" was removed, as it has no address left."
+                : $"The rule \"{newRule.Name}\" is now for {string.Join(", ", ipAddresses)}.");
+        }
     }
 
     private static INetFwPolicy2 CreateFirewallPolicy()

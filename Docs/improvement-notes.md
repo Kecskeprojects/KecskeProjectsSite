@@ -95,7 +95,6 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 **What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, and performance is measured (both 2026-12-26).
 1. The points of the independent round for security flaws (settled with the owner 2026-12-26) are built in these steps. What the server needs for them is in section 1.
-   7. The companion app: a console program that a scheduled task starts and keeps running, under the account and with the connection string the backend has today. It writes the firewall rules from the two tables every few seconds, so no nightly cleanup is needed.
    8. The backend without its firewall code, so its app pool needs no administrator rights.
    9. The `Build` repository: the headers, and the companion app's deployment.
 2. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.

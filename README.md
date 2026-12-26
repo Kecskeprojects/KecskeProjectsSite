@@ -10,6 +10,7 @@ The server:
 - The background tasks run only while the backend does, so the app pool has an idle time-out of 0 and the start mode `AlwaysRunning`, and `api` has *Preload Enabled* (the Application Initialization feature).
 - SQL Server with the schema from `Database/`, an SSDT project that is published from Visual Studio.
 - Rights for the backend's app pool to edit Windows Firewall rules, which the RDP whitelist and the blocklist change.
+- A scheduled task that starts `FirewallCompanion.exe` every few minutes unless it is running, with the highest privileges. It keeps those rules as the database says, and writes to the event log (*Application*, *Firewall Companion*).
 - `ffmpeg.exe` and `ffprobe.exe` (the essentials build from gyan.dev) in the folder `FfmpegDirectory` names, which the app pool can run.
 
 Development:
@@ -21,7 +22,7 @@ Development:
 
 ## Configuration
 
-`Backend/appsettings.json` and `Frontend/.env` are git-ignored. The real ones, and the deployment scripts, are in `Build/`, a separate private repository that this one ignores. CLAUDE.md lists the keys ("Configuration").
+`Backend/appsettings.json`, `FirewallCompanion/appsettings.json` and `Frontend/.env` are git-ignored. The real ones, and the deployment scripts, are in `Build/`, a separate private repository that this one ignores. CLAUDE.md lists the keys ("Configuration").
 
 ## Build, run and test
 

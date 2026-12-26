@@ -80,8 +80,9 @@ public class FirewallToolsTests
         string? addressesWhenAdded = null;
         rules.When(r => r.Add(newRule)).Do(_ => addressesWhenAdded = newRule.RemoteAddresses);
 
-        FirewallTools.SetRuleAddresses(rules, newRule, ["1.2.3.4", "5.6.7.8"]);
+        bool hasChanged = FirewallTools.SetRuleAddresses(rules, newRule, ["1.2.3.4", "5.6.7.8"]);
 
+        Assert.True(hasChanged);
         Assert.Equal("1.2.3.4,5.6.7.8", addressesWhenAdded);
         Assert.True(newRule.Enabled);
     }
@@ -93,10 +94,38 @@ public class FirewallToolsTests
         existingRule.RemoteAddresses = $"1.2.3.4{Mask},9.9.9.9{Mask}";
         INetFwRules rules = RulesWith(RuleNamed("Another rule"), existingRule);
 
-        FirewallTools.SetRuleAddresses(rules, RuleNamed("Server Blocklist"), ["1.2.3.4", "5.6.7.8"]);
+        bool hasChanged = FirewallTools.SetRuleAddresses(rules, RuleNamed("Server Blocklist"), ["1.2.3.4", "5.6.7.8"]);
 
+        Assert.True(hasChanged);
         Assert.Equal("1.2.3.4,5.6.7.8", existingRule.RemoteAddresses);
         rules.DidNotReceiveWithAnyArgs().Add(default!);
+    }
+
+    // With Windows' own rule objects, which are in no firewall until they are added: they sort their addresses and add the
+    // masks. A comparison that missed this would write the rules, and an entry into the log, every few seconds
+    [Fact]
+    public void SetRuleAddresses_SameAddressesInAnotherOrder_ChangesNothing()
+    {
+        INetFwRule existingRule = WindowsRuleNamed("Server Blocklist");
+        existingRule.RemoteAddresses = "1.2.3.4,5.6.7.8";
+        existingRule.Enabled = true;
+        INetFwRules rules = RulesWith(existingRule);
+
+        Assert.False(FirewallTools.SetRuleAddresses(rules, WindowsRuleNamed("Server Blocklist"), ["5.6.7.8", "1.2.3.4"]));
+
+        Assert.True(FirewallTools.SetRuleAddresses(rules, WindowsRuleNamed("Server Blocklist"), ["5.6.7.8"]));
+        Assert.Equal($"5.6.7.8{Mask}", existingRule.RemoteAddresses);
+    }
+
+    [Fact]
+    public void SetRuleAddresses_RuleSwitchedOffByHand_SwitchesItOn()
+    {
+        INetFwRule existingRule = RuleNamed("Server Blocklist");
+        existingRule.RemoteAddresses = "1.2.3.4";
+
+        Assert.True(FirewallTools.SetRuleAddresses(RulesWith(existingRule), RuleNamed("Server Blocklist"), ["1.2.3.4"]));
+
+        Assert.True(existingRule.Enabled);
     }
 
     // An empty address list means any address, which would block everyone, or let everyone in over RDP
@@ -107,7 +136,7 @@ public class FirewallToolsTests
         existingRule.RemoteAddresses = $"1.2.3.4{Mask}";
         INetFwRules rules = RulesWith(RuleNamed("Another rule"), existingRule);
 
-        FirewallTools.SetRuleAddresses(rules, RuleNamed("Server Blocklist"), []);
+        Assert.True(FirewallTools.SetRuleAddresses(rules, RuleNamed("Server Blocklist"), []));
 
         rules.Received(1).Remove("Server Blocklist");
         Assert.Equal($"1.2.3.4{Mask}", existingRule.RemoteAddresses);
@@ -119,7 +148,7 @@ public class FirewallToolsTests
     {
         INetFwRules rules = RulesWith(RuleNamed("Another rule"));
 
-        FirewallTools.SetRuleAddresses(rules, RuleNamed("Server Blocklist"), []);
+        Assert.False(FirewallTools.SetRuleAddresses(rules, RuleNamed("Server Blocklist"), []));
 
         rules.DidNotReceiveWithAnyArgs().Add(default!);
         rules.DidNotReceiveWithAnyArgs().Remove(default!);
@@ -128,6 +157,13 @@ public class FirewallToolsTests
     private static INetFwRule RuleNamed(string name)
     {
         INetFwRule rule = Substitute.For<INetFwRule>();
+        rule.Name = name;
+        return rule;
+    }
+
+    private static INetFwRule WindowsRuleNamed(string name)
+    {
+        INetFwRule rule = (INetFwRule) Activator.CreateInstance(Type.GetTypeFromProgID(FirewallConstants.FWRuleProgID, throwOnError: true)!)!;
         rule.Name = name;
         return rule;
     }

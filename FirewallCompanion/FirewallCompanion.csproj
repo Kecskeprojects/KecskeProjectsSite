@@ -1,6 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
+		<!-- Without a console window, which someone could close on the server -->
+		<OutputType>WinExe</OutputType>
 		<TargetFramework>net11.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
@@ -9,6 +11,10 @@
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 		<SelfContained>false</SelfContained>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+	</ItemGroup>
 
 	<ItemGroup>
 	  <!-- Windows Firewall COM types (NetFwTypeLib 1.0, type library 58fbcf7c-e7a9-467c-80b3-fc65e8fcca08).
@@ -24,6 +30,16 @@
 
 	<ItemGroup>
 	  <ProjectReference Include="..\DatabaseORM\DatabaseORM.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <!-- The development settings stay out of the publish: the deploy adds the server's -->
+	  <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <!-- The container test calls Program.ConfigureServices -->
+	  <InternalsVisibleTo Include="Tests" />
 	</ItemGroup>
 
 	<ItemGroup>
