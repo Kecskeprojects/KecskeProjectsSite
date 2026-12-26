@@ -1,6 +1,6 @@
 # Improvement notes
 
-Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-25.
+Open work, kept so it can be picked up later. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-26.
 
 ## 1. Security (from the review of 2026-11-30)
 
@@ -75,16 +75,19 @@ Components, helpers and test fakes come with the first step that uses them, so n
 
 ### After the work
 
-**What comes next, in this order (the owner, 2026-12-25).** The steps above are built, and what the independent round of checks for code improvements found is applied (2026-12-26).
-1. An independent round for performance. Its details are still to be discussed.
-2. An independent round for security flaws. Its details are still to be discussed.
-3. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
-4. These notes are cleaned up, to see what is left.
+**What comes next, in this order (the owner, 2026-12-25).** The steps above are built, what the independent round of checks for code improvements found is applied, and performance is measured (both 2026-12-26).
+1. An independent round for security flaws. Its details are still to be discussed.
+2. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
+3. These notes are cleaned up, to see what is left.
 
 The points for these steps so far:
 
 - **Docs:** move what this section still decides into `decisions.md`, and mark the v3 README as ported.
 - **The CSP (section 1):** after the deploy, open every page on the live site with the console open, including those behind the login, then enforce it. With it enforced, take out `MediaPlayer`'s marker against Movi's request for a font from Google, and its test: the CSP then stops that request by itself (the owner, 2026-12-23).
+- **What the performance round left as it is (measured 2026-12-26** on the dev PC, with the production build under IIS Express). The backend answers in 1 to 6 ms, and nearly all of a first visit is the site's script, 77% of it Movi Player. None of these is worth its code now:
+  - The player's script loaded by itself: a first visit would show something after 0.3 instead of 0.6 seconds at 50 Mbit/s, and after 0.8 instead of 2 on a simulated phone. From the third visit on there is hardly a difference (`decisions.md` has why it loads with the site).
+  - The backend compiled ahead (`PublishReadyToRun`): the first requests after a start take 0.85 instead of 1.3 seconds together, for 14 MB more to publish. IIS is set to start the backend before a visitor comes (see below).
+  - Not measured: the server's own drive, Safari on an iPhone, and the memory over a long session.
 - **What the live server must have.** Each step that brings one of these gives the check to run on the server:
   - the schema of 2026-12-20 (file directories, account status, blocklist), published together with the backend that uses it:
     - Make a backup first. The refactor log renames the old columns, so the rows with their roles and the approvals are kept (tried 2026-12-20 on a LocalDB database with the old schema).
@@ -94,7 +97,18 @@ The points for these steps so far:
   - the backend answers at the site's own address, with `www` and without: the frontend calls `/api` there since 2026-12-23. Check: `https://kecske-projects.hu/api/Account/GetLoggedInAccount` and the same with `www.` both answer with JSON in a browser, not with the site's page.
   - one login counts at both addresses (`CookieDomain` in the backend's settings since 2026-12-23). The cookie has a new name, so everybody logs in once more after the deploy. Check: log in at `https://www.kecske-projects.hu`, then open `https://kecske-projects.hu`: you are logged in there too, and after a logout at one, a reload of the other asks for the login.
   - `.wasm` is served as `application/wasm`; `frontend-web.config` sets it since 2026-12-23. Check: open a video with the DevTools' Network tab open, and look at the `Content-Type` of `movi-….wasm`.
-  - `.wasm` is compressed, which saves 3.4 MB at the first video. The server compresses scripts and texts, but not `.wasm` (its list as the owner sent it, 2026-12-23). This adds it, tried on a copy of a configuration with the same list, not on the server yet; run a second time, it only gives an error: `& "$env:windir\System32\inetsrv\appcmd.exe" set config -section:system.webServer/httpCompression "/+staticTypes.[mimeType='application/wasm',enabled='True']" /commit:apphost`. IIS makes the compressed copy once a file is asked for twice within ten seconds, so check the third answer for `Content-Encoding: gzip`.
+  - IIS compresses a file the first time it is asked for. By default it waits until a file is asked for twice within ten seconds, and forgets the copy after about a minute without a visitor. With so few visitors nearly every first visit would get the site's script whole: 4 MB instead of 1.2, and the page after 1.1 instead of 0.6 seconds at 50 Mbit/s (tried on IIS Express with the server's list, 2026-12-26). In IIS Manager, select the server itself (not the site), then *Configuration Editor*, the section `system.webServer/serverRuntime`, set `frequentHitThreshold` to 1, and *Apply*.
+  - `.wasm` is compressed, which saves 3.4 MB at the first video. The server compresses scripts and texts, but not `.wasm` (its list as the owner sent it, 2026-12-23). This adds it, tried on a copy of a configuration with the same list, not on the server yet; run a second time, it only gives an error: `& "$env:windir\System32\inetsrv\appcmd.exe" set config -section:system.webServer/httpCompression "/+staticTypes.[mimeType='application/wasm',enabled='True']" /commit:apphost`. 
+  - Check both, after two minutes without a visitor, in PowerShell on any PC. The script has about 1,170,000 bytes and Movi's file about 2,240,000 if they are compressed, and 4,035,000 and 5,650,000 if they aren't. Chrome on the dev PC can't show it: ESET unpacks the files before they reach the browser.
+    ```powershell
+    $site = 'https://kecske-projects.hu'
+    $script = [regex]::Match((curl.exe -s "$site/login"), '/assets/index-[^"]+\.js').Value
+    curl.exe -s -H "Accept-Encoding: gzip" -o NUL -w "script: %{size_download}\n" "$site$script"
+    $movi = [regex]::Match((curl.exe -s "$site$script"), '/assets/movi-[\w-]+\.wasm').Value
+    curl.exe -s -H "Accept-Encoding: gzip" -o NUL -w "movi: %{size_download}\n" "$site$movi"
+    ```
+  - browsers ask for the page each time, and keep the files with a hash in their name for a year (`frontend-web.config`, 2026-12-26). Without it, a browser showed the old page after a deploy without asking. Check: `curl.exe -sI https://kecske-projects.hu/files` has `Cache-Control: no-cache` and still `X-Frame-Options: DENY`. A browser that has the old page from before this rule may keep it for some days: Ctrl+F5 gets the new one.
+  - a folder with very many videos opens in good time after a restart. The first listing reads one small file per video from `.thumbnails` (kept in memory afterwards), which could take around 5 seconds for 1,000 videos on a hard disk (an estimate, 2026-12-26). Check: recycle the app pool, and open the largest folder. If it is slow, the facts of a folder could go into one file.
   - ffmpeg and ffprobe run from the configured folder (`D:\Utilities\ffmpeg`, holding the two files themselves, not a `bin` folder below) under the app pool's identity
   - the app pool can write `.thumbnails` and `.uploads` at the root of the base file directory
   - after a recycle of the app pool, the backend starts without a visitor. The IIS settings for it are made (2026-12-22), but it needs the site's `web.config` of the next deploy: with the one before, the HTTPS redirect may catch the preload request. IIS Express can't preload, so only the server shows it. Check: recycle it, open no page, and see whether "started successfully" was logged at that time: `Get-WinEvent -MaxEvents 3 -FilterHashtable @{LogName='Application'; ProviderName='IIS*AspNetCore Module V2'; Id=1032}`. (That the pool's process runs proves nothing: `AlwaysRunning` starts it with or without the backend.)
