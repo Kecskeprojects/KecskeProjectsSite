@@ -1,5 +1,5 @@
 import Constants from "../enum/Constants";
-import BackendServiceTools from "./services/BackendServiceTools";
+import BackendServiceTools from "./BackendServiceTools";
 
 // The addresses that open a dialog over an admin's list
 export default class RouteTools {

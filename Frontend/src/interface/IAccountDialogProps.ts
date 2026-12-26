@@ -1,4 +1,4 @@
-import type UserAccountData from "../../models/UserAccountData";
+import type UserAccountData from "../models/UserAccountData";
 
 export default interface IAccountDialogProps {
   account: UserAccountData;

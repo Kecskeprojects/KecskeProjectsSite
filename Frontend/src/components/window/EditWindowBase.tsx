@@ -9,7 +9,7 @@ import StyleTools from "../../tools/StyleTools";
 import Button from "../Button";
 import Dialog from "../Dialog";
 import IconButton from "../IconButton";
-import InputBase from "../input/InputBase";
+import InputBase from "../InputBase";
 
 export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.Element {
   const windowDescription = props.windowDescription;

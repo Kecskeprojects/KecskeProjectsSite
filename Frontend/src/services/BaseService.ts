@@ -1,9 +1,9 @@
 import axios, { AxiosError, AxiosHeaders, type AxiosProgressEvent } from "axios";
 import Constants from "../enum/Constants";
 import ResponseObject from "../models/ResponseObject";
+import BackendServiceTools, { type QueryItems } from "../tools/BackendServiceTools";
 import EnvironmentTools from "../tools/EnvironmentTools";
 import LogTools from "../tools/LogTools";
-import BackendServiceTools, { type QueryItems } from "../tools/services/BackendServiceTools";
 
 export default class BaseService {
   static async Get<T = unknown>(

@@ -1,7 +1,7 @@
 import type { JSX } from "react";
-import InputTypes from "../../enum/InputTypes";
-import type IInputBaseProps from "../../interface/input/IInputBaseProps";
-import type IInputTypeDefinition from "../../interface/input/IInputTypeDefinition";
+import InputTypes from "../enum/InputTypes";
+import type IInputBaseProps from "../interface/input/IInputBaseProps";
+import type IInputTypeDefinition from "../interface/input/IInputTypeDefinition";
 
 export default function InputBase(props: IInputBaseProps): JSX.Element {
   const isHidden = props.isHidden ? props.isHidden(props.name, props.editedItem) : false;

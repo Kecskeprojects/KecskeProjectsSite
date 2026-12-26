@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type JSX } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "../components/sidebar/Sidebar";
+import TopBar from "../components/TopBar";
 import UploadPill from "../components/upload/UploadPill";
 import Constants from "../enum/Constants";
 import CategoryContextModel from "../models/CategoryContextModel";
@@ -10,7 +11,6 @@ import LogTools from "../tools/LogTools";
 import StyleTools from "../tools/StyleTools";
 import { CategoryContext } from "../utilities/Contexts";
 import UploadStore from "../utilities/UploadStore";
-import TopBar from "./TopBar";
 
 export default function Layout(): JSX.Element {
   const { pathname } = useLocation();

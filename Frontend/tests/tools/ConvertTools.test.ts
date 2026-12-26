@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import FileDirectoryData from "../../../src/models/FileDirectoryData";
-import ConvertTools from "../../../src/tools/services/ConvertTools";
-import { fileDirectory } from "../../common/Library";
+import FileDirectoryData from "../../src/models/FileDirectoryData";
+import ConvertTools from "../../src/tools/ConvertTools";
+import { fileDirectory } from "../common/Library";
 
 describe("ConvertListToType", () => {
   it("builds one model from each item of the backend's list", () => {

@@ -1,8 +1,8 @@
 import { Fragment, type JSX } from "react";
 import { Link } from "react-router-dom";
-import Constants from "../../enum/Constants";
-import type IPageBannerProps from "../../interface/files/IPageBannerProps";
-import FileRouteTools from "../../tools/files/FileRouteTools";
+import Constants from "../enum/Constants";
+import type IPageBannerProps from "../interface/IPageBannerProps";
+import FileRouteTools from "../tools/files/FileRouteTools";
 
 export default function PageBanner(props: IPageBannerProps): JSX.Element {
   const names = props.path?.split("/") ?? [];

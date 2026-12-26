@@ -2,9 +2,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import InputBase from "../../../src/components/input/InputBase";
-import InputTypes from "../../../src/enum/InputTypes";
-import type IInputBaseProps from "../../../src/interface/input/IInputBaseProps";
+import InputBase from "../../src/components/InputBase";
+import InputTypes from "../../src/enum/InputTypes";
+import type IInputBaseProps from "../../src/interface/input/IInputBaseProps";
 
 afterEach(cleanup);
 

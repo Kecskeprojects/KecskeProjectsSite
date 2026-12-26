@@ -3,7 +3,7 @@ import type IRDPWhitelistJson from "../interface/json/IRDPWhitelistJson";
 import BlockedIpAddressData from "../models/BlockedIpAddressData";
 import RDPWhitelistData from "../models/RDPWhitelistData";
 import type ResponseObject from "../models/ResponseObject";
-import ConvertTools from "../tools/services/ConvertTools";
+import ConvertTools from "../tools/ConvertTools";
 import BaseService from "./BaseService";
 
 export default class SecurityService {

@@ -1,10 +1,10 @@
 import { useContext, type JSX } from "react";
 import { Link } from "react-router-dom";
-import HomeLink from "../components/HomeLink";
-import IconButton from "../components/IconButton";
-import LetterTile from "../components/LetterTile";
 import Constants from "../enum/Constants";
 import { UserContext } from "../utilities/Contexts";
+import HomeLink from "./HomeLink";
+import IconButton from "./IconButton";
+import LetterTile from "./LetterTile";
 
 // On a phone only, in place of the sidebar
 export default function TopBar(): JSX.Element {

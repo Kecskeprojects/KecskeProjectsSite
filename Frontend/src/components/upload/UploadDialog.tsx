@@ -8,7 +8,7 @@ import UploadStore from "../../utilities/UploadStore";
 import Button from "../Button";
 import Dialog from "../Dialog";
 import Icon from "../Icon";
-import InputBase from "../input/InputBase";
+import InputBase from "../InputBase";
 
 export default function UploadDialog(props: IUploadDialogProps): JSX.Element {
   const uploads = useSyncExternalStore(UploadStore.subscribe, UploadStore.getSnapshot);

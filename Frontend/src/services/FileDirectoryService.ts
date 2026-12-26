@@ -3,8 +3,8 @@ import type IFileDirectoryRowJson from "../interface/json/IFileDirectoryRowJson"
 import FileDirectoryData from "../models/FileDirectoryData";
 import FileDirectoryRowData from "../models/FileDirectoryRowData";
 import type ResponseObject from "../models/ResponseObject";
-import BackendServiceTools from "../tools/services/BackendServiceTools";
-import ConvertTools from "../tools/services/ConvertTools";
+import BackendServiceTools from "../tools/BackendServiceTools";
+import ConvertTools from "../tools/ConvertTools";
 import SortTools from "../tools/SortTools";
 import BaseService from "./BaseService";
 

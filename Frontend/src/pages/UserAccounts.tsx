@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { useSearchParams } from "react-router-dom";
-import AccountDialog from "../components/accounts/AccountDialog";
+import AccountDialog from "../components/AccountDialog";
 import AdminPage from "../components/AdminPage";
 import Constants from "../enum/Constants";
 import useAdminPageData from "../hooks/useAdminPageData";

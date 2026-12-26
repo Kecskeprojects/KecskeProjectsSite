@@ -1,6 +1,6 @@
 import { useContext, type JSX } from "react";
-import PageBanner from "../components/files/PageBanner";
 import List from "../components/list/List";
+import PageBanner from "../components/PageBanner";
 import useListSettings from "../hooks/useListSettings";
 import { CategoryContext } from "../utilities/Contexts";
 

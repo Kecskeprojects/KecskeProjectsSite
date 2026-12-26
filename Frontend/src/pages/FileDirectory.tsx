@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState, useSyncExternalStore, type JSX } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import PageBanner from "../components/files/PageBanner";
 import List from "../components/list/List";
+import PageBanner from "../components/PageBanner";
 import FileDrop from "../components/upload/FileDrop";
 import UploadButton from "../components/upload/UploadButton";
 import Viewer from "../components/viewer/Viewer";

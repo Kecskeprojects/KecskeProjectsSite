@@ -1,5 +1,5 @@
 import type IRDPWhitelistJson from "../interface/json/IRDPWhitelistJson";
-import ConvertTools from "../tools/services/ConvertTools";
+import ConvertTools from "../tools/ConvertTools";
 import PermittedIpAddressData from "./PermittedIpAddressData";
 
 export default class RDPWhitelistData {

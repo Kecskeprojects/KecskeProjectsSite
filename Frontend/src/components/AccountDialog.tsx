@@ -1,11 +1,11 @@
 import { useState, type JSX } from "react";
-import useCloseToList from "../../hooks/useCloseToList";
-import type IAccountDialogProps from "../../interface/accounts/IAccountDialogProps";
-import type ResponseObject from "../../models/ResponseObject";
-import FormatTools from "../../tools/FormatTools";
-import SecretKeyDialog from "../SecretKeyDialog";
-import EditWindowBase from "../window/EditWindowBase";
-import AccountWindowDescription from "../window/WindowDescriptions/AccountWindowDescription";
+import useCloseToList from "../hooks/useCloseToList";
+import type IAccountDialogProps from "../interface/IAccountDialogProps";
+import type ResponseObject from "../models/ResponseObject";
+import FormatTools from "../tools/FormatTools";
+import SecretKeyDialog from "./SecretKeyDialog";
+import EditWindowBase from "./window/EditWindowBase";
+import AccountWindowDescription from "./window/WindowDescriptions/AccountWindowDescription";
 
 export default function AccountDialog(props: IAccountDialogProps): JSX.Element {
   const close = useCloseToList();

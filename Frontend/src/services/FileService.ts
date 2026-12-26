@@ -1,13 +1,13 @@
 import { AxiosHeaders } from "axios";
+import Constants from "../enum/Constants";
 import type IFileDirectoryJson from "../interface/json/IFileDirectoryJson";
 import type IFileJson from "../interface/json/IFileJson";
-import Constants from "../enum/Constants";
 import FileData from "../models/FileData";
 import FileDirectoryData from "../models/FileDirectoryData";
+import BackendServiceTools from "../tools/BackendServiceTools";
+import ConvertTools from "../tools/ConvertTools";
 import FileRouteTools from "../tools/files/FileRouteTools";
 import FileTools from "../tools/files/FileTools";
-import BackendServiceTools from "../tools/services/BackendServiceTools";
-import ConvertTools from "../tools/services/ConvertTools";
 import BaseService from "./BaseService";
 
 export default class FileService {
