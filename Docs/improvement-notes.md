@@ -102,6 +102,10 @@ Components, helpers and test fakes come with the first step that uses them, so n
 2. The site goes live, and what shows up there is fixed: what Chrome's Lighthouse finds, errors in the console, the CSP that is still Report-Only, and the like.
 3. These notes are cleaned up, to see what is left.
 
+**Two points on the frontend's code, to look at with the owner later (the owner, 2026-12-26).** When, and how each is solved, isn't decided yet.
+- **The constructors of the window descriptions should do as little as possible.** The fields (`inputArray`), the extra buttons and the like belong outside of them. Five of the eleven have a constructor, and each makes its `inputArray` there: `AccountWindowDescription` (its extra buttons and its title too), `AllowOwnAddressWindowDescription`, `FileDirectoryRowWindowDescription`, `RegisterWindowDescription` and `UploadWindowDescription`. Mostly it is there because a field's `startValue` comes from what is edited; for the registration that is only the code of an invite link.
+- **There are far too many interfaces.** To find out: which of them have a reason. Counted 2026-12-26: 50 of the 164 files in `src/` are one. 28 of these are used by a single file, and all but one are the props of a component (`I...Props`). Eight describe the backend's JSON (`interface/json/`), nearly all of them used only by the model made from it and the service that asks for it. The rule of one interface per file (`CLAUDE.md`) makes each of them a file of its own.
+
 The points for these steps so far:
 
 - **Docs:** move what this section still decides into `decisions.md`, and mark the v3 README as ported.
