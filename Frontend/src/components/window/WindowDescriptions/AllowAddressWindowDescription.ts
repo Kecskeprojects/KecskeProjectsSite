@@ -8,7 +8,7 @@ export default class AllowAddressWindowDescription implements IWindowDescription
   title = "Another address";
   buttonText = "Allow the address";
   serviceFunction = (form: FormData): Promise<ResponseObject> =>
-    SecurityService.AddToRDPWhitelist(form.get("address") as string);
+    SecurityService.AddToRDPWhitelist(form.get("passwordForAddress") as string, form.get("address") as string);
 
   inputArray: Array<IInputForEdit> = [
     {
@@ -17,6 +17,13 @@ export default class AllowAddressWindowDescription implements IWindowDescription
       inputType: InputTypes.Text,
       isRequired: true,
       autoComplete: "off",
+    },
+    {
+      label: "Current password",
+      name: "passwordForAddress",
+      inputType: InputTypes.Password,
+      isRequired: true,
+      autoComplete: "current-password",
     },
   ];
 }

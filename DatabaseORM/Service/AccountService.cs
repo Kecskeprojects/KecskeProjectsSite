@@ -75,6 +75,11 @@ internal sealed class AccountService(
         _ = await repository.SaveChangesAsync();
     }
 
+    public async Task ThrowIfWrongPasswordAsync(int accountId, string password)
+    {
+        _ = await GetByPasswordAsync(accountId, password);
+    }
+
     public async Task<string> GenerateNewSecretKeyAsync(int accountId)
     {
         return await ReplaceSecretKeyAsync(await GetChangeableAccountAsync(accountId));

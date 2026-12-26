@@ -7,6 +7,7 @@ public interface IAccountService
 {
     Task<LoggedInAccount?> ValidateLoginAsync(string username, string password);
     Task<LoggedInAccount?> GetApprovedAccountAsync(int accountId);
+    Task ThrowIfWrongPasswordAsync(int accountId, string password);
     Task<string> RegisterAsync(string username, string password, string? ipAddress);
     Task UpdateLastLoginAsync(int accountId);
     Task<string> GenerateNewSecretKeyAsync(int accountId);

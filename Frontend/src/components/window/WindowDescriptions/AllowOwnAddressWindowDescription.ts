@@ -7,13 +7,22 @@ import SecurityService from "../../../services/SecurityService";
 export default class AllowOwnAddressWindowDescription implements IWindowDescription {
   title = "Your address";
   buttonText = "Allow my address";
-  serviceFunction = (): Promise<ResponseObject> => SecurityService.AddToRDPWhitelist();
+  serviceFunction = (form: FormData): Promise<ResponseObject> =>
+    SecurityService.AddToRDPWhitelist(form.get("passwordForOwnAddress") as string);
+
   inputArray: Array<IInputForEdit>;
 
   // Without an address until it is loaded
   constructor(address?: string) {
     this.inputArray = [
       { label: "Address", name: "ownAddress", inputType: InputTypes.Information, startValue: address },
+      {
+        label: "Current password",
+        name: "passwordForOwnAddress",
+        inputType: InputTypes.Password,
+        isRequired: true,
+        autoComplete: "current-password",
+      },
     ];
   }
 }

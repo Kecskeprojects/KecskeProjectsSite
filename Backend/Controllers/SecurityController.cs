@@ -1,12 +1,16 @@
 ﻿using Backend.ApiServices;
+using Backend.Communication.Incoming;
 using Backend.Communication.Outgoing;
+using Backend.Constants;
 using Backend.Controllers.Base;
 using Backend.CustomAttributes;
 using Backend.Tools;
 using DatabaseORM.Communication.Resource;
 using DatabaseORM.Constants;
+using DatabaseORM.Interface.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Backend.Controllers;
 
@@ -15,7 +19,8 @@ namespace Backend.Controllers;
 [Route("[controller]/[action]")]
 public class SecurityController(
     ILogger<SecurityController> logger,
-    FirewallApiService firewallApiService
+    FirewallApiService firewallApiService,
+    IAccountService accountService
     ) : ApiControllerBase<FirewallApiService>(logger, firewallApiService)
 {
     [Authorize(Roles = RoleConstants.Admin)]
@@ -28,10 +33,13 @@ public class SecurityController(
 
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpPost]
-    public async Task<IActionResult> AddToRDPWhitelist([FromQuery] string? address)
+    [EnableRateLimiting(RateLimitPolicies.Authentication)]
+    public async Task<IActionResult> AddToRDPWhitelist([FromForm] AddToRDPWhitelistData form)
     {
-        await service.AddToRDPWhitelistAsync(LoggedInAccount!.AccountId, address, GetCallerAddress());
-        Logger.LogInformation($"{address ?? GetCallerAddress()} was added to the RDP whitelist by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
+        // So an admin's login in the wrong hands isn't enough to open the server
+        await accountService.ThrowIfWrongPasswordAsync(LoggedInAccount!.AccountId, form.CurrentPassword);
+        await service.AddToRDPWhitelistAsync(LoggedInAccount!.AccountId, form.Address, GetCallerAddress());
+        Logger.LogInformation($"{form.Address ?? GetCallerAddress()} was added to the RDP whitelist by {ClaimsPrincipalTools.DescribeCaller(HttpContext)}");
         return MessageResult("Firewall rule updated successfully.");
     }
 

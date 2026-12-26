@@ -1,4 +1,5 @@
-﻿using DatabaseORM.Model;
+﻿using Backend.Constants;
+using DatabaseORM.Model;
 using NSubstitute;
 using System.Net;
 using System.Text.Json;
@@ -24,7 +25,7 @@ public class SecurityTests
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
 
-        using HttpResponseMessage added = await client.PostAsync($"{AddAddress}?address=%201.2.3.4%20", null, TestContext.Current.CancellationToken);
+        using HttpResponseMessage added = await client.PostAsync(AddAddress, AddressForm(" 1.2.3.4 "), TestContext.Current.CancellationToken);
 
         Assert.Equal("Firewall rule updated successfully.", await JsonResponses.MessageOfAsync(added));
         PermittedIpAddress row = Assert.Single(backend.PermittedIpAddresses);
@@ -46,11 +47,32 @@ public class SecurityTests
         await using TestBackend backend = await TestBackend.StartAsync(remoteIpAddress: IPAddress.Parse("::ffff:5.6.7.8"));
         using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
 
-        using HttpResponseMessage response = await client.PostAsync(AddAddress, null, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.PostAsync(AddAddress, AddressForm(null), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("5.6.7.8", Assert.Single(backend.PermittedIpAddresses).IpAddress);
         backend.FirewallRules.Received(1).SetRDPWhitelist(Arg.Is<List<string>>(addresses => addresses.Single() == "5.6.7.8"));
+    }
+
+    // An admin's login in the wrong hands isn't enough, and trying passwords ends at the rate limit, where the login counts too
+    [Fact]
+    public async Task AddToRDPWhitelist_WrongPasswords_AllowNothingAndEndAtTheRateLimit()
+    {
+        await using TestBackend backend = await TestBackend.StartAsync();
+        using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
+
+        for (int attempt = 1; attempt < RateLimitPolicies.AuthenticationPermitLimit; attempt++)
+        {
+            using HttpResponseMessage wrong = await client.PostAsync(AddAddress, AddressForm("1.2.3.4", "wrong password"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+            Assert.Equal("Your current password is incorrect.", await JsonResponses.ErrorOfAsync(wrong));
+        }
+
+        using HttpResponseMessage right = await client.PostAsync(AddAddress, AddressForm("1.2.3.4"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, right.StatusCode);
+        Assert.Empty(backend.PermittedIpAddresses);
+        backend.FirewallRules.DidNotReceiveWithAnyArgs().SetRDPWhitelist(default!);
     }
 
     [Fact]
@@ -132,6 +154,17 @@ public class SecurityTests
         Assert.Equal(7, entry.GetProperty("rejectedAccountId").GetInt32());
         Assert.Equal("spam-bot", entry.GetProperty("rejectedUserName").GetString());
         Assert.Equal("2026-12-24T12:00:00Z", entry.GetProperty("createdOnUtc").GetString());
+    }
+
+    private static FormUrlEncodedContent AddressForm(string? address, string password = TestBackend.Password)
+    {
+        List<KeyValuePair<string, string>> fields = [new("currentPassword", password)];
+        if (address is not null)
+        {
+            fields.Add(new("address", address));
+        }
+
+        return new FormUrlEncodedContent(fields);
     }
 
     private static void AssertNothingBlocked(TestBackend backend)

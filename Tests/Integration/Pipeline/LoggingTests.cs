@@ -31,7 +31,7 @@ public partial class LoggingTests
         await SendAsync(admin, "PUT", "Account/GenerateNewSecretKey/1");
         await SendAsync(admin, "PUT", "FileDirectory/SaveFileDirectoryRow/Videos", ("roles", "Family"));
         await SendAsync(admin, "DELETE", "FileDirectory/RemoveFileDirectoryRow/Videos");
-        await SendAsync(admin, "POST", "Security/AddToRDPWhitelist");
+        await SendAsync(admin, "POST", "Security/AddToRDPWhitelist", ("currentPassword", TestBackend.Password));
         await SendAsync(admin, "DELETE", "Security/RemoveFromRDPWhitelist?address=203.0.113.7");
         await SendAsync(admin, "POST", "Security/AddToServerBlocklist?address=1.2.3.4");
         await SendAsync(admin, "DELETE", "Security/RemoveFromServerBlocklist?address=1.2.3.4");
