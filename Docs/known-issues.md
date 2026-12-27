@@ -24,7 +24,17 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 - A folder whose name has the characters `%2F` in it doesn't open, by its link either: the router takes them for a `/`.
 - An address typed by hand with a `%` that encodes nothing (`/files/100%/Summer%202024`) isn't decoded at all, so it finds no folder.
 
+**The first opening after a restart is slow (accepted by the owner 2026-12-27):** once after each recycle of the app pool, which IIS does every 29 hours by itself, the site loads noticeably longer, whatever the size of the folder. .NET compiles the code as it is needed, and the first query sets up EF and the connection to SQL Server (1.3 seconds together on the dev PC). If it bothers: switch off the regular recycling (IIS Manager > the pool > *Recycling...* > *Regular time intervals*), or compile the backend ahead (`decisions.md`, the performance round).
+
+**IIS limits how many requests one address can send (2026-12-27):** it refuses more with a 403, for everybody behind the address, until it gets quieter (Dynamic IP Restrictions; the numbers are in `Server-Setup.txt`). Each thumbnail is a request, so somebody who scrolls through several thousand files with thumbnails within seconds could notice: pictures stay away, and a film or an upload could stop. Measured with 1,300 films: 1,310 requests, at most 26 at the same time.
+
+**Not tried on an iPhone (2026-12-27):** the owner has none. What may differ there:
+- Fullscreen only fills the browser's window, with its bars: Safari lets nothing but `<video>` do more, and Movi draws on a canvas (its issue #24).
+- An iPhone's photo (HEIC) is stored as tiles, which ffprobe may list as streams of their own, so its size in the list could come out as one tile's (512 × 512). The whole picture's size would then be in `-show_stream_groups`.
+- Whether an upload goes on after the screen was locked, and whether the fonts look right (`Frontend/UI-Test/v3/fonts.html`).
+
 **The video player (2026-12-23):** Movi Player's own behavior, version 0.4.1.
+- The browser's console shows a refused font from Google for each file, which the CSP is there for, and two warnings when a file is closed: "WebGL context was lost", as the player gives the graphics card back, and in Firefox "Invalid URI. Load of media resource failed", as it empties its silent sound element. None means a fault.
 - Esc closes the whole viewer while the player's right-click menu is open, not only the menu. A click beside the menu closes it.
 - Its buttons show no ring when the Tab key reaches them, because its CSS removes it.
 - Movi reads subtitles two to three seconds ahead, so a track switched on during play shows its first line only after that. After a jump, a line that began before the place jumped to is missing, unless a styled track had it already.

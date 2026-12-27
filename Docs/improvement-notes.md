@@ -4,35 +4,7 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ## 1. After the go-live
 
-The redesign is built, and the site is live since 2026-12-27, at https://www.kecske-projects.hu. What shows up there is fixed first; the points on the code in section 2 come after that (the owner, 2026-12-25).
-
-What is set on the server by hand, and how, is in `Deployment/Server-Setup.txt` of the `Build` repository, for a reinstall too. Only what is still to do is here.
-
-### The first opening after a restart is slow (the owner, 2026-12-27)
-
-After a recycle of the app pool the site loads noticeably longer once, whatever the size of the folder. That is the backend's first use: .NET compiles the code as it is needed, and the first query sets up EF and the connection to SQL Server. On the dev PC it takes 1.3 seconds together. What can be done, the simplest first:
-- **No recycling by the clock.** IIS recycles an app pool every 29 hours by itself, so this happens nearly every day. IIS Manager > *Application Pools* > the pool > *Recycling...* > untick *Regular time intervals (in minutes)*. Then only a deploy or a restart of the server is left. Add it to `Server-Setup.txt` once it is set.
-- **See whether the backend starts before the first visitor,** as it is set up to. Recycle the pool, open no page for a minute, and look into the Event Viewer (*Windows Logs* > *Application*, source *IIS AspNetCore Module V2*) for "started successfully" at the time of the recycling. That the pool's process runs proves nothing: `AlwaysRunning` starts it with or without the backend.
-- **The backend compiled ahead** (`PublishReadyToRun`, one line): 0.85 instead of 1.3 seconds on the dev PC, for 14 MB more to publish.
-
-### To try in the browsers
-
-- **The CSP is enforced from the next deploy of the frontend on (2026-12-27).** Until then the live site only reported, and its only message was the player's request for a font from Google. Tried before with the built site in headless Firefox and Chrome: every page, a video, a sound, styled subtitles, a picture, a text, an upload and a download, and only the font was refused. After the deploy, play a film, upload a file and download one with the console open. If something is refused, name the header `Content-Security-Policy-Report-Only` again in `frontend-web.config`.
-- **Chrome's Lighthouse** on each page, and any other error in the console.
-- **Real devices:** an iPhone (from iOS 17), an Android phone and Windows, in Chrome and Firefox, after the CSP is enforced. So far the owner uses Firefox on Windows, and has seen the login on a phone.
-  - *The page:* `fonts.html` (`Frontend/UI-Test/v3/`) on each. In a long list, scroll fast and check that the rows keep up.
-  - *The player:* several audio and subtitle tracks, styled subtitles with fonts inside, HEVC, and a large file. Headless Firefox couldn't decode HEVC: it said *Format Unsupported*, and played the film after *Try Software Decoding*. See whether a real window, which has the graphics card, plays it at once. See also whether the sound goes on in a hidden tab, where Movi starts a worker from a `blob:`.
-  - *On an iPhone* fullscreen only fills the browser's window, with its bars: Safari lets nothing but `<video>` do more there, and Movi draws on a canvas (its issue #24).
-  - *Uploads:* several files at once, one of them over 100 MB. Drag files from the Explorer over a folder's page and out of the window again: the sign has to go. Drag a picture of the page itself: the sign must not come. On a phone, lock the screen during an upload and see whether it goes on afterwards.
-  - *Real phone photos:* only made-up ones were tried (2026-12-21). A portrait one should show its size upright. An iPhone's HEIC is stored as tiles, which ffprobe may list as streams of their own, so its size could come out as one tile's (512 × 512). The whole picture's size would then be in `-show_stream_groups`.
-
-### In the first weeks
-
-- **Dynamic IP Restrictions**, so one address can't send too many requests at once. The role service for it is installed. The site > *IP Address and Domain Restrictions* > *Edit Dynamic Restriction Settings*: 200 requests at once, 1000 in 10,000 ms, and *Enable Logging Only Mode*. Use the site for a week: open large folders, play films, upload. If IIS's log has no line of ours with the status 403 and the substatus 501 or 502, turn the logging mode off; otherwise raise the numbers.
-- **HSTS for a year.** The header now sets a day (`max-age=86400`). After a week without trouble (from 2027-01-03 on), set `max-age=31536000` in `frontend-web.config` and deploy again. The certificate has to renew by itself before that, as nobody can click past the warning about an expired one. Check: `curl.exe -sI https://www.kecske-projects.hu/ | findstr /i strict`.
-- **RDP from outside.** The Firewall page works on the server (2026-12-27). The router passes on the visitors' own addresses (IIS's logs, 2026-12-26), so the whitelist sees who connects.
-  1. On the router, forward a high port (49152 to 65535) to port 3389 of the server, TCP only. The server's own port stays 3389, so the firewall rules fit. Don't write the port down here, as this repository is public. Connect with `address:port`.
-  2. Check from a PC outside, such as on a phone's hotspot: `Test-NetConnection <address> -Port <port>` says `TcpTestSucceeded : False` before the hotspot's address is allowed on the Firewall page, and `True` after.
+The redesign is built, and the site is live since 2026-12-27, at https://www.kecske-projects.hu. The owner has tried it there, on the server, in Firefox and Chrome on Windows, and on an Android phone, and nothing is left to do for it. Next are the points on the code in section 2. What is set on the server by hand, and how, is in `Deployment/Server-Setup.txt` of the `Build` repository, for a reinstall too.
 
 ## 2. The frontend
 
