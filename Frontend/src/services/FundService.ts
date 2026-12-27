@@ -1,11 +1,10 @@
-import type IFundJson from "../interface/json/IFundJson";
-import FundData from "../models/FundData";
-import ConvertTools from "../tools/ConvertTools";
+import type IFundComparisonJson from "../interface/json/IFundComparisonJson";
+import FundComparisonData from "../models/FundComparisonData";
 import BaseService from "./BaseService";
 
 export default class FundService {
-  static async GetFunds(this: void): Promise<Array<FundData> | undefined> {
-    const { content } = await BaseService.Get<Array<IFundJson>>("/Fund/GetFundComparison");
-    return content && ConvertTools.ConvertListToType(FundData, content);
+  static async CompareFunds(this: void): Promise<FundComparisonData | undefined> {
+    const { content } = await BaseService.Get<IFundComparisonJson>("/Fund/CompareFunds");
+    return content && new FundComparisonData(content);
   }
 }

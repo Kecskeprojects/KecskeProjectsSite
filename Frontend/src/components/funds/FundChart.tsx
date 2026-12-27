@@ -6,6 +6,7 @@ import FundRiskChart from "./FundRiskChart";
 export default function FundChart(props: {
   funds: Array<FundData>;
   moneyMarketFund: FundData | undefined;
+  relativePriceLevels: Array<number>;
   years: number;
   lastDate: Date;
   pickedFunds: Array<FundData>;
@@ -29,7 +30,12 @@ export default function FundChart(props: {
         </button>
       </div>
       {isShowingGrowth ? (
-        <FundGrowthChart pickedFunds={props.pickedFunds} years={props.years} lastDate={props.lastDate} />
+        <FundGrowthChart
+          relativePriceLevels={props.relativePriceLevels}
+          pickedFunds={props.pickedFunds}
+          years={props.years}
+          lastDate={props.lastDate}
+        />
       ) : (
         <FundRiskChart
           funds={props.funds}
@@ -46,6 +52,12 @@ export default function FundChart(props: {
             {fund.Name}
           </li>
         ))}
+        {isShowingGrowth ? (
+          <li>
+            <span className="fund-key dashed" />
+            Inflation
+          </li>
+        ) : null}
       </ul>
     </figure>
   );

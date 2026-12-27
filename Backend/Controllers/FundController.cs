@@ -21,11 +21,11 @@ public class FundController(
     // Only for an admin: OTP allows no more than personal use of its data
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpGet]
-    public async Task<IActionResult> GetFundComparison()
+    public async Task<IActionResult> CompareFunds()
     {
-        List<FundData> funds = await service.GetFundsAsync(HttpContext.RequestAborted);
+        FundComparisonData comparison = await service.CompareFundsAsync(HttpContext.RequestAborted);
 
         Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue { Private = true, MaxAge = FundConstants.BrowserCacheAge };
-        return ContentResult(funds);
+        return ContentResult(comparison);
     }
 }

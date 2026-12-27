@@ -24,6 +24,13 @@
   vertical-align: middle;
 }
 
+/* The inflation's, as its line */
+.fund-key.dashed {
+  height: 0;
+  border-top: 2px dashed var(--text);
+  border-radius: 0;
+}
+
 /* ---- The chart ---- */
 
 .fund-chart {
@@ -141,6 +148,12 @@
   stroke-width: 1.75;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+}
+
+.fund-chart .inflation {
+  color: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
 }
 
 /* Larger than its dot, so it is easy to hit. The margins center it on its place: a translate would keep its dot from

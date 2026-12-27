@@ -63,8 +63,9 @@ beforeEach(() => renderPage(funds));
 
 afterEach(cleanup);
 
-async function renderPage(content: Array<unknown>): Promise<void> {
-  answerEveryRequestWith(200, { content });
+// Without other price levels, there was no inflation until the last day
+async function renderPage(content: Array<unknown>, relativePriceLevels = [1, 1, 1.5]): Promise<void> {
+  answerEveryRequestWith(200, { content: { funds: content, relativePriceLevels } });
   renderAt("/funds", <Route path="/funds" element={<Funds />} />, loggedInUser("Admin"));
   await screen.findByRole("table");
 }
@@ -124,7 +125,7 @@ it("compares the funds over 3 years, with a dash for what a younger one has no f
   expect(within(rows()[0]).getByText("Shares · EUR · series B · risk 4/7 · at least 5 years")).toBeDefined();
   expect(within(rows()[1]).getByText("Új · HUF · risk 2/7 · Bármeddig")).toBeDefined();
   expect(screen.getByText(/^2 funds of OTP, in HUF, with prices up to 22 Dec 2026\./)).toBeDefined();
-  expect(sentRequests()).toEqual([["get", `${backendUrl}/Fund/GetFundComparison`]]);
+  expect(sentRequests()).toEqual([["get", `${backendUrl}/Fund/CompareFunds`]]);
 });
 
 it("shows the figures of the chosen years", async () => {
@@ -296,12 +297,12 @@ it("compares the others with the first picked fund, and draws them fainter the m
 // The price before the year began was ten times as high
 it("counts the growth from the first day of the chosen years", async () => {
   cleanup();
-  await renderPage([{ ...funds[0], relativePrices: [10, ...Array<number>(260).fill(1), 0.5] }]);
+  await renderPage([{ ...funds[0], relativePrices: [10, ...Array<number>(260).fill(1), 0.5] }], [1]);
 
   await click("1 year");
   await click("Growth over time");
   await click("Old Fund");
-  expect(document.querySelector("polyline")?.getAttribute("points")).toMatch(/^0,0 1,0 .* 259,0 260,50$/);
+  expect(document.querySelector(".picked-1[points]")?.getAttribute("points")).toMatch(/^0,0 1,0 .* 259,0 260,50$/);
 });
 
 // The 3 years have 783 weekdays, and the last of them is the last one of both funds
@@ -315,7 +316,8 @@ it("shows how much the prices of the picked funds have changed, but for those yo
   const lines = (): Array<string | null> =>
     [...document.querySelectorAll("polyline")].map((line) => line.getAttribute("points"));
   await click("Growth over time");
-  expect(lines()).toEqual([]);
+  // The inflation alone, from +50% down to 0%
+  expect(lines()).toEqual(["780,50 781,50 782,0"]);
   expect(
     screen.getByText("Click up to three names in the table to see how their prices have changed since Dec 2023."),
   ).toBeDefined();
@@ -324,8 +326,12 @@ it("shows how much the prices of the picked funds have changed, but for those yo
   await click("Old Fund");
   await click("Halved Fund");
   // From +200% at the top down to -50%. The one picked first is drawn last, so it lies above the other
-  expect(lines()).toEqual(["780,200 781,225 782,250", "778,200 779,100 780,200 781,150 782,0"]);
-  expect(pickedClasses("polyline")).toEqual(["picked-3", "picked-2"]);
+  expect(lines()).toEqual([
+    "780,200 781,200 782,150",
+    "780,200 781,225 782,250",
+    "778,200 779,100 780,200 781,150 782,0",
+  ]);
+  expect(pickedClasses("polyline")).toEqual([undefined, "picked-3", "picked-2"]);
   expect(document.querySelector(".fund-chart svg")?.getAttribute("viewBox")).toBe("0 0 783 250");
   expect(places(".chart-line", "top")).toEqual(closeTo([0, 20, 40, 60, 80, 100]));
   expect([...document.querySelectorAll(".chart-line")].map((line) => line.textContent)).toEqual([
@@ -339,6 +345,7 @@ it("shows how much the prices of the picked funds have changed, but for those yo
   expect(
     screen.getByText(/since Dec 2023, in HUF: .* Younger than 3 years and not shown: Young Fund\.$/),
   ).toBeDefined();
+  expect(screen.getAllByRole("listitem").at(-1)?.textContent).toBe("Inflation");
   expect(places(".chart-mark", "left")).toEqual([0, 25, 50, 75, 100]);
   expect([...document.querySelectorAll(".chart-mark")].map((date) => date.textContent)).toEqual([
     "Dec 2023",

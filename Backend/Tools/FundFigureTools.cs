@@ -113,13 +113,23 @@ public static class FundFigureTools
     // The price on each weekday of the last ten years, as a multiple of the first one: 1.1 after it rose by 10%
     public static List<double> GetRelativePrices(Fund fund, FundSources sources)
     {
-        List<DailyValue> prices = ConvertToHUF(fund, sources);
-        List<double> pricesOnWeekdays = GetWeekdays(sources)
-            .Where(date => date >= prices[0].Date)
-            .Select(date => GetValue(prices, date))
+        return GetMultiplesOnWeekdays(ConvertToHUF(fund, sources), sources);
+    }
+
+    // The same for Hungary's price level, which only changes at the end of each month
+    public static List<double> GetRelativePriceLevels(FundSources sources)
+    {
+        return GetMultiplesOnWeekdays(sources.PriceLevels, sources);
+    }
+
+    private static List<double> GetMultiplesOnWeekdays(List<DailyValue> values, FundSources sources)
+    {
+        List<double> valuesOnWeekdays = GetWeekdays(sources)
+            .Where(date => date >= values[0].Date)
+            .Select(date => GetValue(values, date))
             .ToList();
 
-        return pricesOnWeekdays.ConvertAll(price => Math.Round(price / pricesOnWeekdays[0], 4));
+        return valuesOnWeekdays.ConvertAll(value => Math.Round(value / valuesOnWeekdays[0], 4));
     }
 
     // The weekdays of the last ten years, until the last day any fund has a price for

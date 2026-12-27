@@ -9,12 +9,12 @@ namespace Backend.ApiServices;
 // Compares OTP's investment funds. Nothing is stored: each time it reads everything from the sources
 public class FundService(HttpClient httpClient, IConfiguration configuration, TimeProvider timeProvider)
 {
-    public async Task<List<FundData>> GetFundsAsync(CancellationToken cancellationToken)
+    public async Task<FundComparisonData> CompareFundsAsync(CancellationToken cancellationToken)
     {
         FundSources sources = await ReadSourcesAsync(cancellationToken);
         Dictionary<string, List<double?>> weeklyYields = FundFigureTools.GetWeeklyYields(sources);
 
-        return sources.Funds.ConvertAll(fund => new FundData
+        List<FundData> funds = sources.Funds.ConvertAll(fund => new FundData
         {
             FundCode = fund.FundCode,
             Name = fund.Name,
@@ -29,6 +29,8 @@ public class FundService(HttpClient httpClient, IConfiguration configuration, Ti
             Similarities = FundFigureTools.CalculateSimilarities(fund, sources, weeklyYields),
             RelativePrices = FundFigureTools.GetRelativePrices(fund, sources)
         });
+
+        return new FundComparisonData { Funds = funds, RelativePriceLevels = FundFigureTools.GetRelativePriceLevels(sources) };
     }
 
     private async Task<FundSources> ReadSourcesAsync(CancellationToken cancellationToken)
