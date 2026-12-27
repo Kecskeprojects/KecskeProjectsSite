@@ -48,6 +48,7 @@ export default function Funds(): JSX.Element {
       <>
         <FundChart
           funds={funds.filter((fund) => pickedFunds.includes(fund) || matchingFunds.includes(fund))}
+          moneyMarketFund={funds.find((fund) => fund.FundCode === Constants.MoneyMarketFundCode)}
           years={years}
           lastDate={getLastDate(funds)}
           pickedFunds={pickedFunds}

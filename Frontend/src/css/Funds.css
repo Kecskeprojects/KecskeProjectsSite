@@ -77,6 +77,10 @@
   border-top: 1.5px dashed var(--muted);
 }
 
+.chart-line.dotted {
+  border-top: 2px dotted var(--muted);
+}
+
 .chart-line span {
   position: absolute;
   right: 100%;

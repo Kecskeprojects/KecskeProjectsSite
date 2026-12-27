@@ -37,6 +37,8 @@ export default class Constants {
   static DefaultFundYears = 3;
   // The backend gives a price for each
   static WeekdaysInYear = 261;
+  // The one the yield for the risk is measured from, as FundConstants.CashFundCode in the backend
+  static MoneyMarketFundCode = "HU0000712161";
   static FundNameColumn = "Fund";
   static DefaultFundColumn = "Yearly yield";
   static FundSimilarityColumn = "Similarity";

@@ -5,6 +5,7 @@ import FundRiskChart from "./FundRiskChart";
 
 export default function FundChart(props: {
   funds: Array<FundData>;
+  moneyMarketFund: FundData | undefined;
   years: number;
   lastDate: Date;
   pickedFunds: Array<FundData>;
@@ -25,7 +26,13 @@ export default function FundChart(props: {
       {isShowingFalls ? (
         <FundFallChart pickedFunds={props.pickedFunds} years={props.years} lastDate={props.lastDate} />
       ) : (
-        <FundRiskChart funds={props.funds} years={props.years} pickedFunds={props.pickedFunds} onPick={props.onPick} />
+        <FundRiskChart
+          funds={props.funds}
+          moneyMarketFund={props.moneyMarketFund}
+          years={props.years}
+          pickedFunds={props.pickedFunds}
+          onPick={props.onPick}
+        />
       )}
       <ul>
         {props.pickedFunds.map((fund, index) => (

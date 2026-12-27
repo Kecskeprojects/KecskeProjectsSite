@@ -3,6 +3,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { Route } from "react-router-dom";
+import Constants from "../../src/enum/Constants";
 import Funds from "../../src/pages/Funds";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { loggedInUser, renderAt } from "../common/Rendering";
@@ -20,10 +21,10 @@ const figures = {
   worstPeriodYearlyYield: -0.02,
 };
 
-// Made up. The second one is younger than the 3 years, and of a type and a holding time that are new
+// Made up. The first one stands for the money market fund. The second one is younger than the 3 years, and of a type and a holding time that are new
 const funds = [
   {
-    fundCode: "HU01",
+    fundCode: Constants.MoneyMarketFundCode,
     name: "Old Fund",
     series: "B",
     type: "Részvény",
@@ -33,7 +34,10 @@ const funds = [
     riskLevel: 4,
     holdingTime: "Hosszú távra (min. 5 év)",
     figures: [{ ...figures, years: 1, yearlyYield: 0.5 }, figures],
-    similarities: { "1": { HU01: 1, HU02: -0.254 }, "3": { HU01: 1 } },
+    similarities: {
+      "1": { [Constants.MoneyMarketFundCode]: 1, HU02: -0.254 },
+      "3": { [Constants.MoneyMarketFundCode]: 1 },
+    },
     relativePrices: [1, 2, 1, 1.5, 3],
   },
   {
@@ -47,7 +51,7 @@ const funds = [
     riskLevel: 2,
     holdingTime: "Bármeddig",
     figures: [{ ...figures, years: 1, losingPeriodShare: null, worstPeriodYearlyYield: null }],
-    similarities: { "1": { HU01: -0.254, HU02: 1 }, "3": {} },
+    similarities: { "1": { [Constants.MoneyMarketFundCode]: -0.254, HU02: 1 }, "3": {} },
     relativePrices: [1, 0.75],
   },
 ];
@@ -135,7 +139,11 @@ it("draws a dot for each fund that is old enough, and one beyond the axes at the
   expect(dots()).toEqual([
     ["Old Fund8.1% a year · volatility 12.0%", expect.closeTo(34.29), expect.closeTo(46.2), false],
   ]);
-  expect(screen.getByText(/inflation, 3\.4% a year\. Younger than 3 years and not shown: 1\.$/)).toBeDefined();
+  expect(
+    screen.getByText(
+      /inflation, 3\.4% a year\. Dotted line: OTP's money market fund, 8\.1%\. Younger than 3 years and not shown: 1\.$/,
+    ),
+  ).toBeDefined();
 
   await click("1 year");
   expect(dots()).toEqual([
@@ -143,15 +151,16 @@ it("draws a dot for each fund that is old enough, and one beyond the axes at the
     ["Young Fund8.1% a year · volatility 12.0%", expect.closeTo(34.29), expect.closeTo(46.2), false],
   ]);
 
-  expect(screen.getByText(/ a year\. Hollow dot: further out than the chart goes\.$/)).toBeDefined();
+  expect(screen.getByText(/%\. Hollow dot: further out than the chart goes\.$/)).toBeDefined();
 
   await userEvent.type(screen.getByRole("searchbox"), "young");
   expect(dots()).toHaveLength(1);
 });
 
 // The yields go from -15% to 35%, and the volatility from 0% to 35%
-it("draws the numbers beside the axes and the inflation where a dot with that value is", () => {
-  expect(places(".chart-line", "bottom")).toEqual(closeTo([10, 30, 50, 70, 90, 36.89]));
+it("draws the numbers beside the axes and the two lines where a dot with that value is, whatever is shown", async () => {
+  await userEvent.type(screen.getByRole("searchbox"), "young");
+  expect(places(".chart-line", "bottom")).toEqual(closeTo([10, 30, 50, 70, 90, 36.89, 46.2]));
   expect(places(".chart-mark", "left")).toEqual(closeTo([0, 28.57, 57.14, 85.71]));
   expect([...document.querySelectorAll(".chart-line, .chart-mark")].map((mark) => mark.textContent)).toEqual([
     "-10%",
@@ -163,6 +172,7 @@ it("draws the numbers beside the axes and the inflation where a dot with that va
     "10%",
     "20%",
     "30%",
+    "",
     "",
   ]);
 });
