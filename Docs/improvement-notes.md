@@ -8,34 +8,28 @@ The redesign is built, and the site is live since 2026-12-27, at https://www.kec
 
 ## 2. The frontend
 
-**Not decided yet:**
-- **The countdown ring on the Firewall page, to look at again later (the owner, 2026-12-24).** The Lobby mockup has it beside the caller's own address (`firewall()` in `Frontend/UI-Test/v3/lobby/app.js`): a ring that empties, with the minutes left in it. The page says until when the address is allowed instead. The ring would cost about 60 lines, a timer included, and the backend would have to send `RDPAccessExpirationMinutes`.
-- **To look at again later (the owner, 2026-12-23, from the review for overengineering).** Both stay for now:
-  - *A video's length and a picture's size in the lists.* They cost about 250 lines, ffprobe's facts file beside each thumbnail, and the reading of those files at a folder's first listing after a start.
-  - *Dropping files anywhere on a file directory's page* (`FileDrop`). Dropping them only on the upload form would save about 85 lines.
-
 **Improvements:**
 - **A seek while a very slow read still runs (investigated 2026-12-27).** Movi waits about a second for a running read, and then moves its reader although that read goes on. With reads slowed to 3.5 seconds in a test, the film stood still for up to 18 seconds, and then went on with its sound. The live site needed at most 0.8 seconds. To try: `MoviTools.keepSeeksApart` also waits until `demuxInFlight` is false.
-- **The browser tests in Firefox and WebKit too** (asked for by the owner 2026-12-19, not started). They run in the installed Chrome only (`vitest.config.ts`). WebKit is the engine Safari is built on, so it is the closest to an iPhone without one, but Playwright's build isn't Safari itself: the real devices still have to be tried. Headless, both decode videos without the graphics card, so a fault of timing in the player, like the lost sound of 2026-12-27, may not show.
-  - Playwright brings its own builds of both, downloaded once per PC (`npx playwright install firefox webkit`, again after each Playwright update). It can't use the installed Firefox.
-  - Add `{ browser: "firefox" }` and `{ browser: "webkit" }` to `instances`. The `chrome` channel then moves from the shared launch options to the Chromium instance.
-  - In WebKit, Tab may skip links, as in Safari (a setting on the Mac), so the Tab tests may need their own expectation there.
 - **Validation while typing** (a former code TODO in `Frontend/src/components/InputBase.tsx`). No form has a `validation` callback yet. The login, register, reset and password forms have the browser's own checks (`required` and the lengths from `Constants.ts`), and the backend checks everything anyway; this is only for the user. To match the backend's limits: a user name of 1 to 200 characters, a password of 12 to 100 (`CredentialsData`), and a file name of at most 255.
 - **Optional for passwords:** a strength meter, a list of common ones, or a Have I Been Pwned check. A password has at least 12 characters and no rule for the kinds of them (the owner, 2026-12-26).
 - **`theme-color` could follow the theme** (a former code TODO in `Frontend/index.html`).
 
 **Later:**
 - Movi can go on where a film was left (its `resume` attribute, kept on the device).
-- A name filter inside `List` (the owner, 2026-12-20: useful, and for now in the frontend only).
 - Compressing the backend's answers: the server has no types for that (`dynamicTypes` is empty), so the list of 5,000 files goes out as 936 KB instead of 180.
 - The Console look as an easter egg (v4, `Frontend/UI-Test/v3/README.md`).
 
-## 3. Deployment and CI/CD (not started)
+## 3. Automatic builds, together with a more streamlined deployment (later: the owner, 2026-12-27)
 
-There is no CI (no `.github/workflows/`). The plan from the Discord bot (not started there either): GitHub Actions on a Windows runner that builds the projects (warnings are errors since 2026-11-30, so the build alone checks the analyzers) and runs `dotnet format --verify-no-changes`, the BOM check and the tests.
-- Open: whether the runner image has LocalDB, which the `Integration/Database` tests need. GitHub advises against self-hosted runners for public repositories, because a pull request from a fork could run code on the machine.
-- The frontend's `npm run build` (type check, lint with zero warnings, bundle; since 2026-11-30) and `npm test` could run on Linux: git tracks one `services/` folder since 2026-11-30 (it had a `Services/` too, which a case-sensitive file system would have kept apart). The backend builds with `dotnet build`, the solution doesn't (the SSDT project, section 4); whether the backend builds on a Linux runner is untested.
-- The deploy script in `Build/` could switch from VS MSBuild to `dotnet publish`, but it works as it is. A publish in CI would have caught the publish profile that targeted `net10.0` for two weeks after the move to `net11.0` (fixed 2026-11-30).
+There is no CI (no `.github/workflows/`), and a deployment is several steps by hand: the scripts in `Build/`, a commit and a push there, and a pull on the server. Both are to be looked at together. How the deployment gets simpler isn't planned yet.
+
+**The build** (the plan from the Discord bot, not started there either): GitHub Actions on a Windows runner that builds the projects, which checks the analyzers too, as warnings are errors, and runs `dotnet format --verify-no-changes`, the BOM check, `npm run build` and all the tests. About 50 lines, and free for a public repository. Investigated 2026-12-27:
+- The runner image (`windows-2025`) has LocalDB, the .NET 11 SDK and Chrome. Not tried there yet.
+- A fresh clone, without the settings files git ignores, builds, and passes the format check, the backend's tests and the frontend's `node` tests. Its `browser` tests weren't tried. Only `VITE_BACKEND_URL=/api` has to be set, or `SortTools.test.ts` stops.
+- The projects are built one by one, as `dotnet build` can't build the solution (the SSDT project, section 4).
+- GitHub advises against self-hosted runners for public repositories, because a pull request from a fork could run code on the machine. That rules out the live server as one.
+
+The deploy script in `Build/` could switch from VS MSBuild to `dotnet publish`. A publish in CI would have caught the publish profile that targeted `net10.0` for two weeks after the move to `net11.0` (fixed 2026-11-30).
 
 ## 4. `Database/` as an SDK-style SQL project (investigated in the bot 2026-11-19, not started)
 
@@ -43,7 +37,7 @@ There is no CI (no `.github/workflows/`). The plan from the Discord bot (not sta
 - The `Microsoft.Build.Sql` SDK lets `dotnet build` make the dacpac, for CI and for test databases with the real schema, triggers included, and lets `dotnet build` build the whole solution (now MSB4278).
 - Visual Studio 2026 can't open SDK-style SQL projects. SSMS 22.4 and later can, through the Database DevOps workload (preview, no table designer), and so can VS Code's SQL Database Projects extension.
 - `Update-Database.cmd` stays as it is, as the new project gives a `.dacpac` too. In `database-deploy.cmd` only the build changes, to `dotnet build`. Development would be published with SqlPackage, as Visual Studio couldn't (Microsoft's docs, 2026-12-26; not tried).
-- Revisit when Visual Studio supports them. The conversion steps and the tool details are in the bot's notes.
+- It waits until Visual Studio supports them (the owner, 2026-12-27; no date for it is known). The conversion steps and the tool details are in the bot's notes.
 
 ## 5. What .NET 11 can still bring (investigated 2026-12-08, not started)
 

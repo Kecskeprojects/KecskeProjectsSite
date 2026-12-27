@@ -51,6 +51,8 @@ Choices made on purpose, and facts about the code that explain why something loo
   - *Letting the page shift under a dialog.* Three rules (`components.css`, `Viewer.css`) keep the room of its scroll bar, give it to a film in fullscreen, and paint it dark behind the viewer.
   - *The six file directories and "Show all"* of the sidebar's tree, *the text preview's own request* in `BaseService`, *the login's intro*, *the rail on a tablet*, *the item counts* and *`Dialog`'s own check for a click beside it*.
   - *Thumbnails for names over 250 characters:* the check for them in `ThumbnailService` stays.
+  - *A video's length and a picture's size in the lists* (looked at again 2026-12-27). The thumbnails need ffprobe and its facts file anyway, for a film's cover and for finding a frame, so leaving them out would save only about 60 lines.
+  - *Dropping files anywhere on a file directory's page* (`FileDrop`, looked at again 2026-12-27). Without it the browser would open a file dropped beside the form in place of the site.
   - *The access rules back in `FileDirectoryService`:* that they are in `FileAccessTools` was decided on purpose.
   - *The Discord bot's naming rule* for private fields (camelCase, static and readonly ones included) stays here too.
 - **What the review of 2026-12-25 offered to change, and stays as it is (the owner):**
@@ -80,6 +82,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 - The banner of a file directory has its gradient, crumbs, name, item count and *Upload*, but no blurred picture behind them.
 - *People* is called *User accounts*. An account opens in a dialog, not beside the list, so it is the same on a phone (the owner, 2026-12-24). Approving, rejecting and changing the roles are one request. An admin's account has no dialog, their own included: it is changed only in the database, as is the Admin role (the owner, 2026-12-26).
 - *Whitelist* is called *Firewall*, with a tab for the whitelist and one for the blocklist, which the mockup doesn't have. Neither does it have *Shared folders*, the page for the file directories' rows.
+- The *Firewall* page has no countdown ring beside the caller's own address (the owner, 2026-12-27). The list says until when each address is allowed. The ring would take a timer, and the backend would have to send `RDPAccessExpirationMinutes`.
 - The viewer plays videos and sounds through a player library with its own controls, and *Up next* lists the next 20 files, not the whole folder.
 - The profile has no theme cards, as the sidebar has the themes, and no dates of the registration and the last login. A new password is typed once.
 - *Design notes* isn't in the app.
@@ -123,6 +126,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 
 **Tests:**
 - **Tests of `FirewallRuleService`:** it only calls into Windows, and running it edits the firewall. What a change does to a rule is tested in `FirewallTools`.
+- **The browser tests in Firefox and WebKit too (the owner, 2026-12-27).** Playwright needs its own builds of both, 200 MB again after its updates, and three browsers would take three times as long. The site is tried by hand in Firefox and on a phone instead.
 - **Removing `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio` (2026-12-08):** with Microsoft.Testing.Platform turned on in `global.json`, `dotnet test` doesn't use them, but they are the VSTest side, which Visual Studio's Test Explorer can run the tests through, and the owner works in Visual Studio. The same goes for anything else in the project files that is there for Visual Studio.
 
 **Linting rules (2026-11-30):** the analyzer rules that stay off, as in the Discord bot, whose `docs/decisions.md` has the reasons: CA2007 (`ConfigureAwait`), CA1031 (catching `Exception`), CA1062 (nullable covers it), CA1307, CA1820, and `Microsoft.VisualStudio.Threading.Analyzers`.
