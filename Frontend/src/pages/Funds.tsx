@@ -1,4 +1,5 @@
 import { useState, type JSX } from "react";
+import FundChart from "../components/funds/FundChart";
 import FundTable from "../components/funds/FundTable";
 import FundToolbar from "../components/funds/FundToolbar";
 import Icon from "../components/Icon";
@@ -32,6 +33,7 @@ export default function Funds(): JSX.Element {
     const matchingFunds = FilterTools.filterByName(funds, filter);
     return (
       <>
+        <FundChart funds={matchingFunds} years={years} />
         <FundTable funds={matchingFunds} years={years} />
         {matchingFunds.length === 0 ? <p className="empty">No name here matches the filter.</p> : null}
       </>

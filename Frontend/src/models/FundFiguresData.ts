@@ -21,4 +21,9 @@ export default class FundFiguresData {
     this.LosingPeriodShare = data.losingPeriodShare;
     this.WorstPeriodYearlyYield = data.worstPeriodYearlyYield;
   }
+
+  // How much the prices rose each year in the same time
+  getInflation(): number {
+    return (1 + this.YearlyYield) / (1 + this.YearlyYieldAfterInflation) - 1;
+  }
 }

@@ -1,5 +1,123 @@
 /* The comparison of the investment funds (Funds.tsx) */
 
+/* ---- The chart ---- */
+
+.fund-chart {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.fund-chart strong {
+  margin-right: var(--space-1);
+  color: var(--text);
+}
+
+.fund-chart > p {
+  text-align: right;
+}
+
+/* Between the two axes, whose numbers are in its margins */
+.fund-chart-area {
+  position: relative;
+  isolation: isolate;
+  height: 320px;
+  margin: var(--space-4) var(--space-2) 32px 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.yield-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--line);
+}
+
+.yield-line.dashed {
+  border-top: 1.5px dashed var(--muted);
+}
+
+.yield-line span {
+  position: absolute;
+  right: 100%;
+  margin-right: var(--space-2);
+  translate: 0 -50%;
+}
+
+.volatility-mark {
+  position: absolute;
+  top: 100%;
+  margin-top: var(--space-2);
+  translate: -50%;
+}
+
+/* Larger than its dot, so it is easy to hit */
+.fund-dot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  translate: -50% 50%;
+}
+
+.fund-dot .dot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--accent);
+  /* Keeps two dots apart that touch */
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+/* The fund is further out than the axes go */
+.fund-dot .hollow {
+  background: none;
+}
+
+.fund-label {
+  position: absolute;
+  left: 100%;
+  display: none;
+  width: max-content;
+  max-width: min(230px, 45cqi);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-weight: 500;
+  text-align: left;
+}
+
+.fund-label.on-the-left {
+  right: 100%;
+  left: auto;
+}
+
+/* Not only where a mouse can hover: on a phone the dot that was tapped last counts as hovered */
+.fund-dot:hover {
+  z-index: 1;
+}
+
+.fund-dot:hover .fund-label {
+  display: block;
+}
+
+.fund-dot:hover .dot {
+  scale: 1.4;
+  border-color: var(--accent-2);
+  background: var(--accent-2);
+}
+
+/* ---- The table ---- */
+
 .fund-table {
   overflow-x: auto;
   border: 1px solid var(--line);
@@ -72,7 +190,8 @@
   font-weight: 500;
 }
 
-.fund-table small {
+.fund-table small,
+.fund-label small {
   display: block;
   color: var(--muted);
   font-weight: 400;

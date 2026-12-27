@@ -67,6 +67,16 @@ function names(): Array<string | undefined> {
   return rows().map((row) => /^\w+ Fund/.exec(within(row).getByRole("rowheader").textContent)?.[0]);
 }
 
+// What each dot's label says, where the dot is, and whether it is hollow
+function dots(): Array<[string, number, number, boolean]> {
+  return [...document.querySelectorAll<HTMLElement>(".fund-dot")].map((dot) => [
+    dot.textContent,
+    parseFloat(dot.style.left),
+    parseFloat(dot.style.bottom),
+    dot.querySelector(".hollow") !== null,
+  ]);
+}
+
 async function click(label: string): Promise<void> {
   await userEvent.click(screen.getByRole("button", { name: label }));
 }
@@ -88,6 +98,20 @@ it("shows the figures of the chosen years", async () => {
 
   expect(rows().map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual(["50.0%", "8.1%"]);
   expect(screen.getByRole("button", { name: "1 year", pressed: true })).toBeDefined();
+});
+
+it("draws a dot for each fund that is old enough, and one beyond the axes at their end", async () => {
+  expect(dots()).toEqual([["Old Fund8.1% a year · volatility 12.0%", expect.closeTo(34.29), expect.closeTo(46.2), false]]);
+  expect(screen.getByText(/Dashed line: inflation, 3\.4% a year\./)).toBeDefined();
+
+  await click("1 year");
+  expect(dots()).toEqual([
+    ["Old Fund50.0% a year · volatility 12.0%", expect.closeTo(34.29), 100, true],
+    ["Young Fund8.1% a year · volatility 12.0%", expect.closeTo(34.29), expect.closeTo(46.2), false],
+  ]);
+
+  await userEvent.type(screen.getByRole("searchbox"), "young");
+  expect(dots()).toHaveLength(1);
 });
 
 it("sorts by a column with the highest first, or by name from A, and the other way at the second click", async () => {
