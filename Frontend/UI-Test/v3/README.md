@@ -1,8 +1,8 @@
 # v3 mockups: brief and status
 
-Context for anyone, or any session, making mockups for the redesign. This is the current brief; `../v2/README.md` keeps round 2's. Last brought up to date 2026-12-23.
+Context for anyone, or any session, making mockups for the redesign. This is the current brief; `../v2/README.md` keeps round 2's. Last brought up to date 2026-12-27.
 
-**Lobby (`lobby/`) is the chosen design (2026-12-13): the React frontend moves to its look.** Theater, Columns and Marquee are kept for reference. The frame, the login pages, the library, the viewer and the uploads are in React since 2026-12-23. For those the app is the reference and not the mockup, which stays as it was. `CLAUDE.md` describes the app, and section 2 of `Docs/improvement-notes.md` has the plan for the rest, with *Where the React app differs from the mockup*, which overrides this brief where they disagree.
+**Lobby (`lobby/`) is the chosen design (2026-12-13), and is ported: every page is in React since 2026-12-25.** Theater, Columns and Marquee are kept for reference. The app is the reference now and not the mockup, which stays as it was. `CLAUDE.md` describes the app, and `Docs/decisions.md` (*The redesign*) has where it differs from the mockup on purpose. Both override this brief where they disagree. A mockup for a new page, such as the fund comparison (`Docs/improvement-notes.md`, section 6), starts from the app's look.
 
 ## Status
 
@@ -18,7 +18,7 @@ Context for anyone, or any session, making mockups for the redesign. This is the
   - To show that, the fake data has more: Pictures has 14 folders, `Videos/2024` has two of its own, and there are eight categories and eight themes. The theme popups of Columns and Marquee wrap their dots.
   - Themes: the owner likes most of the eight, and asked for the light ones to come last. The dark ones come first now (`light: true` marks the others in `theater-common.js`); Lobby's theme list and Appearance page group them under *Dark* and *Light*, and the light dots start a row of their own in the Columns and Marquee popups.
   - Simplified for React: size steps and named colors, the window widths in one place, dialogs and popovers from the browser, and the current item marked with `aria-current` (*How the mockups are built*). *Carrying it to React* lists what changes there. The owner also set the compatibility requirement (next section).
-- **2026-12-19 to 2026-12-23:** Lobby is carried over to React. Not mocked up yet: the page for the file directories' rows, and the Firewall page's blocklist.
+- **2026-12-19 to 2026-12-25:** Lobby is carried over to React. The page for the file directories' rows and the Firewall page's blocklist were built without a mockup.
 - v1 (`../multimedia-repo-ui/`) is set aside and not a starting point.
 
 ## Compatibility (the owner, 2026-12-13)
@@ -58,13 +58,11 @@ Context for anyone, or any session, making mockups for the redesign. This is the
 
 ## What the app does (facts a mockup should respect)
 
-- **Accounts:** a name and a password. Registering gives a secret key (a GUID), shown once, which is the only way to reset a forgotten password. An admin approves new accounts. "Remember me" keeps the login past the browser session; a login lasts 5 days and slides.
+- **Accounts:** a name and a password. Registering gives a secret key (a GUID), shown once, which is the only way to reset a forgotten password. An admin approves new accounts. "Remember me" keeps the login past the browser session; a login lasts 14 days, used or not. A signed-in user changes the password or makes a new secret key with the current password.
 - **Roles:** Admin, plus roles that open categories (the mockups use Friends and Family). The files live in categories, the top-level folders, each open to the roles it lists; a category without roles is open to every logged-in user.
 - **Files:** any type. Videos stream (range requests). Uploads go in chunks of about 92 MB, one request each, into a partial file of the uploader's own, in a hidden folder, until complete. A folder or file the account can't open answers like a missing one, so a page never shows it as locked. The server makes the thumbnails of videos and pictures when they are first shown, and then knows a video's length and a picture's size.
-- **RDP whitelist:** admin-only. It puts an IPv4 address into the firewall rule for `RDPAccessExpirationMinutes` (60 in the mockups); expired addresses are removed unless an RDP connection from them is still open.
+- **RDP whitelist:** admin-only. It puts an IPv4 address into the firewall rule for `RDPAccessExpirationMinutes` (60 in the mockups); expired addresses are removed, also with an RDP connection still open. A second list blocks addresses from the whole server until an admin removes them.
 - **No paging:** the lists are sent whole and scroll (the owner, 2026-12-20), though the mockups still have a pager.
-- **Endpoints the designs assume but the backend lacks:**
-  - a new secret key for yourself, and a password change while signed in. (`GetUsers` sends the registration date and the last sign-in.)
 
 ## How the mockups are built
 
@@ -94,7 +92,7 @@ The page uses only CSS variables for color. `applyTheme()` (`theater-common.js`)
 
 ## Carrying it to React (2026-12-13)
 
-The rules for the pages still to come. What was decided otherwise since is marked.
+The rules by which it was carried over, which count for new pages too. What was decided otherwise since is marked.
 
 - **CSS layout (the owner, 2026-12-13).** The mockups' CSS is too compact to read, so it isn't copied as it is:
   - Every rule spans several lines: each `property: value` on a line of its own, indented two spaces (as the files in `src/css/` are now), even when the rule sets a single property. Several selectors may share one rule (`.a, .b`); the rule is still written over several lines.
@@ -102,8 +100,8 @@ The rules for the pages still to come. What was decided otherwise since is marke
   - The rest is split into files by kind: the base (reset and element defaults), the shell (sidebar, rail, top bar, drawer), the components (pills, pager, dialog, viewer and so on) and the pages. Within a file, sections with a heading comment group the rules.
   - `npm run lint` checks it with Prettier, so the build stops on badly formatted CSS as it does on a lint warning.
 - **Keep as they are:** the size steps and named colors (one CSS file the components use), the container queries, `<dialog>` and popovers, and the `aria-*` marks.
-- **Components** for what the mockups repeat as markup: the pills, a sidebar item with its folder tree, a list's item, the avatar, a dialog and the floating-label field are there (`CLAUDE.md`). Still to come: the panels, the status tags, the role toggles and the theme cards, each with the first page that shows it.
-- **State in the URL:** only what the browser's Back should undo: the file open in the viewer, and later the selected user and the profile section. The order and the layout of a list are kept on the device (the owner, 2026-12-20).
+- **Components** for what the mockups repeat as markup: the pills, a sidebar item with its folder tree, a list's item, the avatar, a dialog, the floating-label field and the role toggles (`CLAUDE.md`).
+- **State in the URL:** only what the browser's Back should undo: the file open in the viewer, and the open account or shared folder. The order and the layout of a list are kept on the device (the owner, 2026-12-20).
 - **The window widths in one place:** 640 and 1100 in the media queries of the shell's CSS file, the only code that follows the window. One sidebar is always there: a container query makes it the rail where it is narrow, and the drawer is the same element opened as a popover (the owner, 2026-12-19).
 - **Themes:** `Themes.ts`, see *Themes*.
 - **Icons:** an `Icon` component over react-icons, so the set and the sizes change in one place.
@@ -112,7 +110,7 @@ The rules for the pages still to come. What was decided otherwise since is marke
 
 ## Next round
 
-Lobby is the choice. The owner likes the eight themes and keeps them all for now (2026-12-13); more may be made to match what they like. Record here anything to borrow from the other takes before turning it into React pages. The Console easter egg (a v4) can follow now that v3 is decided.
+Lobby is the choice. The owner likes the eight themes and keeps them all for now (2026-12-13); more may be made to match what they like. The Console easter egg (a v4) can follow now that v3 is decided.
 
 **Compatibility sweep (2026-12-13), shared files and Lobby.** Checked in Chrome 158 and Firefox 162 on Windows 10, and in Chrome's phone emulation; not on an iPhone or an Android phone. Fixed without changing the design: the *Phones* rules (*How the mockups are built*), *Copy* telling when the browser refuses, and the name sort in one language (English) on every device. At the owner's word: field text is 16 pixels, and the download button in a file row is dimmed only where a pointer can hover.
 

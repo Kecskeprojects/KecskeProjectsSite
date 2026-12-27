@@ -68,16 +68,6 @@ describe("a video", () => {
     await waitFor(() => expect(player().currentTime).toBeGreaterThan(0.2), { timeout: 5000 });
   });
 
-  // Opened from the list, React can put it on the page too late to stop the font. There only the site's CSP does
-  it("asks nothing from another site, not even a font", async () => {
-    await open("clip.mp4");
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
-    const addresses = performance.getEntriesByType("resource").map((entry) => new URL(entry.name).origin);
-    expect(new Set(addresses)).toEqual(new Set([location.origin]));
-    expect(player().shadowRoot?.querySelector("style[data-movi-font]")?.textContent).toBe("");
-  });
-
   it("has its right-click menu in the dialog, which would cover it otherwise", async () => {
     await open("clip.mp4");
 

@@ -37,11 +37,6 @@ export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
       element.setSubtitleRenderer(isStyled ? new StyledSubtitles(element) : null);
     });
 
-    // Without this Movi asks Google for a font
-    const font = document.createElement("style");
-    font.dataset.moviFont = "";
-    element.shadowRoot?.append(font);
-
     // Its keys work only while it has the focus, which nothing has after another file's player is gone
     if (document.activeElement === document.body) {
       element.focus();

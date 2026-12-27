@@ -1,6 +1,6 @@
 # Kecske Projects
 
-A personal site for sharing media and files, at kecske-projects.hu: a React single-page app and an ASP.NET Core Web API on SQL Server, both hosted on IIS on a Windows server. Logged-in users browse, stream, download and upload files in role-restricted folders, and an admin's pages approve accounts, and in Windows Firewall whitelist an IP address for RDP for a limited time, or block one from the server.
+A personal site for sharing media and files, at https://www.kecske-projects.hu (only with the `www`): a React single-page app and an ASP.NET Core Web API on SQL Server, both hosted on IIS on a Windows server. Logged-in users browse, stream, download and upload files in role-restricted folders, and an admin's pages approve accounts, and in Windows Firewall whitelist an IP address for RDP for a limited time, or block one from the server.
 
 ## Requirements
 

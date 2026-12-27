@@ -1,6 +1,6 @@
 # Known issues
 
-What is known not to work quite right but is left as it is, so it doesn't come up again as a new finding. Open work is in `improvement-notes.md`, and decisions and code facts are in `decisions.md`. New known issues go here, and an item leaves this file when it is fixed or picked up again as open work. Last brought up to date 2026-12-25.
+What is known not to work quite right but is left as it is, so it doesn't come up again as a new finding. Open work is in `improvement-notes.md`, and decisions and code facts are in `decisions.md`. New known issues go here, and an item leaves this file when it is fixed or picked up again as open work. Last brought up to date 2026-12-27.
 
 **Login:**
 - **Logout only deletes the browser's cookie (2026-11-27).** The cookie is self-contained, so a copy taken before the logout stays valid: the login lasts `AuthenticationConstants.LoginLifetime` (14 days, used or not, since 2026-12-26). A changed or reset password ends every copy (2026-12-25). Without "Remember me" it is a browser-session cookie, which the owner's browser drops on closing, but a copy doesn't care either way. Ways to revoke it, if that changes:
@@ -18,7 +18,7 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 
 **A video that stays black for its first minute has no thumbnail (2026-12-27):** the lists show the icon of its type, and the log has a warning, once.
 
-**Long lists (accepted with the plan, 2026-12-17):** the browser's find-in-page and a screen reader only see the part of a long list that is near the screen, because the rest isn't on the page. A name filter in the list would cover most of it (`improvement-notes.md`, *After the work*).
+**Long lists (accepted with the plan, 2026-12-17):** the browser's find-in-page and a screen reader only see the part of a long list that is near the screen, because the rest isn't on the page. A name filter in the list would cover most of it (`improvement-notes.md`, section 2).
 
 **Addresses of folders (2026-12-23):** the router decodes them (`useParams()["*"]`). Links and copied addresses open the right folder, whatever its name has in it (22 names tried in Chrome), with one exception.
 - A folder whose name has the characters `%2F` in it doesn't open, by its link either: the router takes them for a `/`.
