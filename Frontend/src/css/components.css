@@ -218,6 +218,49 @@ input::file-selector-button {
   }
 }
 
+/* ---- Info: an icon, and the text it opens ---- */
+
+.info-button {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+.info-button .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* A popover, below its icon, or above it where there is no room */
+.info-text {
+  inset: auto;
+  position-area: bottom;
+  position-try-fallbacks: flip-block;
+  width: max-content;
+  max-width: 280px;
+  margin: 0 var(--space-2);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  text-align: left;
+  word-spacing: normal;
+}
+
+@media (hover: hover) {
+  .info-button:hover {
+    color: var(--text);
+  }
+}
+
 /* ---- Spinner, until it is known who is logged in ---- */
 
 .spinner {
