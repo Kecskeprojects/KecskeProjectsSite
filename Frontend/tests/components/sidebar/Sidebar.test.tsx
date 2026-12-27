@@ -84,6 +84,7 @@ describe("Sidebar", () => {
     ["/file-directories", /^Shared folders$/],
     ["/firewall/whitelist", /^Firewall$/],
     ["/firewall/blocklist", /^Firewall$/],
+    ["/funds", /^Funds$/],
     ["/files/Music", /^Music/],
     ["/files/Family%20videos/2024", /^2024/],
   ])("marks at %s only %s as the current page, and scrolls to it", async (path, label) => {

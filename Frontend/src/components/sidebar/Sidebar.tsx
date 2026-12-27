@@ -100,6 +100,12 @@ export default function Sidebar(props: {
             picture={<Icon name="firewall" />}
             isCurrent={pathname === Constants.RDPWhitelistRoute || pathname === Constants.ServerBlocklistRoute}
           />
+          <SidebarItem
+            address={Constants.FundsRoute}
+            label="Funds"
+            picture={<Icon name="funds" />}
+            isCurrent={pathname === Constants.FundsRoute}
+          />
         </div>
       </ComponentRoleChecker>
     );

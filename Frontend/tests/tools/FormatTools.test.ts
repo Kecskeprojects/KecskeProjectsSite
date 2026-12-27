@@ -67,6 +67,16 @@ describe("formatFileCount", () => {
   });
 });
 
+describe("formatPercent", () => {
+  it.each([
+    [0.0528, "5.3%"],
+    [-0.583, "-58.3%"],
+    [-0.0001, "0.0%"],
+  ])("writes %d as %s", (fraction, text) => {
+    expect(FormatTools.formatPercent(fraction)).toBe(text);
+  });
+});
+
 describe("formatShare", () => {
   it.each([
     [1, 3, "33%"],

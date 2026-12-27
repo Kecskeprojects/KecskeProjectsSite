@@ -93,7 +93,7 @@ Calculated from the prices by static methods in `Backend/Tools/`, for 1, 3, 5 an
 
 Remove a step once it is done. The page can go live after step 4, and the rest can follow at any time.
 
-4. The page with the table, from `Fund/GetFunds`: sortable, with a name filter and a switch for the period, and the risk level and holding time below a fund's name.
+4. The table is there, for 3 years and in OTP's order. It still needs sorting by its columns, a name filter and a switch for the period.
 5. **How similarly the funds move:** for one picked fund, a column that shows it for each of the others, to sort by. A grid of all pairs would have 1,540 of them.
 6. **The chart** of yield against risk, a dot for each fund, which follows the switch and the filter. Our own SVG in the theme's colors, so the CSP needs no change.
 7. **Two to four funds side by side,** with their falls over time.

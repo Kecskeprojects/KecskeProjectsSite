@@ -1,0 +1,74 @@
+/* The comparison of the investment funds (Funds.tsx) */
+
+.fund-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.fund-table table {
+  width: 100%;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fund-table th,
+.fund-table td {
+  padding: 10px;
+  text-align: right;
+}
+
+.fund-table thead th,
+.fund-table tr:not(:last-child) > * {
+  border-bottom: 1px solid var(--line);
+}
+
+.fund-table thead th {
+  min-width: 68px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  vertical-align: bottom;
+}
+
+.fund-table tbody th {
+  font-weight: 500;
+}
+
+.fund-table small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* Stays in sight while a narrow page's table is scrolled sideways */
+.fund-table th:first-child {
+  position: sticky;
+  left: 0;
+  width: 38%;
+  min-width: 150px;
+  background: var(--panel);
+  text-align: left;
+}
+
+/* Too narrow for the headers on one line: each word gets its own, and so does the icon */
+@container page (width < 1400px) {
+  .fund-table thead th:not(:first-child) {
+    word-spacing: 100vw;
+  }
+}
+
+/* Wide enough for every column: the headers stay in sight while the page is scrolled */
+@container page (width >= 900px) {
+  .fund-table {
+    overflow: clip;
+  }
+
+  .fund-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}

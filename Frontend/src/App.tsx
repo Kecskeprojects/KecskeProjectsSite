@@ -13,6 +13,7 @@ import UserData from "./models/UserData";
 import Categories from "./pages/Categories";
 import FileDirectory from "./pages/FileDirectory";
 import FileDirectoryRows from "./pages/FileDirectoryRows";
+import Funds from "./pages/Funds";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import RDPWhitelist from "./pages/RDPWhitelist";
@@ -46,6 +47,7 @@ export default function App(): JSX.Element {
         <Route path={Constants.FileDirectoryRowsRoute} element={<FileDirectoryRows />} />
         <Route path={Constants.RDPWhitelistRoute} element={<RDPWhitelist />} />
         <Route path={Constants.ServerBlocklistRoute} element={<ServerBlocklist />} />
+        <Route path={Constants.FundsRoute} element={<Funds />} />
       </Route>
     );
   }

@@ -8,6 +8,13 @@ export default class FormatTools {
     timeStyle: "short",
   });
   private static readonly countFormat = new Intl.NumberFormat("en-GB");
+  // Without a sign for one that rounds to 0
+  private static readonly percentFormat = new Intl.NumberFormat("en-GB", {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    signDisplay: "negative",
+  });
 
   // As Windows counts: 1024 bytes are a KB
   static formatSize(bytes: number): string {
@@ -50,6 +57,11 @@ export default class FormatTools {
 
   static formatFileCount(count: number): string {
     return FormatTools.formatCount(count, "file");
+  }
+
+  // Of a fraction: "5.3%" for 0.0528
+  static formatPercent(this: void, fraction: number): string {
+    return FormatTools.percentFormat.format(fraction);
   }
 
   // 100 only for the whole

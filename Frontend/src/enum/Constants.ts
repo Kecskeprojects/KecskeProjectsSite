@@ -10,6 +10,7 @@ export default class Constants {
   static FileDirectoryRowsRoute = "/file-directories";
   static RDPWhitelistRoute = "/firewall/whitelist";
   static ServerBlocklistRoute = "/firewall/blocklist";
+  static FundsRoute = "/funds";
   static FileQueryName = "file";
   static AccountQueryName = "account";
   static FileDirectoryQueryName = "folder";
