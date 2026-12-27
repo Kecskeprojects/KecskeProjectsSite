@@ -70,6 +70,15 @@ async function renderPage(content: Array<unknown>, relativePriceLevels = [1, 1, 
   await screen.findByRole("table");
 }
 
+function lines(): Array<string | null> {
+  return [...document.querySelectorAll("polyline")].map((line) => line.getAttribute("points"));
+}
+
+// What stands below the chart
+function notes(): Array<string | null> {
+  return screen.getAllByRole("listitem").map((item) => item.textContent);
+}
+
 // The similarities are those of 3 years
 function createFund(letter: string, similarities: Record<string, number>): object {
   return { ...funds[0], fundCode: letter, name: `${letter} Fund`, similarities: { "3": similarities } };
@@ -313,8 +322,6 @@ it("shows how much the prices of the picked funds have changed, but for those yo
     { ...createFund("Halved", {}), relativePrices: [2, 1.5, 1] },
     { ...createFund("Young", {}), figures: [] },
   ]);
-  const lines = (): Array<string | null> =>
-    [...document.querySelectorAll("polyline")].map((line) => line.getAttribute("points"));
   await click("Growth over time");
   // The inflation alone, from +50% down to 0%
   expect(lines()).toEqual(["780,50 781,50 782,0"]);
@@ -342,10 +349,8 @@ it("shows how much the prices of the picked funds have changed, but for those yo
     "0%",
     "-50%",
   ]);
-  expect(
-    screen.getByText(/since Dec 2023, in HUF: .* Younger than 3 years and not shown: Young Fund\.$/),
-  ).toBeDefined();
-  expect(screen.getAllByRole("listitem").at(-1)?.textContent).toBe("Inflation");
+  expect(screen.getByText(/since Dec 2023, in HUF: /)).toBeDefined();
+  expect(notes()).toEqual(["Young Fund: younger than 3 years, not shown", "Old Fund", "Halved Fund", "Inflation"]);
   expect(places(".chart-mark", "left")).toEqual([0, 25, 50, 75, 100]);
   expect([...document.querySelectorAll(".chart-mark")].map((date) => date.textContent)).toEqual([
     "Dec 2023",
@@ -354,4 +359,40 @@ it("shows how much the prices of the picked funds have changed, but for those yo
     "Mar 2026",
     "Dec 2026",
   ]);
+});
+
+// The deepest loss is the backend's figure, and the longest one is counted here
+it("shows what somebody would have lost who bought at the worst time, and for how long", async () => {
+  cleanup();
+  const recovered = [2, ...Array<number>(65).fill(1), 2, 1.5, 2];
+  await renderPage([
+    { ...createFund("Recovered", {}), relativePrices: recovered },
+    { ...createFund("Falling", {}), relativePrices: [1, 4, ...Array<number>(260).fill(3)] },
+    { ...createFund("Young", {}), figures: [] },
+  ]);
+  await click("Bought at the worst time");
+  expect(lines()).toEqual([]);
+  expect(screen.getByText(/^Click up to three names .* at the worst moment since Dec 2023\.$/)).toBeDefined();
+
+  await click("Recovered Fund");
+  await click("Falling Fund");
+  await click("Young Fund");
+  expect(notes()).toEqual([
+    "Recovered Fund: -15.2%, 3 months",
+    "Falling Fund: -15.2%, 12 months so far",
+    "Young Fund: younger than 3 years, not shown",
+  ]);
+  // From 0% at the top down to -50%, without the inflation
+  expect(pickedClasses("polyline")).toEqual(["picked-2", "picked-1"]);
+  expect(lines()[0]).toMatch(/^521,0 522,0 523,25 524,25 .* 782,25$/);
+  expect(lines()[1]).toMatch(/^714,0 715,50 .* 779,50 780,0 781,25 782,0$/);
+  expect([...document.querySelectorAll(".chart-line")].map((line) => line.textContent)).toEqual([
+    "0%",
+    "-10%",
+    "-20%",
+    "-30%",
+    "-40%",
+    "-50%",
+  ]);
+  expect(places(".chart-line", "top")).toEqual(closeTo([0, 20, 40, 60, 80, 100]));
 });

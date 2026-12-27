@@ -71,6 +71,10 @@ export default class FormatTools {
     return FormatTools.formatCount(count, "file");
   }
 
+  static formatMonthCount(count: number): string {
+    return FormatTools.formatCount(count, "month");
+  }
+
   static formatYearCount(count: number): string {
     return FormatTools.formatCount(count, "year");
   }
