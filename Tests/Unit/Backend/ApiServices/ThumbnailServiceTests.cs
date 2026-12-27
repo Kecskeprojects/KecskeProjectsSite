@@ -33,12 +33,12 @@ public sealed class ThumbnailServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetThumbnailAsync_Video_MakesItOfTheFrameAtATenthOfItsLength()
+    public async Task GetThumbnailAsync_Video_MakesItOfAFrameAfterItsStart()
     {
         string? thumbnail = await service.GetThumbnailAsync(WriteFile("a.mp4"), Token);
 
         Assert.Equal(MediaToolFakes.Thumbnail, await File.ReadAllBytesAsync(thumbnail!, Token));
-        Assert.Equal("6", CommandLine.ValueAfter(FfmpegCalls().Single(), "-ss"));
+        Assert.Equal("5", CommandLine.ValueAfter(FfmpegCalls().Single(), "-ss"));
     }
 
     // Seeking into a picture's 0.04 seconds would skip its only frame

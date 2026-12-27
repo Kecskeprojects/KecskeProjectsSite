@@ -16,6 +16,8 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 
 **The sidebar on iOS 17 to 18.2 (accepted by the owner 2026-12-19):** a tap beside the drawer or the theme list doesn't close it, because of a Safari bug fixed in 18.3 (https://bugs.webkit.org/show_bug.cgi?id=267688). The drawer's X and a followed link close it, and so does choosing a theme or tapping the theme button for the list.
 
+**A video that stays black for its first minute has no thumbnail (2026-12-27):** the lists show the icon of its type, and the log has a warning, once.
+
 **Long lists (accepted with the plan, 2026-12-17):** the browser's find-in-page and a screen reader only see the part of a long list that is near the screen, because the rest isn't on the page. A name filter in the list would cover most of it (`improvement-notes.md`, *After the work*).
 
 **Addresses of folders (2026-12-23):** the router decodes them (`useParams()["*"]`). Links and copied addresses open the right folder, whatever its name has in it (22 names tried in Chrome), with one exception.

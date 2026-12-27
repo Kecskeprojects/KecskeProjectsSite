@@ -20,8 +20,12 @@ public static class MediaConstants
     // A changed file, which is rare, keeps its old thumbnail in the browser until then
     public static readonly TimeSpan ThumbnailBrowserCacheAge = TimeSpan.FromDays(3);
 
-    // A video's thumbnail is the frame at this part of its length, past a dark opening
-    public const double ThumbnailPosition = 0.1;
+    // As Windows does for the Explorer: the key frame here, or the next one that isn't black
+    public const int ThumbnailPositionInSeconds = 5;
+    public const int ThumbnailSearchLengthInSeconds = 60;
+
+    // The average brightness, from 0 to 255, above which a frame isn't black
+    public const int MinThumbnailBrightness = 5;
 
     public const string ThumbnailDirectoryName = ".thumbnails";
 

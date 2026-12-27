@@ -40,12 +40,32 @@ public static class MediaTools
         ];
     }
 
-    // Before the input, so ffmpeg jumps there. Not for a picture or a cover: seeking skips its only frame
+    // Before the input, so ffmpeg jumps there. A picture has no length, and only one frame
     private static List<string> GetSeekArguments(MediaFacts facts)
     {
-        return facts.LengthInSeconds > 0 && facts.CoverStreamIndex is null
-            ? ["-ss", (facts.LengthInSeconds.Value * MediaConstants.ThumbnailPosition).ToString("0.###", CultureInfo.InvariantCulture)]
-            : [];
+        if (facts.CoverStreamIndex is not null)
+        {
+            // ffmpeg gives a cover only after it has read on to the end of the film, so it starts there
+            return ["-sseof", "-1", "-noaccurate_seek"];
+        }
+
+        if (facts.LengthInSeconds is null)
+        {
+            return [];
+        }
+
+        List<string> arguments =
+        [
+            "-skip_frame", "nokey",     // Decodes only the key frames
+            "-t", MediaConstants.ThumbnailSearchLengthInSeconds.ToString(CultureInfo.InvariantCulture)
+        ];
+        if (facts.LengthInSeconds > MediaConstants.ThumbnailPositionInSeconds)
+        {
+            // Starts at the key frame before the position
+            arguments.AddRange(["-ss", MediaConstants.ThumbnailPositionInSeconds.ToString(CultureInfo.InvariantCulture), "-noaccurate_seek"]);
+        }
+
+        return arguments;
     }
 
     // Without it, ffmpeg takes the film
@@ -61,12 +81,15 @@ public static class MediaTools
         // At most ThumbnailWidth wide, the height in proportion, and even
         if (facts.CoverStreamIndex is null)
         {
-            return string.Create(CultureInfo.InvariantCulture, $"scale='min({MediaConstants.ThumbnailWidth},iw)':-2");
+            string scale = string.Create(CultureInfo.InvariantCulture, $"scale='min({MediaConstants.ThumbnailWidth},iw)':-2");
+            return facts.LengthInSeconds is null
+                ? scale
+                : string.Create(CultureInfo.InvariantCulture, $"{scale}:out_range=full,format=yuv420p,signalstats,metadata=select:key=lavfi.signalstats.YAVG:value={MediaConstants.MinThumbnailBrightness}:function=greater");
         }
 
         // The whole cover over a blurred one that fills the thumbnail, as the site would cut an upright poster
         string size = string.Create(CultureInfo.InvariantCulture, $"{MediaConstants.ThumbnailWidth}:{MediaConstants.CoverThumbnailHeight}");
-        return "split[a][b];"
+        return "setpts=0,split[a][b];"  // Its time is before the start, so it would be dropped
             + $"[a]scale={size}:force_original_aspect_ratio=increase,crop={size},boxblur=24[back];"
             + $"[b]scale={size}:force_original_aspect_ratio=decrease[front];"
             + "[back][front]overlay=(W-w)/2:(H-h)/2";
