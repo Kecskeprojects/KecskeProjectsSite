@@ -47,104 +47,70 @@ The move to `net11.0` needed no code changes beyond the publish profile, and mos
 - It allocates less per `await`.
 - It goes back off by removing the line. After turning it on, run the tests and read the logs for a while. ([.NET 11 runtime](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime))
 
-## 6. Investment fund comparison (planned with the owner 2026-12-19, not started)
+## 6. Investment fund comparison (planned anew with the owner 2026-12-27)
 
-A page that compares OTP's investment funds side by side: past yields, risk, and how the two relate. OTP publishes all of it, but one fund at a time. It refreshes once a week, with a button to update by hand.
-
-It is independent of the redesign up to the page itself. The page goes into the redesign's frame, which is there (2026-12-19). Remove a step from here once it is done.
+A page for the admin that compares OTP's investment funds: past yields, risk, and how the two relate. OTP publishes all of it, but one fund at a time. The first plan (2026-12-19) stored every price in the database and updated them each week. Trying it showed that nothing has to be stored: the whole history of all 68 funds, the exchange rates and the inflation arrive in about 5 seconds.
 
 ### Decisions
 
-- **Funds:** every fund OTP Alapkezelő lists, one retail series each, compared in HUF. Capital-protected and closed-end funds are included but marked, because volatility doesn't describe their risk well.
-- **Series:** never the institutional "I". Of the others, the one with the longest history; between equally old ones the HUF one, then the first letter. On 2026-12-19 that picks 64 of the 68 funds: 50 in HUF, 11 in EUR, 3 in USD. The other four are new and have no priced retail series yet. Taking the HUF series whenever there is one would cut *OTP Közép-Európai* from 2005 to 2022.
-- **Currency:** prices are stored as published and converted with MNB's rate of the day, so a switch to the fund's own currency can come later.
-- **Admin only**, the page and its endpoints. OTP's legal notice (https://www.otpalapkezelo.hu/hu/jogi-nyilatkozat) allows only personal use without their written permission, so ask them (`levelek@otpalap.hu`) before opening it to another role. For the same reason, and because this repository is public, never commit their data, not even as test data.
+- **Nothing is stored.** The backend reads the sources when the page asks, and the browser keeps the answer for a day. If a source is down or has changed, the page shows an error until it works again.
+- **Funds:** every fund OTP Alapkezelő lists, one retail series each. Never the institutional "I". Of the others, the one with the longest history; between equally old ones the HUF one, then the first letter. Capital-protected and closed-end funds are included but marked, because volatility doesn't describe their risk well.
+- **Compared in HUF,** converted with MNB's rate of the day. It matters: the short euro bond fund made 1.8% in EUR in a year and lost 4.5% in HUF.
+- **A column for the yield after inflation** (the owner, 2026-12-27). It doesn't change the order of the funds, but shows whether they gained anything.
+- **No fees.** The running ones are already taken off a fund's price. Only the bank's fees for buying and selling are missing.
+- **A table, not a `List`,** as comparing needs columns. The shared classes stay as they are.
+- **Admin only**, the page and its endpoint. OTP's legal notice (https://www.otpalapkezelo.hu/hu/jogi-nyilatkozat) allows only personal use without their written permission, so ask them (`levelek@otpalap.hu`) before opening it to another role. For the same reason, and because this repository is public, never commit their data, not even as test data.
 - **A comparison, not advice:** the page says that past performance doesn't guarantee future returns.
 
-### Sources (checked 2026-12-19)
+### Sources (checked 2026-12-27)
 
 **OTP Alapkezelő**, the JSON API behind their own price pages: `https://www.otpalapkezelo.hu/apps3/fund-assets/api`. It is undocumented, so it can change without notice. Their `robots.txt` blocks nothing.
-- Send `Accept-Language: hu` with every request: without it `fund-details` and `risk-indicator` answer 400.
-- `/exchange-rate/init`: every series (120) with its ISIN, name, type, currency, start date, latest price and the fund's net asset value. The fund and its series letter are only in the name (`... "A" sorozat`).
-- `/yield-graph/data/{isin}?type=ASSET_PRICE&start-date=yyyy-MM-dd&end-date=yyyy-MM-dd`: daily prices, the whole history in one answer (30 years: 316 KB in 0.3 s).
-  - A few dates come twice with the same price (two per fund in 2024), so the import has to accept that.
-  - Most funds' latest price is two or three days old.
-- `/fund-details/{isin}`: all series of the fund, with the official risk level (1-7), the recommended holding period and the payout time.
-- `/yield/risk-indicator/{isin}` and `/yield/retrospective-yields/{isin}`: OTP's own volatility, Sharpe ratio, largest fall and yields at the last month's end, to check ours against.
+- Send `Accept-Language: hu` with every request: without it `fund-details` answers 400.
+- `/exchange-rate/init`: every series (120). The fund and its series letter are only in the name (`... "A" sorozat`, or no letter if there is one series).
+- `{isin}` below is the international number of a security.
+- `/yield-graph/data/{isin}?type=ASSET_PRICE&start-date=yyyy-MM-dd&end-date=yyyy-MM-dd`: daily prices, the whole history in one answer. Both dates are needed. A few days come twice with the same price.
+- `/fund-details/{isin}`: all series of the fund, with the official risk level (1-7) and the recommended holding time.
+- `/yield/risk-indicator/{isin}` and `/yield/retrospective-yields/{isin}`: OTP's own volatility, Sharpe ratio, largest fall and yields at the last month's end, for 53 of the funds. Only to check ours against.
 - **Leave their CSV download alone:** it is behind a CAPTCHA, so they don't want it automated.
 
 **MNB exchange rates:** the SOAP service at `http://www.mnb.hu/arfolyamok.asmx` (`GetExchangeRates`; HTTPS answers 404), made for programs. The rates have a decimal comma and a `unit` to divide by. ([documentation](https://www.mnb.hu/letoltes/documentation-on-the-mnb-s-web-service-on-current-and-historic-exchange-rates.pdf))
 
-**KSH inflation:** table 1.2.1.2, https://www.ksh.hu/stadat_files/ara/hu/ara0040.csv (Windows-1250, semicolons, decimal commas). Its second block has the month-on-month index (*Előző hónap = 100,0%*), which chains into a price level.
-- It starts in January 2017, so a 10-year window already lacks a month. Keep every month once read, and enter the older ones once by hand.
-
-**Fees** are only in the key information PDFs (`KBI_*.pdf`) linked from each fund's page. They rarely change: fill them in by hand once, with the date, and check them once a year.
+**Inflation from Eurostat:** the price level of every month since 1996 (`prc_hicp_minr`), in one answer. KSH's own table starts in 2017, too late for ten years. Over the last three years the two differ by 0.1 percentage points a year (3.4% and 3.3%).
 
 ### Figures
 
-Calculated from the stored prices by static methods in `Backend/Tools/`, with their types in `Communication/`.
-- **Yield:** this year, 1, 3, 5 and 10 years and since launch, yearly above one year, and the same after inflation.
-- **Risk:** volatility, the largest fall and how long the recovery took, the worst 12 months, and the official risk level.
-- **Yield for the risk:** the Sharpe ratio, with *OTP Prémium Pénzpiaci Alap* (prices from 2013-09-25) as the cash it is measured against, and the Calmar ratio (yield divided by the largest fall).
-- **Holding periods:** every 1, 3 and 5-year period in the fund's history: how often it lost money, and the worst, the median and the best result.
-- **Correlation** between each pair of funds.
-- A period longer than the fund's history shows "n/a". Of the 64 funds, 56 have 3 years, 47 have 5 and 36 have 10.
+Calculated from the prices by static methods in `Backend/Tools/`, for 1, 3, 5 and 10 years. A period longer than the fund's history has none: 56 of the 68 funds have 3 years.
+- **Yield** a year, and the same after inflation.
+- **Risk:** volatility and the largest fall.
+- **Yield for the risk:** the Sharpe ratio, with *OTP Prémium Pénzpiaci Alap* (prices from 2013-09-25) as the cash it is measured against.
+- **Holding periods:** of every 1, 3, 5 or 10-year period in the fund's history, how many lost money, and the worst. The page also says how long the history is: a fund from 2021 has only lived through good 3-year periods.
 
 **Volatility uses weekly returns:** every overlapping 5-price-day return, times the square root of 52. One fixed weekday a week is too noisy: *OTP Prémium Kiegyensúlyozott* gave 3.9% to 5.0% for the same year, depending on the day.
 
-**Checking against OTP's figures** (tried 2026-12-19, at the end of November):
-- Yields and largest falls of *OTP Prémium Kiegyensúlyozott* matched for 1, 3, 5 and 10 years (within 0.01).
-- OTP's volatility is the daily one, times the square root of 250 (within 0.06 on three funds), although their tooltip says weekly. So calculate that too, for the check only.
-- Our Sharpe ratio comes out higher than theirs: they measure against a higher cash yield.
-
-### Backend
-
-- **Schema, scripts only** (the owner publishes and re-scaffolds; the names are settled in the scripts). About 200,000 price rows at the start, and 16,000 more a year.
-  - the fund: ISIN (unique), name, type, currency, start date, risk level, holding period, payout time, net asset value, the fee and when it was checked, and whether OTP still lists it
-  - its prices: one per fund and day, `DECIMAL(19, 8)`
-  - the exchange rates and the monthly inflation
-  - the update runs: start, end, result.
-- **The requests** go through an `HttpClient` behind an interface, so no test reaches the network. Reading the answers is static methods, tested on made-up ones.
-- **An update** reads the fund list, each fund's details and its prices since the last stored day, going two weeks back for corrections, then MNB and KSH. That is about 130 requests, two seconds apart: about five minutes. The first one takes the whole histories with the same number of requests.
-  - It sends a general client name, without personal details.
-  - An answer in an unexpected form changes nothing in the database: the fund is skipped and logged, and several in a row end the run as failed.
-  - A 403 or 429 ends the run at once.
-- **Weekly:** a `BackgroundService` on a `PeriodicTimer`, like the companion's `FirewallRuleUpdater`, checks at startup and every hour whether the last successful update is over 7 days old. After a failed run it waits a day. Because it goes by age, an app pool that was asleep or restarted just catches up.
-- **By hand:** a `POST` starts the same update and returns at once, and a second endpoint tells the progress. One update runs at a time, and a new one can't start within an hour of the last; both hold for the weekly one too.
-- **The results** are calculated after each update and on the first request after a start, and kept in memory. They need no table.
-
-### Page
-
-`/funds`, under *Manage*. It isn't in the Lobby mockup, so it is mocked up there first.
-- **Yield against risk:** a scatter plot with a dot per fund, and a 1, 3, 5 and 10-year switch.
-- **A sortable table** of all the figures, with a filter by fund type.
-- **Two to four funds side by side:** their holding periods and their falls over time.
-- **The correlation grid.**
-- **The status line:** the latest price's date, the last update and its result, *Update now*, and the progress while one runs.
-- The charts are our own SVG components in the theme's colors, so the CSP needs no change. Take a library from npm only if they turn out to need more, such as zooming.
+**Checked against OTP's figures** (2026-12-27, for the end of November, all 53 funds and each period): the yields are at most 0.18 percentage points off, the largest falls match, and the volatility from daily prices (times the square root of 250, as OTP does it) is within 0.2, but for the Russian fund. OTP's Sharpe ratio is lower, as they measure against a higher cash yield. The Russian fund's prices jump, as part of it was split off in March 2023, so its figures say little.
 
 ### Steps
 
-1. The schema scripts.
-2. The sources, the update and the first download.
-3. The figures, checked against OTP's on a few funds of different types.
-4. The weekly update, the endpoints and their tests.
-5. The fees.
-6. The mockup, then the page.
+Remove a step once it is done. The page can go live after step 4, and the rest can follow at any time.
 
-**On the live server**, before the first update: it must reach all three sources. The first should print the risk level, 3, and the other two 200.
-```powershell
-(Invoke-RestMethod "https://www.otpalapkezelo.hu/apps3/fund-assets/api/fund-details/HU0000705025" -Headers @{ "Accept-Language" = "hu" })[0].risk
-(Invoke-WebRequest "http://www.mnb.hu/arfolyamok.asmx?wsdl" -UseBasicParsing).StatusCode
-(Invoke-WebRequest "https://www.ksh.hu/stadat_files/ara/hu/ara0040.csv" -UseBasicParsing).StatusCode
-```
+1. Read the funds, their prices, the exchange rates and the inflation.
+2. Calculate the figures.
+3. The endpoint, for admins only.
+4. The page with the table: sortable, with a name filter and a switch for the period, and the risk level and holding time below a fund's name.
+5. **How similarly the funds move:** for one picked fund, a column that shows it for each of the others, to sort by. A grid of all pairs would have 1,540 of them.
+6. **The chart** of yield against risk, a dot for each fund, which follows the switch and the filter. Our own SVG in the theme's colors, so the CSP needs no change.
+7. **Two to four funds side by side,** with their falls over time.
+
+**On the live server**, before the first deploy: it must reach all three sources. Open these addresses in its browser; the first and the last show data, and the second a page that describes the service:
+- https://www.otpalapkezelo.hu/apps3/fund-assets/api/exchange-rate/init
+- http://www.mnb.hu/arfolyamok.asmx
+- https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?format=JSON&geo=HU&unit=I25&coicop18=TOTAL
 
 ### Later, perhaps
 
 - **OTP's real estate fund.** A sister company runs it, so it isn't in this API. Its price follows valuations, which makes its volatility look too low.
 - **Government retail bonds** (MÁP Plusz, PMÁP, Fix MÁP) as a yardstick: their yields have to be modeled.
 - **Closed funds**, from BAMOSZ's CSV export (https://www.bamosz.hu/en/letoltesek, with *Show inactives*). They matter for judging OTP's record, not for choosing between funds on sale. The same export is the fallback if OTP's API goes away.
-- **Reading the fees from the PDFs.**
 
 ## Minor improvements
 
