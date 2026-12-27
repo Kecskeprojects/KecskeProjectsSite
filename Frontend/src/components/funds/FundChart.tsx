@@ -1,10 +1,16 @@
 import type { JSX } from "react";
+import Constants from "../../enum/Constants";
 import FundChartAxes from "../../enum/funds/FundChartAxes";
 import type FundData from "../../models/FundData";
 import FormatTools from "../../tools/FormatTools";
 
 // The yield of each fund that is old enough for the years, against its risk
-export default function FundChart(props: { funds: Array<FundData>; years: number }): JSX.Element {
+export default function FundChart(props: {
+  funds: Array<FundData>;
+  years: number;
+  pickedFund: FundData | undefined;
+  onPick: (fund: FundData) => void;
+}): JSX.Element {
   const inflation = props.funds
     .find((fund) => fund.getFigures(props.years))
     ?.getFigures(props.years)
@@ -19,34 +25,50 @@ export default function FundChart(props: { funds: Array<FundData>; years: number
     return `${((valueOnAxis - axis.Lowest) / (axis.Highest - axis.Lowest)) * 100}%`;
   }
 
+  function getOpacity(similarity: number): number {
+    return 1 - (1 - Constants.FundDotMinOpacity) * Math.max(similarity, 0);
+  }
+
   function renderDot(fund: FundData): JSX.Element | null {
     const figures = fund.getFigures(props.years);
     if (!figures) {
       return null;
     }
 
+    const isPicked = fund === props.pickedFund;
+    const similarity = isPicked ? undefined : props.pickedFund?.getSimilarity(fund, props.years);
     const { Volatility, YearlyYield } = FundChartAxes;
     const isAtTheEnd = isBeyond(figures.Volatility, Volatility) || isBeyond(figures.YearlyYield, YearlyYield);
     const isOnTheRight = figures.Volatility > Volatility.Highest / 2;
 
     return (
-      <div
+      <button
         key={fund.FundCode}
+        type="button"
         className="fund-dot"
+        aria-label={`${fund.Name} in the chart`}
+        aria-pressed={isPicked}
+        // The Tab key goes through the names in the table instead
+        tabIndex={-1}
+        onClick={() => props.onPick(fund)}
         style={{
           left: getPosition(figures.Volatility, Volatility),
           bottom: getPosition(figures.YearlyYield, YearlyYield),
         }}
       >
-        <span className={isAtTheEnd ? "dot hollow" : "dot"} />
+        <span
+          className={isAtTheEnd ? "dot hollow" : "dot"}
+          style={{ opacity: similarity === undefined ? 1 : getOpacity(similarity) }}
+        />
         <span className={isOnTheRight ? "fund-label on-the-left" : "fund-label"}>
           {fund.Name}
           <small>
             {FormatTools.formatPercent(figures.YearlyYield)} a year · volatility{" "}
             {FormatTools.formatPercent(figures.Volatility)}
+            {similarity === undefined ? null : ` · similarity ${similarity.toFixed(2)}`}
           </small>
         </span>
-      </div>
+      </button>
     );
   }
 
@@ -72,7 +94,14 @@ export default function FundChart(props: { funds: Array<FundData>; years: number
         )}
         {props.funds.map((fund) => renderDot(fund))}
       </div>
-      <p>Volatility</p>
+      <p>
+        <span>
+          {props.pickedFund
+            ? "The fainter a dot, the more similarly it moves."
+            : "Click a dot to see how similarly the others move."}
+        </span>
+        <span>Volatility</span>
+      </p>
     </figure>
   );
 }

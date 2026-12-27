@@ -14,6 +14,12 @@ export default function Funds(): JSX.Element {
   const { data: funds } = useAdminPageData(FundService.GetFunds);
   const [years, setYears] = useState<number>(Constants.DefaultFundYears);
   const [filter, setFilter] = useState<string>("");
+  const [pickedFund, setPickedFund] = useState<FundData>();
+
+  // A second click lets the fund go
+  function pickHandler(fund: FundData): void {
+    setPickedFund(fund === pickedFund ? undefined : fund);
+  }
 
   function renderLead(loadedFunds: Array<FundData>): string {
     const lastPriceDate = new Date(Math.max(...loadedFunds.map((fund) => fund.LastPriceDate.getTime())));
@@ -33,8 +39,20 @@ export default function Funds(): JSX.Element {
     const matchingFunds = FilterTools.filterByName(funds, filter);
     return (
       <>
-        <FundChart funds={matchingFunds} years={years} />
-        <FundTable funds={matchingFunds} years={years} />
+        <FundChart
+          funds={funds.filter((fund) => fund === pickedFund || matchingFunds.includes(fund))}
+          years={years}
+          pickedFund={pickedFund}
+          onPick={pickHandler}
+        />
+        {/* Made anew for each picked fund, so it starts with its own order */}
+        <FundTable
+          key={pickedFund?.FundCode}
+          funds={matchingFunds}
+          years={years}
+          pickedFund={pickedFund}
+          onPick={pickHandler}
+        />
         {matchingFunds.length === 0 ? <p className="empty">No name here matches the filter.</p> : null}
       </>
     );

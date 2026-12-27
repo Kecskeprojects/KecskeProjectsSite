@@ -152,7 +152,7 @@ it("puts a picked fund at the top, with how similarly the others move, until a s
   expect(names()).toEqual(["Young Fund", "Old Fund"]);
   expect(screen.getByRole("columnheader", { name: /^Similarity/ }).ariaSort).toBe("descending");
   expect(similarities()).toEqual(["1.00", "-0.25"]);
-  expect(scrolledToElements).toEqual([screen.getByRole("table")]);
+  expect(scrolledToElements).toHaveLength(1);
 
   await userEvent.type(screen.getByRole("searchbox"), "old");
   expect(names()).toEqual(["Young Fund", "Old Fund"]);
@@ -163,4 +163,25 @@ it("puts a picked fund at the top, with how similarly the others move, until a s
   await click("Young Fund");
   expect(names()).toEqual(["Old Fund"]);
   expect(screen.queryByRole("columnheader", { name: /^Similarity/ })).toBeNull();
+});
+
+it("picks a fund in the chart too, where the others are fainter the more similarly they move", async () => {
+  const opacities = (): Array<string> =>
+    [...document.querySelectorAll<HTMLElement>(".fund-dot .dot")].map((dot) => dot.style.opacity);
+  await click("1 year");
+  await click("Since");
+
+  await click("Old Fund in the chart");
+  expect(names()).toEqual(["Old Fund", "Young Fund"]);
+  expect(screen.getByRole("columnheader", { name: /^Similarity/ }).ariaSort).toBe("descending");
+  expect(scrolledToElements).toEqual([]);
+  expect(dots()[1][0]).toBe("Young Fund8.1% a year · volatility 12.0% · similarity -0.25");
+  expect(opacities()).toEqual(["1", "1"]);
+
+  await userEvent.type(screen.getByRole("searchbox"), "young");
+  expect(dots()).toHaveLength(2);
+
+  await click("Old Fund in the chart");
+  expect(dots()).toHaveLength(1);
+  expect(names()).toEqual(["Young Fund"]);
 });

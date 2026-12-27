@@ -18,7 +18,9 @@
 }
 
 .fund-chart > p {
-  text-align: right;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
 }
 
 /* Between the two axes, whose numbers are in its margins */
@@ -55,17 +57,20 @@
   translate: -50%;
 }
 
-/* Larger than its dot, so it is easy to hit */
+/* Larger than its dot, so it is easy to hit. The margins center it on its place: a translate would keep its dot from
+   lying above the other buttons, and a click on a dot could hit the one beside it */
 .fund-dot {
   position: absolute;
   display: grid;
   place-items: center;
   width: 24px;
   height: 24px;
-  translate: -50% 50%;
+  margin: 0 0 -12px -12px;
 }
 
 .fund-dot .dot {
+  position: relative;
+  z-index: 1;
   width: 10px;
   height: 10px;
   border: 2px solid var(--accent);
@@ -82,10 +87,11 @@
 
 .fund-label {
   position: absolute;
+  z-index: 3;
   left: 100%;
   display: none;
   width: max-content;
-  max-width: min(230px, 45cqi);
+  max-width: min(280px, 45cqi);
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-xs);
@@ -94,6 +100,8 @@
   box-shadow: var(--shadow-md);
   font-weight: 500;
   text-align: left;
+  /* The dots below it can be reached */
+  pointer-events: none;
 }
 
 .fund-label.on-the-left {
@@ -101,19 +109,26 @@
   left: auto;
 }
 
-/* Not only where a mouse can hover: on a phone the dot that was tapped last counts as hovered */
-.fund-dot:hover {
-  z-index: 1;
+/* The picked fund */
+.fund-dot[aria-pressed="true"] .dot {
+  z-index: 2;
+  scale: 1.4;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 
+/* Not only where a mouse can hover: on a phone the dot that was tapped last counts as hovered */
 .fund-dot:hover .fund-label {
   display: block;
 }
 
 .fund-dot:hover .dot {
+  z-index: 2;
   scale: 1.4;
   border-color: var(--accent-2);
   background: var(--accent-2);
+  /* Also a faint one's */
+  opacity: 1 !important;
 }
 
 /* ---- The table ---- */
@@ -128,11 +143,14 @@
 }
 
 .fund-table table {
-  /* Leaves the switch and the filter in sight when a fund is picked */
-  scroll-margin-top: 200px;
   width: 100%;
   border-spacing: 0;
   font-variant-numeric: tabular-nums;
+}
+
+/* Where the page is scrolled to when a fund is picked: below a phone's top bar */
+.fund-table thead {
+  scroll-margin-top: 80px;
 }
 
 .fund-table th,
