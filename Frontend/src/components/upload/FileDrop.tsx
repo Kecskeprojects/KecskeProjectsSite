@@ -1,12 +1,11 @@
 import { useEffect, useEffectEvent, useRef, type JSX } from "react";
-import type IFileDropProps from "../../interface/upload/IFileDropProps";
 import FileRouteTools from "../../tools/files/FileRouteTools";
 import FileTools from "../../tools/files/FileTools";
 import LogTools from "../../tools/LogTools";
 import UploadStore from "../../utilities/UploadStore";
 
 // The sign is a popover, so it lies above a dialog too
-export default function FileDrop(props: IFileDropProps): JSX.Element {
+export default function FileDrop(props: { path: string; onDrop: () => void }): JSX.Element {
   const sign = useRef<HTMLDivElement>(null);
 
   const dropHandler = useEffectEvent((data: DataTransfer) => {

@@ -1,10 +1,9 @@
 import type { JSX } from "react";
 import { Link, useLocation } from "react-router-dom";
-import type IUpNextProps from "../../interface/viewer/IUpNextProps";
 import type FileData from "../../models/FileData";
 import Thumb from "../Thumb";
 
-export default function UpNext(props: IUpNextProps): JSX.Element {
+export default function UpNext(props: { files: Array<FileData> }): JSX.Element {
   const location = useLocation();
 
   function renderFile(file: FileData): JSX.Element {

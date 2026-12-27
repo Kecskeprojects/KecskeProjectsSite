@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
-import type IAdminPageData from "../interface/IAdminPageData";
 import type ResponseObject from "../models/ResponseObject";
 import LogTools from "../tools/LogTools";
 
 // Loads what an admin's page shows, and again after each change
-export default function useAdminPageData<T>(loadData: () => Promise<T | undefined>): IAdminPageData<T> {
+export default function useAdminPageData<T>(loadData: () => Promise<T | undefined>): {
+  // Nothing until it is loaded
+  data?: T;
+  // For a change whose message is already shown
+  countChange: () => void;
+  sendChange: (request: Promise<ResponseObject>) => void;
+} {
   const [data, setData] = useState<T>();
   const [changeCount, setChangeCount] = useState<number>(0);
 

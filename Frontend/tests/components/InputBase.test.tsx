@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import InputBase from "../../src/components/InputBase";
 import InputTypes from "../../src/enum/InputTypes";
-import type IInputBaseProps from "../../src/interface/input/IInputBaseProps";
 
 afterEach(cleanup);
 
 const onUpdate = vi.fn();
 
-function renderField(props: Partial<IInputBaseProps> = {}): HTMLElement {
+function renderField(props: Partial<ComponentProps<typeof InputBase>> = {}): HTMLElement {
   const { container } = render(
     <InputBase label="Name" name="name" inputType={InputTypes.Text} editedItem={{}} onUpdate={onUpdate} {...props} />,
   );

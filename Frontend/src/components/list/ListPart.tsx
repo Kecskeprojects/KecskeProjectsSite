@@ -1,9 +1,14 @@
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX, type ReactNode } from "react";
 import Constants from "../../enum/Constants";
-import type IListPartProps from "../../interface/list/IListPartProps";
 
 // The CSS gives an empty box the same height as an item, so the page doesn't jump
-export default function ListPart(props: IListPartProps): JSX.Element {
+export default function ListPart(props: {
+  length: number;
+  // The first part, as every page starts at its top
+  startsNear: boolean;
+  // On the page only while the part is near the screen
+  children: ReactNode;
+}): JSX.Element {
   const element = useRef<HTMLDivElement>(null);
   const [isNear, setIsNear] = useState<boolean>(props.startsNear);
 

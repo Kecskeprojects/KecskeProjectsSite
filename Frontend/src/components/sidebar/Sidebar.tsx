@@ -3,7 +3,6 @@ import { useLocation, useMatch } from "react-router-dom";
 import ComponentRoleChecker from "../../auth/ComponentRoleChecker";
 import Constants from "../../enum/Constants";
 import RoleEnum from "../../enum/RoleEnum";
-import type ISidebarProps from "../../interface/sidebar/ISidebarProps";
 import { CategoryContext } from "../../utilities/Contexts";
 import HomeLink from "../HomeLink";
 import Icon from "../Icon";
@@ -15,7 +14,13 @@ import ThemeMenu from "./ThemeMenu";
 import UserAccountsItem from "./UserAccountsItem";
 
 // The CSS picks its form: the full column, the rail, or the drawer, which is the sidebar opened as a popover
-export default function Sidebar(props: ISidebarProps): JSX.Element {
+export default function Sidebar(props: {
+  isFolded: boolean;
+  onFoldClick: () => void;
+  isDrawerOpen: boolean;
+  // The browser opened or closed the drawer
+  onDrawerToggle: (isOpen: boolean) => void;
+}): JSX.Element {
   const { pathname, key: locationKey } = useLocation();
   const isAtCategories = useMatch(Constants.FileBaseRoute) !== null;
   const { categories } = useContext(CategoryContext);

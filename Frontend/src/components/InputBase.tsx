@@ -1,10 +1,15 @@
 import type { JSX } from "react";
 import InputTypes from "../enum/InputTypes";
-import type IInputBaseProps from "../interface/input/IInputBaseProps";
+import type IInputForEdit from "../interface/input/IInputForEdit";
 import type IInputTypeDefinition from "../interface/input/IInputTypeDefinition";
 import Icon from "./Icon";
 
-export default function InputBase(props: IInputBaseProps): JSX.Element | null {
+export default function InputBase(
+  props: IInputForEdit & {
+    editedItem: Record<string, string>;
+    onUpdate: (key: string, value: string) => void;
+  },
+): JSX.Element | null {
   const isHidden = props.isHidden ? props.isHidden(props.name, props.editedItem) : false;
   if (isHidden) {
     return null;

@@ -1,7 +1,7 @@
 import { useEffect, useState, type JSX } from "react";
 import Constants from "../../enum/Constants";
 import FileTypeEnum from "../../enum/files/FileTypeEnum";
-import type IFilePreviewProps from "../../interface/viewer/IFilePreviewProps";
+import type FileData from "../../models/FileData";
 import FileService from "../../services/FileService";
 import FileRouteTools from "../../tools/files/FileRouteTools";
 import FormatTools from "../../tools/FormatTools";
@@ -9,7 +9,7 @@ import LogTools from "../../tools/LogTools";
 import Thumb from "../Thumb";
 import MediaPlayer from "./MediaPlayer";
 
-export default function FilePreview(props: IFilePreviewProps): JSX.Element {
+export default function FilePreview(props: { file: FileData }): JSX.Element {
   const [text, setText] = useState<string>();
   const [hasFailed, setHasFailed] = useState<boolean>(false);
 

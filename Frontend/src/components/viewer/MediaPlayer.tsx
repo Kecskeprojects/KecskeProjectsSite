@@ -3,14 +3,14 @@ import wasmAddress from "movi-player/movi.wasm?url";
 import { useLayoutEffect, useRef, useState, type JSX } from "react";
 import Constants from "../../enum/Constants";
 import FileTypeEnum from "../../enum/files/FileTypeEnum";
-import type IMediaPlayerProps from "../../interface/viewer/IMediaPlayerProps";
+import type FileData from "../../models/FileData";
 import FileRouteTools from "../../tools/files/FileRouteTools";
 import MoviTools from "../../tools/MoviTools";
 import StyleTools from "../../tools/StyleTools";
 import Thumb from "../Thumb";
 import StyledSubtitles from "./StyledSubtitles";
 
-export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
+export default function MediaPlayer(props: { file: FileData }): JSX.Element {
   const frame = useRef<HTMLDivElement>(null);
   const player = useRef<MoviElement>(null);
   // A sound without a cover: the player is only a bar then

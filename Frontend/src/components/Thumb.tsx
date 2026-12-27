@@ -1,9 +1,9 @@
 import type { JSX } from "react";
-import type IThumbProps from "../interface/IThumbProps";
+import type IListItem from "../interface/list/IListItem";
 import Icon from "./Icon";
 import LetterTile from "./LetterTile";
 
-export default function Thumb(props: IThumbProps): JSX.Element {
+export default function Thumb(props: { item: IListItem }): JSX.Element {
   if (!props.item.Icon) {
     return <LetterTile className="thumb" name={props.item.Name} />;
   }

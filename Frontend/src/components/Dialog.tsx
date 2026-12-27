@@ -1,9 +1,17 @@
-import { useLayoutEffect, useRef, type JSX, type MouseEvent } from "react";
-import type IDialogProps from "../interface/IDialogProps";
+import { useLayoutEffect, useRef, type JSX, type MouseEvent, type ReactNode } from "react";
 import StyleTools from "../tools/StyleTools";
 import IconButton from "./IconButton";
 
-export default function Dialog(props: IDialogProps): JSX.Element {
+export default function Dialog(props: {
+  // Its title, and what a screen reader calls it
+  label: string;
+  // Without the box, the title and the close button
+  isFrameless?: boolean;
+  className?: string;
+  // The user closed it. Whoever put it on the page takes it off
+  onClose: () => void;
+  children: ReactNode;
+}): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
   const isPressedBeside = useRef<boolean>(false);
 

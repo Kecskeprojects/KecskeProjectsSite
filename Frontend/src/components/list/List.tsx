@@ -1,13 +1,22 @@
 import type { JSX } from "react";
 import Constants from "../../enum/Constants";
-import type IListProps from "../../interface/list/IListProps";
+import type IListItem from "../../interface/list/IListItem";
+import type IListSettings from "../../interface/list/IListSettings";
 import Icon from "../Icon";
 import ListItem from "./ListItem";
 import ListPart from "./ListPart";
 import ListToolbar from "./ListToolbar";
 
 // Drawing thousands of items at once is slow, so only the parts near the screen have theirs on the page
-export default function List(props: IListProps): JSX.Element {
+export default function List(props: {
+  // Without them, always rows, and no toolbar
+  settings?: IListSettings;
+  // In their order already (settings.sort). Nothing until they are loaded
+  items?: Array<IListItem>;
+  emptyText: string;
+  // Gives each item a button to remove it
+  onRemove?: (item: IListItem) => void;
+}): JSX.Element {
   const isGrid = props.settings?.isGrid ?? false;
 
   function renderItems(): JSX.Element {

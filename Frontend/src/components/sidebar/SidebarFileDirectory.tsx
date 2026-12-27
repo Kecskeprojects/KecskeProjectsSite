@@ -1,13 +1,13 @@
 import type { JSX } from "react";
 import { useParams } from "react-router-dom";
-import type ISidebarFileDirectoryProps from "../../interface/sidebar/ISidebarFileDirectoryProps";
+import type FileDirectoryData from "../../models/FileDirectoryData";
 import FileRouteTools from "../../tools/files/FileRouteTools";
 import Icon from "../Icon";
 import LetterTile from "../LetterTile";
 import SidebarFileDirectoryList from "./SidebarFileDirectoryList";
 import SidebarItem from "./SidebarItem";
 
-export default function SidebarFileDirectory(props: ISidebarFileDirectoryProps): JSX.Element {
+export default function SidebarFileDirectory(props: { fileDirectory: FileDirectoryData }): JSX.Element {
   const { Name: name, Path: path } = props.fileDirectory;
   const currentPath = useParams()["*"];
   const isOnCurrentPath = FileRouteTools.isOnCurrentPath(path, currentPath);

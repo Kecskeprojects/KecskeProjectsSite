@@ -1,10 +1,14 @@
 import type { JSX } from "react";
-import type ISecretKeyDialogProps from "../interface/ISecretKeyDialogProps";
 import ClipboardTools from "../tools/ClipboardTools";
 import Dialog from "./Dialog";
 import IconButton from "./IconButton";
 
-export default function SecretKeyDialog(props: ISecretKeyDialogProps): JSX.Element {
+export default function SecretKeyDialog(props: {
+  secretKey: string;
+  // What it is for, above the key
+  lead: string;
+  onClose: () => void;
+}): JSX.Element {
   return (
     <Dialog label="New secret key" onClose={props.onClose}>
       <p>{props.lead}</p>

@@ -1,8 +1,11 @@
 import type { JSX } from "react";
-import type ILetterTileProps from "../interface/ILetterTileProps";
 import StyleTools from "../tools/StyleTools";
 
-export default function LetterTile(props: ILetterTileProps): JSX.Element {
+export default function LetterTile(props: {
+  name: string;
+  // Gives the tile its size and shape
+  className: string;
+}): JSX.Element {
   return (
     <span
       className={StyleTools.joinClasses("letter-tile", props.className)}

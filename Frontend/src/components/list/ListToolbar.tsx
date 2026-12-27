@@ -1,9 +1,9 @@
 import type { JSX } from "react";
-import type IListToolbarProps from "../../interface/list/IListToolbarProps";
+import type IListSettings from "../../interface/list/IListSettings";
 import type ISortOption from "../../interface/list/ISortOption";
 import IconButton from "../IconButton";
 
-export default function ListToolbar(props: IListToolbarProps): JSX.Element {
+export default function ListToolbar(props: { settings: IListSettings }): JSX.Element {
   function renderSortButton(option: ISortOption): JSX.Element {
     return (
       <button

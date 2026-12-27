@@ -1,13 +1,17 @@
 import type { JSX } from "react";
 import useFileNavigation from "../../hooks/useFileNavigation";
-import type IViewerProps from "../../interface/viewer/IViewerProps";
+import type FileData from "../../models/FileData";
 import Dialog from "../Dialog";
 import FileDetails from "./FileDetails";
 import FilePreview from "./FilePreview";
 import UpNext from "./UpNext";
 
 // The keys start both parts anew with each file
-export default function Viewer(props: IViewerProps): JSX.Element {
+export default function Viewer(props: {
+  // In the order of the list
+  files: Array<FileData>;
+  file: FileData;
+}): JSX.Element {
   const navigation = useFileNavigation(props.files, props.file);
 
   return (

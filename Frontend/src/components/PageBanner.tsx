@@ -1,10 +1,15 @@
-import { Fragment, type JSX } from "react";
+import { Fragment, type JSX, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import Constants from "../enum/Constants";
-import type IPageBannerProps from "../interface/IPageBannerProps";
 import FileRouteTools from "../tools/files/FileRouteTools";
 
-export default function PageBanner(props: IPageBannerProps): JSX.Element {
+export default function PageBanner(props: {
+  // Nothing on the page of the categories
+  path?: string;
+  details?: string;
+  // The buttons at the end
+  children?: ReactNode;
+}): JSX.Element {
   const names = props.path?.split("/") ?? [];
 
   function renderCrumb(name: string, index: number): JSX.Element {

@@ -1,7 +1,6 @@
 import { useEffect, useState, useSyncExternalStore, type JSX } from "react";
 import { useParams } from "react-router-dom";
 import Constants from "../../enum/Constants";
-import type ISidebarFileDirectoryListProps from "../../interface/sidebar/ISidebarFileDirectoryListProps";
 import type FileDirectoryData from "../../models/FileDirectoryData";
 import FileService from "../../services/FileService";
 import FileRouteTools from "../../tools/files/FileRouteTools";
@@ -11,7 +10,7 @@ import StyleTools from "../../tools/StyleTools";
 import UploadStore from "../../utilities/UploadStore";
 import SidebarFileDirectory from "./SidebarFileDirectory";
 
-export default function SidebarFileDirectoryList(props: ISidebarFileDirectoryListProps): JSX.Element | null {
+export default function SidebarFileDirectoryList(props: { path: string }): JSX.Element | null {
   const currentPath = useParams()["*"];
   const [fileDirectories, setFileDirectories] = useState<Array<FileDirectoryData>>([]);
   const [showsAll, setShowsAll] = useState<boolean>(false);

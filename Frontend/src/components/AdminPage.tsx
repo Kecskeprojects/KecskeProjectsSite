@@ -1,9 +1,19 @@
-import type { JSX } from "react";
-import type IAdminPageProps from "../interface/IAdminPageProps";
+import type { JSX, ReactNode } from "react";
+import type IListItem from "../interface/list/IListItem";
 import List from "./list/List";
 
 // What the pages under Manage share: a title with a line below it, and a list
-export default function AdminPage(props: IAdminPageProps): JSX.Element {
+export default function AdminPage(props: {
+  title: string;
+  lead: string;
+  // Shown between the title and the list
+  children?: ReactNode;
+  listTitle?: string;
+  items?: Array<IListItem>;
+  emptyText: string;
+  // Gives each item a button to remove it
+  onRemove?: (item: IListItem) => void;
+}): JSX.Element {
   return (
     <div className="admin-page">
       <header>

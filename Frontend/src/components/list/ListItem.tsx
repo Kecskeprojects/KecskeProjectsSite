@@ -1,13 +1,16 @@
 import type { JSX } from "react";
 import { Link } from "react-router-dom";
 import type IListItem from "../../interface/list/IListItem";
-import type IListItemProps from "../../interface/list/IListItemProps";
 import StyleTools from "../../tools/StyleTools";
 import Icon from "../Icon";
 import IconButton from "../IconButton";
 import Thumb from "../Thumb";
 
-export default function ListItem(props: IListItemProps): JSX.Element {
+export default function ListItem(props: {
+  item: IListItem;
+  isGrid: boolean;
+  onRemove?: (item: IListItem) => void;
+}): JSX.Element {
   const details = props.isGrid ? (props.item.CardDetails ?? props.item.Details) : props.item.Details;
 
   function renderContent(): JSX.Element {

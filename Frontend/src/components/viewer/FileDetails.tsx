@@ -1,9 +1,10 @@
 import type { JSX } from "react";
-import type IFileDetailsProps from "../../interface/viewer/IFileDetailsProps";
+import type IFileNavigation from "../../interface/viewer/IFileNavigation";
+import type FileData from "../../models/FileData";
 import Icon from "../Icon";
 import IconButton from "../IconButton";
 
-export default function FileDetails(props: IFileDetailsProps): JSX.Element {
+export default function FileDetails(props: { file: FileData; navigation: IFileNavigation }): JSX.Element {
   const { previous, next, open, close } = props.navigation;
 
   return (

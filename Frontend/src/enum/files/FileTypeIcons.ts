@@ -1,7 +1,7 @@
-import type IIconProps from "../../interface/IIconProps";
+import type Icons from "../Icons";
 import FileTypeEnum from "./FileTypeEnum";
 
-const FileTypeIcons: Record<string, IIconProps["name"]> = {
+const FileTypeIcons: Record<string, keyof typeof Icons> = {
   [FileTypeEnum.Video]: "video",
   [FileTypeEnum.Image]: "image",
   [FileTypeEnum.Audio]: "audio",

@@ -1,12 +1,11 @@
 import { useSyncExternalStore, type JSX } from "react";
 import type IUpload from "../../interface/upload/IUpload";
-import type IUploadProgressDialogProps from "../../interface/upload/IUploadProgressDialogProps";
 import FormatTools from "../../tools/FormatTools";
 import UploadStore from "../../utilities/UploadStore";
 import Button from "../Button";
 import Dialog from "../Dialog";
 
-export default function UploadProgressDialog(props: IUploadProgressDialogProps): JSX.Element {
+export default function UploadProgressDialog(props: { onClose: () => void }): JSX.Element {
   const uploads = useSyncExternalStore(UploadStore.subscribe, UploadStore.getSnapshot);
 
   // The first one is on its way

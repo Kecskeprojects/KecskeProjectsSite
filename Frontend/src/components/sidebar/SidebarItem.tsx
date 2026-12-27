@@ -1,10 +1,18 @@
-import { useEffect, useRef, type JSX } from "react";
+import { useEffect, useRef, type JSX, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import type ISidebarItemProps from "../../interface/sidebar/ISidebarItemProps";
 import StyleTools from "../../tools/StyleTools";
 
 // The title names the link in the rail, which hides the label
-export default function SidebarItem(props: ISidebarItemProps): JSX.Element {
+export default function SidebarItem(props: {
+  address: string;
+  label: string;
+  // An icon or a letter tile
+  picture: ReactNode;
+  count?: number;
+  isCurrent: boolean;
+  // The current page is this one, or somewhere inside it
+  isOnCurrentPath?: boolean;
+}): JSX.Element {
   const link = useRef<HTMLAnchorElement>(null);
 
   // The current item can be far down the list

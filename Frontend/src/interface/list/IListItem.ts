@@ -1,4 +1,4 @@
-import type IIconProps from "../IIconProps";
+import type Icons from "../../enum/Icons";
 
 export default interface IListItem {
   Key: string;
@@ -9,7 +9,7 @@ export default interface IListItem {
   // The tooltip of Details and CardDetails
   DetailsTitle?: string;
   // Without one, the name's first letter
-  Icon?: IIconProps["name"];
+  Icon?: keyof typeof Icons;
   IconCaption?: string;
   // Drawn over the icon, which shows until it has loaded, and stays if there is none
   PictureAddress?: string;

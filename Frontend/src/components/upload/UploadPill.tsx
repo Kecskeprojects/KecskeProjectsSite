@@ -1,11 +1,13 @@
 import { useState, useSyncExternalStore, type JSX } from "react";
-import type IUploadPillProps from "../../interface/upload/IUploadPillProps";
 import FormatTools from "../../tools/FormatTools";
 import UploadStore from "../../utilities/UploadStore";
 import Icon from "../Icon";
 import UploadProgressDialog from "./UploadProgressDialog";
 
-export default function UploadPill(props: IUploadPillProps): JSX.Element {
+export default function UploadPill(props: {
+  // While the sidebar's drawer is open, only that can be used
+  isInert: boolean;
+}): JSX.Element {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const uploads = useSyncExternalStore(UploadStore.subscribe, UploadStore.getSnapshot);
 
