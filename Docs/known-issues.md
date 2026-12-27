@@ -51,6 +51,7 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 
 **Funds (2026-12-27):**
 - On a phone, about one dot in five of the chart lies below another one for 1 and 3 years, where most funds are close together, and can't be tapped. The table has every fund.
+- Over 10 years, one dot of the chart covers a part of a line's name.
 - With the keyboard, picking the first fund, or letting it go, puts the focus back to the top of the page, because the table is made anew for it (`Funds.tsx`).
 
 **Pictures on a shared computer (accepted by the owner 2026-12-26):** the browser keeps thumbnails for up to three days, also after signing out. Clearing them then would clear the site's script too, which is 4 MB to load again.

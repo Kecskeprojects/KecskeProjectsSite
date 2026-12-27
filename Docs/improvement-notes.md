@@ -53,8 +53,7 @@ The page is built (2026-12-27); its decisions, sources and figures are in `decis
 
 What could still be added:
 
-- **The day and each fund's fall at the mouse,** in the chart of the falls: about 40 lines.
-- **The growth over time** as a third chart, from the prices the page has: about 30 lines.
+- **The day and each fund's growth at the mouse,** in the growth chart: about 40 lines.
 - **OTP's real estate fund.** A sister company runs it, so it isn't in this API. Its price follows valuations, which makes its volatility look too low.
 - **Government retail bonds** (MÁP Plusz, PMÁP, Fix MÁP) as a yardstick: their yields have to be modeled.
 - **Closed funds**, from BAMOSZ's CSV export (https://www.bamosz.hu/en/letoltesek, with *Show inactives*). They matter for judging OTP's record, not for choosing between funds on sale. The same export is the fallback if OTP's API goes away.

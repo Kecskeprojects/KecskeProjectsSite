@@ -57,7 +57,10 @@ What was decided with the owner for the page that compares OTP's funds, where it
 - **Admin only**, the page and its endpoint. OTP's legal notice (https://www.otpalapkezelo.hu/hu/jogi-nyilatkozat) allows only personal use without their written permission, so ask them (`levelek@otpalap.hu`) before opening it to another role. For the same reason, and because this repository is public, never commit their data, not even as test data.
 - **A comparison, not advice:** the page says that past performance doesn't guarantee future returns.
 - **Three funds side by side, not four:** four lines cover each other, and no four colors are easy enough to tell apart for the color-blind. The first one picked is the one the others are compared with, so it always has the first color: if it is let go, the next one takes its place and its color.
-- **A price for every weekday, not for every week:** the answer is 1.1 MB instead of about 450 KB, but a price a week misses short falls, by up to 8 percentage points. So the lowest point of a fund's line is its *Largest fall* in the table.
+- **A price for every weekday, not for every week:** the answer is 1.1 MB instead of about 450 KB, but a price a week misses short falls, by up to 8 percentage points.
+- **The growth over time in place of the falls** (the owner, 2026-12-27). The falls were measured from the highest price so far, so no fund was ever above 0%, which looked as if none had gained anything. In the growth every line starts at 0% on the same day, so a fund younger than the chosen years isn't drawn, and the text names it. A later dip looks bigger the more a fund has grown: the *Largest fall* in the table has its real size.
+- **The inflation in that chart follows each month's price level.** Spread evenly over 5 years, it would show +11% in April 2023, when prices had risen by 31%.
+- **The dot chart's lines have their names beside them** (the owner, 2026-12-27), the upper one above and the lower one below. What its text says of a fund below the money market fund's line, that it fluctuated more, is true for every such fund in all four periods.
 - **Checked by independent agents** (the owner's wish, 2026-12-27), who calculated every figure from the sources without seeing our code, and got the same ones. What they found otherwise is corrected or below.
 
 ### Sources (checked 2026-12-27)
