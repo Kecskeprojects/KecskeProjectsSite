@@ -24,6 +24,21 @@ public class FfprobeToolsTests
         Assert.Null(facts.Height);
     }
 
+    // As ffprobe describes a film with its poster inside: the cover is a video stream too
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(0, null)]
+    public void ReadFacts_VideoWithASecondVideoStream_TakesItForTheCoverOnlyIfItIsOne(int isAttachedPicture, int? coverStreamIndex)
+    {
+        string film = /*lang=json,strict*/ """{ "index": 0, "width": 1920, "height": 1080, "disposition": { "attached_pic": 0 } }""";
+        string second = "{ \"index\": 1, \"width\": 600, \"height\": 900, \"disposition\": { \"attached_pic\": " + isAttachedPicture + " } }";
+
+        MediaFacts facts = FfprobeTools.ReadFacts($$"""{ "streams": [ {{film}}, {{second}} ], "format": { "duration": "60" } }""", isVideo: true);
+
+        Assert.Equal(coverStreamIndex, facts.CoverStreamIndex);
+        Assert.Equal(60, facts.LengthInSeconds);
+    }
+
     [Fact]
     public void ReadFacts_Picture_ReadsItsSizeOnly()
     {
@@ -86,7 +101,7 @@ public class FfprobeToolsTests
     {
         List<string> arguments = FfprobeTools.GetProbeArguments(FilePath);
 
-        Assert.Equal("format=duration:stream=width,height:frame_side_data=rotation", CommandLine.ValueAfter(arguments, "-show_entries"));
+        Assert.Equal("format=duration:stream=index,width,height:stream_disposition=attached_pic:frame_side_data=rotation", CommandLine.ValueAfter(arguments, "-show_entries"));
         Assert.Equal("%+#1", CommandLine.ValueAfter(arguments, "-read_intervals"));
     }
 

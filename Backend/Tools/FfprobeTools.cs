@@ -14,7 +14,7 @@ public static class FfprobeTools
             "-loglevel", "error",       // Writes only errors
             "-format_whitelist", MediaConstants.AllowedFormats,
             "-output_format", "json",
-            "-show_entries", "format=duration:stream=width,height:frame_side_data=rotation",
+            "-show_entries", "format=duration:stream=index,width,height:stream_disposition=attached_pic:frame_side_data=rotation",
             "-read_intervals", "%+#1",  // Only the first frame, instead of every one
             filePath
         ];
@@ -27,7 +27,12 @@ public static class FfprobeTools
         {
             // ffprobe writes it as text
             string? length = (string?) probe?["format"]?["duration"];
-            return new MediaFacts { LengthInSeconds = length is null ? null : double.Parse(length, CultureInfo.InvariantCulture) };
+            JsonNode? cover = probe?["streams"]?.AsArray().FirstOrDefault(stream => (int?) stream?["disposition"]?["attached_pic"] == 1);
+            return new MediaFacts
+            {
+                LengthInSeconds = length is null ? null : double.Parse(length, CultureInfo.InvariantCulture),
+                CoverStreamIndex = (int?) cover?["index"]
+            };
         }
 
         JsonNode? picture = probe?["streams"]?.AsArray().FirstOrDefault();

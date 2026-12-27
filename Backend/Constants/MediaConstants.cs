@@ -11,6 +11,9 @@ public static class MediaConstants
     // Twice the widest card, for sharp screens
     public const int ThumbnailWidth = 640;
 
+    // Of one made of a cover: 16:9, as the site shows every thumbnail
+    public const int CoverThumbnailHeight = 360;
+
     // ffmpeg's scale for JPEGs: 2 is the best, 31 the worst
     public const int ThumbnailQuality = 4;
 

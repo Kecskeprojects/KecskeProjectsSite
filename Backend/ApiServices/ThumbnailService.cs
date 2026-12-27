@@ -140,7 +140,7 @@ public sealed class ThumbnailService(
 
         MediaFacts facts = await ReadFactsAsync(file);
         facts.LastWriteTimeUtc = file.LastWriteTimeUtc;
-        facts.HasThumbnail = await MakeThumbnailAsync(file, facts.LengthInSeconds);
+        facts.HasThumbnail = await MakeThumbnailAsync(file, facts);
 
         // Last, as it says the job is done
         await File.WriteAllTextAsync(factsPath, JsonSerializer.Serialize(facts));
@@ -163,12 +163,12 @@ public sealed class ThumbnailService(
     }
 
     // Written under another name first, so a half-written one is never served
-    private async Task<bool> MakeThumbnailAsync(FileInfo file, double? videoLengthInSeconds)
+    private async Task<bool> MakeThumbnailAsync(FileInfo file, MediaFacts facts)
     {
         string unfinishedPath = GetPathInThumbnailDirectory(file, MediaConstants.UnfinishedThumbnailExtension);
         try
         {
-            await mediaToolService.RunFfmpegAsync(MediaTools.GetThumbnailArguments(file.FullName, videoLengthInSeconds, unfinishedPath));
+            await mediaToolService.RunFfmpegAsync(MediaTools.GetThumbnailArguments(file.FullName, facts, unfinishedPath));
         }
         catch (Exception ex)
         {

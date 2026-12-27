@@ -10,6 +10,9 @@ public class MediaFacts
 
     public double? LengthInSeconds { get; set; }
 
+    // The picture stored in a video, such as a film's poster, which its thumbnail is made of
+    public int? CoverStreamIndex { get; set; }
+
     // As the picture is shown, so a phone's portrait photo is higher than wide
     public int? Width { get; set; }
     public int? Height { get; set; }
