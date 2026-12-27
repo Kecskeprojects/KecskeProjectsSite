@@ -12,6 +12,8 @@ public class FundService(HttpClient httpClient, IConfiguration configuration, Ti
     public async Task<List<FundData>> GetFundsAsync(CancellationToken cancellationToken)
     {
         FundSources sources = await ReadSourcesAsync(cancellationToken);
+        Dictionary<string, List<double?>> weeklyYields = FundFigureTools.GetWeeklyYields(sources);
+
         return sources.Funds.ConvertAll(fund => new FundData
         {
             FundCode = fund.FundCode,
@@ -22,7 +24,8 @@ public class FundService(HttpClient httpClient, IConfiguration configuration, Ti
             LastPriceDate = fund.Prices[^1].Date,
             RiskLevel = fund.RiskLevel,
             HoldingTime = fund.HoldingTime,
-            Figures = FundFigureTools.CalculateFigures(fund, sources)
+            Figures = FundFigureTools.CalculateFigures(fund, sources),
+            Similarities = FundFigureTools.CalculateSimilarities(fund, weeklyYields)
         });
     }
 

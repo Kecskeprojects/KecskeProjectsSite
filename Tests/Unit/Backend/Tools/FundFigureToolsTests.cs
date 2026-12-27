@@ -75,6 +75,32 @@ public class FundFigureToolsTests
         Assert.Equal(-0.5, figures.WorstPeriodYearlyYield, 10);
     }
 
+    // The second fund costs twice as much, but has no prices for the last month. The third falls when the others rise, and the
+    // last one is only two years old
+    [Fact]
+    public void CalculateSimilarities_ComparesHowTheFundsMoveIfTheyAreOldEnough()
+    {
+        Fund fund = CreateWavingFund("HU01", 4, wave => wave);
+        List<Fund> funds = [fund, CreateWavingFund("HU02", 4, wave => 2 * wave, missingDays: 30), CreateWavingFund("HU03", 4, wave => 1 / wave), CreateWavingFund("HU04", 2, wave => wave)];
+
+        Dictionary<string, List<double?>> weeklyYields = FundFigureTools.GetWeeklyYields(new FundSources { Funds = funds, ExchangeRates = [], Inflation = [] });
+        Dictionary<int, Dictionary<string, double>> similarities = FundFigureTools.CalculateSimilarities(fund, weeklyYields);
+
+        Assert.Equal(new Dictionary<string, double> { ["HU01"] = 1, ["HU02"] = 1, ["HU03"] = -1, ["HU04"] = 1 }, similarities[1]);
+        Assert.Equal(new Dictionary<string, double> { ["HU01"] = 1, ["HU02"] = 1, ["HU03"] = -1 }, similarities[3]);
+        Assert.Empty(similarities[5]);
+    }
+
+    // Its price goes up and down by a tenth, on the same days for each, until four years after the first day
+    private static Fund CreateWavingFund(string fundCode, int years, Func<double, double> getPrice, int missingDays = 0)
+    {
+        DateOnly lastDate = firstDate.AddYears(4);
+        List<DailyValue> prices = Enumerable.Range(lastDate.AddYears(-years).DayNumber, (years * 365) - missingDays)
+            .Select(day => new DailyValue(DateOnly.FromDayNumber(day), getPrice(1 + (0.1 * Math.Sin(day / 10.0)))))
+            .ToList();
+        return CreateFund(fundCode, FundConstants.Currency, prices);
+    }
+
     private static List<FundFiguresData> Calculate(double[] yearlyPrices, string currency = FundConstants.Currency, List<DailyValue>? inflation = null)
     {
         return Calculate(PricesOfYears(yearlyPrices), currency, inflation);

@@ -76,7 +76,7 @@ it("compares the funds over 3 years, with a dash for what a younger one has no f
   expect(within(rows()[0]).getByText("Shares · EUR · risk 4/7 · at least 5 years")).toBeDefined();
   expect(within(rows()[1]).getByText("Új · HUF · risk 2/7 · Bármeddig")).toBeDefined();
   expect(screen.getByText(/^2 funds of OTP, in HUF, until 22 Dec 2026\./)).toBeDefined();
-  expect(sentRequests()).toEqual([["get", `${backendUrl}/Fund/GetFunds`]]);
+  expect(sentRequests()).toEqual([["get", `${backendUrl}/Fund/GetFundList`]]);
 });
 
 it("shows the figures of the chosen years", async () => {

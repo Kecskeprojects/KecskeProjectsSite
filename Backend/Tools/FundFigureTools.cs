@@ -100,6 +100,70 @@ public static class FundFigureTools
     }
     #endregion
 
+    #region Similarity
+    // Each fund's yield in the week before every weekday, by its code: null before its first week and after its last price
+    public static Dictionary<string, List<double?>> GetWeeklyYields(FundSources sources)
+    {
+        DateOnly endDate = sources.Funds.Max(fund => fund.Prices[^1].Date);
+        DateOnly startDate = endDate.AddYears(-FundConstants.YearsToCompare.Max());
+        List<DateOnly> weekdays = Enumerable.Range(startDate.DayNumber, endDate.DayNumber - startDate.DayNumber + 1)
+            .Select(DateOnly.FromDayNumber)
+            .Where(date => date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+            .ToList();
+
+        return sources.Funds.ToDictionary(fund => fund.FundCode, fund => GetWeeklyYields(ConvertToHUF(fund, sources), weekdays));
+    }
+
+    private static List<double?> GetWeeklyYields(List<DailyValue> prices, List<DateOnly> weekdays)
+    {
+        DateOnly firstDate = prices[0].Date.AddDays(7);
+        DateOnly lastDate = prices[^1].Date;
+        return weekdays.ConvertAll<double?>(date => date >= firstDate && date <= lastDate
+            ? (GetValue(prices, date) / GetValue(prices, date.AddDays(-7))) - 1
+            : null);
+    }
+
+    // By the number of years, and in each by the code of every fund that is old enough
+    public static Dictionary<int, Dictionary<string, double>> CalculateSimilarities(Fund fund, Dictionary<string, List<double?>> weeklyYields)
+    {
+        return FundConstants.YearsToCompare.ToDictionary(years => years, years => CalculateSimilarities(fund, weeklyYields, years));
+    }
+
+    private static Dictionary<string, double> CalculateSimilarities(Fund fund, Dictionary<string, List<double?>> weeklyYields, int years)
+    {
+        // The first week of the years has no yield yet
+        int yieldCount = ((years * FundConstants.WeeksInYear) - 1) * FundConstants.PriceDaysInWeek;
+        List<double?> ownYields = weeklyYields[fund.FundCode];
+        if (ownYields[^yieldCount] is null)
+        {
+            return [];
+        }
+
+        return weeklyYields
+            .Where(other => other.Value[^yieldCount] is not null)
+            .ToDictionary(other => other.Key, other => GetCorrelation(ownYields[^yieldCount..], other.Value[^yieldCount..]));
+    }
+
+    // 1 if both always rise and fall together, 0 if one says nothing about the other, and -1 if one always falls when the other rises
+    private static double GetCorrelation(List<double?> yields, List<double?> otherYields)
+    {
+        // Only the days both have a yield for, as the last price of one may be weeks older
+        List<(double Own, double Other)> pairs = yields.Zip(otherYields)
+            .Where(pair => pair.First.HasValue && pair.Second.HasValue)
+            .Select(pair => (pair.First!.Value, pair.Second!.Value))
+            .ToList();
+        double average = pairs.Average(pair => pair.Own);
+        double otherAverage = pairs.Average(pair => pair.Other);
+
+        // A week adds to it if both did better than on average, or both worse, and takes from it if only one did
+        double sharedVariation = pairs.Sum(pair => (pair.Own - average) * (pair.Other - otherAverage));
+        double variation = pairs.Sum(pair => Math.Pow(pair.Own - average, 2));
+        double otherVariation = pairs.Sum(pair => Math.Pow(pair.Other - otherAverage, 2));
+
+        return Math.Round(sharedVariation / Math.Sqrt(variation * otherVariation), 2);
+    }
+    #endregion
+
     #region Helper Methods
     private static List<DailyValue> ConvertToHUF(Fund fund, FundSources sources)
     {

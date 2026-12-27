@@ -18,4 +18,7 @@ public class FundData
     public required string HoldingTime { get; set; }
 
     public required List<FundFiguresData> Figures { get; set; }
+
+    // How similarly it moves to each fund (1: always together, -1: always opposite), by the number of years and the fund's code
+    public required Dictionary<int, Dictionary<string, double>> Similarities { get; set; }
 }

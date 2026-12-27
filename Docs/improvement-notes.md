@@ -84,6 +84,7 @@ Calculated from the prices by static methods in `Backend/Tools/`, for 1, 3, 5 an
 - **Risk:** volatility and the largest fall.
 - **Yield for the risk:** the Sharpe ratio, with *OTP Prémium Pénzpiaci Alap* (prices from 2013-09-25) as the cash it is measured against.
 - **Holding periods:** of every 1, 3, 5 or 10-year period in the fund's history, how many lost money, and the worst. The page also says how long the history is: a fund from 2021 has only lived through good 3-year periods.
+- **Similarity** of two funds: the correlation of their weekly yields, in HUF, so funds in one foreign currency look more alike than in their own. A week begins on every weekday here too, as one fixed weekday changes the result by 0.12 on average. Only the days both have prices for count: the last price of one fund was three weeks older than the others', and counting those weeks as no change gave 0.19 instead of 0.61.
 
 **Volatility uses weekly returns:** every overlapping 5-price-day return, times the square root of 52. One fixed weekday a week is too noisy: *OTP Prémium Kiegyensúlyozott* gave 3.9% to 5.0% for the same year, depending on the day.
 
