@@ -8,6 +8,7 @@ import LogTools from "../../tools/LogTools";
 import Button from "../Button";
 import Dialog from "../Dialog";
 import InputBase from "../InputBase";
+import QuestionDialog from "../QuestionDialog";
 
 export default function EditWindowBase<T>(props: {
   windowDescription: IWindowDescription<T>;
@@ -29,6 +30,8 @@ export default function EditWindowBase<T>(props: {
   const [editedItem, setEditedItem] = useState<Record<string, string>>(startValues);
   // Until the answer comes the buttons are off, so a double click doesn't send twice
   const [isSending, setIsSending] = useState<boolean>(false);
+  // The extra button that was pressed, until its question is answered
+  const [askedButton, setAskedButton] = useState<IWindowButton<T>>();
 
   function submitHandler(e: React.SubmitEvent<HTMLFormElement>): void {
     e.preventDefault();
@@ -78,7 +81,11 @@ export default function EditWindowBase<T>(props: {
 
   function renderExtraButton(button: IWindowButton<T>): JSX.Element {
     return (
-      <Button key={button.text} disabled={isSending} onClick={() => sendRequest(button.serviceFunction())}>
+      <Button
+        key={button.text}
+        disabled={isSending}
+        onClick={() => (button.warning ? setAskedButton(button) : sendRequest(button.serviceFunction()))}
+      >
         {button.text}
       </Button>
     );
@@ -102,11 +109,26 @@ export default function EditWindowBase<T>(props: {
     );
   }
 
-  return props.isDialog ? (
-    <Dialog label={title} onClose={() => props.onClose?.()}>
-      {renderWindow()}
-    </Dialog>
-  ) : (
-    renderWindow()
+  return (
+    <>
+      {props.isDialog ? (
+        <Dialog label={title} onClose={() => props.onClose?.()}>
+          {renderWindow()}
+        </Dialog>
+      ) : (
+        renderWindow()
+      )}
+      {askedButton?.warning ? (
+        <QuestionDialog
+          action={askedButton.text}
+          warning={askedButton.warning}
+          onConfirm={() => {
+            setAskedButton(undefined);
+            sendRequest(askedButton.serviceFunction());
+          }}
+          onClose={() => setAskedButton(undefined)}
+        />
+      ) : null}
+    </>
   );
 }

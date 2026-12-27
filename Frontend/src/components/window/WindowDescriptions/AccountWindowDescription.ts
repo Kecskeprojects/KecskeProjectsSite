@@ -70,13 +70,21 @@ export default class AccountWindowDescription implements IWindowDescription {
   getExtraButtons(): Array<IWindowButton> {
     const address = this.account.RegistrationIpAddress;
     const buttons: Array<IWindowButton> = [
-      { text: "New secret key", serviceFunction: () => AccountService.GenerateNewSecretKey(this.account.AccountId) },
+      {
+        text: "New secret key",
+        warning: `The old key of ${this.account.Name} stops working, and you have to pass on the new one.`,
+        serviceFunction: () => AccountService.GenerateNewSecretKey(this.account.AccountId),
+      },
     ];
 
     if (this.account.RegistrationStatus !== RegistrationStatusEnum.Rejected) {
       buttons.push({ text: "Reject", serviceFunction: () => this.reject() });
       if (address) {
-        buttons.push({ text: "Reject and block", serviceFunction: () => this.rejectAndBlock(address) });
+        buttons.push({
+          text: "Reject and block",
+          warning: `After this, ${this.account.Name} can't log in, and nobody at ${address} can reach the server.`,
+          serviceFunction: () => this.rejectAndBlock(address),
+        });
       }
     }
 

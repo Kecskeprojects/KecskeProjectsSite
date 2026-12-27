@@ -8,7 +8,7 @@ import type IFileDirectoryRowJson from "../../src/interface/json/IFileDirectoryR
 import Layout from "../../src/layout/Layout";
 import FileDirectoryRows from "../../src/pages/FileDirectoryRows";
 import LogTools from "../../src/tools/LogTools";
-import { dialogButtonNames, switchRole } from "../common/Dialogs";
+import { dialogButtonNames, pressAndConfirm, switchRole } from "../common/Dialogs";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { answerLibrary, category } from "../common/Library";
 import { catchNotifications } from "../common/Notifications";
@@ -64,6 +64,10 @@ async function openEmptyDialog(): Promise<void> {
   openPage();
   await userEvent.click(await screen.findByRole("button", { name: "Share a folder" }));
   await screen.findByRole("dialog", { name: "Share a folder" });
+}
+
+async function pressButton(name: string): Promise<void> {
+  await userEvent.click(screen.getByRole("button", { name }));
 }
 
 function sentChanges(): Array<[string | undefined, string | undefined, Array<FormDataEntryValue> | undefined]> {
@@ -128,16 +132,16 @@ describe("the dialog of a shared folder", () => {
     expect(sentChanges()).toEqual([["put", `${backendUrl}/FileDirectory/SaveFileDirectoryRow/Videos/Home%20%26%20garden`, ["Admin"]]]);
   });
 
-  // The button says what removing the row means for the folder. A missing one can only be removed
+  // The button says what removing the row means for the folder. A missing one can only be removed, and nobody loses it
   it.each([
-    ["Videos", ["Close", "Save the roles", "Stop sharing"], "Videos"],
-    ["Videos/Home & garden", ["Close", "Save the roles", "Remove the restriction"], "Videos/Home%20%26%20garden"],
-    ["Renamed", ["Close", "Remove from the list"], "Renamed"],
-  ])("removes %s with the last of its buttons", async (path, buttonNames, encodedPath) => {
+    ["Videos", ["Close", "Save the roles", "Stop sharing"], pressAndConfirm, "Videos"],
+    ["Videos/Home & garden", ["Close", "Save the roles", "Remove the restriction"], pressAndConfirm, "Videos/Home%20%26%20garden"],
+    ["Renamed", ["Close", "Remove from the list"], pressButton, "Renamed"],
+  ])("removes %s with the last of its buttons", async (path, buttonNames, press, encodedPath) => {
     await openRow(path);
     expect(dialogButtonNames()).toEqual(buttonNames);
 
-    await userEvent.click(screen.getByRole("button", { name: buttonNames.at(-1) }));
+    await press(buttonNames[buttonNames.length - 1]);
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sentChanges()).toEqual([["delete", `${backendUrl}/FileDirectory/RemoveFileDirectoryRow/${encodedPath}`, undefined]]);

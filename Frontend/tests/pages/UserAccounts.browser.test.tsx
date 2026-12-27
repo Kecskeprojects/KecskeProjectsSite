@@ -7,7 +7,7 @@ import RegistrationStatusEnum from "../../src/enum/RegistrationStatusEnum";
 import UserAccounts from "../../src/pages/UserAccounts";
 import LogTools from "../../src/tools/LogTools";
 import { answerAccounts, userAccount } from "../common/Accounts";
-import { dialogButtonNames, switchRole } from "../common/Dialogs";
+import { dialogButtonNames, pressAndConfirm, switchRole } from "../common/Dialogs";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { catchNotifications } from "../common/Notifications";
 import { loggedInUser, renderAt } from "../common/Rendering";
@@ -117,7 +117,7 @@ describe("the dialog of an account", () => {
   it("blocks the address an account was registered from, then rejects it", async () => {
     await openAccount("zoli");
 
-    await userEvent.click(screen.getByRole("button", { name: "Reject and block" }));
+    await pressAndConfirm("Reject and block");
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sentRequests().filter(([method]) => method !== "get")).toEqual([
@@ -127,11 +127,31 @@ describe("the dialog of an account", () => {
     expect(sentChanges()).toEqual([[`${backendUrl}/Account/UpdateAccount/3`, "2", []]]);
   });
 
+  it("asks before it blocks, and goes back to the account without a yes", async () => {
+    await openAccount("zoli");
+
+    for (const answerNo of [
+      () => userEvent.click(screen.getByRole("button", { name: "Cancel" })),
+      () => userEvent.keyboard("{Escape}"),
+    ]) {
+      await userEvent.click(screen.getByRole("button", { name: "Reject and block" }));
+      const question = await screen.findByRole("dialog", { name: "Reject and block?" });
+      expect(question.textContent).toContain("After this, zoli can't log in, and nobody at 203.0.113.7 can reach the server.");
+      // So the Enter key doesn't say yes
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("Close");
+
+      await answerNo();
+
+      await waitFor(() => expect(screen.getAllByRole("dialog")).toEqual([screen.getByRole("dialog", { name: "zoli" })]));
+    }
+    expect(requests.filter(({ method }) => method !== "get")).toEqual([]);
+  });
+
   it("leaves the account as it was when its address can't be blocked", async () => {
     await openAccount("zoli");
     answerEveryRequestWith(400, { error: "This is your own address. Blocking it would lock you out." });
 
-    await userEvent.click(screen.getByRole("button", { name: "Reject and block" }));
+    await pressAndConfirm("Reject and block");
 
     await waitFor(() => expect(LogTools.setErrorNotification).toHaveBeenCalledOnce());
     expect(screen.getByRole("dialog", { name: "zoli" })).toBeDefined();
@@ -147,7 +167,7 @@ describe("the dialog of an account", () => {
         : answerAccount(request),
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "New secret key" }));
+    await pressAndConfirm("New secret key");
 
     await screen.findByRole("dialog", { name: "New secret key" });
     expect(screen.getByText("0f8fad5b-d9cb-469f-a165-70867728950e")).toBeDefined();

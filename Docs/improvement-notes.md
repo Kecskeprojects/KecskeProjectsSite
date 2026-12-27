@@ -9,7 +9,6 @@ The redesign is built, and the site is live since 2026-12-27, at https://www.kec
 ## 2. The frontend
 
 **Not decided yet:**
-- **A question before an extra button acts** (*New secret key*, *Reject and block*, *Stop sharing*, *Remove the restriction*): one property of the button, about 15 lines (an idea of 2026-12-26).
 - **The countdown ring on the Firewall page, to look at again later (the owner, 2026-12-24).** The Lobby mockup has it beside the caller's own address (`firewall()` in `Frontend/UI-Test/v3/lobby/app.js`): a ring that empties, with the minutes left in it. The page says until when the address is allowed instead. The ring would cost about 60 lines, a timer included, and the backend would have to send `RDPAccessExpirationMinutes`.
 - **To look at again later (the owner, 2026-12-23, from the review for overengineering).** Both stay for now:
   - *A video's length and a picture's size in the lists.* They cost about 250 lines, ffprobe's facts file beside each thumbnail, and the reading of those files at a folder's first listing after a start.

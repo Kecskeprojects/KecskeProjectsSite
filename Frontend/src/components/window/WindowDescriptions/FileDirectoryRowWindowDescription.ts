@@ -39,6 +39,9 @@ export default class FileDirectoryRowWindowDescription implements IWindowDescrip
     return [
       {
         text: this.row.IsCategory ? "Stop sharing" : "Remove the restriction",
+        warning: this.row.IsCategory
+          ? `Nobody can open ${this.row.Name} any more, and its roles are lost. The files stay on the server.`
+          : `After this, ${this.row.Name} is open to everyone who can open the folder it is in, and its roles are lost.`,
         serviceFunction: () => FileDirectoryService.RemoveFileDirectoryRow(this.row.Name),
       },
     ];
