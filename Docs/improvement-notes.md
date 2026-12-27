@@ -87,14 +87,13 @@ Calculated from the prices by static methods in `Backend/Tools/`, for 1, 3, 5 an
 
 **Volatility uses weekly returns:** every overlapping 5-price-day return, times the square root of 52. One fixed weekday a week is too noisy: *OTP Prémium Kiegyensúlyozott* gave 3.9% to 5.0% for the same year, depending on the day.
 
-**Checked against OTP's figures** (2026-12-27, for the end of November, all 53 funds and each period): the yields are at most 0.18 percentage points off, the largest falls match, and the volatility from daily prices (times the square root of 250, as OTP does it) is within 0.2, but for the Russian fund. OTP's Sharpe ratio is lower, as they measure against a higher cash yield. The Russian fund's prices jump, as part of it was split off in March 2023, so its figures say little.
+**Checked against OTP's figures** (2026-12-27, for the end of November, all 53 funds and each period): the yields are at most 0.013 percentage points off, the largest falls match, and the volatility from daily prices (times the square root of 250, as OTP does it) is within 0.2, but for the Russian fund. OTP's Sharpe ratio is lower, as they measure against a higher cash yield. The Russian fund's prices jump, as part of it was split off in March 2023, so its figures say little.
 
 ### Steps
 
 Remove a step once it is done. The page can go live after step 4, and the rest can follow at any time.
 
-2. Calculate the figures from what `FundService.ReadSourcesAsync` reads.
-3. The endpoint, for admins only.
+3. The endpoint, for admins only: `FundFigureTools.CalculateFigures` for each fund that `FundService.ReadSourcesAsync` reads.
 4. The page with the table: sortable, with a name filter and a switch for the period, and the risk level and holding time below a fund's name.
 5. **How similarly the funds move:** for one picked fund, a column that shows it for each of the others, to sort by. A grid of all pairs would have 1,540 of them.
 6. **The chart** of yield against risk, a dot for each fund, which follows the switch and the filter. Our own SVG in the theme's colors, so the CSP needs no change.

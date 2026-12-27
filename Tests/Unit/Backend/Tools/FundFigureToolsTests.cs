@@ -1,0 +1,128 @@
+﻿using Backend.Communication.Internal;
+using Backend.Constants;
+using Backend.Tools;
+
+namespace Tests.Unit.Backend.Tools;
+
+// Made-up prices, simple enough to know the right figures without the code
+public class FundFigureToolsTests
+{
+    private static readonly DateOnly firstDate = new(2020, 1, 1);
+
+    [Fact]
+    public void CalculateFigures_ShortHistory_HasOnlyTheYearsItGoesBack()
+    {
+        List<FundFigures> figures = Calculate([1, 1, 1, 1]);
+
+        Assert.Equal([1, 3], figures.Select(figure => figure.Years));
+    }
+
+    // A price of 1 that grew by 10% each year, and what else grew by as much
+    [Theory]
+    [InlineData(1, 0.1)]
+    [InlineData(1.1, 0)]
+    public void CalculateFigures_YieldAfterInflation_TakesTheInflationOff(double yearlyInflation, double expected)
+    {
+        FundFigures figures = Calculate([1, 1.1, 1.21, 1.331], inflation: EachYear(1, yearlyInflation, Math.Pow(yearlyInflation, 2), Math.Pow(yearlyInflation, 3)))
+            .Single(figure => figure.Years == 3);
+
+        Assert.Equal(0.1, figures.YearlyYield, 10);
+        Assert.Equal(expected, figures.YearlyYieldAfterInflation, 10);
+    }
+
+    [Fact]
+    public void CalculateFigures_FundInAnotherCurrency_CountsItsWorthInHUF()
+    {
+        // It grew by 10%, but the euro lost a fifth
+        FundFigures figures = Assert.Single(Calculate([1, 1.1], "EUR"));
+
+        Assert.Equal((1.1 * 0.8) - 1, figures.YearlyYield, 10);
+    }
+
+    [Fact]
+    public void CalculateFigures_SeveralFalls_FindsTheLargestOfTheLastYears()
+    {
+        // Half of its price in the year before, then a fifth from 2.5 to 2
+        List<DailyValue> prices = [.. PricesOfYears(4, 2), .. EachDay(new DateOnly(2021, 6, 1), 2.5, 2.25, 2.4, 2, 2.2), new(new DateOnly(2022, 1, 1), 3)];
+
+        FundFigures figures = Assert.Single(Calculate(prices));
+
+        Assert.Equal(-0.2, figures.LargestFall, 10);
+    }
+
+    // Every weekly yield is 10% or -10%, each 180 times
+    [Fact]
+    public void CalculateFigures_Volatility_IsHowMuchTheWeeklyYieldsDiffer()
+    {
+        List<DailyValue> prices = PricesWithWeeklyYields(0.1, -0.1);
+
+        FundFigures figures = Assert.Single(Calculate(prices, cash: EachYear(1, 1.05)));
+
+        Assert.Equal(0.1 * Math.Sqrt(52), figures.Volatility, 2);
+        Assert.Equal((figures.YearlyYield - 0.05) / figures.Volatility, figures.YieldForRisk, 10);
+    }
+
+    // It doubled in the first year, lost half in the second and a quarter in the third, and doubled again on the last day
+    [Fact]
+    public void CalculateFigures_HoldingPeriods_CountsTheWholeHistory()
+    {
+        FundFigures figures = Calculate([1, 2, 1, 0.75, 1.5]).Single(figure => figure.Years == 1);
+
+        Assert.Equal(1, figures.YearlyYield, 10);
+        // One period ends on each of the 3 * 365 days, and one on the last day
+        Assert.Equal(2 * 365 / 1096.0, figures.LosingPeriodShare, 10);
+        Assert.Equal(-0.5, figures.WorstPeriodYearlyYield, 10);
+    }
+
+    private static List<FundFigures> Calculate(double[] yearlyPrices, string currency = FundConstants.Currency, List<DailyValue>? inflation = null)
+    {
+        return Calculate(PricesOfYears(yearlyPrices), currency, inflation);
+    }
+
+    // Without other values, cash made nothing and there was no inflation. The euro fell from 400 to 320 in the first year
+    private static List<FundFigures> Calculate(
+        List<DailyValue> prices, string currency = FundConstants.Currency, List<DailyValue>? inflation = null, List<DailyValue>? cash = null)
+    {
+        Fund fund = CreateFund("HU01", currency, prices);
+        return FundFigureTools.CalculateFigures(fund, new FundSources
+        {
+            Funds = [fund, CreateFund(FundConstants.CashFundCode, FundConstants.Currency, cash ?? EachYear(1))],
+            ExchangeRates = new Dictionary<string, List<DailyValue>> { ["EUR"] = EachYear(400, 320) },
+            Inflation = inflation ?? EachYear(100)
+        });
+    }
+
+    private static Fund CreateFund(string fundCode, string currency, List<DailyValue> prices)
+    {
+        return new Fund { FundCode = fundCode, Name = "Good Fund", Series = "A", Type = "Bonds", Currency = currency, StartDate = firstDate, Prices = prices };
+    }
+
+    // A price on every day, which only changes on the first day of each year, and ends on the last one's
+    private static List<DailyValue> PricesOfYears(params double[] prices)
+    {
+        int days = firstDate.AddYears(prices.Length - 1).DayNumber - firstDate.DayNumber;
+        return EachDay(firstDate, Enumerable.Range(0, days + 1).Select(day => prices[firstDate.AddDays(day).Year - firstDate.Year]).ToArray());
+    }
+
+    private static List<DailyValue> EachYear(params double[] values)
+    {
+        return values.Select((value, index) => new DailyValue(firstDate.AddYears(index), value)).ToList();
+    }
+
+    private static List<DailyValue> EachDay(DateOnly from, params double[] values)
+    {
+        return values.Select((value, index) => new DailyValue(from.AddDays(index), value)).ToList();
+    }
+
+    // A year with a price on each day, where a week's five prices are the last week's, changed by the one yield or the other
+    private static List<DailyValue> PricesWithWeeklyYields(double first, double second)
+    {
+        double[] prices = new double[367];
+        for (int day = 0; day < prices.Length; day++)
+        {
+            prices[day] = day < 5 ? 1 : prices[day - 5] * (1 + (day / 5 % 2 == 1 ? first : second));
+        }
+
+        return EachDay(firstDate, prices);
+    }
+}

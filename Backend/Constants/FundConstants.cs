@@ -5,6 +5,14 @@ public static class FundConstants
     // The funds are compared in it
     public const string Currency = "HUF";
 
+    // OTP Prémium Pénzpiaci Alap, a money market fund, which counts as cash
+    public const string CashFundCode = "HU0000712161";
+
+    public static readonly int[] YearsToCompare = [1, 3, 5, 10];
+
+    public const int PriceDaysInWeek = 5;
+    public const int WeeksInYear = 52;
+
     // Only institutions can buy it
     public const string InstitutionalSeries = "I";
 

@@ -1,0 +1,23 @@
+﻿namespace Backend.Communication.Internal;
+
+// How a fund did in HUF over its last years. Each is a fraction: 0.05 is 5%
+public class FundFigures
+{
+    public required int Years { get; set; }
+
+    public required double YearlyYield { get; set; }
+    public required double YearlyYieldAfterInflation { get; set; }
+
+    // How much its yield changes from week to week: the higher, the less steady it is
+    public required double Volatility { get; set; }
+
+    // From a highest price to the lowest one after it, so it is negative
+    public required double LargestFall { get; set; }
+
+    // How much more it made than cash, for each percent of volatility (the Sharpe ratio)
+    public required double YieldForRisk { get; set; }
+
+    // For those who bought it on any day of its history and kept it for this many years: how many lost money, and the worst yield
+    public required double LosingPeriodShare { get; set; }
+    public required double WorstPeriodYearlyYield { get; set; }
+}
