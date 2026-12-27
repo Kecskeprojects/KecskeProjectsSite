@@ -6,6 +6,7 @@ export default interface IFundFiguresJson {
   volatility: number;
   largestFall: number;
   yieldForRisk: number;
-  losingPeriodShare: number;
-  worstPeriodYearlyYield: number;
+  // Nothing for a fund that isn't at least a year older than the years
+  losingPeriodShare: number | null;
+  worstPeriodYearlyYield: number | null;
 }

@@ -29,7 +29,7 @@ public static class FundSourceTools
             // A new series has none for its first weeks
             .Where(series => series.GetProperty("assetPrice").ValueKind != JsonValueKind.Null)
             .Select(ReadFund)
-            .Where(fund => fund.Series != FundConstants.InstitutionalSeries)
+            .Where(fund => fund.Series != FundConstants.InstitutionalSeries && !FundConstants.LeftOutFundNames.Contains(fund.Name))
             .GroupBy(fund => fund.Name)
             .Select(series => series
                 .OrderBy(fund => fund.StartDate)
@@ -46,6 +46,12 @@ public static class FundSourceTools
             // OTP sends a few days twice
             .DistinctBy(price => price.Date)
             .ToList();
+    }
+
+    public static List<Fund> GetRunningFunds(List<Fund> funds)
+    {
+        DateOnly newestPriceDate = funds.Max(fund => fund.Prices[^1].Date);
+        return funds.FindAll(fund => fund.Prices[^1].Date >= newestPriceDate.AddDays(-FundConstants.MaxDaysWithoutPrice));
     }
 
     public static void ReadDetails(Fund fund, string detailsJson)

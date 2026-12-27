@@ -25,7 +25,7 @@ public class FundService(HttpClient httpClient, IConfiguration configuration, Ti
             RiskLevel = fund.RiskLevel,
             HoldingTime = fund.HoldingTime,
             Figures = FundFigureTools.CalculateFigures(fund, sources),
-            Similarities = FundFigureTools.CalculateSimilarities(fund, weeklyYields),
+            Similarities = FundFigureTools.CalculateSimilarities(fund, sources, weeklyYields),
             Prices = FundFigureTools.GetPrices(fund, sources)
         });
     }
@@ -42,7 +42,7 @@ public class FundService(HttpClient httpClient, IConfiguration configuration, Ti
 
         return new FundSources
         {
-            Funds = funds,
+            Funds = FundSourceTools.GetRunningFunds(funds),
             ExchangeRates = FundSourceTools.ReadExchangeRates(await exchangeRates),
             Inflation = FundSourceTools.ReadInflation(await inflation)
         };

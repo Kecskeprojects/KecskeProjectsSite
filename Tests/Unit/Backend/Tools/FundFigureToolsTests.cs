@@ -16,15 +16,20 @@ public class FundFigureToolsTests
         List<FundFiguresData> figures = Calculate([1, 1, 1, 1]);
 
         Assert.Equal([1, 3], figures.Select(figure => figure.Years));
+        // Whoever kept it for all three years can only have bought it on the first day
+        Assert.Equal([0, null], figures.Select(figure => figure.LosingPeriodShare));
+        Assert.Equal([0, null], figures.Select(figure => figure.WorstPeriodYearlyYield));
     }
 
-    // A price of 1 that grew by 10% each year, and what else grew by as much
+    // A price of 1 that grew by 10% each year until 1 January 2023, and what else grew by as much. In the last case, December
+    // isn't published yet
     [Theory]
-    [InlineData(1, 0.1)]
-    [InlineData(1.1, 0)]
-    public void CalculateFigures_YieldAfterInflation_TakesTheInflationOff(double yearlyInflation, double expected)
+    [InlineData(1, 48, 0.1)]
+    [InlineData(1.1, 48, 0)]
+    [InlineData(1.1, 47, 0)]
+    public void CalculateFigures_YieldAfterInflation_TakesTheInflationOff(double yearlyInflation, int monthCount, double expected)
     {
-        FundFiguresData figures = Calculate([1, 1.1, 1.21, 1.331], inflation: EachYear(1, yearlyInflation, Math.Pow(yearlyInflation, 2), Math.Pow(yearlyInflation, 3)))
+        FundFiguresData figures = Calculate([1, 1.1, 1.21, 1.331], inflation: EachMonth(yearlyInflation, monthCount))
             .Single(figure => figure.Years == 3);
 
         Assert.Equal(0.1, figures.YearlyYield, 10);
@@ -51,7 +56,7 @@ public class FundFigureToolsTests
         Assert.Equal(-0.2, figures.LargestFall, 10);
     }
 
-    // Every weekly yield is 10% or -10%, each 180 times
+    // Every weekly yield is 10% or -10%, about 180 times each
     [Fact]
     public void CalculateFigures_Volatility_IsHowMuchTheWeeklyYieldsDiffer()
     {
@@ -71,8 +76,8 @@ public class FundFigureToolsTests
 
         Assert.Equal(1, figures.YearlyYield, 10);
         // One period ends on each of the 3 * 365 days, and one on the last day
-        Assert.Equal(2 * 365 / 1096.0, figures.LosingPeriodShare, 10);
-        Assert.Equal(-0.5, figures.WorstPeriodYearlyYield, 10);
+        Assert.Equal(2 * 365 / 1096.0, figures.LosingPeriodShare!.Value, 10);
+        Assert.Equal(-0.5, figures.WorstPeriodYearlyYield!.Value, 10);
     }
 
     // 1 January 2021 was a Friday. The euro was at 400 HUF until then, and at 320 from that day on
@@ -88,15 +93,16 @@ public class FundFigureToolsTests
     }
 
     // The second fund costs twice as much, but has no prices for the last month. The third falls when the others rise, and the
-    // last one is only two years old
+    // last one is a few days too young for three years
     [Fact]
     public void CalculateSimilarities_ComparesHowTheFundsMoveIfTheyAreOldEnough()
     {
         Fund fund = CreateWavingFund("HU01", 4, wave => wave);
-        List<Fund> funds = [fund, CreateWavingFund("HU02", 4, wave => 2 * wave, missingDays: 30), CreateWavingFund("HU03", 4, wave => 1 / wave), CreateWavingFund("HU04", 2, wave => wave)];
+        List<Fund> funds = [fund, CreateWavingFund("HU02", 4, wave => 2 * wave, missingDays: 30), CreateWavingFund("HU03", 4, wave => 1 / wave), CreateWavingFund("HU04", 3, wave => wave)];
+        funds[3].Prices.RemoveRange(0, 3);
+        FundSources sources = new() { Funds = funds, ExchangeRates = [], Inflation = [] };
 
-        Dictionary<string, List<double?>> weeklyYields = FundFigureTools.GetWeeklyYields(new FundSources { Funds = funds, ExchangeRates = [], Inflation = [] });
-        Dictionary<int, Dictionary<string, double>> similarities = FundFigureTools.CalculateSimilarities(fund, weeklyYields);
+        Dictionary<int, Dictionary<string, double>> similarities = FundFigureTools.CalculateSimilarities(fund, sources, FundFigureTools.GetWeeklyYields(sources));
 
         Assert.Equal(new Dictionary<string, double> { ["HU01"] = 1, ["HU02"] = 1, ["HU03"] = -1, ["HU04"] = 1 }, similarities[1]);
         Assert.Equal(new Dictionary<string, double> { ["HU01"] = 1, ["HU02"] = 1, ["HU03"] = -1 }, similarities[3]);
@@ -127,7 +133,7 @@ public class FundFigureToolsTests
         {
             Funds = [fund, CreateFund(FundConstants.CashFundCode, FundConstants.Currency, cash ?? EachYear(1))],
             ExchangeRates = new Dictionary<string, List<DailyValue>> { ["EUR"] = EachYear(400, 320) },
-            Inflation = inflation ?? EachYear(100)
+            Inflation = inflation ?? EachMonth(1, 48)
         });
     }
 
@@ -146,6 +152,14 @@ public class FundFigureToolsTests
     private static List<DailyValue> EachYear(params double[] values)
     {
         return values.Select((value, index) => new DailyValue(firstDate.AddYears(index), value)).ToList();
+    }
+
+    // The price level at the end of each month from January 2019 on, with the same inflation every year
+    private static List<DailyValue> EachMonth(double yearlyInflation, int monthCount)
+    {
+        return Enumerable.Range(0, monthCount)
+            .Select(month => new DailyValue(new DateOnly(2019, 1, 1).AddMonths(month + 1).AddDays(-1), Math.Pow(yearlyInflation, month / 12.0)))
+            .ToList();
     }
 
     private static List<DailyValue> EachDay(DateOnly from, params double[] values)

@@ -12,9 +12,16 @@ public static class FundConstants
 
     public const int PriceDaysInWeek = 5;
     public const int WeeksInYear = 52;
+    public const int MonthsInYear = 12;
 
     // Only institutions can buy it
     public const string InstitutionalSeries = "I";
+
+    // Part of the first one became the second in 2023. In their prices that looks like a loss, which nobody had
+    public static readonly string[] LeftOutFundNames = ["OTP Orosz Részvény Alap", "OTP Orosz Részvény Alap IL"];
+
+    // Behind the newest price of all funds. A fund without a new one for longer has ended, but stays in OTP's list
+    public const int MaxDaysWithoutPrice = 14;
 
     // Before the first price of any fund
     public const string FirstDate = "1996-01-01";

@@ -33,8 +33,12 @@ internal sealed class FundSourceFake : HttpMessageHandler
         </s:Envelope>
         """;
 
-    private const string Inflation = /*lang=json,strict*/ """
-        { "value": { "0": 101.5 }, "dimension": { "time": { "category": { "index": { "2025-11": 0 } } } } }
+    // From November 2025 to November 2026
+    private static readonly string inflation = $$"""
+        {
+            "value": { {{string.Join(", ", Enumerable.Range(0, 13).Select(month => $"\"{month}\": 101.5"))}} },
+            "dimension": { "time": { "category": { "index": { {{string.Join(", ", Enumerable.Range(0, 13).Select(month => $"\"{firstDate.AddMonths(month - 1):yyyy-MM}\": {month}"))}} } } } }
+        }
         """;
 
     // Set to have the sources fail
@@ -64,7 +68,7 @@ internal sealed class FundSourceFake : HttpMessageHandler
 
         if (address == FundConstants.InflationAddress)
         {
-            return Inflation;
+            return inflation;
         }
 
         string fundCode = address.Segments[^1];

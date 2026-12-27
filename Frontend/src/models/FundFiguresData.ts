@@ -8,8 +8,8 @@ export default class FundFiguresData {
   Volatility: number;
   LargestFall: number;
   YieldForRisk: number;
-  LosingPeriodShare: number;
-  WorstPeriodYearlyYield: number;
+  LosingPeriodShare: number | undefined;
+  WorstPeriodYearlyYield: number | undefined;
 
   constructor(data: IFundFiguresJson) {
     this.Years = data.years;
@@ -18,8 +18,8 @@ export default class FundFiguresData {
     this.Volatility = data.volatility;
     this.LargestFall = data.largestFall;
     this.YieldForRisk = data.yieldForRisk;
-    this.LosingPeriodShare = data.losingPeriodShare;
-    this.WorstPeriodYearlyYield = data.worstPeriodYearlyYield;
+    this.LosingPeriodShare = data.losingPeriodShare ?? undefined;
+    this.WorstPeriodYearlyYield = data.worstPeriodYearlyYield ?? undefined;
   }
 
   // How much the prices rose each year in the same time

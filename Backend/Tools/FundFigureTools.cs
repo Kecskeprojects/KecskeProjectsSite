@@ -13,15 +13,13 @@ public static class FundFigureTools
     public static List<FundFiguresData> CalculateFigures(Fund fund, FundSources sources)
     {
         List<DailyValue> prices = ConvertToHUF(fund, sources);
-        DateOnly firstDate = prices[0].Date;
-        DateOnly lastDate = prices[^1].Date;
         return FundConstants.YearsToCompare
-            .Where(years => lastDate.AddYears(-years) >= firstDate)
-            .Select(years => CalculateFigures(prices, years, sources))
+            .Where(years => IsOldEnough(fund, years))
+            .Select(years => CalculateFigures(prices, years, sources, hasEnoughPeriods: IsOldEnough(fund, years + 1)))
             .ToList();
     }
 
-    private static FundFiguresData CalculateFigures(List<DailyValue> prices, int years, FundSources sources)
+    private static FundFiguresData CalculateFigures(List<DailyValue> prices, int years, FundSources sources, bool hasEnoughPeriods)
     {
         DateOnly endDate = prices[^1].Date;
         DateOnly startDate = endDate.AddYears(-years);
@@ -29,7 +27,7 @@ public static class FundFigureTools
         List<DailyValue> cashFundPrices = sources.Funds.First(fund => fund.FundCode == FundConstants.CashFundCode).Prices;
 
         double yearlyYield = GetYearlyChange(prices, endDate, years);
-        double yearlyInflation = GetYearlyChange(sources.Inflation, endDate, years);
+        double yearlyInflation = GetYearlyInflation(sources.Inflation, endDate, years);
         double yearlyCashYield = GetYearlyChange(cashFundPrices, endDate, years);
         double volatility = GetVolatility(pricesOfLastYears);
         List<double> holdingPeriodYields = GetHoldingPeriodYields(prices, years);
@@ -43,17 +41,28 @@ public static class FundFigureTools
             Volatility = volatility,
             LargestFall = GetLargestFall(pricesOfLastYears),
             YieldForRisk = (yearlyYield - yearlyCashYield) / volatility,
-            LosingPeriodShare = (double) holdingPeriodYields.Count(yield => yield < 0) / holdingPeriodYields.Count,
-            WorstPeriodYearlyYield = holdingPeriodYields.Min()
+            LosingPeriodShare = hasEnoughPeriods ? (double) holdingPeriodYields.Count(yield => yield < 0) / holdingPeriodYields.Count : null,
+            WorstPeriodYearlyYield = hasEnoughPeriods ? holdingPeriodYields.Min() : null
         };
     }
 
     #region Yield
-    // The average for one year: a price that rose by 21% in two years rose by 10% a year, as 1.1 * 1.1 = 1.21
-    private static double GetYearlyChange(List<DailyValue> values, DateOnly endDate, int years)
+    private static double GetYearlyChange(List<DailyValue> prices, DateOnly endDate, int years)
     {
-        double startValue = GetValue(values, endDate.AddYears(-years));
-        double endValue = GetValue(values, endDate);
+        return GetYearlyAverage(GetValue(prices, endDate.AddYears(-years)), GetValue(prices, endDate), years);
+    }
+
+    // Eurostat publishes a month in the middle of the next one. Until then the years end, and also begin, a month earlier
+    private static double GetYearlyInflation(List<DailyValue> priceLevels, DateOnly endDate, int years)
+    {
+        int lastMonth = GetIndex(priceLevels, endDate);
+        int firstMonth = lastMonth - (years * FundConstants.MonthsInYear);
+        return GetYearlyAverage(priceLevels[firstMonth].Value, priceLevels[lastMonth].Value, years);
+    }
+
+    // A price that rose by 21% in two years rose by 10% a year, as 1.1 * 1.1 = 1.21
+    private static double GetYearlyAverage(double startValue, double endValue, int years)
+    {
         return Math.Pow(endValue / startValue, 1.0 / years) - 1;
     }
 
@@ -143,30 +152,27 @@ public static class FundFigureTools
     }
 
     // By the number of years, and in each by the code of every fund that is old enough
-    public static Dictionary<int, Dictionary<string, double>> CalculateSimilarities(Fund fund, Dictionary<string, List<double?>> weeklyYields)
+    public static Dictionary<int, Dictionary<string, double>> CalculateSimilarities(Fund fund, FundSources sources, Dictionary<string, List<double?>> weeklyYields)
     {
-        return FundConstants.YearsToCompare.ToDictionary(years => years, years => CalculateSimilarities(fund, weeklyYields, years));
+        return FundConstants.YearsToCompare.ToDictionary(
+            years => years,
+            years => IsOldEnough(fund, years) ? CalculateSimilarities(fund, sources, weeklyYields, years) : []);
     }
 
-    private static Dictionary<string, double> CalculateSimilarities(Fund fund, Dictionary<string, List<double?>> weeklyYields, int years)
+    private static Dictionary<string, double> CalculateSimilarities(Fund fund, FundSources sources, Dictionary<string, List<double?>> weeklyYields, int years)
     {
-        // The first week of the years has no yield yet
+        // Without the first week, as its yields would need the prices of the week before
         int yieldCount = ((years * FundConstants.WeeksInYear) - 1) * FundConstants.PriceDaysInWeek;
-        List<double?> ownYields = weeklyYields[fund.FundCode];
-        if (ownYields[^yieldCount] is null)
-        {
-            return [];
-        }
-
-        return weeklyYields
-            .Where(other => other.Value[^yieldCount] is not null)
-            .ToDictionary(other => other.Key, other => GetCorrelation(ownYields[^yieldCount..], other.Value[^yieldCount..]));
+        List<double?> ownYields = weeklyYields[fund.FundCode][^yieldCount..];
+        return sources.Funds
+            .Where(other => IsOldEnough(other, years))
+            .ToDictionary(other => other.FundCode, other => GetCorrelation(ownYields, weeklyYields[other.FundCode][^yieldCount..]));
     }
 
     // 1 if both always rise and fall together, 0 if one says nothing about the other, and -1 if one always falls when the other rises
     private static double GetCorrelation(List<double?> yields, List<double?> otherYields)
     {
-        // Only the days both have a yield for, as the last price of one may be weeks older
+        // Only the days both have a yield for, as the last price of one may be older
         List<(double Own, double Other)> pairs = yields.Zip(otherYields)
             .Where(pair => pair.First.HasValue && pair.Second.HasValue)
             .Select(pair => (pair.First!.Value, pair.Second!.Value))
@@ -184,6 +190,11 @@ public static class FundFigureTools
     #endregion
 
     #region Helper Methods
+    private static bool IsOldEnough(Fund fund, int years)
+    {
+        return fund.Prices[^1].Date.AddYears(-years) >= fund.Prices[0].Date;
+    }
+
     private static List<DailyValue> ConvertToHUF(Fund fund, FundSources sources)
     {
         if (fund.Currency == FundConstants.Currency)

@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Constants;
 using Backend.Tools;
 
 namespace Tests.Unit.Backend.Tools;
@@ -51,7 +52,26 @@ public class FundSourceToolsTests
 
         Assert.Empty(FundSourceTools.ReadFunds(FundList(New)));
     }
+
+    [Fact]
+    public void ReadFunds_FundThatWasSplit_LeavesItOut()
+    {
+        string series = Series("HU01", FundConstants.LeftOutFundNames[0], "B", "2020-01-01");
+
+        Assert.Empty(FundSourceTools.ReadFunds(FundList(series)));
+    }
     #endregion
+
+    [Fact]
+    public void GetRunningFunds_FundWithoutANewPriceForWeeks_LeavesItOut()
+    {
+        List<Fund> funds = FundSourceTools.ReadFunds(FundList(Series("HU01", "Good Fund", "A", "2020-01-01"), Series("HU02", "Late Fund", "A", "2020-01-01"), Series("HU03", "Ended Fund", "A", "2020-01-01")));
+        funds[0].Prices = [new DailyValue(new DateOnly(2026, 12, 23), 1)];
+        funds[1].Prices = [new DailyValue(new DateOnly(2026, 12, 9), 1)];
+        funds[2].Prices = [new DailyValue(new DateOnly(2026, 12, 8), 1)];
+
+        Assert.Equal(["HU01", "HU02"], FundSourceTools.GetRunningFunds(funds).Select(fund => fund.FundCode));
+    }
 
     [Fact]
     public void ReadPrices_DayThatComesTwice_ReadsItOnce()
