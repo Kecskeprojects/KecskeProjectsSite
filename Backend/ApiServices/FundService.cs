@@ -27,7 +27,7 @@ public class FundService(HttpClient httpClient, IConfiguration configuration, Ti
             HoldingTime = fund.HoldingTime,
             Figures = FundFigureTools.CalculateFigures(fund, sources),
             Similarities = FundFigureTools.CalculateSimilarities(fund, sources, weeklyYields),
-            Prices = FundFigureTools.GetPrices(fund, sources)
+            RelativePrices = FundFigureTools.GetRelativePrices(fund, sources)
         });
     }
 
@@ -38,14 +38,14 @@ public class FundService(HttpClient httpClient, IConfiguration configuration, Ti
         IEnumerable<string> currencies = funds.Select(fund => fund.Currency).Where(currency => currency != FundConstants.Currency).Distinct();
 
         Task<string> exchangeRates = GetExchangeRatesAsync(currencies, today, cancellationToken);
-        Task<string> inflation = httpClient.GetStringAsync(FundConstants.InflationAddress, cancellationToken);
-        await Task.WhenAll(exchangeRates, inflation, ReadPricesAndDetailsAsync(funds, today, cancellationToken));
+        Task<string> priceLevels = httpClient.GetStringAsync(FundConstants.InflationAddress, cancellationToken);
+        await Task.WhenAll(exchangeRates, priceLevels, ReadPricesAndDetailsAsync(funds, today, cancellationToken));
 
         return new FundSources
         {
             Funds = FundSourceTools.GetRunningFunds(funds),
             ExchangeRates = FundSourceTools.ReadExchangeRates(await exchangeRates),
-            Inflation = FundSourceTools.ReadInflation(await inflation)
+            PriceLevels = FundSourceTools.ReadPriceLevels(await priceLevels)
         };
     }
 

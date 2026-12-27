@@ -12,7 +12,7 @@ export default class FundData {
   LastPriceDate: Date;
   Figures: Array<FundFiguresData>;
   Similarities: IFundJson["similarities"];
-  Prices: Array<number>;
+  RelativePrices: Array<number>;
 
   constructor(data: IFundJson) {
     const type = FundTypes[data.type] ?? data.type;
@@ -26,7 +26,7 @@ export default class FundData {
     this.LastPriceDate = new Date(data.lastPriceDate);
     this.Figures = ConvertTools.ConvertListToType(FundFiguresData, data.figures);
     this.Similarities = data.similarities;
-    this.Prices = data.prices;
+    this.RelativePrices = data.relativePrices;
   }
 
   // Nothing if one of the two is younger than that
@@ -42,7 +42,7 @@ export default class FundData {
   // On each of the last days: -0.2 if the price was a fifth below its highest one in this time so far
   getFalls(dayCount: number): Array<number> {
     let highestPrice = 0;
-    return this.Prices.slice(-dayCount).map((price) => {
+    return this.RelativePrices.slice(-dayCount).map((price) => {
       highestPrice = Math.max(highestPrice, price);
       return price / highestPrice - 1;
     });

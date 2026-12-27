@@ -34,7 +34,7 @@ const funds = [
     holdingTime: "Hosszú távra (min. 5 év)",
     figures: [{ ...figures, years: 1, yearlyYield: 0.5 }, figures],
     similarities: { "1": { HU01: 1, HU02: -0.254 }, "3": { HU01: 1 } },
-    prices: [1, 2, 1, 1.5, 3],
+    relativePrices: [1, 2, 1, 1.5, 3],
   },
   {
     fundCode: "HU02",
@@ -48,7 +48,7 @@ const funds = [
     holdingTime: "Bármeddig",
     figures: [{ ...figures, years: 1, losingPeriodShare: null, worstPeriodYearlyYield: null }],
     similarities: { "1": { HU01: -0.254, HU02: 1 }, "3": {} },
-    prices: [1, 0.75],
+    relativePrices: [1, 0.75],
   },
 ];
 

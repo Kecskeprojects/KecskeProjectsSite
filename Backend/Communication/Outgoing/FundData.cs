@@ -26,6 +26,7 @@ public class FundData
     // How similarly it moves to each fund (1: always together, -1: always opposite), by the number of years and the fund's code
     public required Dictionary<int, Dictionary<string, double>> Similarities { get; set; }
 
-    // On each weekday of the last ten years, as multiples of the first one. They all end on the same day, and a young fund has fewer
-    public required List<double> Prices { get; set; }
+    // The price in HUF on each weekday of the last ten years, as a multiple of the first one. A day without a price has the last one
+    // before it, so every fund's end on the same day, and a young fund has fewer
+    public required List<double> RelativePrices { get; set; }
 }

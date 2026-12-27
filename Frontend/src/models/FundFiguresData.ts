@@ -1,6 +1,6 @@
 import type IFundFiguresJson from "../interface/json/IFundFiguresJson";
 
-// How a fund did in its last years
+// How a fund did over one number of years
 export default class FundFiguresData {
   Years: number;
   YearlyYield: number;
@@ -22,7 +22,7 @@ export default class FundFiguresData {
     this.WorstPeriodYearlyYield = data.worstPeriodYearlyYield ?? undefined;
   }
 
-  // How much the prices rose each year in the same time
+  // How much consumer prices rose each year in the same time
   getInflation(): number {
     return (1 + this.YearlyYield) / (1 + this.YearlyYieldAfterInflation) - 1;
   }

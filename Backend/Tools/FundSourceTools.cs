@@ -26,15 +26,15 @@ public static class FundSourceTools
     public static List<Fund> ReadFunds(string fundListJson)
     {
         return JsonElement.Parse(fundListJson).GetProperty("funds").EnumerateArray()
-            // A new series has none for its first weeks
+            // A new series has no price for its first weeks
             .Where(series => series.GetProperty("assetPrice").ValueKind != JsonValueKind.Null)
             .Select(ReadFund)
-            .Where(fund => fund.Series != FundConstants.InstitutionalSeries && !FundConstants.LeftOutFundNames.Contains(fund.Name))
-            .GroupBy(fund => fund.Name)
-            .Select(series => series
-                .OrderBy(fund => fund.StartDate)
-                .ThenByDescending(fund => fund.Currency == FundConstants.Currency)
-                .ThenBy(fund => fund.Series, StringComparer.Ordinal)
+            .Where(series => series.Series != FundConstants.InstitutionalSeries && !FundConstants.LeftOutFundNames.Contains(series.Name))
+            .GroupBy(series => series.Name)
+            .Select(fund => fund
+                .OrderBy(series => series.StartDate)
+                .ThenByDescending(series => series.Currency == FundConstants.Currency)
+                .ThenBy(series => series.Series, StringComparer.Ordinal)
                 .First())
             .ToList();
     }
@@ -114,9 +114,10 @@ public static class FundSourceTools
     #endregion
 
     #region Inflation (Eurostat)
-    public static List<DailyValue> ReadInflation(string inflationJson)
+    // Each month's level counts from its last day
+    public static List<DailyValue> ReadPriceLevels(string priceLevelsJson)
     {
-        JsonElement answer = JsonElement.Parse(inflationJson);
+        JsonElement answer = JsonElement.Parse(priceLevelsJson);
         JsonElement levels = answer.GetProperty("value");
         // The months as { "1996-01": 0, ... }, and the levels by these numbers
         return answer.GetProperty("dimension").GetProperty("time").GetProperty("category").GetProperty("index").EnumerateObject()

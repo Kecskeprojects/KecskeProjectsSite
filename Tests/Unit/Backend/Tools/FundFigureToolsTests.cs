@@ -29,7 +29,7 @@ public class FundFigureToolsTests
     [InlineData(1.1, 47, 0)]
     public void CalculateFigures_YieldAfterInflation_TakesTheInflationOff(double yearlyInflation, int monthCount, double expected)
     {
-        FundFiguresData figures = Calculate([1, 1.1, 1.21, 1.331], inflation: EachMonth(yearlyInflation, monthCount))
+        FundFiguresData figures = Calculate([1, 1.1, 1.21, 1.331], priceLevels: EachMonth(yearlyInflation, monthCount))
             .Single(figure => figure.Years == 3);
 
         Assert.Equal(0.1, figures.YearlyYield, 10);
@@ -82,12 +82,12 @@ public class FundFigureToolsTests
 
     // 1 January 2021 was a Friday. The euro was at 400 HUF until then, and at 320 from that day on
     [Fact]
-    public void GetPrices_FundInAnotherCurrency_GivesItsWorthInHUFOnWeekdays()
+    public void GetRelativePrices_FundInAnotherCurrency_GivesItsWorthInHUFOnWeekdays()
     {
         Fund fund = CreateFund("HU01", "EUR", EachDay(new DateOnly(2020, 12, 31), 2, 3, 100, 100, 4));
-        FundSources sources = new() { Funds = [fund], ExchangeRates = new Dictionary<string, List<DailyValue>> { ["EUR"] = EachYear(400, 320) }, Inflation = [] };
+        FundSources sources = new() { Funds = [fund], ExchangeRates = new Dictionary<string, List<DailyValue>> { ["EUR"] = EachYear(400, 320) }, PriceLevels = [] };
 
-        List<double> prices = FundFigureTools.GetPrices(fund, sources);
+        List<double> prices = FundFigureTools.GetRelativePrices(fund, sources);
 
         Assert.Equal([1, 1.2, 1.6], prices);
     }
@@ -100,7 +100,7 @@ public class FundFigureToolsTests
         Fund fund = CreateWavingFund("HU01", 4, wave => wave);
         List<Fund> funds = [fund, CreateWavingFund("HU02", 4, wave => 2 * wave, missingDays: 30), CreateWavingFund("HU03", 4, wave => 1 / wave), CreateWavingFund("HU04", 3, wave => wave)];
         funds[3].Prices.RemoveRange(0, 3);
-        FundSources sources = new() { Funds = funds, ExchangeRates = [], Inflation = [] };
+        FundSources sources = new() { Funds = funds, ExchangeRates = [], PriceLevels = [] };
 
         Dictionary<int, Dictionary<string, double>> similarities = FundFigureTools.CalculateSimilarities(fund, sources, FundFigureTools.GetWeeklyYields(sources));
 
@@ -119,21 +119,21 @@ public class FundFigureToolsTests
         return CreateFund(fundCode, FundConstants.Currency, prices);
     }
 
-    private static List<FundFiguresData> Calculate(double[] yearlyPrices, string currency = FundConstants.Currency, List<DailyValue>? inflation = null)
+    private static List<FundFiguresData> Calculate(double[] yearlyPrices, string currency = FundConstants.Currency, List<DailyValue>? priceLevels = null)
     {
-        return Calculate(PricesOfYears(yearlyPrices), currency, inflation);
+        return Calculate(PricesOfYears(yearlyPrices), currency, priceLevels);
     }
 
     // Without other values, cash made nothing and there was no inflation. The euro fell from 400 to 320 in the first year
     private static List<FundFiguresData> Calculate(
-        List<DailyValue> prices, string currency = FundConstants.Currency, List<DailyValue>? inflation = null, List<DailyValue>? cash = null)
+        List<DailyValue> prices, string currency = FundConstants.Currency, List<DailyValue>? priceLevels = null, List<DailyValue>? cash = null)
     {
         Fund fund = CreateFund("HU01", currency, prices);
         return FundFigureTools.CalculateFigures(fund, new FundSources
         {
             Funds = [fund, CreateFund(FundConstants.CashFundCode, FundConstants.Currency, cash ?? EachYear(1))],
             ExchangeRates = new Dictionary<string, List<DailyValue>> { ["EUR"] = EachYear(400, 320) },
-            Inflation = inflation ?? EachMonth(1, 48)
+            PriceLevels = priceLevels ?? EachMonth(1, 48)
         });
     }
 

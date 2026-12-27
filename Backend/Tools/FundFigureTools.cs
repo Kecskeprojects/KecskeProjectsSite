@@ -4,22 +4,22 @@ using Backend.Constants;
 
 namespace Backend.Tools;
 
-// Calculates how the funds did, in HUF
+// Calculates how the funds did, with every price in HUF
 public static class FundFigureTools
 {
     private static readonly Comparer<DailyValue> byDate = Comparer<DailyValue>.Create((a, b) => a.Date.CompareTo(b.Date));
 
-    // One for each number of years, as far as the fund's history goes
+    // The figures for each number of years, as far as the fund's history goes
     public static List<FundFiguresData> CalculateFigures(Fund fund, FundSources sources)
     {
         List<DailyValue> prices = ConvertToHUF(fund, sources);
         return FundConstants.YearsToCompare
             .Where(years => IsOldEnough(fund, years))
-            .Select(years => CalculateFigures(prices, years, sources, hasEnoughPeriods: IsOldEnough(fund, years + 1)))
+            .Select(years => CalculateFiguresOfYears(prices, years, sources, hasEnoughPeriods: IsOldEnough(fund, years + 1)))
             .ToList();
     }
 
-    private static FundFiguresData CalculateFigures(List<DailyValue> prices, int years, FundSources sources, bool hasEnoughPeriods)
+    private static FundFiguresData CalculateFiguresOfYears(List<DailyValue> prices, int years, FundSources sources, bool hasEnoughPeriods)
     {
         DateOnly endDate = prices[^1].Date;
         DateOnly startDate = endDate.AddYears(-years);
@@ -27,7 +27,7 @@ public static class FundFigureTools
         List<DailyValue> cashFundPrices = sources.Funds.First(fund => fund.FundCode == FundConstants.CashFundCode).Prices;
 
         double yearlyYield = GetYearlyChange(prices, endDate, years);
-        double yearlyInflation = GetYearlyInflation(sources.Inflation, endDate, years);
+        double yearlyInflation = GetYearlyInflation(sources.PriceLevels, endDate, years);
         double yearlyCashYield = GetYearlyChange(cashFundPrices, endDate, years);
         double volatility = GetVolatility(pricesOfLastYears);
         List<double> holdingPeriodYields = GetHoldingPeriodYields(prices, years);
@@ -78,10 +78,10 @@ public static class FundFigureTools
     #endregion
 
     #region Risk
-    // The standard deviation of the weekly yields: how far they usually are from their average
+    // The standard deviation of the weekly yields: how far they usually are from their average, scaled up to a year
     private static double GetVolatility(List<DailyValue> prices)
     {
-        // A week begins on every day, as counting only from Monday to Monday would give another result than from Friday
+        // A week is five days with a price, and one begins on each of them: only from Monday to Monday gives another result than from Friday
         List<double> weeklyYields = prices.Skip(FundConstants.PriceDaysInWeek)
             .Zip(prices, (price, priceAWeekBefore) => (price.Value / priceAWeekBefore.Value) - 1)
             .ToList();
@@ -110,8 +110,8 @@ public static class FundFigureTools
     #endregion
 
     #region Prices
-    // On each weekday of the longest time compared, as multiples of the first one: 1.1 after it rose by 10%
-    public static List<double> GetPrices(Fund fund, FundSources sources)
+    // The price on each weekday of the last ten years, as a multiple of the first one: 1.1 after it rose by 10%
+    public static List<double> GetRelativePrices(Fund fund, FundSources sources)
     {
         List<DailyValue> prices = ConvertToHUF(fund, sources);
         List<double> pricesOnWeekdays = GetWeekdays(sources)
@@ -122,7 +122,7 @@ public static class FundFigureTools
         return pricesOnWeekdays.ConvertAll(price => Math.Round(price / pricesOnWeekdays[0], 4));
     }
 
-    // Of the longest time compared, which ends with the last price of any fund
+    // The weekdays of the last ten years, until the last day any fund has a price for
     private static List<DateOnly> GetWeekdays(FundSources sources)
     {
         DateOnly endDate = sources.Funds.Max(fund => fund.Prices[^1].Date);
@@ -135,14 +135,14 @@ public static class FundFigureTools
     #endregion
 
     #region Similarity
-    // Each fund's yield in the week before every weekday, by its code: null before its first week and after its last price
+    // Each fund's yield in the seven days before every weekday, by the fund's code: null before its first week and after its last price
     public static Dictionary<string, List<double?>> GetWeeklyYields(FundSources sources)
     {
         List<DateOnly> weekdays = GetWeekdays(sources);
-        return sources.Funds.ToDictionary(fund => fund.FundCode, fund => GetWeeklyYields(ConvertToHUF(fund, sources), weekdays));
+        return sources.Funds.ToDictionary(fund => fund.FundCode, fund => GetYieldsBefore(weekdays, ConvertToHUF(fund, sources)));
     }
 
-    private static List<double?> GetWeeklyYields(List<DailyValue> prices, List<DateOnly> weekdays)
+    private static List<double?> GetYieldsBefore(List<DateOnly> weekdays, List<DailyValue> prices)
     {
         DateOnly firstDate = prices[0].Date.AddDays(7);
         DateOnly lastDate = prices[^1].Date;
@@ -151,15 +151,15 @@ public static class FundFigureTools
             : null);
     }
 
-    // By the number of years, and in each by the code of every fund that is old enough
+    // How similarly the fund moves to each other one that is old enough: by the number of years, and in each by the other's code
     public static Dictionary<int, Dictionary<string, double>> CalculateSimilarities(Fund fund, FundSources sources, Dictionary<string, List<double?>> weeklyYields)
     {
         return FundConstants.YearsToCompare.ToDictionary(
             years => years,
-            years => IsOldEnough(fund, years) ? CalculateSimilarities(fund, sources, weeklyYields, years) : []);
+            years => IsOldEnough(fund, years) ? CalculateSimilaritiesOfYears(fund, sources, weeklyYields, years) : []);
     }
 
-    private static Dictionary<string, double> CalculateSimilarities(Fund fund, FundSources sources, Dictionary<string, List<double?>> weeklyYields, int years)
+    private static Dictionary<string, double> CalculateSimilaritiesOfYears(Fund fund, FundSources sources, Dictionary<string, List<double?>> weeklyYields, int years)
     {
         // Without the first week, as its yields would need the prices of the week before
         int yieldCount = ((years * FundConstants.WeeksInYear) - 1) * FundConstants.PriceDaysInWeek;
@@ -169,7 +169,7 @@ public static class FundFigureTools
             .ToDictionary(other => other.FundCode, other => GetCorrelation(ownYields, weeklyYields[other.FundCode][^yieldCount..]));
     }
 
-    // 1 if both always rise and fall together, 0 if one says nothing about the other, and -1 if one always falls when the other rises
+    // 1 if their yields always go up and down together, 0 if one says nothing about the other, and -1 if they always go opposite ways
     private static double GetCorrelation(List<double?> yields, List<double?> otherYields)
     {
         // Only the days both have a yield for, as the last price of one may be older
@@ -211,7 +211,7 @@ public static class FundFigureTools
         return values[GetIndex(values, date)].Value;
     }
 
-    // Of the value on that day or, if it has none, such as on a weekend, of the last one before it
+    // The index of the value on that day or, if it has none, such as a Sunday, of the last one before it
     private static int GetIndex(List<DailyValue> values, DateOnly date)
     {
         int index = values.BinarySearch(new DailyValue(date, 0), byDate);

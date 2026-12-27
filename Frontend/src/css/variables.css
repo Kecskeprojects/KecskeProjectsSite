@@ -63,7 +63,7 @@
   --danger: #f87171;
   --success: #34d399;
 
-  /* The picked funds: easy to tell apart, also for the color-blind */
+  /* The picked funds: easy to tell apart, also for those who can't tell red from green */
   --fund-1: #338ced;
   --fund-2: #e76624;
   --fund-3: #00a888;

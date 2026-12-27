@@ -124,9 +124,9 @@ public class FundSourceToolsTests
     }
 
     [Fact]
-    public void ReadInflation_EachMonth_CountsFromItsLastDay()
+    public void ReadPriceLevels_EachMonth_CountsFromItsLastDay()
     {
-        List<DailyValue> levels = FundSourceTools.ReadInflation(/*lang=json,strict*/ """
+        List<DailyValue> levels = FundSourceTools.ReadPriceLevels(/*lang=json,strict*/ """
             { "value": { "0": 101.5, "1": 102 }, "dimension": { "time": { "category": { "index": { "2026-01": 0, "2026-02": 1 } } } } }
             """);
 

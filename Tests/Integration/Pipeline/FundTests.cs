@@ -28,7 +28,7 @@ public class FundTests
         Assert.Equal((1, 0.1), (figures.GetProperty("years").GetInt32(), Math.Round(figures.GetProperty("yearlyYield").GetDouble(), 6)));
         // Both rise in the same way
         Assert.Equal(1, funds[1].GetProperty("similarities").GetProperty("1").GetProperty(FundConstants.CashFundCode).GetDouble());
-        Assert.Equal((262, 1.1), (funds[1].GetProperty("prices").GetArrayLength(), funds[1].GetProperty("prices").EnumerateArray().Last().GetDouble()));
+        Assert.Equal((262, 1.1), (funds[1].GetProperty("relativePrices").GetArrayLength(), funds[1].GetProperty("relativePrices").EnumerateArray().Last().GetDouble()));
         Assert.Equal((true, TimeSpan.FromDays(1)), (response.Headers.CacheControl?.Private, response.Headers.CacheControl?.MaxAge));
     }
 
