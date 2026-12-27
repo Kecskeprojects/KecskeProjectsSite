@@ -65,6 +65,11 @@ async function renderPage(content: Array<unknown>): Promise<void> {
   await screen.findByRole("table");
 }
 
+// The similarities are those of 3 years
+function createFund(letter: string, similarities: Record<string, number>): object {
+  return { ...funds[0], fundCode: letter, name: `${letter} Fund`, similarities: { "3": similarities } };
+}
+
 function rows(): Array<HTMLElement> {
   return screen.getAllByRole("row").slice(1);
 }
@@ -81,6 +86,21 @@ function dots(): Array<[string, number, number, boolean]> {
     parseFloat(dot.style.bottom),
     dot.querySelector(".hollow") !== null,
   ]);
+}
+
+function closeTo(numbers: Array<number>): Array<unknown> {
+  return numbers.map((number): unknown => expect.closeTo(number));
+}
+
+// Where the elements are, in percent of the chart
+function places(selector: string, side: "left" | "top" | "bottom"): Array<number> {
+  return [...document.querySelectorAll<HTMLElement>(selector)].map((element) => parseFloat(element.style[side]));
+}
+
+function pickedClasses(selector: string): Array<string | undefined> {
+  return [...document.querySelectorAll(selector)].map(
+    (element) => /picked-\d/.exec(element.getAttribute("class") ?? "")?.[0],
+  );
 }
 
 async function click(label: string): Promise<void> {
@@ -127,6 +147,24 @@ it("draws a dot for each fund that is old enough, and one beyond the axes at the
 
   await userEvent.type(screen.getByRole("searchbox"), "young");
   expect(dots()).toHaveLength(1);
+});
+
+// The yields go from -15% to 35%, and the volatility from 0% to 35%
+it("draws the numbers beside the axes and the inflation where a dot with that value is", () => {
+  expect(places(".chart-line", "bottom")).toEqual(closeTo([10, 30, 50, 70, 90, 36.89]));
+  expect(places(".chart-mark", "left")).toEqual(closeTo([0, 28.57, 57.14, 85.71]));
+  expect([...document.querySelectorAll(".chart-line, .chart-mark")].map((mark) => mark.textContent)).toEqual([
+    "-10%",
+    "0%",
+    "10%",
+    "20%",
+    "30%",
+    "0%",
+    "10%",
+    "20%",
+    "30%",
+    "",
+  ]);
 });
 
 it("sorts by a column with the highest first, or by name from A, and the other way at the second click", async () => {
@@ -181,9 +219,7 @@ it("puts a picked fund at the top, with how similarly the others move, until a s
   expect(screen.queryByRole("columnheader", { name: /^Similarity/ })).toBeNull();
 });
 
-it("picks a fund in the chart too, where the others are fainter the more similarly they move", async () => {
-  const opacities = (): Array<string> =>
-    [...document.querySelectorAll<HTMLElement>(".fund-dot .dot")].map((dot) => dot.style.opacity);
+it("picks a fund in the chart too", async () => {
   await click("1 year");
   await click("Since");
 
@@ -192,7 +228,6 @@ it("picks a fund in the chart too, where the others are fainter the more similar
   expect(screen.getByRole("columnheader", { name: /^Similarity/ }).ariaSort).toBe("descending");
   expect(scrolledToElements).toEqual([]);
   expect(dots()[1][0]).toBe("Young Fund8.1% a year · volatility 12.0% · similarity -0.25");
-  expect(opacities()).toEqual(["1", "1"]);
 
   await userEvent.type(screen.getByRole("searchbox"), "young");
   expect(dots()).toHaveLength(2);
@@ -204,8 +239,7 @@ it("picks a fund in the chart too, where the others are fainter the more similar
 
 it("compares up to three funds, where another one takes the place of the last", async () => {
   cleanup();
-  const oldFund = { ...funds[0], similarities: {} };
-  await renderPage(["A", "B", "C", "D"].map((letter) => ({ ...oldFund, fundCode: letter, name: `${letter} Fund` })));
+  await renderPage(["A", "B", "C", "D"].map((letter) => createFund(letter, {})));
 
   await click("D Fund");
   await click("B Fund");
@@ -217,8 +251,46 @@ it("compares up to three funds, where another one takes the place of the last", 
 
   await click("D Fund");
   expect(names()).toEqual(["B Fund", "A Fund", "C Fund", "D Fund"]);
-  expect(rows()[0].querySelector(".picked-1")).not.toBeNull();
-  expect(document.querySelectorAll(".fund-dot .picked-1, .fund-dot .picked-2, .fund-dot .picked-3")).toHaveLength(2);
+  expect(pickedClasses(".fund-dot .dot")).toEqual(["picked-2", "picked-1", undefined, undefined]);
+  expect(pickedClasses("tbody .fund-key")).toEqual(["picked-1", "picked-2"]);
+  expect(pickedClasses("figure .fund-key")).toEqual(["picked-1", "picked-2"]);
+  expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["B Fund", "A Fund"]);
+});
+
+it("compares the others with the first picked fund, and draws them fainter the more similarly they move", async () => {
+  cleanup();
+  await renderPage([
+    createFund("A", { A: 1, B: 0.5, C: 1, D: -0.5 }),
+    createFund("B", { A: 0.5, B: 1, C: 0, D: 0 }),
+    createFund("C", { A: 1, B: 0, C: 1, D: 0 }),
+    createFund("D", { A: -0.5, B: 0, C: 0, D: 1 }),
+  ]);
+
+  await click("A Fund");
+  await click("D Fund");
+  expect(rows().map((row) => within(row).getAllByRole("cell")[0].textContent)).toEqual([
+    "1.00",
+    "-0.50",
+    "1.00",
+    "0.50",
+  ]);
+  expect(
+    [...document.querySelectorAll<HTMLElement>(".fund-dot .dot")].map((dot) => parseFloat(dot.style.opacity)),
+  ).toEqual([1, expect.closeTo(0.6), expect.closeTo(0.2), 1]);
+
+  await click("D Fund");
+  expect(document.querySelectorAll<HTMLElement>(".fund-dot .dot")[3].style.opacity).toBe("1");
+});
+
+// The price before the year began was ten times as high
+it("counts the falls from the highest price within the chosen years", async () => {
+  cleanup();
+  await renderPage([{ ...funds[0], relativePrices: [10, ...Array<number>(260).fill(1), 0.5] }]);
+
+  await click("1 year");
+  await click("Falls over time");
+  await click("Old Fund");
+  expect(document.querySelector("polyline")?.getAttribute("points")).toMatch(/^0,0 1,0 .* 259,0 260,50$/);
 });
 
 // The 3 years have 783 weekdays, and the last of them is the last one of both funds
@@ -231,6 +303,12 @@ it("shows how far the picked funds were below their highest price, as lines that
   await click("Old Fund");
   await click("Young Fund");
   expect(lines()).toEqual(["781,0 782,25", "778,0 779,0 780,50 781,25 782,0"]);
+  // The first one is drawn last, so it lies above the other
+  expect(pickedClasses("polyline")).toEqual(["picked-2", "picked-1"]);
+  // As high as the lines from 0% to -50%, which are a fifth of the chart apart
+  expect(document.querySelector(".fund-chart svg")?.getAttribute("viewBox")).toBe("0 0 783 50");
+  expect(places(".chart-line", "top")).toEqual(closeTo([0, 20, 40, 60, 80, 100]));
+  expect(places(".chart-mark", "left")).toEqual([0, 25, 50, 75, 100]);
   expect(screen.getAllByText(/^-?\d+%$/).map((line) => line.textContent)).toEqual([
     "0%",
     "-10%",
