@@ -1,8 +1,6 @@
-import type IListItem from "../interface/list/IListItem";
-
 export default class FilterTools {
   // Each word may be anywhere in the name, and "arviz 2026" finds "2026.Árvíz.mkv" too
-  static filterByName(items: Array<IListItem>, text: string): Array<IListItem> {
+  static filterByName<T extends { Name: string }>(items: Array<T>, text: string): Array<T> {
     const words = FilterTools.simplify(text).split(/\s+/);
     return items.filter((item) => {
       const name = FilterTools.simplify(item.Name);

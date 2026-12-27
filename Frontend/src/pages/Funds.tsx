@@ -1,17 +1,41 @@
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import FundTable from "../components/funds/FundTable";
+import FundToolbar from "../components/funds/FundToolbar";
 import Icon from "../components/Icon";
+import Constants from "../enum/Constants";
 import useAdminPageData from "../hooks/useAdminPageData";
 import type FundData from "../models/FundData";
 import FundService from "../services/FundService";
+import FilterTools from "../tools/FilterTools";
 import FormatTools from "../tools/FormatTools";
 
 export default function Funds(): JSX.Element {
   const { data: funds } = useAdminPageData(FundService.GetFunds);
+  const [years, setYears] = useState<number>(Constants.DefaultFundYears);
+  const [filter, setFilter] = useState<string>("");
 
   function renderLead(loadedFunds: Array<FundData>): string {
     const lastPriceDate = new Date(Math.max(...loadedFunds.map((fund) => fund.LastPriceDate.getTime())));
-    return `${loadedFunds.length} funds of OTP over the last 3 years, in HUF, until ${FormatTools.formatDate(lastPriceDate)}.`;
+    return `${loadedFunds.length} funds of OTP, in HUF, until ${FormatTools.formatDate(lastPriceDate)}.`;
+  }
+
+  function renderFunds(): JSX.Element {
+    if (!funds) {
+      return (
+        <p className="empty list-loading" role="status">
+          <Icon name="loading" />
+          Loading…
+        </p>
+      );
+    }
+
+    const matchingFunds = FilterTools.filterByName(funds, filter);
+    return (
+      <>
+        <FundTable funds={matchingFunds} years={years} />
+        {matchingFunds.length === 0 ? <p className="empty">No name here matches the filter.</p> : null}
+      </>
+    );
   }
 
   return (
@@ -20,14 +44,8 @@ export default function Funds(): JSX.Element {
         <h1>Funds</h1>
         <p className="lead">{funds ? renderLead(funds) : null} Past performance doesn't guarantee future returns.</p>
       </header>
-      {funds ? (
-        <FundTable funds={funds} years={3} />
-      ) : (
-        <p className="empty list-loading" role="status">
-          <Icon name="loading" />
-          Loading…
-        </p>
-      )}
+      <FundToolbar years={years} onYears={setYears} filter={filter} onFilter={setFilter} />
+      {renderFunds()}
     </div>
   );
 }

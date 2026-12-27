@@ -12,6 +12,23 @@ export default class SortTools {
     return items.toSorted((a, b) => SortTools.compareItems(a, b, sortName, isDescending));
   }
 
+  // Those without a value come last in both directions, and those alike in it by name
+  static sortByValue<T extends { Name: string }>(
+    items: Array<T>,
+    getValue: (item: T) => number | undefined,
+    isDescending: boolean,
+  ): Array<T> {
+    return SortTools.sortByName(items).toSorted((a, b) => {
+      const valueOfA = getValue(a);
+      const valueOfB = getValue(b);
+      if (valueOfA === undefined || valueOfB === undefined) {
+        return Number(valueOfA === undefined) - Number(valueOfB === undefined);
+      }
+
+      return isDescending ? valueOfB - valueOfA : valueOfA - valueOfB;
+    });
+  }
+
   private static compareItems(a: IListItem, b: IListItem, sortName: string, isDescending: boolean): number {
     const difference = SortTools.compareValues(
       a.getSortValue?.(sortName) ?? a.Name,

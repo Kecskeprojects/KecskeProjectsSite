@@ -32,6 +32,11 @@ export default class Constants {
   static PlayerAttachmentType = 3;
   // A chunk the server didn't answer is sent again after each of these
   static UploadRetryDelaysInMs = [2_000, 5_000, 15_000];
+  // The backend gives the funds' figures for each of these numbers of years
+  static FundYears = [1, 3, 5, 10];
+  static DefaultFundYears = 3;
+  static FundNameColumn = "Fund";
+  static DefaultFundColumn = "Yearly yield";
   static SidebarId = "sidebar";
   // On each level of the tree, until "Show all"
   static SidebarFileDirectoryLimit = 6;

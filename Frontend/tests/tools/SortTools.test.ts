@@ -16,6 +16,24 @@ describe("sortByName", () => {
   });
 });
 
+describe("sortByValue", () => {
+  const items = [
+    { Name: "none" },
+    { Name: "b", value: 1 },
+    { Name: "high", value: 2 },
+    { Name: "a", value: 1 },
+  ];
+
+  it.each([
+    { isDescending: true, names: ["high", "a", "b", "none"] },
+    { isDescending: false, names: ["a", "b", "high", "none"] },
+  ])("puts what has no value last (descending: $isDescending), and those alike by name", ({ isDescending, names }) => {
+    const sorted = SortTools.sortByValue(items, (item) => item.value, isDescending);
+
+    expect(sorted.map((item) => item.Name)).toEqual(names);
+  });
+});
+
 describe("sortItems", () => {
   const files = [
     new FileData(file("Videos", "b.mp4", 10, "2026-12-01T10:00:00Z")),

@@ -33,6 +33,29 @@
   vertical-align: bottom;
 }
 
+/* The column the funds are sorted by */
+.fund-table [aria-sort] {
+  color: var(--text);
+}
+
+.fund-table [aria-sort] > .icon {
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+}
+
+/* Its words wrap as the header's do */
+.sort-button {
+  text-align: inherit;
+  word-spacing: inherit;
+}
+
+@media (hover: hover) {
+  .sort-button:hover {
+    color: var(--text);
+  }
+}
+
 .fund-table tbody th {
   font-weight: 500;
 }

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen, within } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import { Route } from "react-router-dom";
 import Funds from "../../src/pages/Funds";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
@@ -46,20 +47,71 @@ const funds = [
 
 setUpFakeBackend();
 
-afterEach(cleanup);
-
-it("compares the funds over 3 years, with a dash for what a younger one has no figures for", async () => {
+beforeEach(async () => {
   answerEveryRequestWith(200, { content: funds });
   renderAt("/funds", <Route path="/funds" element={<Funds />} />, loggedInUser("Admin"));
+  await screen.findByRole("table");
+});
 
-  const rows = (await screen.findAllByRole("row")).slice(1);
-  const texts = rows.map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
+afterEach(cleanup);
+
+function rows(): Array<HTMLElement> {
+  return screen.getAllByRole("row").slice(1);
+}
+
+function names(): Array<string | undefined> {
+  return rows().map((row) => /^\w+ Fund/.exec(within(row).getByRole("rowheader").textContent)?.[0]);
+}
+
+async function click(label: string): Promise<void> {
+  await userEvent.click(screen.getByRole("button", { name: label }));
+}
+
+it("compares the funds over 3 years, with a dash for what a younger one has no figures for", () => {
+  const texts = rows().map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
   expect(texts).toEqual([
     ["2010", "8.1%", "4.5%", "12.0%", "-15.2%", "0.46", "30.0%", "-2.0%"],
     ["2025", "–", "–", "–", "–", "–", "–", "–"],
   ]);
-  expect(within(rows[0]).getByText("Shares · EUR · risk 4/7 · at least 5 years")).toBeDefined();
-  expect(within(rows[1]).getByText("Új · HUF · risk 2/7 · Bármeddig")).toBeDefined();
-  expect(screen.getByText(/^2 funds of OTP over the last 3 years, in HUF, until 22 Dec 2026\./)).toBeDefined();
+  expect(within(rows()[0]).getByText("Shares · EUR · risk 4/7 · at least 5 years")).toBeDefined();
+  expect(within(rows()[1]).getByText("Új · HUF · risk 2/7 · Bármeddig")).toBeDefined();
+  expect(screen.getByText(/^2 funds of OTP, in HUF, until 22 Dec 2026\./)).toBeDefined();
   expect(sentRequests()).toEqual([["get", `${backendUrl}/Fund/GetFunds`]]);
+});
+
+it("shows the figures of the chosen years", async () => {
+  await click("1 year");
+
+  expect(rows().map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual(["50.0%", "8.1%"]);
+  expect(screen.getByRole("button", { name: "1 year", pressed: true })).toBeDefined();
+});
+
+it("sorts by a column with the highest first, or by name from A, and the other way at the second click", async () => {
+  expect(names()).toEqual(["Old Fund", "Young Fund"]);
+
+  await click("Since");
+  expect(names()).toEqual(["Young Fund", "Old Fund"]);
+  expect(screen.getByRole("columnheader", { name: /^Since/ }).ariaSort).toBe("descending");
+  await click("Since");
+  expect(names()).toEqual(["Old Fund", "Young Fund"]);
+
+  await click("Fund");
+  expect(names()).toEqual(["Old Fund", "Young Fund"]);
+  await click("Fund");
+  expect(names()).toEqual(["Young Fund", "Old Fund"]);
+});
+
+it("filters by name, and keeps the order while nothing matches", async () => {
+  await click("Since");
+  const filter = screen.getByRole("searchbox", { name: "Filter by name" });
+
+  await userEvent.type(filter, "old");
+  expect(names()).toEqual(["Old Fund"]);
+
+  await userEvent.type(filter, "x");
+  expect(names()).toEqual([]);
+  expect(screen.getByText("No name here matches the filter.")).toBeDefined();
+
+  await userEvent.clear(filter);
+  expect(names()).toEqual(["Young Fund", "Old Fund"]);
 });

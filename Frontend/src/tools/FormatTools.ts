@@ -59,6 +59,10 @@ export default class FormatTools {
     return FormatTools.formatCount(count, "file");
   }
 
+  static formatYearCount(count: number): string {
+    return FormatTools.formatCount(count, "year");
+  }
+
   // Of a fraction: "5.3%" for 0.0528
   static formatPercent(this: void, fraction: number): string {
     return FormatTools.percentFormat.format(fraction);
