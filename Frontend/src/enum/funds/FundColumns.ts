@@ -7,13 +7,13 @@ const FundColumns: Array<{
   label: string;
   info: string;
   // Nothing if the fund is younger than the years
-  getValue: (fund: FundData, years: number, pickedFund?: FundData) => number | undefined;
+  getValue: (fund: FundData, years: number, firstPickedFund?: FundData) => number | undefined;
   format: (this: void, value: number) => string;
 }> = [
   {
     label: Constants.FundSimilarityColumn,
-    info: "How much the fund moves together with the marked one, from week to week. 1: they always rise and fall together. 0: they have nothing to do with each other. Below 0: one tends to rise when the other falls.",
-    getValue: (fund, years, pickedFund) => pickedFund && fund.getSimilarity(pickedFund, years),
+    info: "How much the fund moves together with the first picked one, from week to week. 1: they always rise and fall together. 0: they have nothing to do with each other. Below 0: one tends to rise when the other falls.",
+    getValue: (fund, years, firstPickedFund) => firstPickedFund && fund.getSimilarity(firstPickedFund, years),
     format: (value) => value.toFixed(2),
   },
   {

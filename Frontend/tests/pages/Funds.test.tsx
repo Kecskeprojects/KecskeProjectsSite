@@ -51,13 +51,15 @@ const funds = [
 setUpFakeBackend();
 setUpFakeScrolling();
 
-beforeEach(async () => {
-  answerEveryRequestWith(200, { content: funds });
-  renderAt("/funds", <Route path="/funds" element={<Funds />} />, loggedInUser("Admin"));
-  await screen.findByRole("table");
-});
+beforeEach(() => renderPage(funds));
 
 afterEach(cleanup);
+
+async function renderPage(content: Array<unknown>): Promise<void> {
+  answerEveryRequestWith(200, { content });
+  renderAt("/funds", <Route path="/funds" element={<Funds />} />, loggedInUser("Admin"));
+  await screen.findByRole("table");
+}
 
 function rows(): Array<HTMLElement> {
   return screen.getAllByRole("row").slice(1);
@@ -184,4 +186,23 @@ it("picks a fund in the chart too, where the others are fainter the more similar
   await click("Old Fund in the chart");
   expect(dots()).toHaveLength(1);
   expect(names()).toEqual(["Young Fund"]);
+});
+
+it("compares up to three funds, where another one takes the place of the last", async () => {
+  cleanup();
+  const oldFund = { ...funds[0], similarities: {} };
+  await renderPage(["A", "B", "C", "D"].map((letter) => ({ ...oldFund, fundCode: letter, name: `${letter} Fund` })));
+
+  await click("D Fund");
+  await click("B Fund");
+  await click("C Fund in the chart");
+  expect(names()).toEqual(["D Fund", "B Fund", "C Fund", "A Fund"]);
+
+  await click("A Fund");
+  expect(names()).toEqual(["D Fund", "B Fund", "A Fund", "C Fund"]);
+
+  await click("D Fund");
+  expect(names()).toEqual(["B Fund", "A Fund", "C Fund", "D Fund"]);
+  expect(rows()[0].querySelector(".picked-1")).not.toBeNull();
+  expect(document.querySelectorAll(".fund-dot .picked-1, .fund-dot .picked-2, .fund-dot .picked-3")).toHaveLength(2);
 });

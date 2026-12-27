@@ -8,9 +8,10 @@ import FormatTools from "../../tools/FormatTools";
 export default function FundChart(props: {
   funds: Array<FundData>;
   years: number;
-  pickedFund: FundData | undefined;
+  pickedFunds: Array<FundData>;
   onPick: (fund: FundData) => void;
 }): JSX.Element {
+  const firstPickedFund = props.pickedFunds.at(0);
   const inflation = props.funds
     .find((fund) => fund.getFigures(props.years))
     ?.getFigures(props.years)
@@ -25,8 +26,8 @@ export default function FundChart(props: {
     return `${((valueOnAxis - axis.Lowest) / (axis.Highest - axis.Lowest)) * 100}%`;
   }
 
-  function getOpacity(similarity: number): number {
-    return 1 - (1 - Constants.FundDotMinOpacity) * Math.max(similarity, 0);
+  function getOpacity(similarity: number | undefined): number {
+    return 1 - (1 - Constants.FundDotMinOpacity) * Math.max(similarity ?? 0, 0);
   }
 
   function renderDot(fund: FundData): JSX.Element | null {
@@ -35,8 +36,9 @@ export default function FundChart(props: {
       return null;
     }
 
-    const isPicked = fund === props.pickedFund;
-    const similarity = isPicked ? undefined : props.pickedFund?.getSimilarity(fund, props.years);
+    const isPicked = props.pickedFunds.includes(fund);
+    const pickedClass = isPicked ? `picked-${props.pickedFunds.indexOf(fund) + 1}` : "";
+    const similarity = fund === firstPickedFund ? undefined : firstPickedFund?.getSimilarity(fund, props.years);
     const { Volatility, YearlyYield } = FundChartAxes;
     const isAtTheEnd = isBeyond(figures.Volatility, Volatility) || isBeyond(figures.YearlyYield, YearlyYield);
     const isOnTheRight = figures.Volatility > Volatility.Highest / 2;
@@ -57,8 +59,8 @@ export default function FundChart(props: {
         }}
       >
         <span
-          className={isAtTheEnd ? "dot hollow" : "dot"}
-          style={{ opacity: similarity === undefined ? 1 : getOpacity(similarity) }}
+          className={`dot ${isAtTheEnd ? "hollow" : ""} ${pickedClass}`}
+          style={{ opacity: isPicked ? 1 : getOpacity(similarity) }}
         />
         <span className={isOnTheRight ? "fund-label on-the-left" : "fund-label"}>
           {fund.Name}
@@ -96,8 +98,8 @@ export default function FundChart(props: {
       </div>
       <p>
         <span>
-          {props.pickedFund
-            ? "The fainter a dot, the more similarly it moves."
+          {firstPickedFund
+            ? "The fainter a dot, the more similarly it moves to the first picked."
             : "Click a dot to see how similarly the others move."}
         </span>
         <span>Volatility</span>

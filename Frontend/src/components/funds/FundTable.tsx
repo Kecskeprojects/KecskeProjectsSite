@@ -9,17 +9,18 @@ import InfoButton from "../InfoButton";
 export default function FundTable(props: {
   funds: Array<FundData>;
   years: number;
-  // The one the others are compared with
-  pickedFund: FundData | undefined;
+  // The others are compared with the first one
+  pickedFunds: Array<FundData>;
   onPick: (fund: FundData) => void;
 }): JSX.Element {
+  const firstPickedFund = props.pickedFunds.at(0);
   // The label of the column the funds are sorted by. The most similar funds come first
   const [sortLabel, setSortLabel] = useState<string>(
-    props.pickedFund ? Constants.FundSimilarityColumn : Constants.DefaultFundColumn,
+    firstPickedFund ? Constants.FundSimilarityColumn : Constants.DefaultFundColumn,
   );
   const [isDescending, setIsDescending] = useState<boolean>(true);
   const header = useRef<HTMLTableSectionElement>(null);
-  const columns = props.pickedFund
+  const columns = firstPickedFund
     ? FundColumns
     : FundColumns.filter(({ label }) => label !== Constants.FundSimilarityColumn);
 
@@ -29,7 +30,7 @@ export default function FundTable(props: {
     setSortLabel(label);
   }
 
-  // The picked fund goes to the top, which may be out of sight
+  // The picked funds go to the top, which may be out of sight
   function pickHandler(fund: FundData): void {
     header.current?.scrollIntoView({ block: "nearest" });
     props.onPick(fund);
@@ -38,7 +39,7 @@ export default function FundTable(props: {
   function sortFunds(funds: Array<FundData>): Array<FundData> {
     const column = columns.find(({ label }) => label === sortLabel);
     if (column) {
-      return SortTools.sortByValue(funds, (fund) => column.getValue(fund, props.years, props.pickedFund), isDescending);
+      return SortTools.sortByValue(funds, (fund) => column.getValue(fund, props.years, firstPickedFund), isDescending);
     }
 
     const fundsByName = SortTools.sortByName(funds);
@@ -61,21 +62,19 @@ export default function FundTable(props: {
   }
 
   function renderFund(fund: FundData): JSX.Element {
+    const isPicked = props.pickedFunds.includes(fund);
+
     return (
       <tr key={fund.FundCode}>
         <th scope="row">
-          <button
-            type="button"
-            className="fund-button"
-            aria-pressed={fund === props.pickedFund}
-            onClick={() => pickHandler(fund)}
-          >
+          {isPicked ? <span className={`fund-key picked-${props.pickedFunds.indexOf(fund) + 1}`} /> : null}
+          <button type="button" className="fund-button" aria-pressed={isPicked} onClick={() => pickHandler(fund)}>
             {fund.Name}
           </button>
           <small>{fund.Details}</small>
         </th>
         {columns.map((column) => {
-          const value = column.getValue(fund, props.years, props.pickedFund);
+          const value = column.getValue(fund, props.years, firstPickedFund);
           return <td key={column.label}>{value === undefined ? "–" : column.format(value)}</td>;
         })}
       </tr>
@@ -89,14 +88,14 @@ export default function FundTable(props: {
           <tr>
             {renderHeader(
               Constants.FundNameColumn,
-              "Below the name: what the fund holds, its currency, its official risk level (7 is the highest), and for how long it is meant to be kept. Click a name to see how similarly the other funds move.",
+              "Below the name: what the fund holds, its currency, its official risk level (7 is the highest), and for how long it is meant to be kept. Click up to three names to compare them, and to see how similarly the others move to the first.",
             )}
             {columns.map((column) => renderHeader(column.label, column.info))}
           </tr>
         </thead>
         <tbody>
-          {props.pickedFund ? renderFund(props.pickedFund) : null}
-          {sortFunds(props.funds.filter((fund) => fund !== props.pickedFund)).map((fund) => renderFund(fund))}
+          {props.pickedFunds.map((fund) => renderFund(fund))}
+          {sortFunds(props.funds.filter((fund) => !props.pickedFunds.includes(fund))).map((fund) => renderFund(fund))}
         </tbody>
       </table>
     </div>

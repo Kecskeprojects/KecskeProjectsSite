@@ -38,7 +38,9 @@ export default class Constants {
   static FundNameColumn = "Fund";
   static DefaultFundColumn = "Yearly yield";
   static FundSimilarityColumn = "Similarity";
-  // Of the dot of a fund that moves exactly as the picked one
+  // With their colors in variables.css
+  static MaxPickedFunds = 3;
+  // Of the dot of a fund that moves exactly as the first picked one
   static FundDotMinOpacity = 0.2;
   static SidebarId = "sidebar";
   // On each level of the tree, until "Show all"

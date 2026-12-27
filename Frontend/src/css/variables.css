@@ -63,6 +63,11 @@
   --danger: #f87171;
   --success: #34d399;
 
+  /* The picked funds: easy to tell apart, also for the color-blind */
+  --fund-1: #338ced;
+  --fund-2: #e76624;
+  --fund-3: #00a888;
+
   /* Light and shadows */
   --glow: color-mix(in srgb, var(--accent) 36%, transparent);
   --shadow-sm: 0 6px 18px -8px rgb(0 0 0 / 60%);
@@ -78,6 +83,9 @@
   --glow: color-mix(in srgb, var(--accent) 22%, transparent);
   --danger: #dc2626;
   --success: #059669;
+  --fund-1: #257de0;
+  --fund-2: #f47230;
+  --fund-3: #00b894;
 }
 
 /* ---- The themes: eight colors each, listed in Themes.ts too ---- */

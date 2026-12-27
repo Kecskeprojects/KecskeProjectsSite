@@ -14,11 +14,15 @@ export default function Funds(): JSX.Element {
   const { data: funds } = useAdminPageData(FundService.GetFunds);
   const [years, setYears] = useState<number>(Constants.DefaultFundYears);
   const [filter, setFilter] = useState<string>("");
-  const [pickedFund, setPickedFund] = useState<FundData>();
+  const [pickedFunds, setPickedFunds] = useState<Array<FundData>>([]);
 
-  // A second click lets the fund go
+  // A second click lets a fund go. If all are picked, another one takes the place of the last
   function pickHandler(fund: FundData): void {
-    setPickedFund(fund === pickedFund ? undefined : fund);
+    setPickedFunds(
+      pickedFunds.includes(fund)
+        ? pickedFunds.filter((pickedFund) => pickedFund !== fund)
+        : [...pickedFunds.slice(0, Constants.MaxPickedFunds - 1), fund],
+    );
   }
 
   function renderLead(loadedFunds: Array<FundData>): string {
@@ -40,17 +44,17 @@ export default function Funds(): JSX.Element {
     return (
       <>
         <FundChart
-          funds={funds.filter((fund) => fund === pickedFund || matchingFunds.includes(fund))}
+          funds={funds.filter((fund) => pickedFunds.includes(fund) || matchingFunds.includes(fund))}
           years={years}
-          pickedFund={pickedFund}
+          pickedFunds={pickedFunds}
           onPick={pickHandler}
         />
-        {/* Made anew for each picked fund, so it starts with its own order */}
+        {/* Made anew when the first picked fund is another one, so it starts with the most similar to it */}
         <FundTable
-          key={pickedFund?.FundCode}
+          key={pickedFunds.at(0)?.FundCode}
           funds={matchingFunds}
           years={years}
-          pickedFund={pickedFund}
+          pickedFunds={pickedFunds}
           onPick={pickHandler}
         />
         {matchingFunds.length === 0 ? <p className="empty">No name here matches the filter.</p> : null}
