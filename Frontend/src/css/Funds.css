@@ -5,9 +5,13 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--panel);
+  /* A row that moves to another place mustn't take the page along */
+  overflow-anchor: none;
 }
 
 .fund-table table {
+  /* Leaves the switch and the filter in sight when a fund is picked */
+  scroll-margin-top: 200px;
   width: 100%;
   border-spacing: 0;
   font-variant-numeric: tabular-nums;
@@ -54,6 +58,14 @@
   .sort-button:hover {
     color: var(--text);
   }
+
+  .fund-button:hover {
+    text-decoration: underline;
+  }
+}
+
+.fund-button {
+  text-align: inherit;
 }
 
 .fund-table tbody th {
@@ -74,6 +86,11 @@
   min-width: 150px;
   background: var(--panel);
   text-align: left;
+}
+
+/* The picked fund. The tint alone would let what is scrolled below the name show through */
+.fund-table tr:has([aria-pressed="true"]) > * {
+  background: linear-gradient(var(--selected), var(--selected)) var(--panel);
 }
 
 /* Too narrow for the headers on one line: each word gets its own, and so does the icon */

@@ -1,4 +1,4 @@
-import { useState, type JSX } from "react";
+import { useRef, useState, type JSX } from "react";
 import Constants from "../../enum/Constants";
 import FundColumns from "../../enum/funds/FundColumns";
 import type FundData from "../../models/FundData";
@@ -10,6 +10,12 @@ export default function FundTable(props: { funds: Array<FundData>; years: number
   // The label of the column the funds are sorted by
   const [sortLabel, setSortLabel] = useState<string>(Constants.DefaultFundColumn);
   const [isDescending, setIsDescending] = useState<boolean>(true);
+  // The one the others are compared with
+  const [pickedFund, setPickedFund] = useState<FundData>();
+  const table = useRef<HTMLTableElement>(null);
+  const columns = pickedFund
+    ? FundColumns
+    : FundColumns.filter(({ label }) => label !== Constants.FundSimilarityColumn);
 
   // Names start from A, and figures with the highest
   function sortHandler(label: string): void {
@@ -17,14 +23,23 @@ export default function FundTable(props: { funds: Array<FundData>; years: number
     setSortLabel(label);
   }
 
-  function sortFunds(): Array<FundData> {
-    const column = FundColumns.find(({ label }) => label === sortLabel);
+  // Puts the fund at the top, and the most similar ones below it. A second click lets it go
+  function pickHandler(fund: FundData): void {
+    const isPicked = fund === pickedFund;
+    setPickedFund(isPicked ? undefined : fund);
+    setSortLabel(isPicked ? Constants.DefaultFundColumn : Constants.FundSimilarityColumn);
+    setIsDescending(true);
+    table.current?.scrollIntoView({ block: "start", inline: "start" });
+  }
+
+  function sortFunds(funds: Array<FundData>): Array<FundData> {
+    const column = columns.find(({ label }) => label === sortLabel);
     if (column) {
-      return SortTools.sortByValue(props.funds, (fund) => column.getValue(fund, props.years), isDescending);
+      return SortTools.sortByValue(funds, (fund) => column.getValue(fund, props.years, pickedFund), isDescending);
     }
 
-    const funds = SortTools.sortByName(props.funds);
-    return isDescending ? funds.toReversed() : funds;
+    const fundsByName = SortTools.sortByName(funds);
+    return isDescending ? fundsByName.toReversed() : fundsByName;
   }
 
   function renderHeader(label: string, info: string): JSX.Element {
@@ -46,11 +61,18 @@ export default function FundTable(props: { funds: Array<FundData>; years: number
     return (
       <tr key={fund.FundCode}>
         <th scope="row">
-          {fund.Name}
+          <button
+            type="button"
+            className="fund-button"
+            aria-pressed={fund === pickedFund}
+            onClick={() => pickHandler(fund)}
+          >
+            {fund.Name}
+          </button>
           <small>{fund.Details}</small>
         </th>
-        {FundColumns.map((column) => {
-          const value = column.getValue(fund, props.years);
+        {columns.map((column) => {
+          const value = column.getValue(fund, props.years, pickedFund);
           return <td key={column.label}>{value === undefined ? "–" : column.format(value)}</td>;
         })}
       </tr>
@@ -59,17 +81,20 @@ export default function FundTable(props: { funds: Array<FundData>; years: number
 
   return (
     <div className="fund-table">
-      <table>
+      <table ref={table}>
         <thead>
           <tr>
             {renderHeader(
               Constants.FundNameColumn,
-              "Below the name: what the fund holds, its currency, its official risk level (7 is the highest), and for how long it is meant to be kept.",
+              "Below the name: what the fund holds, its currency, its official risk level (7 is the highest), and for how long it is meant to be kept. Click a name to see how similarly the other funds move.",
             )}
-            {FundColumns.map((column) => renderHeader(column.label, column.info))}
+            {columns.map((column) => renderHeader(column.label, column.info))}
           </tr>
         </thead>
-        <tbody>{sortFunds().map((fund) => renderFund(fund))}</tbody>
+        <tbody>
+          {pickedFund ? renderFund(pickedFund) : null}
+          {sortFunds(props.funds.filter((fund) => fund !== pickedFund)).map((fund) => renderFund(fund))}
+        </tbody>
       </table>
     </div>
   );

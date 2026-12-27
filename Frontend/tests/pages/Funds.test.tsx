@@ -7,6 +7,7 @@ import Funds from "../../src/pages/Funds";
 import { backendUrl, setUpFakeBackend } from "../common/FakeBackend";
 import { loggedInUser, renderAt } from "../common/Rendering";
 import { answerEveryRequestWith, sentRequests } from "../mocks/AxiosMock";
+import { scrolledToElements, setUpFakeScrolling } from "../mocks/ScrollMock";
 
 const figures = {
   years: 3,
@@ -31,6 +32,7 @@ const funds = [
     riskLevel: 4,
     holdingTime: "Hosszú távra (min. 5 év)",
     figures: [{ ...figures, years: 1, yearlyYield: 0.5 }, figures],
+    similarities: { "1": { HU01: 1, HU02: -0.254 }, "3": { HU01: 1 } },
   },
   {
     fundCode: "HU02",
@@ -42,10 +44,12 @@ const funds = [
     riskLevel: 2,
     holdingTime: "Bármeddig",
     figures: [{ ...figures, years: 1 }],
+    similarities: { "1": { HU01: -0.254, HU02: 1 }, "3": {} },
   },
 ];
 
 setUpFakeBackend();
+setUpFakeScrolling();
 
 beforeEach(async () => {
   answerEveryRequestWith(200, { content: funds });
@@ -114,4 +118,25 @@ it("filters by name, and keeps the order while nothing matches", async () => {
 
   await userEvent.clear(filter);
   expect(names()).toEqual(["Young Fund", "Old Fund"]);
+});
+
+it("puts a picked fund at the top, with how similarly the others move, until a second click", async () => {
+  const similarities = (): Array<string> => rows().map((row) => within(row).getAllByRole("cell")[0].textContent);
+
+  await click("1 year");
+  await click("Young Fund");
+  expect(names()).toEqual(["Young Fund", "Old Fund"]);
+  expect(screen.getByRole("columnheader", { name: /^Similarity/ }).ariaSort).toBe("descending");
+  expect(similarities()).toEqual(["1.00", "-0.25"]);
+  expect(scrolledToElements).toEqual([screen.getByRole("table")]);
+
+  await userEvent.type(screen.getByRole("searchbox"), "old");
+  expect(names()).toEqual(["Young Fund", "Old Fund"]);
+
+  await click("3 years");
+  expect(similarities()).toEqual(["–", "–"]);
+
+  await click("Young Fund");
+  expect(names()).toEqual(["Old Fund"]);
+  expect(screen.queryByRole("columnheader", { name: /^Similarity/ })).toBeNull();
 });

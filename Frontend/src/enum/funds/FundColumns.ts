@@ -1,14 +1,21 @@
 import type FundData from "../../models/FundData";
 import FormatTools from "../../tools/FormatTools";
+import Constants from "../Constants";
 
 // The columns of the fund table after the name
 const FundColumns: Array<{
   label: string;
   info: string;
   // Nothing if the fund is younger than the years
-  getValue: (fund: FundData, years: number) => number | undefined;
+  getValue: (fund: FundData, years: number, pickedFund?: FundData) => number | undefined;
   format: (this: void, value: number) => string;
 }> = [
+  {
+    label: Constants.FundSimilarityColumn,
+    info: "How much the fund moves together with the marked one, from week to week. 1: they always rise and fall together. 0: they have nothing to do with each other. Below 0: one tends to rise when the other falls.",
+    getValue: (fund, years, pickedFund) => pickedFund && fund.getSimilarity(pickedFund, years),
+    format: (value) => value.toFixed(2),
+  },
   {
     label: "Since",
     info: "The year the fund started. A young fund may not have been through bad years yet, so its figures can look better than those of an old one.",

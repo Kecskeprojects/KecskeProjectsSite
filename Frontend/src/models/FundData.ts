@@ -11,6 +11,7 @@ export default class FundData {
   StartYear: number;
   LastPriceDate: Date;
   Figures: Array<FundFiguresData>;
+  Similarities: IFundJson["similarities"];
 
   constructor(data: IFundJson) {
     const type = FundTypes[data.type] ?? data.type;
@@ -22,6 +23,12 @@ export default class FundData {
     this.StartYear = new Date(data.startDate).getFullYear();
     this.LastPriceDate = new Date(data.lastPriceDate);
     this.Figures = ConvertTools.ConvertListToType(FundFiguresData, data.figures);
+    this.Similarities = data.similarities;
+  }
+
+  // Nothing if one of the two is younger than that
+  getSimilarity(fund: FundData, years: number): number | undefined {
+    return this.Similarities[years]?.[fund.FundCode];
   }
 
   // Nothing if the fund is younger than that

@@ -37,6 +37,7 @@ export default class Constants {
   static DefaultFundYears = 3;
   static FundNameColumn = "Fund";
   static DefaultFundColumn = "Yearly yield";
+  static FundSimilarityColumn = "Similarity";
   static SidebarId = "sidebar";
   // On each level of the tree, until "Show all"
   static SidebarFileDirectoryLimit = 6;

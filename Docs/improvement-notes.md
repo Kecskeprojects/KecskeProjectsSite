@@ -94,7 +94,6 @@ Calculated from the prices by static methods in `Backend/Tools/`, for 1, 3, 5 an
 
 Remove a step once it is done. The page can go live as it is, and the rest can follow at any time.
 
-5. **How similarly the funds move:** for one picked fund, a column that shows it for each of the others, to sort by. A grid of all pairs would have 1,540 of them.
 6. **The chart** of yield against risk, a dot for each fund, which follows the switch and the filter. Our own SVG in the theme's colors, so the CSP needs no change.
 7. **Two to four funds side by side,** with their falls over time.
 

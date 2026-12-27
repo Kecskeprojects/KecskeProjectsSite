@@ -12,4 +12,6 @@ export default interface IFundJson {
   riskLevel: number;
   holdingTime: string;
   figures: Array<IFundFiguresJson>;
+  // From -1 to 1, by the number of years and the other fund's code. None for a fund younger than the years
+  similarities: Record<string, Record<string, number | undefined> | undefined>;
 }
