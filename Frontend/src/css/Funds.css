@@ -222,9 +222,13 @@
   text-align: right;
 }
 
-.fund-table thead th,
-.fund-table tr:not(:last-child) > * {
+.fund-table thead th {
   border-bottom: 1px solid var(--line);
+}
+
+/* At the top of each row, as Firefox lets the next row's name cover a line at the bottom */
+.fund-table tbody tr:not(:first-child) > * {
+  border-top: 1px solid var(--line);
 }
 
 .fund-table thead th {
