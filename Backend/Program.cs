@@ -99,6 +99,7 @@ public static class Program
         _ = services.AddScoped<FileStorageService>();
         _ = services.AddSingleton<ThumbnailService>();
         _ = services.AddScoped<FirewallApiService>();
+        _ = services.AddHttpClient<FundService>(ConfigureFundRequests);
 
         //ffmpeg, behind an interface so the tests can replace it
         _ = services.AddSingleton<IMediaToolService, MediaToolService>();
@@ -155,6 +156,13 @@ public static class Program
         }
 
         await httpContext.Response.WriteAsJsonAsync(new GenericResponse(message, isError: true), cancellationToken);
+    }
+
+    private static void ConfigureFundRequests(HttpClient httpClient)
+    {
+        httpClient.Timeout = FundConstants.RequestTimeout;
+        httpClient.DefaultRequestHeaders.AcceptLanguage.ParseAdd(FundConstants.RequestLanguage);
+        httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(FundConstants.RequestUserAgent);
     }
 
     private static void ConfigureCookieAuthentication(CookieAuthenticationOptions options, string? cookieDomain)

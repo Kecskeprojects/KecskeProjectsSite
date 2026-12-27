@@ -1,0 +1,53 @@
+﻿using Backend.Communication.Internal;
+using Backend.Constants;
+using Backend.Tools;
+using DatabaseORM.Tools.Extensions;
+
+namespace Backend.ApiServices;
+
+// Compares OTP's investment funds. Nothing is stored: each time it reads everything from the sources
+public class FundService(HttpClient httpClient, IConfiguration configuration, TimeProvider timeProvider)
+{
+    public async Task<FundSources> ReadSourcesAsync(CancellationToken cancellationToken)
+    {
+        DateOnly today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        List<Fund> funds = FundSourceTools.ReadFunds(await httpClient.GetStringAsync(FundConstants.FundListAddress, cancellationToken));
+        IEnumerable<string> currencies = funds.Select(fund => fund.Currency).Where(currency => currency != FundConstants.Currency).Distinct();
+
+        Task<string> exchangeRates = GetExchangeRatesAsync(currencies, today, cancellationToken);
+        Task<string> inflation = httpClient.GetStringAsync(FundConstants.InflationAddress, cancellationToken);
+        await Task.WhenAll(exchangeRates, inflation, ReadPricesAndDetailsAsync(funds, today, cancellationToken));
+
+        return new FundSources
+        {
+            Funds = funds,
+            ExchangeRates = FundSourceTools.ReadExchangeRates(await exchangeRates),
+            Inflation = FundSourceTools.ReadInflation(await inflation)
+        };
+    }
+
+    // One fund after the other, to go easy on OTP's server
+    private async Task ReadPricesAndDetailsAsync(List<Fund> funds, DateOnly today, CancellationToken cancellationToken)
+    {
+        foreach (Fund fund in funds)
+        {
+            Task<string> prices = httpClient.GetStringAsync(FundSourceTools.GetPriceAddress(fund.FundCode, today), cancellationToken);
+            Task<string> details = httpClient.GetStringAsync(FundSourceTools.GetDetailAddress(fund.FundCode), cancellationToken);
+            fund.Prices = FundSourceTools.ReadPrices(await prices);
+            FundSourceTools.ReadDetails(fund, await details);
+
+            if (!configuration.IsProduction())
+            {
+                int waitInMs = Random.Shared.Next(FundConstants.MinWaitInMs, FundConstants.MaxWaitInMs + 1);
+                await Task.Delay(TimeSpan.FromMilliseconds(waitInMs), timeProvider, cancellationToken);
+            }
+        }
+    }
+
+    private async Task<string> GetExchangeRatesAsync(IEnumerable<string> currencies, DateOnly today, CancellationToken cancellationToken)
+    {
+        using StringContent request = FundSourceTools.CreateExchangeRateRequest(currencies, today);
+        using HttpResponseMessage response = await httpClient.PostAsync(FundConstants.ExchangeRateAddress, request, cancellationToken);
+        return await response.EnsureSuccessStatusCode().Content.ReadAsStringAsync(cancellationToken);
+    }
+}

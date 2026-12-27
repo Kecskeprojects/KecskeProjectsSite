@@ -1,0 +1,35 @@
+﻿namespace Backend.Constants;
+
+public static class FundConstants
+{
+    // The funds are compared in it
+    public const string Currency = "HUF";
+
+    // Only institutions can buy it
+    public const string InstitutionalSeries = "I";
+
+    // Before the first price of any fund
+    public const string FirstDate = "1996-01-01";
+
+    public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(20);
+
+    // Between two funds, in development only, where the page is loaded far more often than once a day
+    public const int MinWaitInMs = 10;
+    public const int MaxWaitInMs = 100;
+
+    // OTP answers some requests only with a language
+    public const string RequestLanguage = "hu";
+    public const string RequestUserAgent = "fund-comparison/1.0";
+
+    public const string OtpAddress = "https://www.otpalapkezelo.hu/apps3/fund-assets/api";
+
+    public static readonly Uri FundListAddress = new($"{OtpAddress}/exchange-rate/init");
+
+    // MNB has it without HTTPS only
+    public static readonly Uri ExchangeRateAddress = new("http://www.mnb.hu/arfolyamok.asmx");
+    public const string ExchangeRateAction = "http://www.mnb.hu/webservices/MNBArfolyamServiceSoap/GetExchangeRates";
+
+    // Eurostat's price level of everything in Hungary, with the average of 2025 as 100
+    public static readonly Uri InflationAddress =
+        new("https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?format=JSON&geo=HU&unit=I25&coicop18=TOTAL");
+}

@@ -67,7 +67,7 @@ A page for the admin that compares OTP's investment funds: past yields, risk, an
 **OTP Alapkezelő**, the JSON API behind their own price pages: `https://www.otpalapkezelo.hu/apps3/fund-assets/api`. It is undocumented, so it can change without notice. Their `robots.txt` blocks nothing.
 - Send `Accept-Language: hu` with every request: without it `fund-details` answers 400.
 - `/exchange-rate/init`: every series (120). The fund and its series letter are only in the name (`... "A" sorozat`, or no letter if there is one series).
-- `{isin}` below is the international number of a security.
+- `{isin}` below is the international number of a security, `Fund.FundCode` in the code.
 - `/yield-graph/data/{isin}?type=ASSET_PRICE&start-date=yyyy-MM-dd&end-date=yyyy-MM-dd`: daily prices, the whole history in one answer. Both dates are needed. A few days come twice with the same price.
 - `/fund-details/{isin}`: all series of the fund, with the official risk level (1-7) and the recommended holding time.
 - `/yield/risk-indicator/{isin}` and `/yield/retrospective-yields/{isin}`: OTP's own volatility, Sharpe ratio, largest fall and yields at the last month's end, for 53 of the funds. Only to check ours against.
@@ -93,8 +93,7 @@ Calculated from the prices by static methods in `Backend/Tools/`, for 1, 3, 5 an
 
 Remove a step once it is done. The page can go live after step 4, and the rest can follow at any time.
 
-1. Read the funds, their prices, the exchange rates and the inflation.
-2. Calculate the figures.
+2. Calculate the figures from what `FundService.ReadSourcesAsync` reads.
 3. The endpoint, for admins only.
 4. The page with the table: sortable, with a name filter and a switch for the period, and the risk level and holding time below a fund's name.
 5. **How similarly the funds move:** for one picked fund, a column that shows it for each of the others, to sort by. A grid of all pairs would have 1,540 of them.
