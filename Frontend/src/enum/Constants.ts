@@ -46,8 +46,8 @@ export default class Constants {
   static MaxPickedFunds = 3;
   // Of the dot of a fund that moves exactly as the first picked one
   static FundDotMinOpacity = 0.2;
-  // In percent: how far apart the lines of the growth chart can be
-  static FundGrowthSteps = [5, 10, 20, 50, 100, 200, 500];
+  // In percent: how far apart the lines of the axis can be, in a chart over time
+  static FundChartSteps = [5, 10, 20, 50, 100, 200, 500];
   static SidebarId = "sidebar";
   // On each level of the tree, until "Show all"
   static SidebarFileDirectoryLimit = 6;
