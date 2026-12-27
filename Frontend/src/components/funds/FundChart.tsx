@@ -1,6 +1,6 @@
 import { useState, type JSX } from "react";
 import type FundData from "../../models/FundData";
-import FundFallChart from "./FundFallChart";
+import FundGrowthChart from "./FundGrowthChart";
 import FundRiskChart from "./FundRiskChart";
 
 export default function FundChart(props: {
@@ -11,20 +11,25 @@ export default function FundChart(props: {
   pickedFunds: Array<FundData>;
   onPick: (fund: FundData) => void;
 }): JSX.Element {
-  const [isShowingFalls, setIsShowingFalls] = useState<boolean>(false);
+  const [isShowingGrowth, setIsShowingGrowth] = useState<boolean>(false);
 
   return (
     <figure className="fund-chart">
       <div className="pills small" role="group" aria-label="Chart">
-        <button type="button" className="pill" aria-pressed={!isShowingFalls} onClick={() => setIsShowingFalls(false)}>
+        <button
+          type="button"
+          className="pill"
+          aria-pressed={!isShowingGrowth}
+          onClick={() => setIsShowingGrowth(false)}
+        >
           Yield against risk
         </button>
-        <button type="button" className="pill" aria-pressed={isShowingFalls} onClick={() => setIsShowingFalls(true)}>
-          Falls over time
+        <button type="button" className="pill" aria-pressed={isShowingGrowth} onClick={() => setIsShowingGrowth(true)}>
+          Growth over time
         </button>
       </div>
-      {isShowingFalls ? (
-        <FundFallChart pickedFunds={props.pickedFunds} years={props.years} lastDate={props.lastDate} />
+      {isShowingGrowth ? (
+        <FundGrowthChart pickedFunds={props.pickedFunds} years={props.years} lastDate={props.lastDate} />
       ) : (
         <FundRiskChart
           funds={props.funds}

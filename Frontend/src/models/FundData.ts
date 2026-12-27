@@ -38,13 +38,4 @@ export default class FundData {
   getFigures(years: number): FundFiguresData | undefined {
     return this.Figures.find((figures) => figures.Years === years);
   }
-
-  // On each of the last days: -0.2 if the price was a fifth below its highest one in this time so far
-  getFalls(dayCount: number): Array<number> {
-    let highestPrice = 0;
-    return this.RelativePrices.slice(-dayCount).map((price) => {
-      highestPrice = Math.max(highestPrice, price);
-      return price / highestPrice - 1;
-    });
-  }
 }

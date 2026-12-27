@@ -73,6 +73,11 @@
   border-top: 1px solid var(--line);
 }
 
+/* Above it a fund gained, below it it lost */
+.chart-line.zero {
+  border-color: var(--muted);
+}
+
 .chart-line.dashed {
   border-top: 1.5px dashed var(--muted);
 }

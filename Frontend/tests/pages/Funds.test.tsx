@@ -294,41 +294,53 @@ it("compares the others with the first picked fund, and draws them fainter the m
 });
 
 // The price before the year began was ten times as high
-it("counts the falls from the highest price within the chosen years", async () => {
+it("counts the growth from the first day of the chosen years", async () => {
   cleanup();
   await renderPage([{ ...funds[0], relativePrices: [10, ...Array<number>(260).fill(1), 0.5] }]);
 
   await click("1 year");
-  await click("Falls over time");
+  await click("Growth over time");
   await click("Old Fund");
   expect(document.querySelector("polyline")?.getAttribute("points")).toMatch(/^0,0 1,0 .* 259,0 260,50$/);
 });
 
 // The 3 years have 783 weekdays, and the last of them is the last one of both funds
-it("shows how far the picked funds were below their highest price, as lines that end on the same day", async () => {
+it("shows how much the prices of the picked funds have changed, but for those younger than the years", async () => {
+  cleanup();
+  await renderPage([
+    funds[0],
+    { ...createFund("Halved", {}), relativePrices: [2, 1.5, 1] },
+    { ...createFund("Young", {}), figures: [] },
+  ]);
   const lines = (): Array<string | null> =>
-    [...document.querySelectorAll(".fund-chart polyline")].map((line) => line.getAttribute("points"));
-  await click("Falls over time");
+    [...document.querySelectorAll("polyline")].map((line) => line.getAttribute("points"));
+  await click("Growth over time");
   expect(lines()).toEqual([]);
+  expect(
+    screen.getByText("Click up to three names in the table to see how their prices have changed since Dec 2023."),
+  ).toBeDefined();
 
-  await click("Old Fund");
   await click("Young Fund");
-  expect(lines()).toEqual(["781,0 782,25", "778,0 779,0 780,50 781,25 782,0"]);
-  // The first one is drawn last, so it lies above the other
-  expect(pickedClasses("polyline")).toEqual(["picked-2", "picked-1"]);
-  // As high as the lines from 0% to -50%, which are a fifth of the chart apart
-  expect(document.querySelector(".fund-chart svg")?.getAttribute("viewBox")).toBe("0 0 783 50");
+  await click("Old Fund");
+  await click("Halved Fund");
+  // From +200% at the top down to -50%. The one picked first is drawn last, so it lies above the other
+  expect(lines()).toEqual(["780,200 781,225 782,250", "778,200 779,100 780,200 781,150 782,0"]);
+  expect(pickedClasses("polyline")).toEqual(["picked-3", "picked-2"]);
+  expect(document.querySelector(".fund-chart svg")?.getAttribute("viewBox")).toBe("0 0 783 250");
   expect(places(".chart-line", "top")).toEqual(closeTo([0, 20, 40, 60, 80, 100]));
-  expect(places(".chart-mark", "left")).toEqual([0, 25, 50, 75, 100]);
-  expect(screen.getAllByText(/^-?\d+%$/).map((line) => line.textContent)).toEqual([
+  expect([...document.querySelectorAll(".chart-line")].map((line) => line.textContent)).toEqual([
+    "+200%",
+    "+150%",
+    "+100%",
+    "+50%",
     "0%",
-    "-10%",
-    "-20%",
-    "-30%",
-    "-40%",
     "-50%",
   ]);
-  expect(screen.getAllByText(/^\w+ 20\d\d$/).map((date) => date.textContent)).toEqual([
+  expect(
+    screen.getByText(/since Dec 2023, in HUF: .* Younger than 3 years and not shown: Young Fund\.$/),
+  ).toBeDefined();
+  expect(places(".chart-mark", "left")).toEqual([0, 25, 50, 75, 100]);
+  expect([...document.querySelectorAll(".chart-mark")].map((date) => date.textContent)).toEqual([
     "Dec 2023",
     "Sept 2024",
     "Jun 2025",
