@@ -16,15 +16,12 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 What is set on the server by hand, and how, is in `Deployment/Server-Setup.txt` of the `Build` repository, for a reinstall too. Only what is still to do is here.
 
 **At the go-live:**
-- The page's headers and files (since 2026-12-26): `curl.exe -sI https://kecske-projects.hu/` shows `Strict-Transport-Security: max-age=86400`, and neither `Server` nor `X-Powered-By`. `https://kecske-projects.hu/assets/` and `https://kecske-projects.hu/api/appsettings.json` give an error (403 or 404) in a browser. If every page is an error 500.19, the server's IIS refuses something in a `web.config` that IIS Express took.
-- Before the deploy: `RegistrationCode` in the production `appsettings.json` (the `Build` repository) needs a code, chosen by the owner. Without one nobody can register, the first admin included. Check: registering with a wrong code is refused, and with the right one it works.
-- The server has no database for the site yet (the owner, 2026-12-26), so it starts with a new one, which `Update-Database.cmd` makes (`CLAUDE.md`, *Deployment*). The setup file has the steps, the app pool's login, and the first admin account.
 - An upload into each shared category works, and so do the thumbnails: the app pool has only the rights every account has on the drive (since 2026-12-26; tried on a folder with the same rights).
 - The log has who did what: log in, open the newest file in the backend's `BackendLogs` folder, and find the line with the account and the address. An address of the router there would mean that the visitors' own ones don't arrive.
 - The login outlasts a restart: log in, recycle the app pool, and reload the page.
 
 **After the go-live:**
-- **HSTS for a year.** The first deploy with the header sets a day (`max-age=86400`). After a week without trouble, set `max-age=31536000` in `frontend-web.config` and deploy again. The certificate has to renew by itself before that, as nobody can click past the warning about an expired one. Check: `curl.exe -sI https://kecske-projects.hu/ | findstr /i strict`.
+- **HSTS for a year.** The first deploy with the header sets a day (`max-age=86400`). After a week without trouble, set `max-age=31536000` in `frontend-web.config` and deploy again. The certificate has to renew by itself before that, as nobody can click past the warning about an expired one. Check: `curl.exe -sI https://www.kecske-projects.hu/ | findstr /i strict`.
 - **Dynamic IP Restrictions**, so one address can't send too many requests at once. The role service for it is installed. The site > *IP Address and Domain Restrictions* > *Edit Dynamic Restriction Settings*: 200 requests at once, 1000 in 10,000 ms, and *Enable Logging Only Mode*. Use the site for a week: open large folders, play films, upload. If IIS's log has no line of ours with the status 403 and the substatus 501 or 502, turn the logging mode off; otherwise raise the numbers.
 
 **After the go-live, RDP from outside**, once the Firewall page works. The router passes on the visitors' own addresses (IIS's logs, 2026-12-26), so the whitelist sees who connects.
@@ -86,8 +83,7 @@ Components, helpers and test fakes come with the first step that uses them, so n
 10. **User accounts and the blocklist** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
     - On the server, after the deploy: block a phone's mobile address, check that the site no longer opens there, and look at the *Server Blocklist* rule in Windows Firewall. Remove the address again: the site opens, and the rule is gone, as it exists only while it holds addresses.
 11. **The page for the file directories' rows, *Shared folders*** (built 2026-12-25, tried in Chrome on the dev PC against made-up answers). What is left:
-    - On the server, after the deploy: share a folder, change its roles and stop sharing it, and look each time at what an account without the Admin role sees. Rename a shared folder in the Explorer: the page lists it first, as not found.
-    - On the server, before the page is used: `AllowedCategories` in the backend's `appsettings.json` names every first-level folder of the drive that may be shared, spelled as in the Explorer. Check: share each of them on the page, and then try one that isn't in it, which has to be refused.
+    - On the server, after the deploy: rename a shared folder in the Explorer: the page lists it first, as not found.
 12. **Profile** (built 2026-12-25, tried in Chrome and Firefox on the dev PC against the real backend's code). What is left:
     - On the server, after the deploy: change the password on the PC while a phone is signed in with the same account. The PC stays signed in, and the phone asks for the login at its next click.
     - Left out: theme cards (the sidebar has the themes), the dates of the registration and the last login, and typing the new password twice.
@@ -111,23 +107,8 @@ The points for these steps so far:
   - The backend compiled ahead (`PublishReadyToRun`): the first requests after a start take 0.85 instead of 1.3 seconds together, for 14 MB more to publish. IIS is set to start the backend before a visitor comes (see below).
   - Not measured: the server's own drive, Safari on an iPhone, and the memory over a long session.
 - **What the live server must have.** Each step that brings one of these gives the check to run on the server:
-  - the schema, in a new database (the server has none for the site yet), made by `Update-Database.cmd`, without test accounts. Check: log in as an admin, share the folders on the *Shared folders* page, and they are in the sidebar.
-  - deep links reach `index.html`, also for a folder with `img` or `api` in its name (the rule was changed and tried on IIS Express 2026-12-19, not on the server yet)
-  - the backend answers at the site's own address, with `www` and without: the frontend calls `/api` there since 2026-12-23. Check: `https://kecske-projects.hu/api/Account/GetLoggedInAccount` and the same with `www.` both answer with JSON in a browser, not with the site's page.
-  - one login counts at both addresses (`CookieDomain` in the backend's settings since 2026-12-23). Check: log in at `https://www.kecske-projects.hu`, then open `https://kecske-projects.hu`: you are logged in there too, and after a logout at one, a reload of the other asks for the login.
-  - `.wasm` is served as `application/wasm`; `frontend-web.config` sets it since 2026-12-23. Check: open a video with the DevTools' Network tab open, and look at the `Content-Type` of `movi-….wasm`.
-  - IIS compresses the site's script and `.wasm` the first time they are asked for (both set on the server 2026-12-26; without it, nearly every first visit would get 4 MB instead of 1.2). Check after two minutes without a visitor, in PowerShell on any PC. The script has about 1,170,000 bytes and Movi's file about 2,240,000 if they are compressed, and 4,035,000 and 5,650,000 if they aren't. Chrome on the dev PC can't show it: ESET unpacks the files before they reach the browser.
-    ```powershell
-    $site = 'https://kecske-projects.hu'
-    $script = [regex]::Match((curl.exe -s "$site/login"), '/assets/index-[^"]+\.js').Value
-    curl.exe -s -H "Accept-Encoding: gzip" -o NUL -w "script: %{size_download}\n" "$site$script"
-    $movi = [regex]::Match((curl.exe -s "$site$script"), '/assets/movi-[\w-]+\.wasm').Value
-    curl.exe -s -H "Accept-Encoding: gzip" -o NUL -w "movi: %{size_download}\n" "$site$movi"
-    ```
-  - browsers ask for the page each time, and keep the files with a hash in their name for a year (`frontend-web.config`, 2026-12-26). Without it, a browser showed the old page after a deploy without asking. Check: `curl.exe -sI https://kecske-projects.hu/files` has `Cache-Control: no-cache` and still `X-Frame-Options: DENY`. A browser that has the old page from before this rule may keep it for some days: Ctrl+F5 gets the new one.
   - a folder with very many videos opens in good time after a restart. The first listing reads one small file per video from `.thumbnails` (kept in memory afterwards), which could take around 5 seconds for 1,000 videos on a hard disk (an estimate, 2026-12-26). Check: recycle the app pool, and open the largest folder. If it is slow, the facts of a folder could go into one file.
-  - ffmpeg and ffprobe run from the configured folder (`D:\Utilities\ffmpeg`, holding the two files themselves, not a `bin` folder below) under the app pool's identity
-  - the app pool can write `.thumbnails` and `.uploads` at the root of the base file directory
+  - the app pool can write `.uploads` at the root of the base file directory
   - after a recycle of the app pool, the backend starts without a visitor. The IIS settings for it are made (2026-12-22), but it needs the site's `web.config` of the next deploy: with the one before, the HTTPS redirect may catch the preload request. IIS Express can't preload, so only the server shows it. Check: recycle it, open no page, and see whether "started successfully" was logged at that time: `Get-WinEvent -MaxEvents 3 -FilterHashtable @{LogName='Application'; ProviderName='IIS*AspNetCore Module V2'; Id=1032}`. (That the pool's process runs proves nothing: `AlwaysRunning` starts it with or without the backend.)
   - no hidden `.partial` files are left in the categories from before 2026-12-22, when unfinished uploads moved to `.uploads`: the cleanup no longer looks there, so delete them by hand
 - **Real devices:** an iPhone, an Android phone and Windows, in Chrome and Firefox, and `fonts.html` on each. In a long list, scroll fast and check that the rows keep up.
