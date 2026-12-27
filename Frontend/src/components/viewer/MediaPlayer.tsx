@@ -27,6 +27,7 @@ export default function MediaPlayer(props: IMediaPlayerProps): JSX.Element {
     }
 
     MoviTools.setBufferSize(element, bufferInMB);
+    MoviTools.keepSeeksApart(element);
     element.addEventListener("audiostripchange", (e) => setIsBar((e as CustomEvent<{ strip: boolean }>).detail.strip));
 
     // Each styled subtitle track gets its own renderer, and every other track is Movi's to show

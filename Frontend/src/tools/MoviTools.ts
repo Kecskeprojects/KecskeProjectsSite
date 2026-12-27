@@ -12,6 +12,37 @@ export default class MoviTools {
     });
   }
 
+  // A second click on the seek bar would otherwise read the file while the first one still does, which Movi takes for
+  // the end of the sound. Of the clicks made while a seek runs, only the last one counts
+  static keepSeeksApart(element: MoviElement): void {
+    element.addEventListener("statechange", () => {
+      const player = element.player;
+      if (!player || Object.hasOwn(player, "seek")) {
+        return;
+      }
+
+      const seek = player.seek.bind(player);
+      let runningSeek: Promise<void> | undefined;
+      let seekCount = 0;
+      player.seek = async (...request) => {
+        const seekNumber = ++seekCount;
+        while (runningSeek) {
+          await runningSeek.catch(() => undefined);
+          if (seekNumber !== seekCount) {
+            return;
+          }
+        }
+
+        runningSeek = seek(...request);
+        try {
+          await runningSeek;
+        } finally {
+          runningSeek = undefined;
+        }
+      };
+    });
+  }
+
   // The player puts its right-click menu at the end of the page, where the viewer would cover it
   static keepMenuIn(frame: HTMLElement): () => void {
     const menuMover = new MutationObserver(() => {
