@@ -43,6 +43,18 @@ export default class MoviTools {
     });
   }
 
+  // Movi wakes the sound after a seek only if it already sleeps, and Firefox takes some milliseconds to put it to sleep
+  static wakeSoundOnPlay(element: MoviElement): void {
+    element.addEventListener("statechange", () => {
+      const player = element.player;
+      if (player?.getState() === "playing") {
+        // eslint-disable-next-line @typescript-eslint/dot-notation -- private in Movi, and TypeScript allows it only like this
+        const { audioContext } = player["audioRenderer"] as { audioContext: AudioContext | null };
+        void audioContext?.resume();
+      }
+    });
+  }
+
   // The player puts its right-click menu at the end of the page, where the viewer would cover it
   static keepMenuIn(frame: HTMLElement): () => void {
     const menuMover = new MutationObserver(() => {

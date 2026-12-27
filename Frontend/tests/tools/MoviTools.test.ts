@@ -23,6 +23,23 @@ function createPlayer(): FakePlayer {
   return player;
 }
 
+describe("wakeSoundOnPlay", () => {
+  it.each([
+    ["playing", 1],
+    ["buffering", 0],
+    ["paused", 0],
+  ])("for the state %s, wakes the sound %i times, whether it seems awake or not", (state, times) => {
+    const audioContext = { state: "running", resume: vi.fn(() => Promise.resolve()) };
+    const player = { getState: () => state, audioRenderer: { audioContext } };
+    const element = Object.assign(new EventTarget(), { player }) as unknown as MoviElement;
+    MoviTools.wakeSoundOnPlay(element);
+
+    element.dispatchEvent(new Event("statechange"));
+
+    expect(audioContext.resume).toHaveBeenCalledTimes(times);
+  });
+});
+
 describe("keepSeeksApart", () => {
   it("starts a seek at once if none is running", () => {
     const player = createPlayer();
