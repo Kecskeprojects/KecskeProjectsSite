@@ -1,4 +1,3 @@
-import InputTypes from "../../../enum/InputTypes";
 import type IInputForEdit from "../../../interface/input/IInputForEdit";
 import type IWindowButton from "../../../interface/window/IWindowButton";
 import type IWindowDescription from "../../../interface/window/IWindowDescription";
@@ -7,52 +6,41 @@ import type ResponseObject from "../../../models/ResponseObject";
 import FileDirectoryService from "../../../services/FileDirectoryService";
 import RoleTools from "../../../tools/RoleTools";
 
-// Shares a folder with the switched on roles, or changes those of a shared one, or removes it
+// Changes the roles of a shared folder, or removes it
 export default class FileDirectoryRowWindowDescription implements IWindowDescription {
-  title: string;
-  lead: string;
-  buttonText: string;
-  serviceFunction: (form: FormData) => Promise<ResponseObject>;
-  inputArray: Array<IInputForEdit>;
-  extraButtons?: Array<IWindowButton>;
+  private readonly row: FileDirectoryRowData;
+  private readonly roles: Array<string>;
 
-  // Without a row, the path is typed
-  constructor(roles: Array<string>, row?: FileDirectoryRowData) {
-    this.title = row?.Name ?? "Share a folder";
+  serviceFunction = (form: FormData): Promise<ResponseObject> =>
+    FileDirectoryService.SaveFileDirectoryRow(this.row.Name, RoleTools.getSwitchedOnRoles(this.roles, form));
 
-    // The backend would refuse to save it
-    if (row?.IsMissing) {
-      this.lead = "It's no longer on the drive. If it was renamed, remove it here, and share it under its new name.";
-      this.buttonText = "Remove from the list";
-      this.serviceFunction = () => FileDirectoryService.RemoveFileDirectoryRow(row.Name);
-      this.inputArray = [];
-      return;
-    }
+  constructor(row: FileDirectoryRowData, roles: Array<string>) {
+    this.row = row;
+    this.roles = roles;
+  }
 
-    this.lead = "Switch on the roles that may open it. With none, every account may.";
-    this.buttonText = row ? "Save the roles" : "Share the folder";
-    this.serviceFunction = (form) =>
-      FileDirectoryService.SaveFileDirectoryRow(
-        row?.Name ?? (form.get("path") as string).trim(),
-        RoleTools.getSwitchedOnRoles(roles, form),
-      );
-    this.inputArray = RoleTools.getInputs(roles, row?.Roles);
+  getTitle(): string {
+    return this.row.Name;
+  }
 
-    if (row) {
-      this.extraButtons = [
-        {
-          text: row.IsCategory ? "Stop sharing" : "Remove the restriction",
-          serviceFunction: () => FileDirectoryService.RemoveFileDirectoryRow(row.Name),
-        },
-      ];
-    } else {
-      this.inputArray.unshift({
-        label: "Path, such as Videos/Private",
-        name: "path",
-        inputType: InputTypes.Text,
-        isRequired: true,
-        autoComplete: "off",
-      });
-    }
+  getLead(): string {
+    return "Switch on the roles that may open it. With none, every account may.";
+  }
+
+  getButtonText(): string {
+    return "Save the roles";
+  }
+
+  getInputArray(): Array<IInputForEdit> {
+    return RoleTools.getInputs(this.roles, this.row.Roles);
+  }
+
+  getExtraButtons(): Array<IWindowButton> {
+    return [
+      {
+        text: this.row.IsCategory ? "Stop sharing" : "Remove the restriction",
+        serviceFunction: () => FileDirectoryService.RemoveFileDirectoryRow(this.row.Name),
+      },
+    ];
   }
 }

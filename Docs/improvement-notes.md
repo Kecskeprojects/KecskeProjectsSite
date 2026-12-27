@@ -4,12 +4,11 @@ Open work, kept so it can be picked up later. Items are removed once they are ap
 
 ## 1. After the go-live
 
-The redesign is built, and the site is live since 2026-12-27, at https://www.kecske-projects.hu. The owner has tried it there, on the server, in Firefox and Chrome on Windows, and on an Android phone, and nothing is left to do for it. Next are the points on the code in section 2. What is set on the server by hand, and how, is in `Deployment/Server-Setup.txt` of the `Build` repository, for a reinstall too.
+The redesign is built, and the site is live since 2026-12-27, at https://www.kecske-projects.hu. The owner has tried it there, on the server, in Firefox and Chrome on Windows, and on an Android phone, and nothing is left to do for it. Next is the point on the code in section 2. What is set on the server by hand, and how, is in `Deployment/Server-Setup.txt` of the `Build` repository, for a reinstall too.
 
 ## 2. The frontend
 
-**Two points on the code, to look at with the owner once the site runs well (the owner, 2026-12-26).** How each is solved isn't decided yet.
-- **The constructors of the window descriptions should do as little as possible.** The fields (`inputArray`), the extra buttons and the like belong outside of them. Five of the eleven have a constructor, and each makes its `inputArray` there: `AccountWindowDescription` (its extra buttons and its title too), `AllowOwnAddressWindowDescription`, `FileDirectoryRowWindowDescription`, `RegisterWindowDescription` and `UploadWindowDescription`. Mostly it is there because a field's `startValue` comes from what is edited; for the registration that is only the code of an invite link.
+**A point on the code, to look at with the owner (the owner, 2026-12-26).** How it is solved isn't decided yet.
 - **There are far too many interfaces.** To find out: which of them have a reason. Counted 2026-12-26: 50 of the 164 files in `src/` are one. 28 of these are used by a single file, and all but one are the props of a component (`I...Props`). Eight describe the backend's JSON (`interface/json/`), nearly all of them used only by the model made from it and the service that asks for it. The rule of one interface per file (`CLAUDE.md`) makes each of them a file of its own.
 
 **Not decided yet:**

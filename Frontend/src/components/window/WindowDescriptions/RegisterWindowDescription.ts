@@ -5,16 +5,28 @@ import type IWindowDescription from "../../../interface/window/IWindowDescriptio
 import AccountService from "../../../services/AccountService";
 
 export default class RegisterWindowDescription implements IWindowDescription {
-  title = "Join the library";
-  lead =
-    "An admin gives you the code, and lets your account in. You'll get a secret key; keep it, it resets your password.";
-  buttonText = "Create account";
+  private readonly inviteCode: string;
+
   serviceFunction = AccountService.Register;
 
-  inputArray: Array<IInputForEdit>;
-
   constructor(inviteCode: string) {
-    this.inputArray = [
+    this.inviteCode = inviteCode;
+  }
+
+  getTitle(): string {
+    return "Join the library";
+  }
+
+  getLead(): string {
+    return "An admin gives you the code, and lets your account in. You'll get a secret key; keep it, it resets your password.";
+  }
+
+  getButtonText(): string {
+    return "Create account";
+  }
+
+  getInputArray(): Array<IInputForEdit> {
+    return [
       {
         label: "User name",
         name: "username",
@@ -38,7 +50,7 @@ export default class RegisterWindowDescription implements IWindowDescription {
         inputType: InputTypes.Text,
         isRequired: true,
         autoComplete: "off",
-        startValue: inviteCode,
+        startValue: this.inviteCode,
       },
     ];
   }

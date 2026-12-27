@@ -5,31 +5,39 @@ import type IWindowDescription from "../../../interface/window/IWindowDescriptio
 import AccountService from "../../../services/AccountService";
 
 export default class LoginWindowDescription implements IWindowDescription {
-  title = "Welcome back";
-  buttonText = "Sign in";
   serviceFunction = AccountService.Login;
 
-  inputArray: Array<IInputForEdit> = [
-    {
-      label: "User name",
-      name: "username",
-      inputType: InputTypes.Text,
-      isRequired: true,
-      maxLength: Constants.MaxUserNameLength,
-      autoComplete: "username",
-    },
-    {
-      label: "Password",
-      name: "password",
-      inputType: InputTypes.Password,
-      isRequired: true,
-      maxLength: Constants.MaxPasswordLength,
-      autoComplete: "current-password",
-    },
-    {
-      label: "Remember this device",
-      name: "rememberMe",
-      inputType: InputTypes.Checkbox,
-    },
-  ];
+  getTitle(): string {
+    return "Welcome back";
+  }
+
+  getButtonText(): string {
+    return "Sign in";
+  }
+
+  getInputArray(): Array<IInputForEdit> {
+    return [
+      {
+        label: "User name",
+        name: "username",
+        inputType: InputTypes.Text,
+        isRequired: true,
+        maxLength: Constants.MaxUserNameLength,
+        autoComplete: "username",
+      },
+      {
+        label: "Password",
+        name: "password",
+        inputType: InputTypes.Password,
+        isRequired: true,
+        maxLength: Constants.MaxPasswordLength,
+        autoComplete: "current-password",
+      },
+      {
+        label: "Remember this device",
+        name: "rememberMe",
+        inputType: InputTypes.Checkbox,
+      },
+    ];
+  }
 }

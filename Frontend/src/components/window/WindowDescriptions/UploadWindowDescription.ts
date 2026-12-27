@@ -6,27 +6,35 @@ import FileRouteTools from "../../../tools/files/FileRouteTools";
 import UploadStore from "../../../utilities/UploadStore";
 
 export default class UploadWindowDescription implements IWindowDescription {
-  title: string;
-  buttonText = "Upload";
-  serviceFunction: (form: FormData) => Promise<ResponseObject>;
+  private readonly path: string;
 
-  inputArray: Array<IInputForEdit> = [
-    {
-      label: "Drop files here or anywhere, or",
-      name: "files",
-      inputType: InputTypes.DropArea,
-      isRequired: true,
-    },
-  ];
+  // The UploadStore sends them and tells what came of them, so the form has nothing to wait for
+  serviceFunction = (form: FormData): Promise<ResponseObject> => {
+    const files = form.getAll("files") as Array<File>;
+    UploadStore.add(files, this.path);
+    return Promise.resolve(new ResponseObject({ content: files.length }));
+  };
 
   constructor(path: string) {
-    this.title = `Upload to ${FileRouteTools.getName(path)}`;
+    this.path = path;
+  }
 
-    // The UploadStore sends them and tells what came of them, so the form has nothing to wait for
-    this.serviceFunction = (form) => {
-      const files = form.getAll("files") as Array<File>;
-      UploadStore.add(files, path);
-      return Promise.resolve(new ResponseObject({ content: files.length }));
-    };
+  getTitle(): string {
+    return `Upload to ${FileRouteTools.getName(this.path)}`;
+  }
+
+  getButtonText(): string {
+    return "Upload";
+  }
+
+  getInputArray(): Array<IInputForEdit> {
+    return [
+      {
+        label: "Drop files here or anywhere, or",
+        name: "files",
+        inputType: InputTypes.DropArea,
+        isRequired: true,
+      },
+    ];
   }
 }

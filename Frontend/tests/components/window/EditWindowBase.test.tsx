@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import EditWindowBase from "../../../src/components/window/EditWindowBase";
 import InputTypes from "../../../src/enum/InputTypes";
 import type IInputForEdit from "../../../src/interface/input/IInputForEdit";
+import type IWindowButton from "../../../src/interface/window/IWindowButton";
 import type IWindowDescription from "../../../src/interface/window/IWindowDescription";
 import ResponseObject from "../../../src/models/ResponseObject";
 import BaseService from "../../../src/services/BaseService";
@@ -19,63 +20,90 @@ const onSuccess = vi.fn();
 const saved = new ResponseObject({ message: "Saved." });
 
 class TestWindow implements IWindowDescription {
-  title = "Test window";
-  buttonText?: string = "Save";
   serviceFunction = serviceFunction;
-  inputArray: Array<IInputForEdit> = [
-    { label: "Name", name: "name", inputType: InputTypes.Text },
-    { label: "Remember me", name: "rememberMe", inputType: InputTypes.Checkbox },
-  ];
+
+  getTitle(): string {
+    return "Test window";
+  }
+
+  getButtonText(): string {
+    return "Save";
+  }
+
+  getInputArray(): Array<IInputForEdit> {
+    return [
+      { label: "Name", name: "name", inputType: InputTypes.Text },
+      { label: "Remember me", name: "rememberMe", inputType: InputTypes.Checkbox },
+    ];
+  }
 }
 
-class WindowWithoutButtonText extends TestWindow {
-  buttonText = undefined;
+class WindowWithoutButtonText implements IWindowDescription {
+  serviceFunction = serviceFunction;
+
+  getTitle(): string {
+    return "Test window";
+  }
+
+  getInputArray(): Array<IInputForEdit> {
+    return [];
+  }
 }
 
 class WindowWithLead extends TestWindow {
-  lead = "What this window is for.";
+  getLead(): string {
+    return "What this window is for.";
+  }
 }
 
 class WindowWithRequiredName extends TestWindow {
-  inputArray: Array<IInputForEdit> = [
-    { label: "Name", name: "name", inputType: InputTypes.Text, isRequired: true },
-  ];
+  getInputArray(): Array<IInputForEdit> {
+    return [
+      { label: "Name", name: "name", inputType: InputTypes.Text, isRequired: true },
+    ];
+  }
 }
 
 class WindowWithExtraButton extends TestWindow {
-  extraButtons = [{ text: "Reject", serviceFunction: extraFunction }];
+  getExtraButtons(): Array<IWindowButton> {
+    return [{ text: "Reject", serviceFunction: extraFunction }];
+  }
 }
 
 class WindowWithStartValues extends TestWindow {
-  inputArray: Array<IInputForEdit> = [
-    { label: "Name", name: "name", inputType: InputTypes.Text, startValue: "Kecske" },
-    { label: "Remember me", name: "rememberMe", inputType: InputTypes.Checkbox, startValue: "true" },
-    {
-      label: "Device name",
-      name: "deviceName",
-      inputType: InputTypes.Text,
-      validation: (_, editedItem) => `${editedItem.name}, ${editedItem.rememberMe}`,
-    },
-  ];
+  getInputArray(): Array<IInputForEdit> {
+    return [
+      { label: "Name", name: "name", inputType: InputTypes.Text, startValue: "Kecske" },
+      { label: "Remember me", name: "rememberMe", inputType: InputTypes.Checkbox, startValue: "true" },
+      {
+        label: "Device name",
+        name: "deviceName",
+        inputType: InputTypes.Text,
+        validation: (_, editedItem) => `${editedItem.name}, ${editedItem.rememberMe}`,
+      },
+    ];
+  }
 }
 
 // Fields whose callbacks read what has been entered in the others
 class WindowWithDependentFields extends TestWindow {
-  inputArray: Array<IInputForEdit> = [
-    {
-      label: "Name",
-      name: "name",
-      inputType: InputTypes.Text,
-      validation: (_, editedItem) => (editedItem.name ? "" : "A name is required."),
-    },
-    { label: "Remember me", name: "rememberMe", inputType: InputTypes.Checkbox },
-    {
-      label: "Device name",
-      name: "deviceName",
-      inputType: InputTypes.Text,
-      isDisabled: (_, editedItem) => editedItem.rememberMe !== "true",
-    },
-  ];
+  getInputArray(): Array<IInputForEdit> {
+    return [
+      {
+        label: "Name",
+        name: "name",
+        inputType: InputTypes.Text,
+        validation: (_, editedItem) => (editedItem.name ? "" : "A name is required."),
+      },
+      { label: "Remember me", name: "rememberMe", inputType: InputTypes.Checkbox },
+      {
+        label: "Device name",
+        name: "deviceName",
+        inputType: InputTypes.Text,
+        isDisabled: (_, editedItem) => editedItem.rememberMe !== "true",
+      },
+    ];
+  }
 }
 
 setUpFakeBackend();
@@ -88,7 +116,7 @@ afterEach(() => {
   onSuccess.mockReset();
 });
 
-function renderWindow(windowDescriptionClass: new () => TestWindow = TestWindow): void {
+function renderWindow(windowDescriptionClass: new () => IWindowDescription = TestWindow): void {
   render(<EditWindowBase windowDescription={new windowDescriptionClass()} onSuccess={onSuccess} />);
 }
 

@@ -4,18 +4,29 @@ import type IWindowDescription from "../../../interface/window/IWindowDescriptio
 import AccountService from "../../../services/AccountService";
 
 export default class OwnSecretKeyWindowDescription implements IWindowDescription {
-  title = "New secret key";
-  lead = "It's what resets a forgotten password. Your old key stops working.";
-  buttonText = "Make a new key";
   serviceFunction = AccountService.GenerateOwnSecretKey;
 
-  inputArray: Array<IInputForEdit> = [
-    {
-      label: "Current password",
-      name: "currentPasswordForSecretKey",
-      inputType: InputTypes.Password,
-      isRequired: true,
-      autoComplete: "current-password",
-    },
-  ];
+  getTitle(): string {
+    return "New secret key";
+  }
+
+  getLead(): string {
+    return "It's what resets a forgotten password. Your old key stops working.";
+  }
+
+  getButtonText(): string {
+    return "Make a new key";
+  }
+
+  getInputArray(): Array<IInputForEdit> {
+    return [
+      {
+        label: "Current password",
+        name: "currentPasswordForSecretKey",
+        inputType: InputTypes.Password,
+        isRequired: true,
+        autoComplete: "current-password",
+      },
+    ];
+  }
 }

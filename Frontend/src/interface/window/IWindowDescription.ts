@@ -4,12 +4,12 @@ import type IWindowButton from "./IWindowButton";
 
 // T is the JSON shape of the answer's content
 export default interface IWindowDescription<T = unknown> {
-  title: string;
-  // A sentence or two under the title
-  lead?: string;
-  inputArray: Array<IInputForEdit>;
   serviceFunction: (data: FormData) => Promise<ResponseObject<T>>;
-  buttonText?: string;
+  getTitle: () => string;
+  // A sentence or two under the title
+  getLead?: () => string;
+  getButtonText?: () => string;
+  getInputArray: () => Array<IInputForEdit>;
   // In a row below the main button; they send none of the fields
-  extraButtons?: Array<IWindowButton<T>>;
+  getExtraButtons?: () => Array<IWindowButton<T>>;
 }

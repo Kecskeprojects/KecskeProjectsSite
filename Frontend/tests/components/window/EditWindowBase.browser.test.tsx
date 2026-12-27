@@ -13,9 +13,9 @@ afterEach(cleanup);
 it("closes a dialog after a success, and keeps its values until it is gone", async () => {
   const onClose = vi.fn();
   const windowDescription = {
-    title: "Test window",
-    buttonText: "Save",
-    inputArray: [{ label: "Name", name: "name", inputType: InputTypes.Text, startValue: "Kecske" }],
+    getTitle: () => "Test window",
+    getButtonText: () => "Save",
+    getInputArray: () => [{ label: "Name", name: "name", inputType: InputTypes.Text, startValue: "Kecske" }],
     serviceFunction: () => Promise.resolve(new ResponseObject({ message: "Saved." })),
   };
   render(<EditWindowBase isDialog windowDescription={windowDescription} onClose={onClose} />);

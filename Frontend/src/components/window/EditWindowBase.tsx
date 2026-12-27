@@ -11,9 +11,12 @@ import InputBase from "../InputBase";
 
 export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.Element {
   const windowDescription = props.windowDescription;
-  const startValues = Object.fromEntries(
-    windowDescription.inputArray.map((input) => [input.name, input.startValue ?? ""]),
-  );
+  const title = windowDescription.getTitle();
+  const lead = windowDescription.getLead?.();
+  const buttonText = windowDescription.getButtonText?.() ?? "Submit";
+  const inputArray = windowDescription.getInputArray();
+  const extraButtons = windowDescription.getExtraButtons?.();
+  const startValues = Object.fromEntries(inputArray.map((input) => [input.name, input.startValue ?? ""]));
   // As state, so the fields' callbacks see the values while typing
   const [editedItem, setEditedItem] = useState<Record<string, string>>(startValues);
   // Until the answer comes the buttons are off, so a double click doesn't send twice
@@ -76,25 +79,23 @@ export default function EditWindowBase<T>(props: IEditWindowBaseProps<T>): JSX.E
   function renderWindow(): JSX.Element {
     return (
       <div className="editwindow-base">
-        {props.isDialog ? null : <h1>{windowDescription.title}</h1>}
-        {windowDescription.lead ? <p className="lead">{windowDescription.lead}</p> : null}
+        {props.isDialog ? null : <h1>{title}</h1>}
+        {lead ? <p className="lead">{lead}</p> : null}
         <form onSubmit={submitHandler}>
-          {windowDescription.inputArray.map((input, ind) => {
+          {inputArray.map((input, ind) => {
             return renderInput(input, ind);
           })}
           <Button type="submit" variant="glow" disabled={isSending}>
-            {windowDescription.buttonText ?? "Submit"}
+            {buttonText}
           </Button>
         </form>
-        {windowDescription.extraButtons ? (
-          <footer>{windowDescription.extraButtons.map(renderExtraButton)}</footer>
-        ) : null}
+        {extraButtons ? <footer>{extraButtons.map(renderExtraButton)}</footer> : null}
       </div>
     );
   }
 
   return props.isDialog ? (
-    <Dialog label={windowDescription.title} onClose={() => props.onClose?.()}>
+    <Dialog label={title} onClose={() => props.onClose?.()}>
       {renderWindow()}
     </Dialog>
   ) : (

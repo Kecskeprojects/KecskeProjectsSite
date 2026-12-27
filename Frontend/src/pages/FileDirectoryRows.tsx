@@ -4,6 +4,8 @@ import AdminPage from "../components/AdminPage";
 import Button from "../components/Button";
 import EditWindowBase from "../components/window/EditWindowBase";
 import FileDirectoryRowWindowDescription from "../components/window/WindowDescriptions/FileDirectoryRowWindowDescription";
+import MissingFileDirectoryWindowDescription from "../components/window/WindowDescriptions/MissingFileDirectoryWindowDescription";
+import ShareFileDirectoryWindowDescription from "../components/window/WindowDescriptions/ShareFileDirectoryWindowDescription";
 import Constants from "../enum/Constants";
 import useAdminPageData from "../hooks/useAdminPageData";
 import useCloseToList from "../hooks/useCloseToList";
@@ -38,7 +40,7 @@ export default function FileDirectoryRows(): JSX.Element {
       {roles && isSharing ? (
         <EditWindowBase
           isDialog
-          windowDescription={new FileDirectoryRowWindowDescription(roles)}
+          windowDescription={new ShareFileDirectoryWindowDescription(roles)}
           onSuccess={successHandler}
           onClose={() => setIsSharing(false)}
         />
@@ -46,7 +48,11 @@ export default function FileDirectoryRows(): JSX.Element {
       {roles && openRow ? (
         <EditWindowBase
           isDialog
-          windowDescription={new FileDirectoryRowWindowDescription(roles, openRow)}
+          windowDescription={
+            openRow.IsMissing
+              ? new MissingFileDirectoryWindowDescription(openRow.Name)
+              : new FileDirectoryRowWindowDescription(openRow, roles)
+          }
           onSuccess={successHandler}
           onClose={closeToList}
         />
