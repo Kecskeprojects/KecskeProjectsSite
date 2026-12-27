@@ -67,8 +67,8 @@ export default function FundTable(props: {
     return (
       <tr key={fund.FundCode}>
         <th scope="row">
-          {isPicked ? <span className={`fund-key picked-${props.pickedFunds.indexOf(fund) + 1}`} /> : null}
           <button type="button" className="fund-button" aria-pressed={isPicked} onClick={() => pickHandler(fund)}>
+            {isPicked ? <span className={`fund-key picked-${props.pickedFunds.indexOf(fund) + 1}`} /> : null}
             {fund.Name}
           </button>
           <small>{fund.Details}</small>

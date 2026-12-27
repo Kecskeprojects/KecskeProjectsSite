@@ -3,6 +3,7 @@ import Constants from "../enum/Constants";
 // In English on every device
 export default class FormatTools {
   private static readonly dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
+  private static readonly monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" });
   private static readonly dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -32,6 +33,10 @@ export default class FormatTools {
   // In the device's time zone, such as "5 Mar 2024"
   static formatDate(date: Date): string {
     return FormatTools.dateFormat.format(date);
+  }
+
+  static formatMonth(date: Date): string {
+    return FormatTools.monthFormat.format(date);
   }
 
   static formatDateTime(date: Date): string {

@@ -90,19 +90,17 @@ Calculated from the prices by static methods in `Backend/Tools/`, for 1, 3, 5 an
 
 **Checked against OTP's figures** (2026-12-27, for the end of November, all 53 funds and each period): the yields are at most 0.013 percentage points off, the largest falls match, and the volatility from daily prices (times the square root of 250, as OTP does it) is within 0.2, but for the Russian fund. OTP's Sharpe ratio is lower, as they measure against a higher cash yield. The Russian fund's prices jump, as part of it was split off in March 2023, so its figures say little.
 
-### Steps
+### Before the first deploy
 
-Remove a step once it is done. The page can go live as it is, and the rest can follow at any time.
-
-7. **Two to four funds side by side,** with their falls over time.
-
-**On the live server**, before the first deploy: it must reach all three sources. Open these addresses in its browser; the first and the last show data, and the second a page that describes the service:
+The live server must reach all three sources. Open these addresses in its browser; the first and the last show data, and the second a page that describes the service:
 - https://www.otpalapkezelo.hu/apps3/fund-assets/api/exchange-rate/init
 - http://www.mnb.hu/arfolyamok.asmx
 - https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?format=JSON&geo=HU&unit=I25&coicop18=TOTAL
 
 ### Later, perhaps
 
+- **The day and each fund's fall at the mouse,** in the chart of the falls: about 40 lines.
+- **The growth over time** as a third chart, from the prices the page has: about 30 lines.
 - **OTP's real estate fund.** A sister company runs it, so it isn't in this API. Its price follows valuations, which makes its volatility look too low.
 - **Government retail bonds** (MÁP Plusz, PMÁP, Fix MÁP) as a yardstick: their yields have to be modeled.
 - **Closed funds**, from BAMOSZ's CSV export (https://www.bamosz.hu/en/letoltesek, with *Show inactives*). They matter for judging OTP's record, not for choosing between funds on sale. The same export is the fallback if OTP's API goes away.

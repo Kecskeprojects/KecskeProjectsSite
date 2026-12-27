@@ -36,9 +36,19 @@
   font-size: var(--text-sm);
 }
 
-.fund-chart strong {
-  margin-right: var(--space-1);
+.fund-chart > .pills {
+  margin-bottom: var(--space-2);
+}
+
+/* The names of the picked funds */
+.fund-chart ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding: 0;
   color: var(--text);
+  list-style: none;
 }
 
 .fund-chart > p {
@@ -56,29 +66,56 @@
   font-variant-numeric: tabular-nums;
 }
 
-.yield-line {
+.chart-line {
   position: absolute;
   right: 0;
   left: 0;
   border-top: 1px solid var(--line);
 }
 
-.yield-line.dashed {
+.chart-line.dashed {
   border-top: 1.5px dashed var(--muted);
 }
 
-.yield-line span {
+.chart-line span {
   position: absolute;
   right: 100%;
   margin-right: var(--space-2);
   translate: 0 -50%;
 }
 
-.volatility-mark {
+.chart-mark {
   position: absolute;
   top: 100%;
   margin-top: var(--space-2);
   translate: -50%;
+  white-space: nowrap;
+}
+
+/* The dates at the ends stay inside */
+.chart-mark.date:first-of-type {
+  translate: 0;
+}
+
+.chart-mark.date:last-of-type {
+  translate: -100%;
+}
+
+/* Its lines are stretched to the area's size, but not their width */
+.fund-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fund-chart polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 
 /* Larger than its dot, so it is easy to hit. The margins center it on its place: a translate would keep its dot from
@@ -254,6 +291,13 @@
 /* A picked fund. The tint alone would let what is scrolled below the name show through */
 .fund-table tr:has([aria-pressed="true"]) > * {
   background: linear-gradient(var(--selected), var(--selected)) var(--panel);
+}
+
+/* Too narrow for five dates */
+@container page (width < 600px) {
+  .chart-mark.date:nth-of-type(even) {
+    display: none;
+  }
 }
 
 /* Too narrow for the headers on one line: each word gets its own, and so does the icon */

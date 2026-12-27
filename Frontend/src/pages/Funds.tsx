@@ -25,9 +25,12 @@ export default function Funds(): JSX.Element {
     );
   }
 
+  function getLastDate(loadedFunds: Array<FundData>): Date {
+    return new Date(Math.max(...loadedFunds.map((fund) => fund.LastPriceDate.getTime())));
+  }
+
   function renderLead(loadedFunds: Array<FundData>): string {
-    const lastPriceDate = new Date(Math.max(...loadedFunds.map((fund) => fund.LastPriceDate.getTime())));
-    return `${loadedFunds.length} funds of OTP, in HUF, until ${FormatTools.formatDate(lastPriceDate)}.`;
+    return `${loadedFunds.length} funds of OTP, in HUF, until ${FormatTools.formatDate(getLastDate(loadedFunds))}.`;
   }
 
   function renderFunds(): JSX.Element {
@@ -46,6 +49,7 @@ export default function Funds(): JSX.Element {
         <FundChart
           funds={funds.filter((fund) => pickedFunds.includes(fund) || matchingFunds.includes(fund))}
           years={years}
+          lastDate={getLastDate(funds)}
           pickedFunds={pickedFunds}
           onPick={pickHandler}
         />

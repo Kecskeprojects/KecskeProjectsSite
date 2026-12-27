@@ -35,6 +35,8 @@ export default class Constants {
   // The backend gives the funds' figures for each of these numbers of years
   static FundYears = [1, 3, 5, 10];
   static DefaultFundYears = 3;
+  // The backend gives a price for each
+  static WeekdaysInYear = 261;
   static FundNameColumn = "Fund";
   static DefaultFundColumn = "Yearly yield";
   static FundSimilarityColumn = "Similarity";

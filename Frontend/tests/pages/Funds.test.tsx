@@ -33,6 +33,7 @@ const funds = [
     holdingTime: "Hosszú távra (min. 5 év)",
     figures: [{ ...figures, years: 1, yearlyYield: 0.5 }, figures],
     similarities: { "1": { HU01: 1, HU02: -0.254 }, "3": { HU01: 1 } },
+    prices: [1, 2, 1, 1.5, 3],
   },
   {
     fundCode: "HU02",
@@ -45,6 +46,7 @@ const funds = [
     holdingTime: "Bármeddig",
     figures: [{ ...figures, years: 1 }],
     similarities: { "1": { HU01: -0.254, HU02: 1 }, "3": {} },
+    prices: [1, 0.75],
   },
 ];
 
@@ -84,7 +86,11 @@ async function click(label: string): Promise<void> {
 }
 
 it("compares the funds over 3 years, with a dash for what a younger one has no figures for", () => {
-  const texts = rows().map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
+  const texts = rows().map((row) =>
+    within(row)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent),
+  );
   expect(texts).toEqual([
     ["2010", "8.1%", "4.5%", "12.0%", "-15.2%", "0.46", "30.0%", "-2.0%"],
     ["2025", "–", "–", "–", "–", "–", "–", "–"],
@@ -103,7 +109,9 @@ it("shows the figures of the chosen years", async () => {
 });
 
 it("draws a dot for each fund that is old enough, and one beyond the axes at their end", async () => {
-  expect(dots()).toEqual([["Old Fund8.1% a year · volatility 12.0%", expect.closeTo(34.29), expect.closeTo(46.2), false]]);
+  expect(dots()).toEqual([
+    ["Old Fund8.1% a year · volatility 12.0%", expect.closeTo(34.29), expect.closeTo(46.2), false],
+  ]);
   expect(screen.getByText(/Dashed line: inflation, 3\.4% a year\./)).toBeDefined();
 
   await click("1 year");
@@ -205,4 +213,31 @@ it("compares up to three funds, where another one takes the place of the last", 
   expect(names()).toEqual(["B Fund", "A Fund", "C Fund", "D Fund"]);
   expect(rows()[0].querySelector(".picked-1")).not.toBeNull();
   expect(document.querySelectorAll(".fund-dot .picked-1, .fund-dot .picked-2, .fund-dot .picked-3")).toHaveLength(2);
+});
+
+// The 3 years have 783 weekdays, and the last of them is the last one of both funds
+it("shows how far the picked funds were below their highest price, as lines that end on the same day", async () => {
+  const lines = (): Array<string | null> =>
+    [...document.querySelectorAll(".fund-chart polyline")].map((line) => line.getAttribute("points"));
+  await click("Falls over time");
+  expect(lines()).toEqual([]);
+
+  await click("Old Fund");
+  await click("Young Fund");
+  expect(lines()).toEqual(["781,0 782,25", "778,0 779,0 780,50 781,25 782,0"]);
+  expect(screen.getAllByText(/^-?\d+%$/).map((line) => line.textContent)).toEqual([
+    "0%",
+    "-10%",
+    "-20%",
+    "-30%",
+    "-40%",
+    "-50%",
+  ]);
+  expect(screen.getAllByText(/^\w+ 20\d\d$/).map((date) => date.textContent)).toEqual([
+    "Dec 2023",
+    "Sept 2024",
+    "Jun 2025",
+    "Mar 2026",
+    "Dec 2026",
+  ]);
 });
