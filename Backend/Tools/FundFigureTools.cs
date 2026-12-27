@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Communication.Outgoing;
 using Backend.Constants;
 
 namespace Backend.Tools;
@@ -9,7 +10,7 @@ public static class FundFigureTools
     private static readonly Comparer<DailyValue> byDate = Comparer<DailyValue>.Create((a, b) => a.Date.CompareTo(b.Date));
 
     // One for each number of years, as far as the fund's history goes
-    public static List<FundFigures> CalculateFigures(Fund fund, FundSources sources)
+    public static List<FundFiguresData> CalculateFigures(Fund fund, FundSources sources)
     {
         List<DailyValue> prices = ConvertToHUF(fund, sources);
         DateOnly firstDate = prices[0].Date;
@@ -20,7 +21,7 @@ public static class FundFigureTools
             .ToList();
     }
 
-    private static FundFigures CalculateFigures(List<DailyValue> prices, int years, FundSources sources)
+    private static FundFiguresData CalculateFigures(List<DailyValue> prices, int years, FundSources sources)
     {
         DateOnly endDate = prices[^1].Date;
         DateOnly startDate = endDate.AddYears(-years);
@@ -33,7 +34,7 @@ public static class FundFigureTools
         double volatility = GetVolatility(pricesOfLastYears);
         List<double> holdingPeriodYields = GetHoldingPeriodYields(prices, years);
 
-        return new FundFigures
+        return new FundFiguresData
         {
             Years = years,
             YearlyYield = yearlyYield,

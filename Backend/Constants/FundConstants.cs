@@ -19,6 +19,9 @@ public static class FundConstants
     // Before the first price of any fund
     public const string FirstDate = "1996-01-01";
 
+    // There are new prices once a day
+    public static readonly TimeSpan BrowserCacheAge = TimeSpan.FromDays(1);
+
     public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(20);
 
     // Between two funds, in development only, where the page is loaded far more often than once a day

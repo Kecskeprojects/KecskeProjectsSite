@@ -1,4 +1,5 @@
 ﻿using Backend;
+using Backend.ApiServices;
 using Backend.BackgroundServices;
 using Backend.Communication.Internal;
 using Backend.Interface.SystemServices;
@@ -20,6 +21,7 @@ using Microsoft.Extensions.Hosting;
 using NSubstitute;
 using System.Net;
 using Tests.Mocks.Database;
+using Tests.Mocks.Funds;
 using Tests.Mocks.Media;
 
 namespace Tests.Common.Tools;
@@ -29,7 +31,8 @@ namespace Tests.Common.Tools;
 /// test configuration from the start. Nothing reaches outside the test:
 /// - the repositories answer from the lists below (RepositoryFakes), so no query reaches a database;
 /// - the service that writes the log is removed, so no log file is written;
-/// - ffmpeg is a substitute (Ffmpeg), which writes MediaToolFakes.Thumbnail for every file.
+/// - ffmpeg is a substitute (Ffmpeg), which writes MediaToolFakes.Thumbnail for every file;
+/// - the sources of the fund comparison are a fake (FundSources) with made-up funds.
 /// The services map through Mapster's global settings, so a test class using this joins MapsterGlobalSettingsCollection.
 /// </summary>
 public sealed class TestBackend : IAsyncDisposable
@@ -81,6 +84,7 @@ public sealed class TestBackend : IAsyncDisposable
         BlockedIpAddresses = AddFakeTable<BlockedIpAddress>(builder.Services);
 
         _ = builder.Services.Replace(ServiceDescriptor.Singleton(Ffmpeg));
+        _ = builder.Services.AddHttpClient<FundService>().ConfigurePrimaryHttpMessageHandler(() => FundSources);
         if (timeProvider is not null)
         {
             _ = builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
@@ -114,6 +118,8 @@ public sealed class TestBackend : IAsyncDisposable
     public List<BlockedIpAddress> BlockedIpAddresses { get; }
 
     public IMediaToolService Ffmpeg { get; } = MediaToolFakes.MakingThumbnails();
+
+    internal FundSourceFake FundSources { get; } = new();
 
     // The routes the app answers, with their metadata, such as an action's attributes. TestServer enforces no request
     // size limit, so a test reads an action's limit here instead of sending a body over it

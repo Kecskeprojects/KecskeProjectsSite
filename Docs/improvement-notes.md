@@ -53,7 +53,7 @@ A page for the admin that compares OTP's investment funds: past yields, risk, an
 
 ### Decisions
 
-- **Nothing is stored.** The backend reads the sources when the page asks, and the browser keeps the answer for a day. If a source is down or has changed, the page shows an error until it works again.
+- **Nothing is stored.** The backend reads the sources when the page asks, and the browser keeps the answer for a day. So after a deploy that changes the answer, the page may get the old one until then: give the request another name. If a source is down or has changed, the page shows an error until it works again.
 - **Funds:** every fund OTP Alapkezelő lists, one retail series each. Never the institutional "I". Of the others, the one with the longest history; between equally old ones the HUF one, then the first letter. Capital-protected and closed-end funds are included but marked, because volatility doesn't describe their risk well.
 - **Compared in HUF,** converted with MNB's rate of the day. It matters: the short euro bond fund made 1.8% in EUR in a year and lost 4.5% in HUF.
 - **A column for the yield after inflation** (the owner, 2026-12-27). It doesn't change the order of the funds, but shows whether they gained anything.
@@ -93,8 +93,7 @@ Calculated from the prices by static methods in `Backend/Tools/`, for 1, 3, 5 an
 
 Remove a step once it is done. The page can go live after step 4, and the rest can follow at any time.
 
-3. The endpoint, for admins only: `FundFigureTools.CalculateFigures` for each fund that `FundService.ReadSourcesAsync` reads.
-4. The page with the table: sortable, with a name filter and a switch for the period, and the risk level and holding time below a fund's name.
+4. The page with the table, from `Fund/GetFunds`: sortable, with a name filter and a switch for the period, and the risk level and holding time below a fund's name.
 5. **How similarly the funds move:** for one picked fund, a column that shows it for each of the others, to sort by. A grid of all pairs would have 1,540 of them.
 6. **The chart** of yield against risk, a dot for each fund, which follows the switch and the filter. Our own SVG in the theme's colors, so the CSP needs no change.
 7. **Two to four funds side by side,** with their falls over time.

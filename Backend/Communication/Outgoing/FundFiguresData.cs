@@ -1,7 +1,7 @@
-﻿namespace Backend.Communication.Internal;
+﻿namespace Backend.Communication.Outgoing;
 
 // How a fund did in HUF over its last years. Each is a fraction: 0.05 is 5%
-public class FundFigures
+public class FundFiguresData
 {
     public required int Years { get; set; }
 

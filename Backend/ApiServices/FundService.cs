@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Communication.Outgoing;
 using Backend.Constants;
 using Backend.Tools;
 using DatabaseORM.Tools.Extensions;
@@ -8,7 +9,24 @@ namespace Backend.ApiServices;
 // Compares OTP's investment funds. Nothing is stored: each time it reads everything from the sources
 public class FundService(HttpClient httpClient, IConfiguration configuration, TimeProvider timeProvider)
 {
-    public async Task<FundSources> ReadSourcesAsync(CancellationToken cancellationToken)
+    public async Task<List<FundData>> GetFundsAsync(CancellationToken cancellationToken)
+    {
+        FundSources sources = await ReadSourcesAsync(cancellationToken);
+        return sources.Funds.ConvertAll(fund => new FundData
+        {
+            FundCode = fund.FundCode,
+            Name = fund.Name,
+            Type = fund.Type,
+            Currency = fund.Currency,
+            StartDate = fund.StartDate,
+            LastPriceDate = fund.Prices[^1].Date,
+            RiskLevel = fund.RiskLevel,
+            HoldingTime = fund.HoldingTime,
+            Figures = FundFigureTools.CalculateFigures(fund, sources)
+        });
+    }
+
+    private async Task<FundSources> ReadSourcesAsync(CancellationToken cancellationToken)
     {
         DateOnly today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         List<Fund> funds = FundSourceTools.ReadFunds(await httpClient.GetStringAsync(FundConstants.FundListAddress, cancellationToken));

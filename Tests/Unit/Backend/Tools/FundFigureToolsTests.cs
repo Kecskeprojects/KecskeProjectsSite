@@ -1,4 +1,5 @@
 ﻿using Backend.Communication.Internal;
+using Backend.Communication.Outgoing;
 using Backend.Constants;
 using Backend.Tools;
 
@@ -12,7 +13,7 @@ public class FundFigureToolsTests
     [Fact]
     public void CalculateFigures_ShortHistory_HasOnlyTheYearsItGoesBack()
     {
-        List<FundFigures> figures = Calculate([1, 1, 1, 1]);
+        List<FundFiguresData> figures = Calculate([1, 1, 1, 1]);
 
         Assert.Equal([1, 3], figures.Select(figure => figure.Years));
     }
@@ -23,7 +24,7 @@ public class FundFigureToolsTests
     [InlineData(1.1, 0)]
     public void CalculateFigures_YieldAfterInflation_TakesTheInflationOff(double yearlyInflation, double expected)
     {
-        FundFigures figures = Calculate([1, 1.1, 1.21, 1.331], inflation: EachYear(1, yearlyInflation, Math.Pow(yearlyInflation, 2), Math.Pow(yearlyInflation, 3)))
+        FundFiguresData figures = Calculate([1, 1.1, 1.21, 1.331], inflation: EachYear(1, yearlyInflation, Math.Pow(yearlyInflation, 2), Math.Pow(yearlyInflation, 3)))
             .Single(figure => figure.Years == 3);
 
         Assert.Equal(0.1, figures.YearlyYield, 10);
@@ -34,7 +35,7 @@ public class FundFigureToolsTests
     public void CalculateFigures_FundInAnotherCurrency_CountsItsWorthInHUF()
     {
         // It grew by 10%, but the euro lost a fifth
-        FundFigures figures = Assert.Single(Calculate([1, 1.1], "EUR"));
+        FundFiguresData figures = Assert.Single(Calculate([1, 1.1], "EUR"));
 
         Assert.Equal((1.1 * 0.8) - 1, figures.YearlyYield, 10);
     }
@@ -45,7 +46,7 @@ public class FundFigureToolsTests
         // Half of its price in the year before, then a fifth from 2.5 to 2
         List<DailyValue> prices = [.. PricesOfYears(4, 2), .. EachDay(new DateOnly(2021, 6, 1), 2.5, 2.25, 2.4, 2, 2.2), new(new DateOnly(2022, 1, 1), 3)];
 
-        FundFigures figures = Assert.Single(Calculate(prices));
+        FundFiguresData figures = Assert.Single(Calculate(prices));
 
         Assert.Equal(-0.2, figures.LargestFall, 10);
     }
@@ -56,7 +57,7 @@ public class FundFigureToolsTests
     {
         List<DailyValue> prices = PricesWithWeeklyYields(0.1, -0.1);
 
-        FundFigures figures = Assert.Single(Calculate(prices, cash: EachYear(1, 1.05)));
+        FundFiguresData figures = Assert.Single(Calculate(prices, cash: EachYear(1, 1.05)));
 
         Assert.Equal(0.1 * Math.Sqrt(52), figures.Volatility, 2);
         Assert.Equal((figures.YearlyYield - 0.05) / figures.Volatility, figures.YieldForRisk, 10);
@@ -66,7 +67,7 @@ public class FundFigureToolsTests
     [Fact]
     public void CalculateFigures_HoldingPeriods_CountsTheWholeHistory()
     {
-        FundFigures figures = Calculate([1, 2, 1, 0.75, 1.5]).Single(figure => figure.Years == 1);
+        FundFiguresData figures = Calculate([1, 2, 1, 0.75, 1.5]).Single(figure => figure.Years == 1);
 
         Assert.Equal(1, figures.YearlyYield, 10);
         // One period ends on each of the 3 * 365 days, and one on the last day
@@ -74,13 +75,13 @@ public class FundFigureToolsTests
         Assert.Equal(-0.5, figures.WorstPeriodYearlyYield, 10);
     }
 
-    private static List<FundFigures> Calculate(double[] yearlyPrices, string currency = FundConstants.Currency, List<DailyValue>? inflation = null)
+    private static List<FundFiguresData> Calculate(double[] yearlyPrices, string currency = FundConstants.Currency, List<DailyValue>? inflation = null)
     {
         return Calculate(PricesOfYears(yearlyPrices), currency, inflation);
     }
 
     // Without other values, cash made nothing and there was no inflation. The euro fell from 400 to 320 in the first year
-    private static List<FundFigures> Calculate(
+    private static List<FundFiguresData> Calculate(
         List<DailyValue> prices, string currency = FundConstants.Currency, List<DailyValue>? inflation = null, List<DailyValue>? cash = null)
     {
         Fund fund = CreateFund("HU01", currency, prices);
