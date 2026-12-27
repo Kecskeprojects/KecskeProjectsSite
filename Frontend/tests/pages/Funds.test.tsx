@@ -139,11 +139,7 @@ it("draws a dot for each fund that is old enough, and one beyond the axes at the
   expect(dots()).toEqual([
     ["Old Fund8.1% a year · volatility 12.0%", expect.closeTo(34.29), expect.closeTo(46.2), false],
   ]);
-  expect(
-    screen.getByText(
-      /inflation, 3\.4% a year\. Dotted line: OTP's money market fund, 8\.1%\. Younger than 3 years and not shown: 1\.$/,
-    ),
-  ).toBeDefined();
+  expect(screen.getByText(/still made less\. Younger than 3 years and not shown: 1\.$/)).toBeDefined();
 
   await click("1 year");
   expect(dots()).toEqual([
@@ -151,7 +147,7 @@ it("draws a dot for each fund that is old enough, and one beyond the axes at the
     ["Young Fund8.1% a year · volatility 12.0%", expect.closeTo(34.29), expect.closeTo(46.2), false],
   ]);
 
-  expect(screen.getByText(/%\. Hollow dot: further out than the chart goes\.$/)).toBeDefined();
+  expect(screen.getByText(/still made less\. Hollow dot: further out than the chart goes\.$/)).toBeDefined();
 
   await userEvent.type(screen.getByRole("searchbox"), "young");
   expect(dots()).toHaveLength(1);
@@ -172,8 +168,13 @@ it("draws the numbers beside the axes and the two lines where a dot with that va
     "10%",
     "20%",
     "30%",
-    "",
-    "",
+    "Inflation 3.4%",
+    "Money market fund 8.1%",
+  ]);
+  // The upper line has its name above it
+  expect([...document.querySelectorAll(".line-name")].map((name) => name.className)).toEqual([
+    "line-name",
+    "line-name above",
   ]);
 });
 

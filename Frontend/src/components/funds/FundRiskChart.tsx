@@ -91,13 +91,30 @@ export default function FundRiskChart(props: {
       : `${firstPickedFund.Name} is younger than ${FormatTools.formatYearCount(props.years)}, so there is nothing to compare.`;
   }
 
+  // Of the two lines, the upper one has its name above it and the lower one below, so the names never meet
+  function renderLines(inflation: number, moneyMarketYield: number): JSX.Element {
+    const isInflationHigher = inflation > moneyMarketYield;
+    return (
+      <>
+        <div className="chart-line dashed" style={{ bottom: getPosition(inflation, YearlyYield) }}>
+          <span className={isInflationHigher ? "line-name above" : "line-name"}>
+            Inflation {FormatTools.formatPercent(inflation)}
+          </span>
+        </div>
+        <div className="chart-line dotted" style={{ bottom: getPosition(moneyMarketYield, YearlyYield) }}>
+          <span className={isInflationHigher ? "line-name" : "line-name above"}>
+            Money market fund {FormatTools.formatPercent(moneyMarketYield)}
+          </span>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <figcaption>
-        Higher: it yielded more. Further left: it fluctuated less.
-        {moneyMarketFigures
-          ? ` Dashed line: inflation, ${FormatTools.formatPercent(moneyMarketFigures.getInflation())} a year. Dotted line: OTP's money market fund, ${FormatTools.formatPercent(moneyMarketFigures.YearlyYield)}.`
-          : null}
+        Higher: it yielded more each year. Further left: it fluctuated less. Below the money market fund's line, a fund
+        fluctuated more than that one and still made less.
         {figuresOfYears.some((figures) => isAtTheEnd(figures)) ? " Hollow dot: further out than the chart goes." : null}
         {tooYoungCount > 0
           ? ` Younger than ${FormatTools.formatYearCount(props.years)} and not shown: ${tooYoungCount}.`
@@ -114,18 +131,7 @@ export default function FundRiskChart(props: {
             {FormatTools.formatShare(mark, 1)}
           </span>
         ))}
-        {moneyMarketFigures ? (
-          <>
-            <div
-              className="chart-line dashed"
-              style={{ bottom: getPosition(moneyMarketFigures.getInflation(), YearlyYield) }}
-            />
-            <div
-              className="chart-line dotted"
-              style={{ bottom: getPosition(moneyMarketFigures.YearlyYield, YearlyYield) }}
-            />
-          </>
-        ) : null}
+        {moneyMarketFigures ? renderLines(moneyMarketFigures.getInflation(), moneyMarketFigures.YearlyYield) : null}
         {props.funds.map((fund) => renderDot(fund))}
       </div>
       <p>
