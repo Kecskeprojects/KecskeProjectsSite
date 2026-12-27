@@ -7,7 +7,7 @@ import Constants from "../src/enum/Constants";
 import EnvironmentTools from "../src/tools/EnvironmentTools";
 import { backendUrl, setUpFakeBackend } from "./common/FakeBackend";
 import { clearNotifications } from "./common/Notifications";
-import { answerEveryRequestWith, requests } from "./mocks/AxiosMock";
+import { answer, answerEveryRequestWith, requests } from "./mocks/AxiosMock";
 import { setUpFakeIntersections } from "./mocks/IntersectionMock";
 import { setUpFakePopovers } from "./mocks/PopoverMock";
 import { setUpFakeScrolling } from "./mocks/ScrollMock";
@@ -23,10 +23,12 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-// App asks the backend once who is logged in, then routes through its real BrowserRouter
+const userStateUrl = `${backendUrl}${Constants.GetUserStateEndpoint}`;
+
+// App asks the backend once who is logged in, then routes through its real BrowserRouter. What the pages ask for stays empty
 function openApp(path: string, account?: { accountId: number; userName: string; roles: Array<string> }): void {
   if (account) {
-    answerEveryRequestWith(200, { content: account });
+    answer(({ url }) => ({ status: 200, data: { content: url === userStateUrl ? account : undefined } }));
   } else {
     answerEveryRequestWith(401, { error: "You are not logged in!" });
   }
@@ -45,7 +47,6 @@ const familyMember = { accountId: 2, userName: "anna", roles: ["Family"] };
 async function expectOneUserStateRequest(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 100));
 
-  const userStateUrl = `${backendUrl}${Constants.GetUserStateEndpoint}`;
   expect(requests.filter((request) => request.url === userStateUrl)).toHaveLength(1);
 }
 
