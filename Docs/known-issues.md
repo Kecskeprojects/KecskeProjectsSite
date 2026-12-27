@@ -18,7 +18,7 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 
 **A video that stays black for its first minute has no thumbnail (2026-12-27):** the lists show the icon of its type, and the log has a warning, once.
 
-**Long lists (accepted with the plan, 2026-12-17):** the browser's find-in-page and a screen reader only see the part of a long list that is near the screen, because the rest isn't on the page. A name filter in the list would cover most of it (`improvement-notes.md`, section 2).
+**Long lists (accepted with the plan, 2026-12-17):** the browser's find-in-page and a screen reader only see the part of a long list that is near the screen, because the rest isn't on the page. The list's own filter finds a name anywhere in it.
 
 **Addresses of folders (2026-12-23):** the router decodes them (`useParams()["*"]`). Links and copied addresses open the right folder, whatever its name has in it (22 names tried in Chrome), with one exception.
 - A folder whose name has the characters `%2F` in it doesn't open, by its link either: the router takes them for a `/`.

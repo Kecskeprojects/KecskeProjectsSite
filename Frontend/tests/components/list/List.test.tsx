@@ -103,6 +103,25 @@ describe("the order", () => {
   });
 });
 
+describe("the filter", () => {
+  it("leaves the items with the typed name, also from the end of a long list", async () => {
+    renderList({ items: hundredItems, sortOptions });
+
+    await userEvent.type(screen.getByRole("searchbox", { name: "Filter by name" }), "99");
+    expect(listedNames()).toEqual(["Item 99"]);
+
+    await userEvent.type(screen.getByRole("searchbox"), "x");
+    expect(listedNames()).toEqual([]);
+    expect(screen.getByText("No name here matches the filter.")).toBeDefined();
+  });
+
+  it("isn't there for a list without orders", () => {
+    renderList({ items: twoItems });
+
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+});
+
 describe("the layout", () => {
   it("is rows or cards, and each item shows what it has for it", async () => {
     renderList({ items: [item("a", 2), item("b", 3, { CardDetails: undefined })] });

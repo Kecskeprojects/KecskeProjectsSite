@@ -16,16 +16,41 @@
   gap: var(--space-2);
 }
 
-/* At the end also without the pills beside it */
+.list-filter {
+  flex: 0 1 280px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+/* At the end also without the rest beside it */
 .layout-switch {
   display: flex;
   gap: var(--space-1);
   margin-left: auto;
 }
 
+.list-filter + .layout-switch {
+  margin-left: 0;
+}
+
 .layout-switch [aria-pressed="true"] {
   background: var(--selected);
   color: var(--text);
+}
+
+/* The orders have a line of their own */
+@container page (width < 600px) {
+  .list-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .sorting {
+    flex: 1 0 100%;
+  }
+
+  .list-filter {
+    flex: 1;
+  }
 }
 
 /* ---- Parts ---- */

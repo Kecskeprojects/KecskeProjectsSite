@@ -3,7 +3,11 @@ import type IListSettings from "../../interface/list/IListSettings";
 import type ISortOption from "../../interface/list/ISortOption";
 import IconButton from "../IconButton";
 
-export default function ListToolbar(props: { settings: IListSettings }): JSX.Element {
+export default function ListToolbar(props: {
+  settings: IListSettings;
+  filter: string;
+  onFilter: (filter: string) => void;
+}): JSX.Element {
   function renderSortButton(option: ISortOption): JSX.Element {
     return (
       <button
@@ -21,17 +25,27 @@ export default function ListToolbar(props: { settings: IListSettings }): JSX.Ele
   return (
     <div className="list-toolbar">
       {props.settings.sortOptions.length > 0 ? (
-        <div className="sorting">
-          <div className="pills small" role="group" aria-label="Order">
-            {props.settings.sortOptions.map((option) => renderSortButton(option))}
+        <>
+          <div className="sorting">
+            <div className="pills small" role="group" aria-label="Order">
+              {props.settings.sortOptions.map((option) => renderSortButton(option))}
+            </div>
+            <IconButton
+              icon={props.settings.isDescending ? "descending" : "ascending"}
+              label="Descending"
+              isPressed={props.settings.isDescending}
+              onClick={props.settings.reverse}
+            />
           </div>
-          <IconButton
-            icon={props.settings.isDescending ? "descending" : "ascending"}
-            label="Descending"
-            isPressed={props.settings.isDescending}
-            onClick={props.settings.reverse}
+          <input
+            type="search"
+            className="list-filter"
+            aria-label="Filter by name"
+            placeholder="Filter by name"
+            value={props.filter}
+            onChange={(e) => props.onFilter(e.target.value)}
           />
-        </div>
+        </>
       ) : null}
       <div className="layout-switch" role="group" aria-label="Layout">
         <IconButton

@@ -1,7 +1,8 @@
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import Constants from "../../enum/Constants";
 import type IListItem from "../../interface/list/IListItem";
 import type IListSettings from "../../interface/list/IListSettings";
+import FilterTools from "../../tools/FilterTools";
 import Icon from "../Icon";
 import ListItem from "./ListItem";
 import ListPart from "./ListPart";
@@ -18,6 +19,7 @@ export default function List(props: {
   onRemove?: (item: IListItem) => void;
 }): JSX.Element {
   const isGrid = props.settings?.isGrid ?? false;
+  const [filter, setFilter] = useState<string>("");
 
   function renderItems(): JSX.Element {
     if (!props.items) {
@@ -33,9 +35,14 @@ export default function List(props: {
       return <p className="empty">{props.emptyText}</p>;
     }
 
+    const items = FilterTools.filterByName(props.items, filter);
+    if (items.length === 0) {
+      return <p className="empty">No name here matches the filter.</p>;
+    }
+
     const parts: Array<JSX.Element> = [];
-    for (let start = 0; start < props.items.length; start += Constants.ListPartLength) {
-      const partItems = props.items.slice(start, start + Constants.ListPartLength);
+    for (let start = 0; start < items.length; start += Constants.ListPartLength) {
+      const partItems = items.slice(start, start + Constants.ListPartLength);
       parts.push(
         <ListPart key={start} length={partItems.length} startsNear={start === 0}>
           {partItems.map((item) => (
@@ -50,7 +57,7 @@ export default function List(props: {
 
   return (
     <>
-      {props.settings ? <ListToolbar settings={props.settings} /> : null}
+      {props.settings ? <ListToolbar settings={props.settings} filter={filter} onFilter={setFilter} /> : null}
       {renderItems()}
     </>
   );
