@@ -15,7 +15,6 @@ The redesign is built, and the site is live since 2026-12-27, at https://www.kec
 - **`theme-color` could follow the theme** (a former code TODO in `Frontend/index.html`).
 
 **Later:**
-- Movi can go on where a film was left (its `resume` attribute, kept on the device).
 - Compressing the backend's answers: the server has no types for that (`dynamicTypes` is empty), so the list of 5,000 files goes out as 936 KB instead of 180.
 - The Console look as an easter egg (v4, `Frontend/UI-Test/v3/README.md`).
 

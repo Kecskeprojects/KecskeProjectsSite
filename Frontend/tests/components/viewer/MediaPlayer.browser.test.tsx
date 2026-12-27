@@ -77,6 +77,20 @@ describe("a video", () => {
   });
 });
 
+// By its whole path, as two folders can have a film of the same name. The player asks only in files longer than these
+it("remembers where a film was left, but not a sound", async () => {
+  localStorage.clear();
+
+  for (const name of ["clip.mp4", "sound.mp3"]) {
+    await open(name);
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(player().currentTime).toBeGreaterThan(0.2), { timeout: 5000 });
+    cleanup();
+  }
+
+  expect(Object.keys(localStorage).filter((key) => key.startsWith("movi-resume"))).toEqual(["movi-resume:Films/clip.mp4"]);
+});
+
 // The player's own setting comes after the file has begun to load, and turns what it has read by then into zeros
 describe("the size of the buffer", () => {
   it.each([

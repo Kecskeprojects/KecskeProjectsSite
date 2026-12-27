@@ -62,6 +62,9 @@ export default function MediaPlayer(props: { file: FileData }): JSX.Element {
           // A sound's cover. For a video it would be previews on the seek bar, which read more of the file
           thumb={isSound}
           poster={props.file.PictureAddress}
+          // The device remembers where a film was left, and the player asks whether to go on there
+          resume={!isSound}
+          resumekey={props.file.Key}
           // Last, because the player starts with it
           src={FileRouteTools.getBackendFileAddress(path, name)}
         />
