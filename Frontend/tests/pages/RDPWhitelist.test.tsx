@@ -45,7 +45,8 @@ describe("RDPWhitelist", () => {
   it("shows the caller's own address, and the allowed ones with their time", async () => {
     await waitFor(() => expect(screen.getByLabelText("Address").textContent).toBe("5.6.7.8"));
 
-    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["9.9.9.9", "1.1.1.1"]);
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    expect(headings).toEqual(["Allowed now", "9.9.9.9", "1.1.1.1"]);
     expect(screen.getByText("Time is up · by anna")).toBeDefined();
     expect(screen.getByText(/^Until 2 Jan 2999, .+ · by kecske$/)).toBeDefined();
   });

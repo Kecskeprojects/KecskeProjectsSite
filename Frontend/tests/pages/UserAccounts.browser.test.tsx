@@ -56,7 +56,7 @@ it("lists the accounts in the backend's order, each with its roles or why it can
   ]));
   openPage();
 
-  const names = await screen.findAllByRole("heading", { level: 3 });
+  const names = await screen.findAllByRole("heading", { level: 2 });
   expect(names.map((name) => [name.textContent, name.nextElementSibling?.textContent])).toEqual([
     ["zoli", "Waiting for approval · registered 2 Jan 2026"],
     ["kecske", "Admin · Family"],

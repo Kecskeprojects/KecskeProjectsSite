@@ -83,7 +83,7 @@ describe("Layout", () => {
     await userEvent.click(await within(sidebar()).findByTitle("2024"));
 
     expect(await within(sidebar()).findByTitle("Spring")).toBeDefined();
-    expect(await within(content()).findByRole("heading", { level: 3, name: "Spring" })).toBeDefined();
+    expect(await within(content()).findByRole("heading", { level: 2, name: "Spring" })).toBeDefined();
     expect(requestedFileDirectoryLists().filter((path) => path === "Videos/2024")).toHaveLength(1);
   });
 

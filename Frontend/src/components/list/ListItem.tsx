@@ -15,7 +15,7 @@ export default function ListItem(props: IListItemProps): JSX.Element {
       <>
         <Thumb item={props.item} />
         <div className="item-text">
-          <h3 title={props.item.Name}>{props.item.Name}</h3>
+          <h2 title={props.item.Name}>{props.item.Name}</h2>
           <p title={props.item.DetailsTitle}>{details}</p>
         </div>
       </>

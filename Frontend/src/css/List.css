@@ -97,11 +97,18 @@
   min-width: 0;
 }
 
+.item-text h2,
 .item-text h3,
 .item-text p {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* As small as the names in the viewer */
+.item-text h2 {
+  font-size: var(--text-base);
+  font-weight: 500;
 }
 
 .item-text p {
@@ -249,7 +256,7 @@
     font-size: var(--text-xl);
   }
 
-  .list-rows .item-text h3 {
+  .list-rows .item-text h2 {
     font-size: var(--text-md);
   }
 

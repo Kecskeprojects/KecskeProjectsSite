@@ -33,7 +33,7 @@ describe("Categories", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Categories" })).toBeDefined();
     expect(screen.getByRole("link", { name: /Family videos/ }).getAttribute("href")).toBe("/files/Family%20videos");
-    const names = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+    const names = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     expect(names).toEqual(["Family videos", "Music"]);
     expect(screen.getByText("1,284 items")).toBeDefined();
   });

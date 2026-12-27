@@ -53,7 +53,7 @@ function isPressed(name: string): boolean {
 }
 
 function listedNames(): Array<string | null> {
-  return screen.queryAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+  return screen.queryAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
 }
 
 function parts(): Array<Element> {

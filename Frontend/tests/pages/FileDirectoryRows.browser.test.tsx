@@ -86,7 +86,7 @@ it("lists the shared folders by their paths with who may open them, the missing 
   ];
   openPage();
 
-  const names = await screen.findAllByRole("heading", { level: 3 });
+  const names = await screen.findAllByRole("heading", { level: 2 });
   expect(names.map((name) => [name.textContent, name.nextElementSibling?.textContent])).toEqual([
     ["Gone", "Not found on the drive · Every account"],
     ["Videos/Renamed", "Not found on the drive · Family"],

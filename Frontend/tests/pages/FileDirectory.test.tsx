@@ -55,7 +55,7 @@ async function renderMusic(contents: Array<string | IFileDirectoryJson | IFileJs
 }
 
 function listedNames(): Array<string | null> {
-  return screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+  return screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
 }
 
 describe("the banner", () => {
