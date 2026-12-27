@@ -88,7 +88,7 @@ export default function FundTable(props: {
           <tr>
             {renderHeader(
               Constants.FundNameColumn,
-              "Below the name: what the fund holds, its currency, its official risk level (7 is the highest), and for how long it is meant to be kept. Click up to three names to compare them, and to see how similarly the others move to the first.",
+              "Below the name: what kind of fund it is, its price's currency, its official risk level (7 is the highest), and for how long it is meant to be kept. Of several series, which differ in their fees or currency, only the oldest is shown. Click up to three names to compare them, and to see how similarly the others move to the first.",
             )}
             {columns.map((column) => renderHeader(column.label, column.info))}
           </tr>

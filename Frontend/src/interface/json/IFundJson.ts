@@ -3,6 +3,8 @@ import type IFundFiguresJson from "./IFundFiguresJson";
 export default interface IFundJson {
   fundCode: string;
   name: string;
+  // A letter, or empty for a fund with only one series
+  series: string;
   // As OTP calls it, in Hungarian, as is the holding time
   type: string;
   currency: string;

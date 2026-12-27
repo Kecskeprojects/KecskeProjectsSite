@@ -3,7 +3,7 @@ import Constants from "../../enum/Constants";
 import type FundData from "../../models/FundData";
 import FormatTools from "../../tools/FormatTools";
 
-// How far the picked funds were below their highest price so far, on each day until the last one
+// How far the picked funds were below their highest price in these years so far, on each day until the last one
 export default function FundFallChart(props: {
   pickedFunds: Array<FundData>;
   years: number;
@@ -35,17 +35,9 @@ export default function FundFallChart(props: {
     <>
       <figcaption>
         {props.pickedFunds.length > 0
-          ? "How far each fund was below its highest price so far."
-          : "Click a fund's name in the table to see how far it was below its highest price so far."}
+          ? "How far each fund was below its highest price since the start of this chart."
+          : "Click a fund's name in the table to see when it fell, how far and for how long."}
       </figcaption>
-      <ul>
-        {props.pickedFunds.map((fund, index) => (
-          <li key={fund.FundCode}>
-            <span className={`fund-key picked-${index + 1}`} />
-            {fund.Name}
-          </li>
-        ))}
-      </ul>
       <div className="fund-chart-area">
         {Array.from({ length: lineCount + 1 }, (_, line) => (
           <div key={line} className="chart-line" style={{ top: `${(line / lineCount) * 100}%` }}>

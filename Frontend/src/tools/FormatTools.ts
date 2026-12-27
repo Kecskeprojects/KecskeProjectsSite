@@ -17,6 +17,13 @@ export default class FormatTools {
     signDisplay: "negative",
   });
 
+  // The same, such as "0.46"
+  private static readonly ratioFormat = new Intl.NumberFormat("en-GB", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "negative",
+  });
+
   // As Windows counts: 1024 bytes are a KB
   static formatSize(bytes: number): string {
     let value = bytes;
@@ -71,6 +78,10 @@ export default class FormatTools {
   // Of a fraction: "5.3%" for 0.0528
   static formatPercent(this: void, fraction: number): string {
     return FormatTools.percentFormat.format(fraction);
+  }
+
+  static formatRatio(this: void, ratio: number): string {
+    return FormatTools.ratioFormat.format(ratio);
   }
 
   // 100 only for the whole

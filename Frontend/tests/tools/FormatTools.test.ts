@@ -77,6 +77,16 @@ describe("formatPercent", () => {
   });
 });
 
+describe("formatRatio", () => {
+  it.each([
+    [0.456, "0.46"],
+    [-1.2, "-1.20"],
+    [-0.001, "0.00"],
+  ])("writes %d as %s", (ratio, text) => {
+    expect(FormatTools.formatRatio(ratio)).toBe(text);
+  });
+});
+
 describe("formatShare", () => {
   it.each([
     [1, 3, "33%"],

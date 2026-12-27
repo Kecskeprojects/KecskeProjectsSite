@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import Constants from "../../enum/Constants";
 import FundChartAxes from "../../enum/funds/FundChartAxes";
 import type FundData from "../../models/FundData";
+import type FundFiguresData from "../../models/FundFiguresData";
 import FormatTools from "../../tools/FormatTools";
 
 // The yield of each fund that is old enough for the years, against its risk
@@ -11,14 +12,20 @@ export default function FundRiskChart(props: {
   pickedFunds: Array<FundData>;
   onPick: (fund: FundData) => void;
 }): JSX.Element {
+  const { Volatility, YearlyYield } = FundChartAxes;
   const firstPickedFund = props.pickedFunds.at(0);
-  const inflation = props.funds
-    .find((fund) => fund.getFigures(props.years))
-    ?.getFigures(props.years)
-    ?.getInflation();
+  const figuresOfYears = props.funds
+    .map((fund) => fund.getFigures(props.years))
+    .filter((figures) => figures !== undefined);
+  const inflation = figuresOfYears.at(0)?.getInflation();
+  const tooYoungCount = props.funds.length - figuresOfYears.length;
 
   function isBeyond(value: number, axis: { Lowest: number; Highest: number }): boolean {
     return value < axis.Lowest || value > axis.Highest;
+  }
+
+  function isAtTheEnd(figures: FundFiguresData): boolean {
+    return isBeyond(figures.Volatility, Volatility) || isBeyond(figures.YearlyYield, YearlyYield);
   }
 
   function getPosition(value: number, axis: { Lowest: number; Highest: number }): string {
@@ -39,8 +46,6 @@ export default function FundRiskChart(props: {
     const isPicked = props.pickedFunds.includes(fund);
     const pickedClass = isPicked ? `picked-${props.pickedFunds.indexOf(fund) + 1}` : "";
     const similarity = fund === firstPickedFund ? undefined : firstPickedFund?.getSimilarity(fund, props.years);
-    const { Volatility, YearlyYield } = FundChartAxes;
-    const isAtTheEnd = isBeyond(figures.Volatility, Volatility) || isBeyond(figures.YearlyYield, YearlyYield);
     const isOnTheRight = figures.Volatility > Volatility.Highest / 2;
 
     return (
@@ -59,7 +64,7 @@ export default function FundRiskChart(props: {
         }}
       >
         <span
-          className={`dot ${isAtTheEnd ? "hollow" : ""} ${pickedClass}`}
+          className={`dot ${isAtTheEnd(figures) ? "hollow" : ""} ${pickedClass}`}
           style={{ opacity: isPicked ? 1 : getOpacity(similarity) }}
         />
         <span className={isOnTheRight ? "fund-label on-the-left" : "fund-label"}>
@@ -67,11 +72,21 @@ export default function FundRiskChart(props: {
           <small>
             {FormatTools.formatPercent(figures.YearlyYield)} a year · volatility{" "}
             {FormatTools.formatPercent(figures.Volatility)}
-            {similarity === undefined ? null : ` · similarity ${similarity.toFixed(2)}`}
+            {similarity === undefined ? null : ` · similarity ${FormatTools.formatRatio(similarity)}`}
           </small>
         </span>
       </button>
     );
+  }
+
+  function renderHint(): string {
+    if (!firstPickedFund) {
+      return "Click a dot to see how similarly the others move.";
+    }
+
+    return firstPickedFund.getFigures(props.years)
+      ? "The fainter a dot, the more similarly it moves to the first picked."
+      : `${firstPickedFund.Name} is younger than ${FormatTools.formatYearCount(props.years)}, so there is nothing to compare.`;
   }
 
   return (
@@ -79,29 +94,29 @@ export default function FundRiskChart(props: {
       <figcaption>
         Higher: it yielded more. Further left: it fluctuated less.
         {inflation === undefined ? null : ` Dashed line: inflation, ${FormatTools.formatPercent(inflation)} a year.`}
+        {figuresOfYears.some((figures) => isAtTheEnd(figures)) ? " Hollow dot: further out than the chart goes." : null}
+        {tooYoungCount > 0
+          ? ` Younger than ${FormatTools.formatYearCount(props.years)} and not shown: ${tooYoungCount}.`
+          : null}
       </figcaption>
       <div className="fund-chart-area">
-        {FundChartAxes.YearlyYield.Marks.map((mark) => (
-          <div key={mark} className="chart-line" style={{ bottom: getPosition(mark, FundChartAxes.YearlyYield) }}>
+        {YearlyYield.Marks.map((mark) => (
+          <div key={mark} className="chart-line" style={{ bottom: getPosition(mark, YearlyYield) }}>
             <span>{FormatTools.formatShare(mark, 1)}</span>
           </div>
         ))}
-        {FundChartAxes.Volatility.Marks.map((mark) => (
-          <span key={mark} className="chart-mark" style={{ left: getPosition(mark, FundChartAxes.Volatility) }}>
+        {Volatility.Marks.map((mark) => (
+          <span key={mark} className="chart-mark" style={{ left: getPosition(mark, Volatility) }}>
             {FormatTools.formatShare(mark, 1)}
           </span>
         ))}
         {inflation === undefined ? null : (
-          <div className="chart-line dashed" style={{ bottom: getPosition(inflation, FundChartAxes.YearlyYield) }} />
+          <div className="chart-line dashed" style={{ bottom: getPosition(inflation, YearlyYield) }} />
         )}
         {props.funds.map((fund) => renderDot(fund))}
       </div>
       <p>
-        <span>
-          {firstPickedFund
-            ? "The fainter a dot, the more similarly it moves to the first picked."
-            : "Click a dot to see how similarly the others move."}
-        </span>
+        <span>{renderHint()}</span>
         <span>Volatility</span>
       </p>
     </>

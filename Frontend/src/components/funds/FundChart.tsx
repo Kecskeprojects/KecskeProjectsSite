@@ -27,6 +27,14 @@ export default function FundChart(props: {
       ) : (
         <FundRiskChart funds={props.funds} years={props.years} pickedFunds={props.pickedFunds} onPick={props.onPick} />
       )}
+      <ul>
+        {props.pickedFunds.map((fund, index) => (
+          <li key={fund.FundCode}>
+            <span className={`fund-key picked-${index + 1}`} />
+            {fund.Name}
+          </li>
+        ))}
+      </ul>
     </figure>
   );
 }

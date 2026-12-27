@@ -25,6 +25,7 @@ const funds = [
   {
     fundCode: "HU01",
     name: "Old Fund",
+    series: "B",
     type: "Részvény",
     currency: "EUR",
     startDate: "2010-05-06",
@@ -38,13 +39,14 @@ const funds = [
   {
     fundCode: "HU02",
     name: "Young Fund",
+    series: "",
     type: "Új",
     currency: "HUF",
     startDate: "2025-05-06",
     lastPriceDate: "2026-12-22",
     riskLevel: 2,
     holdingTime: "Bármeddig",
-    figures: [{ ...figures, years: 1 }],
+    figures: [{ ...figures, years: 1, losingPeriodShare: null, worstPeriodYearlyYield: null }],
     similarities: { "1": { HU01: -0.254, HU02: 1 }, "3": {} },
     prices: [1, 0.75],
   },
@@ -95,9 +97,9 @@ it("compares the funds over 3 years, with a dash for what a younger one has no f
     ["2010", "8.1%", "4.5%", "12.0%", "-15.2%", "0.46", "30.0%", "-2.0%"],
     ["2025", "–", "–", "–", "–", "–", "–", "–"],
   ]);
-  expect(within(rows()[0]).getByText("Shares · EUR · risk 4/7 · at least 5 years")).toBeDefined();
+  expect(within(rows()[0]).getByText("Shares · EUR · series B · risk 4/7 · at least 5 years")).toBeDefined();
   expect(within(rows()[1]).getByText("Új · HUF · risk 2/7 · Bármeddig")).toBeDefined();
-  expect(screen.getByText(/^2 funds of OTP, in HUF, until 22 Dec 2026\./)).toBeDefined();
+  expect(screen.getByText(/^2 funds of OTP, in HUF, with prices up to 22 Dec 2026\./)).toBeDefined();
   expect(sentRequests()).toEqual([["get", `${backendUrl}/Fund/GetFundComparison`]]);
 });
 
@@ -105,6 +107,7 @@ it("shows the figures of the chosen years", async () => {
   await click("1 year");
 
   expect(rows().map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual(["50.0%", "8.1%"]);
+  expect(rows().map((row) => within(row).getAllByRole("cell")[7].textContent)).toEqual(["-2.0%", "–"]);
   expect(screen.getByRole("button", { name: "1 year", pressed: true })).toBeDefined();
 });
 
@@ -112,13 +115,15 @@ it("draws a dot for each fund that is old enough, and one beyond the axes at the
   expect(dots()).toEqual([
     ["Old Fund8.1% a year · volatility 12.0%", expect.closeTo(34.29), expect.closeTo(46.2), false],
   ]);
-  expect(screen.getByText(/Dashed line: inflation, 3\.4% a year\./)).toBeDefined();
+  expect(screen.getByText(/inflation, 3\.4% a year\. Younger than 3 years and not shown: 1\.$/)).toBeDefined();
 
   await click("1 year");
   expect(dots()).toEqual([
     ["Old Fund50.0% a year · volatility 12.0%", expect.closeTo(34.29), 100, true],
     ["Young Fund8.1% a year · volatility 12.0%", expect.closeTo(34.29), expect.closeTo(46.2), false],
   ]);
+
+  expect(screen.getByText(/ a year\. Hollow dot: further out than the chart goes\.$/)).toBeDefined();
 
   await userEvent.type(screen.getByRole("searchbox"), "young");
   expect(dots()).toHaveLength(1);
@@ -169,6 +174,7 @@ it("puts a picked fund at the top, with how similarly the others move, until a s
 
   await click("3 years");
   expect(similarities()).toEqual(["–", "–"]);
+  expect(screen.getByText("Young Fund is younger than 3 years, so there is nothing to compare.")).toBeDefined();
 
   await click("Young Fund");
   expect(names()).toEqual(["Old Fund"]);

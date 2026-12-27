@@ -30,7 +30,7 @@ export default function Funds(): JSX.Element {
   }
 
   function renderLead(loadedFunds: Array<FundData>): string {
-    return `${loadedFunds.length} funds of OTP, in HUF, until ${FormatTools.formatDate(getLastDate(loadedFunds))}.`;
+    return `${loadedFunds.length} funds of OTP, in HUF, with prices up to ${FormatTools.formatDate(getLastDate(loadedFunds))}. One in EUR or USD also moves with the exchange rate.`;
   }
 
   function renderFunds(): JSX.Element {

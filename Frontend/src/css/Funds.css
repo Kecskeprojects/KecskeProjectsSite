@@ -40,7 +40,7 @@
   margin-bottom: var(--space-2);
 }
 
-/* The names of the picked funds */
+/* The names of the picked funds. Below the chart, so a dot stays where it is when it is clicked */
 .fund-chart ul {
   display: flex;
   flex-wrap: wrap;
@@ -141,11 +141,6 @@
   box-shadow: 0 0 0 2px var(--panel);
 }
 
-/* The fund is further out than the axes go */
-.fund-dot .hollow {
-  background: none;
-}
-
 .fund-label {
   position: absolute;
   z-index: 3;
@@ -178,6 +173,11 @@
   background: currentColor;
   outline: 2px solid var(--text);
   outline-offset: 2px;
+}
+
+/* The fund is further out than the axes go. After the rule above, so it counts for a picked one too */
+.fund-dot .dot.hollow {
+  background: none;
 }
 
 /* Not only where a mouse can hover: on a phone the dot that was tapped last counts as hovered */
@@ -308,7 +308,7 @@
 }
 
 /* Wide enough for every column: the headers stay in sight while the page is scrolled */
-@container page (width >= 900px) {
+@container page (width >= 820px) {
   .fund-table {
     overflow: clip;
   }

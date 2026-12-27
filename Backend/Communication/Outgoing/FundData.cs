@@ -4,6 +4,10 @@ public class FundData
 {
     public required string FundCode { get; set; }
     public required string Name { get; set; }
+
+    // The one of its series that is compared: a letter, or empty for a fund with only one
+    public required string Series { get; set; }
+
     public required string Type { get; set; }
 
     // The fund's own: its figures are in HUF

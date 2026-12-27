@@ -20,7 +20,8 @@ export default class FundData {
 
     this.FundCode = data.fundCode;
     this.Name = data.name;
-    this.Details = `${type} · ${data.currency} · risk ${data.riskLevel}/7 · ${holdingTime}`;
+    const series = data.series ? ` · series ${data.series}` : "";
+    this.Details = `${type} · ${data.currency}${series} · risk ${data.riskLevel}/7 · ${holdingTime}`;
     this.StartYear = new Date(data.startDate).getFullYear();
     this.LastPriceDate = new Date(data.lastPriceDate);
     this.Figures = ConvertTools.ConvertListToType(FundFiguresData, data.figures);

@@ -22,6 +22,7 @@ public class FundTests
 
         List<JsonElement> funds = (await JsonResponses.ContentOfAsync(response)).EnumerateArray().ToList();
         Assert.Equal(["Cash Fund", "Euro Fund"], funds.Select(fund => fund.GetProperty("name").GetString()));
+        Assert.Equal(["A", ""], funds.Select(fund => fund.GetProperty("series").GetString()));
         Assert.Equal(("EUR", "2026-12-01", 3), (funds[1].GetProperty("currency").GetString(), funds[1].GetProperty("lastPriceDate").GetString(), funds[1].GetProperty("riskLevel").GetInt32()));
         JsonElement figures = Assert.Single(funds[1].GetProperty("figures").EnumerateArray());
         Assert.Equal((1, 0.1), (figures.GetProperty("years").GetInt32(), Math.Round(figures.GetProperty("yearlyYield").GetDouble(), 6)));

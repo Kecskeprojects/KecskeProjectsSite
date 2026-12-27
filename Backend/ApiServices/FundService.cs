@@ -18,6 +18,7 @@ public class FundService(HttpClient httpClient, IConfiguration configuration, Ti
         {
             FundCode = fund.FundCode,
             Name = fund.Name,
+            Series = fund.Series,
             Type = fund.Type,
             Currency = fund.Currency,
             StartDate = fund.StartDate,
