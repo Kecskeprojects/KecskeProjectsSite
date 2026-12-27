@@ -49,6 +49,10 @@ What is known not to work quite right but is left as it is, so it doesn't come u
 - If the connection breaks after the last chunk has arrived but before the answer to it, the chunk is sent again and refused, because the file is already there. A message then says that "its name may be taken", although the file is saved and in the list.
 - An upload is refused if anything has its name, a hidden file or a folder the account can't open included, so an account can find out by trying that a name is taken, but not by what (accepted by the owner 2026-12-26). It can't be avoided while files keep their names. What nobody may know of belongs in a category of its own.
 
+**Funds (2026-12-27):**
+- On a phone, about one dot in five of the chart lies below another one for 1 and 3 years, where most funds are close together, and can't be tapped. The table has every fund.
+- With the keyboard, picking the first fund, or letting it go, puts the focus back to the top of the page, because the table is made anew for it (`Funds.tsx`).
+
 **Pictures on a shared computer (accepted by the owner 2026-12-26):** the browser keeps thumbnails for up to three days, also after signing out. Clearing them then would clear the site's script too, which is 4 MB to load again.
 
 **Concurrency (accepted 2026-12-01):**

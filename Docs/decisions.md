@@ -48,15 +48,17 @@ Choices made on purpose, and facts about the code that explain why something loo
 What was decided with the owner for the page that compares OTP's funds, where its data comes from, and how its figures are calculated.
 
 - **Nothing is stored.** The first plan (2026-12-19) kept every price in the database and updated them each week, but the whole history of all 68 funds, the exchange rates and the inflation arrive in about 5 seconds. So the backend reads the sources when the page asks, and the browser keeps the answer for a day. So after a deploy that changes the answer, the page may get the old one until then: give the request another name. If a source is down or has changed, the page shows an error until it works again.
-- **Funds:** every fund OTP Alapkezelő lists, one retail series each. Never the institutional "I". Of the others, the one with the longest history; between equally old ones the HUF one, then the first letter. Capital-protected and closed-end funds are included but marked, because volatility doesn't describe their risk well.
+- **Funds:** every fund OTP Alapkezelő lists, but for the ones below, and one retail series each. Never the institutional "I". Of the others, the one with the longest history; between equally old ones the HUF one, then the first letter. Capital-protected and closed-end funds are included but marked, because volatility doesn't describe their risk well. The page shows the series' letter, as another one can do better or worse with its other fees, in one case by over a percentage point a year.
+- **Left out:** both series of the Russian fund (`FundConstants.LeftOutFundNames`), as OTP moved most of it into the second one on 2023-03-24. The first one's price fell by 70% that day without anybody losing it, and nothing the API sends tells that apart from a loss. A fund whose last price is over two weeks older than the newest is left out too, as it has ended (`FundConstants.MaxDaysWithoutPrice`).
 - **Compared in HUF,** converted with MNB's rate of the day. It matters: the short euro bond fund made 1.8% in EUR in a year and lost 4.5% in HUF.
 - **A column for the yield after inflation** (the owner, 2026-12-27). It doesn't change the order of the funds, but shows whether they gained anything.
-- **No fees.** The running ones are already taken off a fund's price. Only the bank's fees for buying and selling are missing.
+- **No fees.** The running ones are already taken off a fund's price. The bank's fees for buying and selling are missing, and so are taxes, which the page says.
 - **A table, not a `List`,** as comparing needs columns. The shared classes stay as they are.
 - **Admin only**, the page and its endpoint. OTP's legal notice (https://www.otpalapkezelo.hu/hu/jogi-nyilatkozat) allows only personal use without their written permission, so ask them (`levelek@otpalap.hu`) before opening it to another role. For the same reason, and because this repository is public, never commit their data, not even as test data.
 - **A comparison, not advice:** the page says that past performance doesn't guarantee future returns.
 - **Three funds side by side, not four:** four lines cover each other, and no four colors are easy enough to tell apart for the color-blind. The first one picked is the one the others are compared with, so it always has the first color: if it is let go, the next one takes its place and its color.
 - **A price for every weekday, not for every week:** the answer is 1.1 MB instead of about 450 KB, but a price a week misses short falls, by up to 8 percentage points. So the lowest point of a fund's line is its *Largest fall* in the table.
+- **Checked by independent agents** (the owner's wish, 2026-12-27), who calculated every figure from the sources without seeing our code, and got the same ones. What they found otherwise is corrected or below.
 
 ### Sources (checked 2026-12-27)
 
@@ -75,16 +77,16 @@ What was decided with the owner for the page that compares OTP's funds, where it
 
 ### Figures
 
-Calculated from the prices by static methods in `Backend/Tools/`, for 1, 3, 5 and 10 years. A period longer than the fund's history has none: 56 of the 68 funds have 3 years.
-- **Yield** a year, and the same after inflation.
+Calculated from the prices by static methods in `Backend/Tools/`, for 1, 3, 5 and 10 years. A period longer than the fund's history has none: 53 of the 65 funds have 3 years.
+- **Yield** a year, and the same after inflation. Eurostat publishes a month in the middle of the next one, so the inflation is that of as many whole years until the last published month. With the last price's date at both ends, up to the middle of each month a month of inflation was missing: 1.75% instead of 3.29% for the year until 10 February 2026.
 - **Risk:** volatility and the largest fall.
 - **Yield for the risk:** the Sharpe ratio, with *OTP Prémium Pénzpiaci Alap* (prices from 2013-09-25) as the cash it is measured against.
-- **Holding periods:** of every 1, 3, 5 or 10-year period in the fund's history, how many lost money, and the worst. The page also says how long the history is: a fund from 2021 has only lived through good 3-year periods.
-- **Similarity** of two funds: the correlation of their weekly yields, in HUF, so funds in one foreign currency look more alike than in their own. A week begins on every weekday here too, as one fixed weekday changes the result by 0.12 on average. Only the days both have prices for count: the last price of one fund was three weeks older than the others', and counting those weeks as no change gave 0.19 instead of 0.61.
+- **Holding periods:** of every 1, 3, 5 or 10-year period in the fund's history, how many lost money, and the worst. Only for a fund at least a year older than the period, as otherwise few days decide it: one had 0% from 16 of them. The page also says when the fund started, as a young one may not have seen bad years.
+- **Similarity** of two funds: the correlation of their weekly yields, in HUF, so funds in one foreign currency mostly look more alike than in their own (38 of 48 pairs over 3 years). A week begins on every weekday here too: with a fixed one, the highest and the lowest result of the five are 0.21 apart on average for 1 year, 0.12 for 3 and 0.07 for 10. Only the days both have prices for count, as the last price of one may be older: counting three weeks without one as no change gave 0.19 instead of 0.61.
 
-**Volatility uses weekly returns:** every overlapping 5-price-day return, times the square root of 52. One fixed weekday a week is too noisy: *OTP Prémium Kiegyensúlyozott* gave 3.9% to 5.0% for the same year, depending on the day.
+**Volatility uses weekly returns:** every overlapping 5-price-day return, times the square root of 52. One fixed weekday a week is too noisy: *OTP Prémium Kiegyensúlyozott* gave 3.9% to 5.5% for the same year, depending on the day. Five days with a price are slightly more than a week, because of the holidays, so every volatility is about 2% too high, such as 10.2% instead of 10%. It stays, as it is the same for all funds.
 
-**Checked against OTP's figures** (2026-12-27, for the end of November, all 53 funds and each period): the yields are at most 0.013 percentage points off, the largest falls match, and the volatility from daily prices (times the square root of 250, as OTP does it) is within 0.2, but for the Russian fund. OTP's Sharpe ratio is lower, as they measure against a higher cash yield. The Russian fund's prices jump, as part of it was split off in March 2023, so its figures say little.
+**Checked against OTP's figures** (2026-12-27, for the end of November, all 53 funds and each period): the yields are at most 0.013 percentage points off, the largest falls match, and the volatility from daily prices (times the square root of 250, as OTP does it) is within 0.2, but for the Russian fund, which is left out since. OTP's Sharpe ratio is lower, as they measure against a higher cash yield.
 
 ## Decided against
 
