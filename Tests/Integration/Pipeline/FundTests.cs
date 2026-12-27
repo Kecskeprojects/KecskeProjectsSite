@@ -10,15 +10,15 @@ namespace Tests.Integration.Pipeline;
 [Collection(MapsterGlobalSettingsCollection.Name)]
 public class FundTests
 {
-    private const string GetFundList = "/api/Fund/GetFundList";
+    private const string GetFundComparison = "/api/Fund/GetFundComparison";
 
     [Fact]
-    public async Task GetFundList_Admin_GivesEachFundWithItsFigures()
+    public async Task GetFundComparison_Admin_GivesEachFundWithItsFigures()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
 
-        using HttpResponseMessage response = await client.GetAsync(GetFundList, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync(GetFundComparison, TestContext.Current.CancellationToken);
 
         List<JsonElement> funds = (await JsonResponses.ContentOfAsync(response)).EnumerateArray().ToList();
         Assert.Equal(["Cash Fund", "Euro Fund"], funds.Select(fund => fund.GetProperty("name").GetString()));
@@ -27,17 +27,18 @@ public class FundTests
         Assert.Equal((1, 0.1), (figures.GetProperty("years").GetInt32(), Math.Round(figures.GetProperty("yearlyYield").GetDouble(), 6)));
         // Both rise in the same way
         Assert.Equal(1, funds[1].GetProperty("similarities").GetProperty("1").GetProperty(FundConstants.CashFundCode).GetDouble());
+        Assert.Equal((262, 1.1), (funds[1].GetProperty("prices").GetArrayLength(), funds[1].GetProperty("prices").EnumerateArray().Last().GetDouble()));
         Assert.Equal((true, TimeSpan.FromDays(1)), (response.Headers.CacheControl?.Private, response.Headers.CacheControl?.MaxAge));
     }
 
     [Fact]
-    public async Task GetFundList_AsksForThePricesUntilTodayAndTheRatesOfTheFundsCurrencies()
+    public async Task GetFundComparison_AsksForThePricesUntilTodayAndTheRatesOfTheFundsCurrencies()
     {
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 27, 12, 0, 0, TimeSpan.Zero));
         await using TestBackend backend = await TestBackend.StartAsync(timeProvider: clock);
         using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
 
-        using HttpResponseMessage response = await client.GetAsync(GetFundList, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync(GetFundComparison, TestContext.Current.CancellationToken);
 
         List<string> requests = backend.FundSources.Requests;
         Assert.Equal(2, requests.Count(request => request.EndsWith("end-date=2026-12-27", StringComparison.Ordinal)));
@@ -48,13 +49,13 @@ public class FundTests
 
     // Or the browser would show the error for a day
     [Fact]
-    public async Task GetFundList_SourceFails_GivesAnErrorTheBrowserDoesNotKeep()
+    public async Task GetFundComparison_SourceFails_GivesAnErrorTheBrowserDoesNotKeep()
     {
         await using TestBackend backend = await TestBackend.StartAsync();
         using HttpClient client = await backend.AddLoggedInAccountAsync("kecske", "Admin");
         backend.FundSources.StatusCode = HttpStatusCode.ServiceUnavailable;
 
-        using HttpResponseMessage response = await client.GetAsync(GetFundList, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync(GetFundComparison, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.Null(response.Headers.CacheControl);

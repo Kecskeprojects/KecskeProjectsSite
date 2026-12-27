@@ -25,7 +25,8 @@ public class FundService(HttpClient httpClient, IConfiguration configuration, Ti
             RiskLevel = fund.RiskLevel,
             HoldingTime = fund.HoldingTime,
             Figures = FundFigureTools.CalculateFigures(fund, sources),
-            Similarities = FundFigureTools.CalculateSimilarities(fund, weeklyYields)
+            Similarities = FundFigureTools.CalculateSimilarities(fund, weeklyYields),
+            Prices = FundFigureTools.GetPrices(fund, sources)
         });
     }
 

@@ -21,7 +21,7 @@ public class FundController(
     // Only for an admin: OTP allows no more than personal use of its data
     [Authorize(Roles = RoleConstants.Admin)]
     [HttpGet]
-    public async Task<IActionResult> GetFundList()
+    public async Task<IActionResult> GetFundComparison()
     {
         List<FundData> funds = await service.GetFundsAsync(HttpContext.RequestAborted);
 

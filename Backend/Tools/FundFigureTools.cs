@@ -100,17 +100,36 @@ public static class FundFigureTools
     }
     #endregion
 
+    #region Prices
+    // On each weekday of the longest time compared, as multiples of the first one: 1.1 after it rose by 10%
+    public static List<double> GetPrices(Fund fund, FundSources sources)
+    {
+        List<DailyValue> prices = ConvertToHUF(fund, sources);
+        List<double> pricesOnWeekdays = GetWeekdays(sources)
+            .Where(date => date >= prices[0].Date)
+            .Select(date => GetValue(prices, date))
+            .ToList();
+
+        return pricesOnWeekdays.ConvertAll(price => Math.Round(price / pricesOnWeekdays[0], 4));
+    }
+
+    // Of the longest time compared, which ends with the last price of any fund
+    private static List<DateOnly> GetWeekdays(FundSources sources)
+    {
+        DateOnly endDate = sources.Funds.Max(fund => fund.Prices[^1].Date);
+        DateOnly startDate = endDate.AddYears(-FundConstants.YearsToCompare.Max());
+        return Enumerable.Range(startDate.DayNumber, endDate.DayNumber - startDate.DayNumber + 1)
+            .Select(DateOnly.FromDayNumber)
+            .Where(date => date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+            .ToList();
+    }
+    #endregion
+
     #region Similarity
     // Each fund's yield in the week before every weekday, by its code: null before its first week and after its last price
     public static Dictionary<string, List<double?>> GetWeeklyYields(FundSources sources)
     {
-        DateOnly endDate = sources.Funds.Max(fund => fund.Prices[^1].Date);
-        DateOnly startDate = endDate.AddYears(-FundConstants.YearsToCompare.Max());
-        List<DateOnly> weekdays = Enumerable.Range(startDate.DayNumber, endDate.DayNumber - startDate.DayNumber + 1)
-            .Select(DateOnly.FromDayNumber)
-            .Where(date => date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
-            .ToList();
-
+        List<DateOnly> weekdays = GetWeekdays(sources);
         return sources.Funds.ToDictionary(fund => fund.FundCode, fund => GetWeeklyYields(ConvertToHUF(fund, sources), weekdays));
     }
 

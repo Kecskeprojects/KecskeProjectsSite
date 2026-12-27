@@ -75,6 +75,18 @@ public class FundFigureToolsTests
         Assert.Equal(-0.5, figures.WorstPeriodYearlyYield, 10);
     }
 
+    // 1 January 2021 was a Friday. The euro was at 400 HUF until then, and at 320 from that day on
+    [Fact]
+    public void GetPrices_FundInAnotherCurrency_GivesItsWorthInHUFOnWeekdays()
+    {
+        Fund fund = CreateFund("HU01", "EUR", EachDay(new DateOnly(2020, 12, 31), 2, 3, 100, 100, 4));
+        FundSources sources = new() { Funds = [fund], ExchangeRates = new Dictionary<string, List<DailyValue>> { ["EUR"] = EachYear(400, 320) }, Inflation = [] };
+
+        List<double> prices = FundFigureTools.GetPrices(fund, sources);
+
+        Assert.Equal([1, 1.2, 1.6], prices);
+    }
+
     // The second fund costs twice as much, but has no prices for the last month. The third falls when the others rise, and the
     // last one is only two years old
     [Fact]
